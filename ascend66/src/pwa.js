@@ -9,7 +9,8 @@
   const mode = window.matchMedia ? matchMedia('(display-mode: standalone), (display-mode: fullscreen), (display-mode: minimal-ui), (display-mode: window-controls-overlay)') : null;
   const standalone = () => !!(mode && mode.matches) || nav.standalone === true;
   const AUTO = 'ascend66.autoupdate', born = Date.now(), subs = [];
-  // This app lives in a folder of a site whose own worker also covers the folder, until ours is installed.
+  // This app lives in a folder of a site. A phone that kept the first app, which was the top of that site, still
+  // has that app's worker, and its scope covers this folder too until ours is installed and the old one is retired.
   // Only our own worker counts as "a copy is kept" or "this is an update".
   const OURS = new URL('sw.js', location.href).href, mine = () => !!(swc && swc.controller && swc.controller.scriptURL === OURS);
   let reg = null, registering = null, waiting = null, stale = false, applying = false, touched = false, promptEvt = null, lastCheck = 0;

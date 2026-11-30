@@ -1,4 +1,45 @@
-# Ascend: Daily Quest
+# Ascend
+
+**The app of this repository is Ascend 66**, a 66-day habit program with daily quests, a rating in
+five stats, a league and a set of small tools.
+
+**Play it: https://kcglr.github.io/ascend-gym-project/66/** The main link of the site,
+https://kcglr.github.io/ascend-gym-project/, forwards there. Everything about the app is in
+[`ascend66/README.md`](ascend66/README.md).
+
+**The first app, Ascend: Daily Quest, was retired on 30 Nov 2026.** It was the top of the site
+until then. The site does not serve it any more, and its sources stay in this folder for one
+reason: the tests install it first, to show that a phone that kept it is moved over to Ascend 66
+(see [The top of the site](#the-top-of-the-site)). The rest of this page describes the first app
+as it was, after that section.
+
+## The top of the site
+
+The folder `moved/` holds the two files GitHub Pages serves at the main link.
+
+- **`index.html` forwards to `66/`.** It replaces the address, so Back does not come back to it,
+  and shows a plain link in case the forward does not happen.
+- **`sw.js` retires the first app's service worker.** A phone that kept the first app answers the
+  main link from that app's own offline copy and would never see that the site changed. The
+  browser still looks for a new `sw.js` when the old app is opened, finds this one, and this one
+  takes over at once, deletes the first app's offline copy, removes its own registration and
+  sends every open window of the first app to Ascend 66. It answers no requests itself.
+- **What it leaves alone.** The first app's save stays in the browser under its own key
+  (`dailyquest.v2`). Ascend 66 has its own worker for `66/`, its own copies and its own save, and
+  none of them is touched.
+- **What it cannot do.** A home-screen icon that was made for the first app opens the main link.
+  With a connection that now leads to Ascend 66, but the main link is not kept for offline use,
+  so that icon no longer opens without one. An iPhone is also said to keep storage per
+  home-screen icon (not checked on a device here), so progress made through the old icon would
+  not be the progress under the new one. The icon to keep is the one added from the `66/` address.
+- **Keep `moved/sw.js`** for as long as a phone may still hold the first app. A missing `sw.js`
+  would leave the old worker in place.
+
+`ascend66/tests/pwa.test.js` checks all of this in a browser: the forward, a phone that kept both
+apps, the first app left open while the deploy arrives, and Ascend 66 opened directly on a phone
+that kept the first app.
+
+# Ascend: Daily Quest (retired)
 
 A gamified daily workout tracker. The quest is push-ups, sit-ups, squats and a run, placed by a
 fitness test and ramping toward 100 / 100 / 100 / 5 km. Clearing it earns XP, levels, ranks from E
@@ -6,18 +47,11 @@ to S, titles, skills and loot. The rules follow the design doc "Daily Quest: Lev
 Design" (26 Nov 2026) and the look is the "Abyss System" style: dark neon system windows, steel
 filigree, cyan and violet glow, with painted art made for this app.
 
-**Play it: https://kcglr.github.io/ascend-gym-project/**
+It was an installable web app at the main link: full screen from the home screen, playable
+without a connection, updating itself when a new version was deployed. `node build.js` still
+builds it, into `dist/first/`. The sections below are kept as they were written while it was live.
 
-It is an installable web app. It opens full screen from the home screen, works without a
-connection, and updates itself when a new version is deployed.
-
-> **A second app lives in this repository: Ascend 66**, a 66-day habit program with daily quests,
-> a rating in five stats, a league and a set of small tools. It is served beside this one at
-> https://kcglr.github.io/ascend-gym-project/66/ and shares nothing with it on a device: its own
-> save, its own offline copy, its own icon. Everything about it is in
-> [`ascend66/README.md`](ascend66/README.md). The rest of this page is about Ascend: Daily Quest.
-
-## Putting it on a device
+## Putting it on a device (as it was)
 
 | Device | How |
 | --- | --- |
@@ -39,25 +73,26 @@ or to move progress between a phone and a PC, use **System, Backup** (see [Backu
 | `pwa/` | What turns the page into an installable web app. `shell.html` is the full document with the iPhone and Android tags, `pwa.css` the styles a standalone app needs (notch, home bar, no text selection), `pwa.js` the shell (`window.AppShell`: versions, updates, installing), `sw.js` the service worker, `manifest.webmanifest` the web app manifest, `fonts/` the three typefaces (SIL Open Font License), `icons/` and `splash/` the home-screen icons and the iPhone launch pictures. |
 | `assets/` | 17 WebP pictures (about 900 KB) and `manifest.json`, which names them and gives the icon sheet's layout. |
 | `art/` | `src/` holds the masters as they came from the image model, `samples/` the three style samples. `process.py` cuts the masters into `assets/`. `app_icons.py` composes the icons and launch pictures in `pwa/` from the same art. |
-| `build.js` | `node build.js` builds both forms of the page into `dist/` and stops if a picture, an icon or a file is missing. It then runs `ascend66/build.js`, which adds the second app to `dist/site/66/`. |
-| `ascend66/` | The second app, Ascend 66, with its own sources, art, build and tests. See [`ascend66/README.md`](ascend66/README.md). |
+| `build.js` | `node build.js` builds the first app into `dist/first/` (the web app) and `dist/artifact/` (the Claude Artifact) and stops if a picture, an icon or a file is missing. It writes the two files of `moved/` to the top of `dist/site/`, then runs `ascend66/build.js`, which adds the app to `dist/site/66/`. |
+| `moved/` | What the site serves at the main link: the page that forwards to `66/` and the service worker that retires the first app's. |
+| `ascend66/` | The app, Ascend 66, with its own sources, art, build and tests. See [`ascend66/README.md`](ascend66/README.md). |
 | `tests/engine.test.js` | 74 rule tests. `node tests/engine.test.js` |
 | `tests/sim.js` | Plays up to 800 days for several player types and prints the pace. `node tests/sim.js` |
 | `tests/ui.test.js` | 28 checks that drive the Claude Artifact form in a phone-sized headless browser, including two devices sharing a stand-in cloud, reduced motion, and every picture loading. |
-| `tests/pwa.test.js` | 23 checks that drive the installable web app the way a phone does: install tags and manifest, offline play, new versions (in use, while opening, half deployed, second window), backup and restore, the notch, the tab bar while scrolling and typing, and three screen sizes. |
+| `tests/pwa.test.js` | 23 checks that drive the first app as an installable web app (from `dist/first/`) the way a phone does: install tags and manifest, offline play, new versions (in use, while opening, half deployed, second window), backup and restore, the notch, the tab bar while scrolling and typing, and three screen sizes. |
 | `tests/gallery.js` | Takes pictures of every screen and reward moment for looking at the design. `node tests/gallery.js [scene ...] [--out dir] [--scale 2] [--width 400]` |
 | `tests/serve.js` | The small server the browser tests of both apps use. It serves either form, and can swap the site for a "new deploy" or go offline. |
-| `.github/workflows/deploy.yml` | Runs the rule tests of both apps and the build, then publishes `dist/site` on GitHub Pages. On a pull request it also runs the browser suites of both apps. |
+| `.github/workflows/deploy.yml` | Runs the rule tests of both apps and the build, then publishes `dist/site` on GitHub Pages. On a pull request it also runs the two browser suites of Ascend 66. The first app's browser suites are run by hand. |
 | `v1/` | The first prototype, kept for the tests that carry an old save over. |
 
 ## Build, test, deploy
 
 ```
-node build.js                 # dist/site (the web app, with Ascend 66 in 66/) and dist/artifact (the Claude Artifact)
-node tests/engine.test.js     # the rules
-node tests/ui.test.js         # the Artifact form in a browser
-node tests/pwa.test.js        # the web app in a browser
+node build.js                 # dist/site (what is served), dist/first and dist/artifact (the first app), dist/artifact66
 npm run test:66               # Ascend 66: its rules, then its two browser suites
+node tests/engine.test.js     # the first app: the rules
+node tests/ui.test.js         # the first app: the Artifact form in a browser
+node tests/pwa.test.js        # the first app: the web app in a browser, from dist/first
 ```
 
 The build needs only Node. The two browser test files need Playwright with Chromium
@@ -68,7 +103,7 @@ launch pictures.
 **Deploying.** Every push to `main` runs `.github/workflows/deploy.yml`, which publishes
 `dist/site` at https://kcglr.github.io/ascend-gym-project/. Installed copies pick the new version
 up by themselves. The repository setting **Pages, Source** has to be **GitHub Actions**. A pull
-request runs the rule tests, the build and the browser suites of both apps without deploying, so
+request runs the rule tests, the build and the browser suites of Ascend 66 without deploying, so
 long test runs happen in the pull request's checks.
 
 **The Claude Artifact form.** `dist/artifact/index.html` is the same page as a body fragment for a
@@ -78,7 +113,7 @@ Claude Artifact, published with every `assets/*.webp` at `assets/<name>.webp` an
 ## The installable web app
 
 - **One page.** `build.js` inlines the styles, the engine, the shell and the UI into
-  `dist/site/index.html`, so the first paint needs one request. Pictures, fonts and icons sit
+  `dist/first/index.html`, so the first paint needs one request. Pictures, fonts and icons sit
   beside it. Nothing is loaded from another site.
 - **Versions.** The version is a fingerprint of everything the site serves (the first ten digits
   of a SHA-256), so the same sources always give the same version and any change gives a new one.

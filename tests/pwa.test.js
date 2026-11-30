@@ -1,13 +1,14 @@
-// Drives the installable web app (dist/site) the way a phone does: served from a folder named after the
-// repository, as on GitHub Pages, then installed by its service worker, taken offline, replaced by a new
-// deploy, and backed up and restored. Run: node build.js && node tests/pwa.test.js
+// Drives the first app as an installable web app (dist/first) the way a phone does: served from a folder named
+// after the repository, as on GitHub Pages, then installed by its service worker, taken offline, replaced by a
+// new deploy, and backed up and restored. Run: node build.js && node tests/pwa.test.js
+// The first app is retired: the site does not serve it any more, and the pull request checks do not run this file.
 // Needs Playwright with Chromium. An iPhone is imitated by its browser name only: Safari itself is not run.
 // To run some of the tests, give a part of their name: node tests/pwa.test.js "share sheet"
 const fs = require('fs'), os = require('os'), path = require('path'), assert = require('node:assert/strict');
 const { chromium } = require('playwright');
 const serve = require('./serve.js');
 
-const SITE = path.join(__dirname, '..', 'dist', 'site');
+const SITE = path.join(__dirname, '..', 'dist', 'first');
 const IPHONE = 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_1 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.1 Mobile/15E148 Safari/604.1';
 const KEY = 'dailyquest.v2';
 
@@ -22,11 +23,11 @@ async function test(name, fn) {
 }
 
 (async () => {
-  const site = await serve({ site: true }), URL0 = site.url, BASE = new URL(URL0).pathname;
+  const site = await serve({ site: true, root: SITE }), URL0 = site.url, BASE = new URL(URL0).pathname;
   const browser = await chromium.launch();
   const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'ascend-pwa-'));
   const VERSION = (fs.readFileSync(path.join(SITE, 'sw.js'), 'utf8').match(/const VERSION = '([0-9a-f]+)'/) || [])[1];
-  assert.ok(VERSION, 'dist/site/sw.js names no version. Run node build.js first.');
+  assert.ok(VERSION, 'dist/first/sw.js names no version. Run node build.js first.');
 
   // A deploy of a later version: the built site again, under another version. `stalePage` leaves the old page
   // in place, which is what a host looks like while it is half way through a deploy.

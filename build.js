@@ -1,10 +1,14 @@
-// Builds both forms of the page from the same sources. Run: node build.js
+// Builds everything in dist/. Run: node build.js
 //
-//   dist/site/      The installable web app that GitHub Pages serves: the page with its styles and scripts
-//                   inlined, the pictures, fonts and icons beside it, a web app manifest and a service worker.
-//   dist/artifact/  The page as a Claude Artifact takes it: a body fragment, published with the pictures in assets/.
+//   dist/site/      What GitHub Pages serves. The app is Ascend 66, which ascend66/build.js puts in 66/. The top
+//                   of the site holds only the two files of moved/: a page that forwards to 66/, and a service
+//                   worker that clears the first app off a phone that kept it.
+//   dist/first/     The first app, Ascend: Daily Quest, as an installable web app. It was the top of the site
+//                   until 30 Nov 2026 and is not served any more. It is still built from the sources in this
+//                   folder because the tests install it first, to show that a phone that kept it is moved over.
+//   dist/artifact/  The first app as a Claude Artifact takes it: a body fragment, published with the pictures in assets/.
 //
-// It stops if a picture or an icon the page asks for does not exist, or if the site would miss a file.
+// It stops if a picture or an icon the first app asks for does not exist, or if its site would miss a file.
 const fs = require('fs'), path = require('path'), crypto = require('crypto'), { execFileSync } = require('child_process');
 const at = (...f) => path.join(__dirname, ...f);
 const read = f => fs.readFileSync(at(f), 'utf8');
@@ -109,15 +113,26 @@ if (site.length) throw new Error('site problems:\n  ' + Array.from(new Set(site)
 fs.rmSync(at('dist'), { recursive: true, force: true });
 const write = (to, data) => { fs.mkdirSync(path.dirname(at('dist', to)), { recursive: true }); fs.writeFileSync(at('dist', to), data); };
 write('artifact/index.html', artifact);
-write('site/index.html', page);
-write('site/sw.js', sw);
-for (const f of files) write('site/' + f.to, f.bytes);
+write('first/index.html', page);
+write('first/sw.js', sw);
+for (const f of files) write('first/' + f.to, f.bytes);
+// The top of the site: the forwarding page and the worker that retires the first app's. A worker that does not
+// parse would never install, and a phone that kept the first app would stay on it, so that stops the build.
+const moved = { page: read('moved/index.html'), worker: read('moved/sw.js') };
+const forward = (moved.page.match(/<script>([\s\S]*?)<\/script>/) || [])[1];
+if (!forward || !/href="66\/"/.test(moved.page)) throw new Error('moved/index.html has to forward to 66/ in a script and link to it');
+new (require('vm').Script)(moved.worker, { filename: 'moved/sw.js' });
+new (require('vm').Script)(forward, { filename: 'moved/index.html' });
+write('site/index.html', moved.page);
+write('site/sw.js', moved.worker);
 
 const kb = n => Math.round(n / 1024) + ' KB';
 const sum = pick => files.filter(f => pick(f.to)).reduce((n, f) => n + f.bytes.length, 0);
 console.log('dist/artifact/index.html  ' + kb(Buffer.byteLength(artifact)) + '. Publish it with the ' + have.size + ' pictures in assets/ (' + kb(sum(f => f.startsWith('assets/'))) + ').');
-console.log('dist/site/                version ' + version + (day ? ' of ' + day : '') + ': the page ' + kb(Buffer.byteLength(page)) + ', ' + files.length + ' files beside it ('
+console.log('dist/first/               version ' + version + (day ? ' of ' + day : '') + ': the page ' + kb(Buffer.byteLength(page)) + ', ' + files.length + ' files beside it ('
   + kb(sum(() => true)) + '), ' + offline.length + ' of them kept for offline use (' + kb(Buffer.byteLength(page) + sum(f => offline.includes(f))) + ').');
 
-// The second app, Ascend 66, has its own folder and its own build. It is served from 66/ beside this one.
+console.log('dist/site/                the forwarding page and the retiring worker (' + kb(Buffer.byteLength(moved.page) + Buffer.byteLength(moved.worker)) + ').');
+
+// The app the site serves, Ascend 66, has its own folder and its own build, which writes dist/site/66/.
 require('./ascend66/build.js');

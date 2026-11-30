@@ -1,7 +1,8 @@
-// Drives the installable form of Ascend 66 (dist/site/66) the way a phone does: served in its folder next to
-// the first app, as on GitHub Pages, then kept for offline use by its own service worker, opened with the
-// network gone, and replaced by a new deploy. It also checks that the two apps leave each other alone: two
-// workers, two offline copies, two saves.
+// Drives the installable form of Ascend 66 (dist/site/66) the way a phone does: served in its folder of the site,
+// as on GitHub Pages, then kept for offline use by its own service worker, opened with the network gone, and
+// replaced by a new deploy. It also checks the top of the site, which was the first app (Ascend: Daily Quest)
+// until 30 Nov 2026: the main link forwards here, and a phone that kept the first app (dist/first) is moved
+// over with the first app's worker and offline copy cleared and both saves left alone.
 // Run after a build:   node ascend66/tests/pwa.test.js ["a part of a test's name"]
 // Needs Playwright with Chromium. The clock is the real one here, because a service worker keeps its own time.
 process.env.TZ = 'Europe/Berlin';
@@ -10,7 +11,7 @@ const { chromium } = require('playwright');
 const serve = require('../../tests/serve.js');
 const E = require('../src/engine.js');
 
-const SITE = path.join(__dirname, '..', '..', 'dist', 'site');
+const DIST = path.join(__dirname, '..', '..', 'dist'), SITE = path.join(DIST, 'site'), OLD_SITE = path.join(DIST, 'first');
 const KEY = 'ascend66.v1', OLD_KEY = 'dailyquest.v2';
 const QUIZ = { goal: 3, wake: 1, water: 0, move: 1, sleep: 1, phone: 1, read: 0, focus: 1, grit: 1, self: 1, pace: 1 };
 
@@ -27,14 +28,25 @@ async function test(name, fn) {
   const browser = await chromium.launch();
   const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'ascend66-pwa-'));
   const versionIn = file => (fs.readFileSync(file, 'utf8').match(/const VERSION = '([0-9a-f]+)'/) || [])[1];
-  const V1 = versionIn(path.join(SITE, '66', 'sw.js')), FIRST = versionIn(path.join(SITE, 'sw.js'));
-  assert.ok(V1 && FIRST, 'dist/site names no version. Run node build.js first.');
+  const V1 = versionIn(path.join(SITE, '66', 'sw.js')), FIRST = versionIn(path.join(OLD_SITE, 'sw.js'));
+  assert.ok(V1 && FIRST, 'dist/site/66 or dist/first names no version. Run node build.js first.');
   assert.notEqual(V1, FIRST);
+  assert.equal(versionIn(path.join(SITE, 'sw.js')), undefined, 'the top of the site holds the retiring worker, not an app');
 
   // A deploy of a later version of Ascend 66: the built site again, with this app under another version.
   function deploy(version) {
     const dir = path.join(tmp, version);
     fs.cpSync(SITE, dir, { recursive: true });
+    for (const f of ['sw.js', 'index.html']) fs.writeFileSync(path.join(dir, '66', f), fs.readFileSync(path.join(dir, '66', f), 'utf8').split(V1).join(version));
+    return dir;
+  }
+  // The site as it was before the first app was retired: that app on top, and Ascend 66 in 66/. With a version,
+  // Ascend 66 is there under that earlier version, so the deploy that retires the first app also updates this one.
+  function asItWas(version) {
+    const dir = path.join(tmp, 'before-' + (version || 'alone'));
+    fs.cpSync(OLD_SITE, dir, { recursive: true });
+    if (!version) return dir;
+    fs.cpSync(path.join(SITE, '66'), path.join(dir, '66'), { recursive: true });
     for (const f of ['sw.js', 'index.html']) fs.writeFileSync(path.join(dir, '66', f), fs.readFileSync(path.join(dir, '66', f), 'utf8').split(V1).join(version));
     return dir;
   }
@@ -59,10 +71,25 @@ async function test(name, fn) {
     };
     return { ctx, tab, errors, loads, page: await tab(opt.url) };
   }
-  async function done() { for (const c of open.splice(0)) await c.close().catch(() => {}); site.setRoot(SITE); site.setDown(false); site.missing.length = 0; }
+  async function done() { for (const c of open.splice(0)) await c.close().catch(() => {}); site.setRoot(SITE); site.setDown(false); site.missing.length = 0; site.asked.length = 0; }
+  // Opens an address that sends the window on, and waits until it has settled in Ascend 66.
+  // The page that answers first may be left before it has loaded, and a reload of it may be cut short by the worker.
+  const settled = page => page.waitForFunction(at => location.pathname === at && document.documentElement.classList.contains('ready'), BASE66, { timeout: 20000 });
+  async function lands(page, url) {
+    await page.goto(url, { waitUntil: 'commit' }).catch(() => {});
+    await settled(page);
+  }
+  // Asks the page again and again. (waitForFunction does not wait for what an async question answers.)
+  async function until(page, what, ask, arg) {
+    for (const t0 = Date.now(); Date.now() - t0 < 20000; await page.waitForTimeout(100)) if (await page.evaluate(ask, arg).catch(() => false)) return;
+    throw new Error('waited 20 s in vain for: ' + what);
+  }
+  // Nothing of the first app is left for the top of the site: no worker, no offline copy.
+  const retired = page => until(page, 'the first app’s worker and copy to go', async base => (await navigator.serviceWorker.getRegistrations()).every(r => new URL(r.scope).pathname !== base) && (await caches.keys()).every(k => !k.startsWith('ascend:')), BASE);
   // The page is served by this app's own worker (not by the first app's, whose scope also covers this folder).
   const ours = page => page.waitForFunction(() => { const c = navigator.serviceWorker.controller; return !!c && c.scriptURL.endsWith('/66/sw.js') && window.AppShell.offline; }, null, { timeout: 20000 });
   const copies = page => page.evaluate(() => caches.keys());
+  const workers = page => page.evaluate(async () => (await navigator.serviceWorker.getRegistrations()).map(r => new URL(r.scope).pathname).sort());
   const saved = (page, key) => page.evaluate(k => localStorage.getItem(k), key || KEY);
   const becomes = (page, v) => page.waitForFunction(v => !!window.AppShell && window.AppShell.version === v && document.documentElement.classList.contains('ready'), v, { timeout: 20000 });
   const day = async page => Number(await page.getAttribute('h1.day b', 'data-roll'));
@@ -103,7 +130,7 @@ async function test(name, fn) {
     assert.deepEqual(man.errors, []);
     const m = JSON.parse(man.data), at = p => new URL(p, man.url).pathname;
     assert.equal(m.name, 'Ascend 66');
-    assert.equal(at(m.start_url), BASE66, 'it opens on its own page, not on the first app');
+    assert.equal(at(m.start_url), BASE66, 'it opens on its own page, not on the top of the site');
     assert.equal(at(m.scope), BASE66);
     assert.equal(at(m.id), BASE66);
     assert.equal(m.display, 'standalone');
@@ -121,7 +148,7 @@ async function test(name, fn) {
     assert.deepEqual(await copies(page), ['ascend66:' + BASE66 + ':' + V1]);
     const kept = await page.evaluate(async () => (await (await caches.open((await caches.keys())[0])).keys()).map(r => new URL(r.url).pathname));
     assert.ok(kept.includes(BASE66) && kept.includes(BASE66 + 'assets/hero.webp') && kept.includes(BASE66 + 'fonts/archivo-latin.woff2'));
-    assert.ok(kept.every(p => p.startsWith(BASE66)), 'nothing of the first app is in this copy');
+    assert.ok(kept.every(p => p.startsWith(BASE66)), 'the copy holds nothing from outside its folder');
     site.setDown(true);
     await page.reload();
     await page.waitForSelector('html.ready');
@@ -138,43 +165,120 @@ async function test(name, fn) {
     await done();
   });
 
-  await test('beside the first app: two workers, two copies and two saves, and both open offline', async () => {
-    const { page, errors, loads } = await start({ url: site.url });
+  await test('the main link forwards to Ascend 66 and keeps no worker of its own', async () => {
+    const { page, errors, loads } = await start({ url: null });
+    await lands(page, site.url);
+    await page.waitForSelector('.ob-welcome');
+    assert.deepEqual(loads, [BASE, BASE66]);
+    await ours(page);
+    assert.deepEqual(await workers(page), [BASE66]);
+    assert.deepEqual(await copies(page), ['ascend66:' + BASE66 + ':' + V1]);
+    assert.ok(!site.asked.includes(BASE + 'sw.js'), 'a browser that never had the first app does not fetch the retiring worker');
+    await page.goBack().catch(() => {});
+    assert.notEqual(new URL(page.url()).pathname, BASE, 'Back does not land on the forwarding page again');
+    await lands(page, site.url.slice(0, -1));                              // typed without the slash at its end
+    await lands(page, site.url + 'index.html');
+    await page.click('[data-act="obSample"]');
+    await page.waitForSelector('h1.day');
+    await page.click('[data-act="page:settings"]');
+    await page.waitForSelector('.page.p-settings');
+    assert.doesNotMatch(await page.textContent('.page.p-settings'), /Daily Quest/, 'Settings no longer offers the first app');
+    assert.equal(await page.locator('.page.p-settings a.rowbtn').count(), 0);
+    // With scripts switched off the forward still happens, and Ascend 66 says what it needs.
+    const plain = await browser.newContext({ javaScriptEnabled: false });
+    open.push(plain);
+    const bare = await plain.newPage();
+    await bare.goto(site.url, { waitUntil: 'commit' }).catch(() => {});
+    await bare.waitForURL(u => u.pathname === BASE66, { timeout: 10000 });
+    assert.match(await bare.textContent('body'), /needs JavaScript/);
+    assert.deepEqual(errors, []);
+    assert.deepEqual(site.missing, []);
+    await done();
+  });
+
+  await test('a phone that kept both apps: opening the old one moves it to Ascend 66, clears the first app’s worker and copy, and keeps both saves', async () => {
+    site.setRoot(asItWas('f00dfeed00'));                                     // the site as it was, with an earlier Ascend 66
+    const seed = save(), { ctx, tab, page, errors, loads } = await start({ seed, url: site.url });
     await page.waitForFunction(() => !!navigator.serviceWorker.controller);
     await beginFirst(page);
     const first = await saved(page, OLD_KEY);
     assert.ok(first, 'the first app has its save');
-    assert.equal(await saved(page), null);
+    await page.goto(URL66);
+    await page.waitForSelector('h1.day');
+    await ours(page);
+    const mine = await saved(page);
+    assert.ok(mine);
+    assert.deepEqual((await copies(page)).sort(), ['ascend66:' + BASE66 + ':f00dfeed00', 'ascend:' + BASE + ':' + FIRST].sort());
+    assert.deepEqual(await workers(page), [BASE, BASE66].sort());
+    await page.close();
 
-    // The first visit to the second app goes through the first app's worker, whose scope covers the folder.
+    site.setRoot(SITE);                                                     // the deploy that retires the first app
+    const again = await tab(null);
+    await lands(again, site.url);                                           // the old icon, opened cold: the old copy answers first, then the window is sent on
+    await becomes(again, V1);                                               // and Ascend 66 itself arrives in its new version
+    await again.waitForSelector('h1.day');
+    await ours(again);
+    await retired(again);
+    assert.deepEqual(await workers(again), [BASE66], 'the first app’s worker is gone');
+    assert.deepEqual(await copies(again), ['ascend66:' + BASE66 + ':' + V1], 'and so is its offline copy');
+    assert.equal(await saved(again), mine, 'the Ascend 66 save is the same');
+    assert.equal(await saved(again, OLD_KEY), first, 'the first app’s save is still in the browser');
+    assert.equal(ctx.pages().length, 1);
+
     loads.length = 0;
-    await page.goto(site.url + '66');                                       // typed without the slash at its end
+    await lands(again, site.url);                                           // from now on the main link is the forwarding page
+    assert.deepEqual(loads, [BASE, BASE66]);
+    assert.equal(await again.evaluate(() => window.AppShell.version), V1);
+    await again.waitForSelector('h1.day');
+    site.setDown(true);
+    await again.reload();                                                   // and Ascend 66 still opens with the network gone
+    await again.waitForSelector('html.ready');
+    await again.waitForSelector('h1.day');
+    assert.equal(await saved(again), mine);
+    assert.deepEqual(errors, []);
+    await done();
+  });
+
+  await test('the first app left open is sent to Ascend 66 by the retiring worker as soon as it looks for a new version', async () => {
+    site.setRoot(asItWas());                                                 // a phone that only ever had the first app
+    const { page, errors } = await start({ url: site.url });
+    await page.waitForFunction(() => !!navigator.serviceWorker.controller);
+    await beginFirst(page);                                                 // in use, so the app would only offer a new version, not switch to it
+    const first = await saved(page, OLD_KEY);
+    assert.deepEqual(await copies(page), ['ascend:' + BASE + ':' + FIRST]);
+    site.setRoot(SITE);
+    site.asked.length = 0;
+    await page.evaluate(() => { navigator.serviceWorker.getRegistration().then(r => r.update()); }); // what the app does when it comes back to the front
+    await settled(page);
+    await page.waitForSelector('.ob-welcome');
+    assert.ok(site.asked.includes(BASE + 'sw.js') && !site.asked.includes(BASE), 'the worker sent the window on; the forwarding page was not needed');
+    await ours(page);
+    await retired(page);
+    assert.deepEqual(await workers(page), [BASE66]);
+    assert.deepEqual(await copies(page), ['ascend66:' + BASE66 + ':' + V1]);
+    assert.equal(await saved(page, OLD_KEY), first, 'the first app’s save is still in the browser');
+    assert.deepEqual(errors, []);
+    await done();
+  });
+
+  await test('opening Ascend 66 directly on a phone that kept the first app also clears it, without reloading the page', async () => {
+    site.setRoot(asItWas());
+    const { page, errors, loads } = await start({ url: site.url });
+    await page.waitForFunction(() => !!navigator.serviceWorker.controller);
+    await beginFirst(page);
+    const first = await saved(page, OLD_KEY);
+    site.setRoot(SITE);
+    loads.length = 0;
+    await page.goto(URL66);                                                 // the first app’s worker still covers this folder and passes the request on
     await page.waitForSelector('html.ready');
-    assert.equal(new URL(page.url()).pathname, BASE66);
     await page.waitForSelector('.ob-welcome');
     await ours(page);
+    await retired(page);
     await page.waitForTimeout(600);
-    assert.deepEqual(loads.filter(p => p === BASE66), [BASE66], 'taking the page over does not reload it');
-    assert.deepEqual((await copies(page)).sort(), ['ascend66:' + BASE66 + ':' + V1, 'ascend:' + BASE + ':' + FIRST].sort());
-    assert.deepEqual((await page.evaluate(async () => (await navigator.serviceWorker.getRegistrations()).map(r => new URL(r.scope).pathname))).sort(), [BASE, BASE66].sort());
-    await page.click('[data-act="obSample"]');
-    await page.waitForSelector('h1.day');
-    assert.ok(await saved(page));
-    assert.equal(await saved(page, OLD_KEY), first, 'the first app’s save is not touched');
-
-    site.setDown(true);
-    await page.reload();
-    await page.waitForSelector('html.ready');
-    assert.equal(await day(page), 14);
-    await page.click('[data-act="page:settings"]');
-    await page.click('.page.p-settings a.rowbtn');                          // "Open Ascend: Daily Quest"
-    await page.waitForSelector('.hud');
-    assert.equal(new URL(page.url()).pathname, BASE);
-    assert.equal(await page.evaluate(() => navigator.serviceWorker.controller.scriptURL.endsWith('/66/sw.js')), false, 'the first app is still served by its own worker');
+    assert.deepEqual(loads, [BASE66], 'the page was loaded once');
+    assert.equal(await page.evaluate(() => window.AppShell.updateReady), false, 'and it is not told that a new version is waiting');
+    assert.deepEqual(await copies(page), ['ascend66:' + BASE66 + ':' + V1]);
     assert.equal(await saved(page, OLD_KEY), first);
-    await page.goto(URL66);
-    await page.waitForSelector('html.ready');
-    assert.equal(await day(page), 14);
     assert.deepEqual(errors, []);
     await done();
   });
@@ -203,10 +307,8 @@ async function test(name, fn) {
     await done();
   });
 
-  await test('a version that arrives while the app is opening simply appears, and the first app’s copy stays', async () => {
-    const seed = save(), { ctx, tab, page, errors } = await start({ seed, url: site.url });
-    await page.waitForFunction(() => !!navigator.serviceWorker.controller);
-    await page.goto(URL66);
+  await test('a version that arrives while the app is opening simply appears', async () => {
+    const seed = save(), { ctx, tab, page, errors } = await start({ seed });
     await page.waitForSelector('h1.day');
     await ours(page);
     const before = await saved(page);
@@ -218,7 +320,7 @@ async function test(name, fn) {
     await again.waitForSelector('h1.day');
     assert.equal(await saved(again), before);
     await ours(again);
-    assert.deepEqual((await copies(again)).sort(), ['ascend66:' + BASE66 + ':f00dfeed02', 'ascend:' + BASE + ':' + FIRST].sort());
+    assert.deepEqual(await copies(again), ['ascend66:' + BASE66 + ':f00dfeed02']);
     assert.equal(ctx.pages().length, 1);
     assert.deepEqual(errors, []);
     await done();

@@ -12,9 +12,10 @@ it. It follows that app's shape under a name of its own. Nothing of Life Reset's
 pictures or text is used: the mark, the 13 paintings and every line of copy were made for this
 app.
 
-**Where it lives: https://kcglr.github.io/ascend-gym-project/66/**, beside the first app
-(Ascend: Daily Quest), which stays at the top of the site. The two do not share anything on a
-device: each has its own save, its own offline copy and its own home-screen icon.
+**Where it lives: https://kcglr.github.io/ascend-gym-project/66/** The main link of the site
+forwards here. The first app of this repository, Ascend: Daily Quest, was the top of the site
+until 30 Nov 2026 and is retired; a phone that kept it is moved over (see `moved/` and the main
+README). This address stays as it is, because it is the one the app is installed from.
 
 ## What is in it
 
@@ -57,13 +58,13 @@ a bar while the clock is ahead, and "Back to real time" puts everything back.
 | `build.js` | Builds `dist/site/66/` (the web app) and `dist/artifact66/` (the same page as a Claude Artifact). It stops if the script does not parse, if a picture, an icon or a file is missing or unused, or if a token of the look is set twice. |
 | `tests/engine.test.js` | 44 rule tests. |
 | `tests/ui.test.js` | 20 checks that drive the page in a phone-sized browser with a fixed clock: the opening, the board, sheets, journal, league and friends, tools, a new day arriving, the Lab, backup and restore as a file and as text, Hard Mode, the last day, every screen at 390 and 320 px, and the Artifact form with and without the viewer's file save. `W=320 H=568 node ascend66/tests/ui.test.js` runs all of it on the smallest phone. |
-| `tests/pwa.test.js` | 5 checks of the installable app next to the first one: install tags and manifest, the offline copy, both apps installed side by side and offline, and a new version arriving in use and at launch. |
+| `tests/pwa.test.js` | 8 checks of the installable app and of the top of the site: install tags and manifest, the offline copy, a new version arriving in use and at launch, the main link forwarding here, and a phone that kept the first app being moved over (both apps kept, the first app left open, this app opened directly) with the first app's worker and copy cleared and both saves kept. |
 | `tests/gallery.js` | Saves a picture of every screen for looking at the design. |
 
 ## Build and test
 
 ```
-node build.js                          # at the top of the repository: builds both apps
+node build.js                          # at the top of the repository: builds everything in dist/
 node ascend66/build.js                 # only this one
 node ascend66/tests/engine.test.js     # the rules
 node ascend66/tests/ui.test.js         # the page in a browser (after a build)
@@ -104,9 +105,10 @@ need Playwright with Chromium.
   The backup as text is always there, and where copying is refused the text is shown to be copied
   by hand. Progress is kept in the browser the page is opened in. Its side gutters follow the
   phone's safe areas.
-- **Beside the first app.** The first app's service worker covers this folder too and passes its
-  requests through to the network. This app registers its own worker for `66/`, with its own cache
-  names, and only counts that one as its offline copy.
+- **After the first app.** A phone that kept the first app still has that app's service worker,
+  whose scope covers this folder too and which passes its requests through to the network. This
+  app registers its own worker for `66/`, with its own cache names, and only counts that one as
+  its offline copy. The worker in `moved/` then removes the old one.
 
 ## Art
 

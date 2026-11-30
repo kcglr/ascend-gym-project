@@ -1,7 +1,7 @@
 // Builds Ascend 66 in both of its forms from the files in src/. Run: node ascend66/build.js
-// (node build.js at the top of the repository builds the first app and then runs this.)
+// (node build.js at the top of the repository writes the rest of dist/ and then runs this.)
 //
-//   dist/site/66/      The installable web app, served by GitHub Pages next to the first app, at .../66/.
+//   dist/site/66/      The installable web app, served by GitHub Pages at .../66/. The top of the site forwards here.
 //   dist/artifact66/   The same page as a Claude Artifact takes it, published with the pictures in assets/.
 //
 // It stops if the page asks for a picture or an icon that does not exist, or if the site would miss a file.

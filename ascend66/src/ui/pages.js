@@ -184,7 +184,6 @@ acts.equip = (t, id) => { E.equip(S, id); sfx.tap(); buzz(8); commit(); };
 acts.setChar = () => { S.program.char = !S.program.char; sfx.tap(); commit(); toast(S.program.char ? `${ic('sword')} Character Mode is on.` : 'Character Mode is off. Your gear is kept.'); };
 
 // ----- settings -----
-const UP = '../';
 PAGES.settings = () => {
   const P = S.program, t = today(), set = S.settings, sh = Shell, L = E.level(S.xp), edit = E.canEdit(S), files = !!(sh || filer);
   const tog = (k, name, sub, on) => `<button class="rowbtn tog${on ? ' on' : ''}" data-act="set:${k}" aria-pressed="${!!on}"><span><b>${name}</b><small>${sub}</small></span><i class="sw"><i></i></i></button>`;
@@ -225,7 +224,6 @@ PAGES.settings = () => {
       <div class="rowbtn static">${ic('wifi')}<span><b>${sh.offline ? 'Works offline' : 'Not kept offline yet'}</b><small>${sh.offline ? 'A copy of the app is kept on this device.' : 'The offline copy is made after the first full load.'}</small></span></div>
       ${install}
       ${sh.updateReady ? `<button class="rowbtn hot" data-act="appUpdate">${ic('bolt')}<span><b>A new version is ready</b><small>Tap to switch to it.</small></span>${ic('right')}</button>` : `<button class="rowbtn" data-act="appCheck">${ic('refresh')}<span><b>Check for a new version</b><small>${sh.built ? 'This one is from ' + sh.built + '.' : 'Usually it updates by itself.'}</small></span>${ic('right')}</button>`}
-      <a class="rowbtn" href="${UP}">${ic('swap')}<span><b>Open Ascend: Daily Quest</b><small>The first app is still here, with its own save.</small></span>${ic('right')}</a>
     </section>` : ''}
     <section>${lab('Lab', 'for trying things out')}
       <button class="rowbtn" data-act="lab:1">${ic('hourglass')}<span><b>Skip to tomorrow</b><small>Moves the app’s clock one day ahead, to see what tomorrow asks. What is not done today counts as missed.</small></span>${ic('right')}</button>
