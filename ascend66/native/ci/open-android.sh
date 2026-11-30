@@ -10,7 +10,12 @@ ID=$(node -p "require('$(cd "$(dirname "$0")/.." && pwd)/capacitor.config.json')
 mkdir -p "$OUT"
 LOG="$OUT/android.log"
 ours() { grep -E 'Capacitor|AndroidRuntime|chromium|ActivityManager.*'"$ID" "$LOG" | tail -n 200; }
-fail() { echo "::error::$1"; echo "---- what the phone wrote about the app ----"; ours; exit 1; }
+fail() {
+  echo "::error::$1"
+  echo "---- what the phone wrote about the app ----"; ours
+  echo "---- the last lines the phone wrote at all ----"; tail -n 40 "$LOG"
+  exit 1
+}
 
 adb install -r "$APK" || fail "The Android app could not be installed."
 adb logcat -c || true
@@ -32,5 +37,9 @@ ours
 echo "----"
 grep -q 'Ascend 66 is up: version [0-9a-f]\{10\}, android, with Haptics, Filesystem, Share' "$LOG" \
   || fail "The Android app did not report that its first screen came up with its three plugins."
-if grep -q ' E Capacitor/Console\|FATAL EXCEPTION' "$LOG"; then fail "The Android app reported an error while it started."; fi
+# One error is the bridge's own and is let through: it tries to set the safe areas before the page exists,
+# says so, and sets them again once the page is there (SystemBars.java in @capacitor/android).
+if grep ' E Capacitor/Console\|FATAL EXCEPTION' "$LOG" | grep -qv 'Error injecting safe area CSS'; then
+  fail "The Android app reported an error while it started."
+fi
 echo "The Android app opened: $(grep -o 'Ascend 66 is up.*' "$LOG" | head -1)"

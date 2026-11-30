@@ -80,10 +80,18 @@ jobs:
           if-no-files-found: ignore
 
   android:
-    name: Android app, built and opened in an emulator
+    name: Android app, built and opened in an emulator (${{ matrix.gpu }}, ${{ matrix.phone }})
     if: github.event_name != 'push'
     runs-on: ubuntu-latest
     timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        # Three ways to run the emulator, to find one in which it survives drawing the app.
+        include:
+          - { gpu: swangle_indirect, phone: pixel_6, still: false }
+          - { gpu: swangle_indirect, phone: Nexus 4, still: true }
+          - { gpu: swiftshader_indirect, phone: Nexus 4, still: true }
     steps:
       - uses: actions/checkout@v6
         with:
@@ -104,6 +112,7 @@ jobs:
         working-directory: ascend66/native/android
         run: ./gradlew assembleDebug --no-daemon
       - name: Keep the test app
+        if: matrix.phone == 'pixel_6'
         uses: actions/upload-artifact@v6
         with:
           name: android-test-app
@@ -119,14 +128,15 @@ jobs:
           api-level: 34
           target: google_apis
           arch: x86_64
-          profile: pixel_6
-          disable-animations: false
+          profile: ${{ matrix.phone }}
+          disable-animations: ${{ matrix.still }}
+          emulator-options: -no-window -gpu ${{ matrix.gpu }} -no-snapshot -noaudio -no-boot-anim
           script: bash ascend66/native/ci/open-android.sh ascend66/native/android/app/build/outputs/apk/debug/app-debug.apk "$RUNNER_TEMP/shots"
       - name: Keep the picture and the log
         if: always()
         uses: actions/upload-artifact@v6
         with:
-          name: android-first-screen
+          name: android-first-screen-${{ strategy.job-index }}
           path: ${{ runner.temp }}/shots
           if-no-files-found: ignore
 
