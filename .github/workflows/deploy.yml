@@ -1,6 +1,8 @@
-# Builds the two installable web apps (Ascend: Daily Quest at the top of the site, Ascend 66 in 66/) and publishes
-# them on GitHub Pages. A push to main deploys. A pull request runs the rule tests, the build and the browser test
-# suites of both apps without deploying, so a break shows before a merge.
+# Builds the site (Ascend 66 in 66/, and a top that forwards to it) and publishes it on GitHub Pages. A push to
+# main deploys. A pull request runs the rule tests, the build and the browser test suites of Ascend 66 without
+# deploying, so a break shows before a merge. The first app, Ascend: Daily Quest, is retired: it is still built,
+# because the Ascend 66 suite installs it first to check that a phone that kept it is moved over, and its rule
+# tests still run. Its own two browser suites are no longer part of the checks.
 # In the repository settings, Pages has to use "GitHub Actions" as its source.
 name: Deploy
 
@@ -27,10 +29,10 @@ jobs:
       - uses: actions/setup-node@v6
         with:
           node-version: 22
-      - name: Rule tests
-        run: node tests/engine.test.js
       - name: Rule tests, Ascend 66
         run: node ascend66/tests/engine.test.js
+      - name: Rule tests, the retired first app
+        run: node tests/engine.test.js
       - name: Build
         run: node build.js
       - name: Upload the site
@@ -39,7 +41,7 @@ jobs:
         with:
           path: dist/site
 
-  # The browser suites drive both forms of the page the way a phone does (a few minutes each). They run on pull
+  # The browser suites drive the page and the site the way a phone does (a few minutes). They run on pull
   # requests and by hand; a push to main deploys without waiting for them.
   browser-tests:
     if: github.event_name != 'push'
@@ -56,13 +58,9 @@ jobs:
         run: npm install --no-save playwright@1.63.0 && npx playwright install --with-deps chromium
       - name: Build
         run: node build.js
-      - name: Browser tests, Claude Artifact form
-        run: node tests/ui.test.js
-      - name: Browser tests, web app
-        run: node tests/pwa.test.js
       - name: Browser tests, Ascend 66
         run: node ascend66/tests/ui.test.js
-      - name: Browser tests, Ascend 66 as a web app beside the first one
+      - name: Browser tests, Ascend 66 as a web app, and the move over from the first app
         run: node ascend66/tests/pwa.test.js
 
   deploy:

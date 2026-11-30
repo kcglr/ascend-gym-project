@@ -2,7 +2,7 @@
   "name": "ascend-daily-quest",
   "version": "0.2.0",
   "private": true,
-  "description": "Ascend: Daily Quest, a gamified daily workout tracker, and Ascend 66, a 66-day habit program. Both are installable web apps.",
+  "description": "Ascend 66, a 66-day habit program, as an installable web app. The retired first app, Ascend: Daily Quest, is still built for the tests that move a phone over from it.",
   "scripts": {
     "build": "node build.js",
     "test": "node tests/engine.test.js && node ascend66/tests/engine.test.js",

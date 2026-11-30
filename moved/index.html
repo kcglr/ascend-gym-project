@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#0b0a09">
+<title>Ascend 66</title>
+<noscript><meta http-equiv="refresh" content="0; url=66/"></noscript>
+<style>
+  html { color-scheme: dark; background: #0b0a09; }
+  body { margin: 0; min-height: 100vh; min-height: 100dvh; display: grid; place-items: center; font: 600 17px/1.3 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+  a { padding: 16px 24px; color: #f2e9d8; }
+</style>
+</head>
+<body>
+<a href="66/">Open Ascend 66</a>
+<script>
+// The main link of the site. Ascend: Daily Quest lived here until 30 Nov 2026; the app is Ascend 66 now, in 66/,
+// and this page only forwards to it. On the way it clears what the first app left for this folder in the
+// browser (its service worker and its offline copy), which sw.js beside this page does as well. The first
+// app's save and everything of Ascend 66 are left alone.
+(async () => {
+  let gone = false;
+  const go = () => { if (!gone) { gone = true; location.replace('66/'); } };
+  const late = setTimeout(go, 1500); // forward even where the browser never answers
+  try {
+    const here = new URL('./', location.href);
+    if (navigator.serviceWorker) for (const r of await navigator.serviceWorker.getRegistrations()) if (r.scope === here.href) await r.unregister();
+    if (window.caches) for (const key of await caches.keys()) if (key.startsWith('ascend:' + here.pathname + ':')) await caches.delete(key);
+  } catch (e) {}
+  clearTimeout(late);
+  go();
+})();
+</script>
+</body>
+</html>
