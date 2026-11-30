@@ -397,12 +397,31 @@ async function shareText(text, title) {
   try { if (navigator.share) { await navigator.share({ title: title || 'Ascend 66', text }); return true; } } catch (e) { if (e && e.name === 'AbortError') return false; }
   return copyText(text);
 }
-function saveFile(name, text, type) {
+// A page inside a Claude Artifact cannot start a download. There the viewer hands the file over for the page:
+// `filer` is that helper once it has answered, and stays null wherever there is none.
+let filer = null;
+if (!Shell && window.claude && typeof window.claude.use === 'function') {
+  try { Promise.resolve(window.claude.use('downloads')).then(d => { if (d && typeof d.save === 'function') { filer = d; if (root.classList.contains('ready')) render(); } }).catch(() => {}); } catch (e) {}
+}
+// Gives the person a file. Says 'saved', 'declined' (they said no, so there is nothing to report), 'wait' or 'failed'.
+// It has to be called straight from the tap, with nothing awaited before it.
+async function saveFile(name, text) {
+  if (filer) {
+    try { await filer.save({ filename: name, data: text }); return 'saved'; }
+    catch (e) {
+      const c = e && e.code;
+      if (c === 'declined') return 'declined';
+      if (c === 'rate_limited') return 'wait';
+      if (!['too_large', 'bad_request', 'transform_error', 'rejected_extension'].includes(c)) { filer = null; render(); }   // files cannot be saved in this view: stop offering one
+      return 'failed';
+    }
+  }
+  if (!Shell) return 'failed';
   try {
-    const a = document.createElement('a'), url = URL.createObjectURL(new Blob([text], { type: type || 'application/json' }));
+    const a = document.createElement('a'), url = URL.createObjectURL(new Blob([text], { type: 'application/json' }));
     a.href = url; a.download = name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 5000);
-    return true;
-  } catch (e) { return false; }
+    return 'saved';
+  } catch (e) { return 'failed'; }
 }
 // A photo from the camera or the library, made small enough to keep.
 function pickPhoto() {

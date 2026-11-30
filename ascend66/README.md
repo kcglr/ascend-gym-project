@@ -56,7 +56,7 @@ a bar while the clock is ahead, and "Back to real time" puts everything back.
 | `fonts/`, `icons/`, `splash/` | Archivo, Instrument Sans and JetBrains Mono (SIL Open Font License), the icons and the launch pictures. |
 | `build.js` | Builds `dist/site/66/` (the web app) and `dist/artifact66/` (the same page as a Claude Artifact). It stops if the script does not parse, if a picture, an icon or a file is missing or unused, or if a token of the look is set twice. |
 | `tests/engine.test.js` | 44 rule tests. |
-| `tests/ui.test.js` | 19 checks that drive the page in a phone-sized browser with a fixed clock: the opening, the board, sheets, journal, league and friends, tools, a new day arriving, the Lab, backup and restore as a file and as text, Hard Mode, the last day, every screen at 390 and 320 px, and the Artifact form. `W=320 H=568 node ascend66/tests/ui.test.js` runs all of it on the smallest phone. |
+| `tests/ui.test.js` | 20 checks that drive the page in a phone-sized browser with a fixed clock: the opening, the board, sheets, journal, league and friends, tools, a new day arriving, the Lab, backup and restore as a file and as text, Hard Mode, the last day, every screen at 390 and 320 px, and the Artifact form with and without the viewer's file save. `W=320 H=568 node ascend66/tests/ui.test.js` runs all of it on the smallest phone. |
 | `tests/pwa.test.js` | 5 checks of the installable app next to the first one: install tags and manifest, the offline copy, both apps installed side by side and offline, and a new version arriving in use and at launch. |
 | `tests/gallery.js` | Saves a picture of every screen for looking at the design. |
 
@@ -99,8 +99,11 @@ need Playwright with Chromium.
 - **Browsers.** Written for current phones: Safari 16.4 or Chrome 111 and later. Tints are mixed with
   `color-mix()`, and an older browser would show the app without them.
 - **As a Claude Artifact** the same page runs without the installable shell. A page there cannot
-  hand over a file, so Settings offers the backup as text only, and where copying is refused the
-  text is shown to be copied by hand. Its side gutters follow the phone's safe areas.
+  start a download, so a backup file goes through the viewer's own save (the `downloads`
+  capability, declared when the page is published) and is only offered where the viewer answers.
+  The backup as text is always there, and where copying is refused the text is shown to be copied
+  by hand. Progress is kept in the browser the page is opened in. Its side gutters follow the
+  phone's safe areas.
 - **Beside the first app.** The first app's service worker covers this folder too and passes its
   requests through to the network. This app registers its own worker for `66/`, with its own cache
   names, and only counts that one as its offline copy.

@@ -117,6 +117,8 @@ async function test(name, fn) {
     await t.page.locator('.page [data-act="wipe"]').click();
     await t.page.waitForSelector('.ob-welcome');
   }
+  // The Artifact takes its fonts from Google Fonts. The tests do not depend on that host being reachable.
+  const noFonts = page => page.route('https://fonts.googleapis.com/**', r => r.fulfill({ status: 200, contentType: 'text/css', body: '' }));
   // What the page does with the clipboard: `true` takes the text (it is then in window.copied), `false` refuses, as some app views do.
   const clipboard = works => page => page.addInitScript(ok => {
     Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { writeText: s => (ok ? (window.copied = s, Promise.resolve()) : Promise.reject(new Error('refused'))) } });
@@ -617,8 +619,7 @@ async function test(name, fn) {
   await test('the page also runs as a Claude Artifact, with its pictures beside it', async () => {
     const art = await serve({ page: path.join(__dirname, '..', '..', 'dist', 'artifact66', 'index.html'), assets: path.join(__dirname, '..', 'assets') });
     try {
-      // The Artifact takes its fonts from Google Fonts. The test does not depend on that host being reachable.
-      const t = await start({ url: art.url, before: async page => { await clipboard(false)(page); await page.route('https://fonts.googleapis.com/**', r => r.fulfill({ status: 200, contentType: 'text/css', body: '' })); } }), { page } = t;
+      const t = await start({ url: art.url, before: async page => { await clipboard(false)(page); await noFonts(page); } }), { page } = t;
       await page.waitForSelector('.ob-welcome');
       assert.equal(await page.evaluate(() => typeof window.AppShell), 'undefined', 'there is no app shell inside an Artifact');
       await t.act('obSample');
@@ -654,6 +655,42 @@ async function test(name, fn) {
       assert.deepEqual(await t.saved(), before, 'pasted back, it is all there again');
       assert.deepEqual(art.missing, [], 'every picture the page asked for exists');
       assert.ok(art.asked.includes('/assets/hero.webp'));
+      clean(t);
+    } finally { art.close(); }
+  });
+
+  await test('inside Claude a backup file goes through the viewer, which can say no or stop answering', async () => {
+    const art = await serve({ page: path.join(__dirname, '..', '..', 'dist', 'artifact66', 'index.html'), assets: path.join(__dirname, '..', 'assets') });
+    try {
+      // A stand-in for what the viewer gives a page: claude.use('downloads') answers a little after the page has started.
+      const viewer = page => page.addInitScript(() => {
+        window.saves = [];
+        const downloads = Object.freeze({ save: req => { window.saves.push(req); return window.sayNo ? Promise.reject({ code: window.sayNo, message: 'no' }) : Promise.resolve({ status: 'saved' }); } });
+        window.claude = { use: name => new Promise(res => setTimeout(() => res(name === 'downloads' ? downloads : null), 60)) };
+      });
+      const t = await start({ url: art.url, before: async page => { await viewer(page); await noFonts(page); } }), { page } = t;
+      await t.act('obSample');
+      await page.waitForSelector('h1.day');
+      const before = await t.saved(), save = page.locator('.page [data-act="backupSave"]');
+      await t.act('page:settings');
+      await save.waitFor();                                                // offered once the viewer has answered
+      await save.click();
+      await page.waitForSelector('.toast.good');
+      const file = await page.evaluate(() => window.saves[0]);
+      assert.equal(file.filename, 'ascend66-2026-03-18.json');
+      assert.deepEqual(JSON.parse(file.data).state, before);
+      await page.evaluate(() => { window.sayNo = 'declined'; });
+      await save.click();
+      await page.waitForFunction(() => window.saves.length === 2);
+      await page.waitForTimeout(250);
+      assert.equal(await page.locator('.toast.bad').count(), 0, 'a no is an answer, not an error');
+      assert.equal(await save.count(), 1);
+      await page.evaluate(() => { window.sayNo = 'unavailable'; });
+      await save.click();
+      await page.waitForSelector('.toast.bad');
+      await t.gone('.page [data-act="backupSave"]');                       // files cannot be saved in this view, so none is offered any more
+      assert.equal(await page.locator('.page [data-act="backupCopy"]').count(), 1, 'the backup as text stays');
+      assert.deepEqual(await t.wide(), []);
       clean(t);
     } finally { art.close(); }
   });

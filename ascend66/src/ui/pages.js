@@ -186,7 +186,7 @@ acts.setChar = () => { S.program.char = !S.program.char; sfx.tap(); commit(); to
 // ----- settings -----
 const UP = '../';
 PAGES.settings = () => {
-  const P = S.program, t = today(), set = S.settings, sh = Shell, L = E.level(S.xp), edit = E.canEdit(S);
+  const P = S.program, t = today(), set = S.settings, sh = Shell, L = E.level(S.xp), edit = E.canEdit(S), files = !!(sh || filer);
   const tog = (k, name, sub, on) => `<button class="rowbtn tog${on ? ' on' : ''}" data-act="set:${k}" aria-pressed="${!!on}"><span><b>${name}</b><small>${sub}</small></span><i class="sw"><i></i></i></button>`;
   const WHY = { new: 'replaced by a new program', hard: 'reset by Hard Mode', restart: 'restarted' };
   const install = !sh ? '' : sh.standalone ? `<div class="rowbtn static">${ic('check')}<span><b>Installed</b><small>You opened this from your home screen.</small></span></div>`
@@ -216,10 +216,10 @@ PAGES.settings = () => {
     </section>
     <section>${lab('Your data', saveOk ? 'saved on this device' : 'not saved')}
       ${saveOk ? '' : `<p class="aim bad">${ic('ban')}<span>This browser is not letting the app save (private mode does that). Keep a backup.</span></p>`}
-      ${sh ? `<button class="rowbtn" data-act="backupSave">${ic('download')}<span><b>Save a backup file</b><small>Everything except the journal photos.</small></span>${ic('right')}</button>` : ''}
-      <button class="rowbtn" data-act="backupCopy">${ic('copy')}<span><b>${sh ? 'Copy the backup as text' : 'Copy a backup'}</b><small>${sh ? 'For when a file cannot be saved.' : 'Everything except the journal photos, as text to keep in a note.'}</small></span>${ic('right')}</button>
+      ${files ? `<button class="rowbtn" data-act="backupSave">${ic('download')}<span><b>Save a backup file</b><small>Everything except the journal photos.</small></span>${ic('right')}</button>` : ''}
+      <button class="rowbtn" data-act="backupCopy">${ic('copy')}<span><b>${files ? 'Copy the backup as text' : 'Copy a backup'}</b><small>${files ? 'For when a file cannot be saved.' : 'Everything except the journal photos, as text to keep in a note.'}</small></span>${ic('right')}</button>
       <button class="rowbtn" data-act="restore">${ic('upload')}<span><b>Restore a backup</b><small>From a file or from the text. Replaces what is on this device.</small></span>${ic('right')}</button>
-      <p class="fine">There are no accounts. Your progress lives in this browser on this device, so a backup is the only copy that survives a lost phone.${sh ? '' : ' This is the preview page: copy a backup before you clear this browser or move to another one.'}${set.shift ? ' While the Lab’s clock is ahead, a backup holds your progress as it really is.' : ''}</p>
+      <p class="fine">There are no accounts. Your progress lives in this browser on this device, so a backup is the only copy that survives a lost phone.${sh ? '' : ' This is the preview page: take a backup before you clear this browser or move to another one.'}${set.shift ? ' While the Lab’s clock is ahead, a backup holds your progress as it really is.' : ''}</p>
     </section>
     ${sh ? `<section>${lab('App', 'version ' + sh.version)}
       <div class="rowbtn static">${ic('wifi')}<span><b>${sh.offline ? 'Works offline' : 'Not kept offline yet'}</b><small>${sh.offline ? 'A copy of the app is kept on this device.' : 'The offline copy is made after the first full load.'}</small></span></div>
@@ -249,10 +249,12 @@ acts.restartRun = t => {
   E.restart(S, now()); ui.pages = []; ui.day = 0; ui.tab = 'home'; ui.seen = 0; commit(); sfx.clear();
   toast(`${ic('flag')} Day 1 again. Your XP, level and achievements stay.`, 'good', 3600);
 };
-// A page inside a Claude Artifact cannot hand over a file, so there the backup is text: copied, or shown to be copied by hand.
-acts.backupSave = () => {
-  const name = 'ascend66-' + E.dayKey(Date.now()) + '.json', ok = saveFile(name, backupText());
-  toast(ok ? `${ic('download')} Saved as ${name}` : `${ic('ban')} A file could not be saved here. Copy it as text instead.`, ok ? 'good' : 'bad', 3600);
+// The backup as a file where one can be saved, and always as text: copied, or shown to be copied by hand.
+acts.backupSave = async () => {
+  const name = 'ascend66-' + E.dayKey(Date.now()) + '.json', viewer = !!filer, how = await saveFile(name, backupText());
+  if (how === 'saved') toast(`${ic('download')} ${viewer ? 'Backup file handed over. Keep it somewhere safe.' : 'Saved as ' + name}`, 'good', 3600);
+  else if (how === 'wait') toast(`${ic('clock')} One moment, then try again.`, '', 2600);
+  else if (how === 'failed') toast(`${ic('ban')} A file could not be saved here. Copy it as text instead.`, 'bad', 3600);
 };
 acts.backupCopy = async () => {
   const text = backupText();
