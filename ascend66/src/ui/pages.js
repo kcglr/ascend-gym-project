@@ -232,9 +232,19 @@ PAGES.settings = () => {
     <section>${lab('Start over')}
       <button class="key gh big danger" data-act="wipe">${ic('trash')}Erase everything</button>
     </section>
-    <p class="fine center">Ascend 66. The pictures and words were made for this app.<br>Fonts: Archivo, Instrument Sans and JetBrains Mono, under the SIL Open Font License.</p>
+    <section>${lab('About')}
+      <button class="rowbtn" data-act="page:privacy">${ic('lock')}<span><b>Privacy</b><small>Nothing you enter leaves this device.</small></span>${ic('right')}</button>
+      <button class="rowbtn" data-act="page:credits">${ic('feather')}<span><b>Credits and licences</b><small>Where the pictures, words and fonts come from.</small></span>${ic('right')}</button>
+      <a class="rowbtn" href="${D.LEGAL.supportUrl}" target="_blank" rel="noopener">${ic('heart')}<span><b>Help and contact</b><small>Opens the support page in your browser.</small></span>${ic('right')}</a>
+    </section>
+    <p class="fine center">Ascend 66. The pictures and words were made for this app.<br>Not medical advice. Check with a doctor before a new exercise plan.</p>
   </div>`;
 };
+// The small print, from the same text the site's pages are written from (D.LEGAL).
+const legalBody = list => list.map(([h, ps]) => `<section class="legal"><h2>${h}</h2>${ps.map(t => `<p>${t}</p>`).join('')}</section>`).join('');
+PAGES.privacy = () => `${phead('Privacy')}<div class="pbody"><p class="sub">Last updated ${D.LEGAL.updated}.</p>${legalBody(D.LEGAL.privacy)}
+  <section class="legal"><h2>Contact</h2><p>Questions about this policy go through <a href="${D.LEGAL.supportUrl}" target="_blank" rel="noopener">the support page</a>.</p><p class="fine">The same policy is published at ${D.LEGAL.privacyUrl.replace('https://', '')}</p></section></div>`;
+PAGES.credits = () => `${phead('Credits')}<div class="pbody">${legalBody(D.LEGAL.credits)}</div>`;
 ins.sName = t => { S.name = t.value.slice(0, 20).trim() || 'Player'; save(); };
 acts.set = (t, k) => {
   if (k === 'char') { acts.setChar(); return; }

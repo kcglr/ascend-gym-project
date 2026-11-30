@@ -155,8 +155,10 @@ const D66 = (() => {
   ];
   const TIERS = ['', 'Common', 'Rare', 'Epic', 'Mythic'];
 
-  // Cards: one line from a real book, old enough to be out of copyright in the United States, quoted by the
-  // sentence with its author and source. Five suits, one per stat.
+  // Cards: one line from a real book, quoted by the sentence with its author and source. Five suits, one per stat.
+  // Every line is free to use anywhere the app is sold: its author and its translator died more than 70 years
+  // ago (before 1955), or the line was translated from the original for this app, in which case no translator
+  // is named. Keep it that way when adding one, and keep the order: a drawn card is kept by its place in the list.
   const Q = (s, text, who, book) => ({ s, text, who, book });
   const QUOTES = [
     Q('dis', 'In the morning when thou risest unwillingly, let this thought be present—I am rising to the work of a human being.', 'Marcus Aurelius', 'Meditations, V.1 (tr. George Long)'),
@@ -167,11 +169,11 @@ const D66 = (() => {
     Q('dis', 'Well done is better than well said.', 'Benjamin Franklin', 'Poor Richard’s Almanack'),
     Q('dis', 'Lost time is never found again.', 'Benjamin Franklin', 'Poor Richard’s Almanack'),
     Q('dis', 'Little strokes fell great oaks.', 'Benjamin Franklin', 'Poor Richard’s Almanack'),
-    Q('dis', 'While we are postponing, life speeds by.', 'Seneca', 'Moral Letters to Lucilius, I (tr. R. M. Gummere)'),
-    Q('dis', 'We are what we repeatedly do. Excellence, then, is not an act but a habit.', 'Will Durant', 'The Story of Philosophy'),
+    Q('dis', 'While we put it off, life runs past.', 'Seneca', 'Moral Letters to Lucilius, I'),
+    Q('dis', 'Great works are performed, not by strength, but perseverance.', 'Samuel Johnson', 'Rasselas, XIII'),
     Q('dis', 'Do the Duty which lies nearest thee, which thou knowest to be a Duty! Thy second Duty will already have become clearer.', 'Thomas Carlyle', 'Sartor Resartus'),
     Q('foc', 'Such as are thy habitual thoughts, such also will be the character of thy mind; for the soul is dyed by the thoughts.', 'Marcus Aurelius', 'Meditations, V.16 (tr. George Long)'),
-    Q('foc', 'When a man does not know what harbour he is making for, no wind is the right wind.', 'Seneca', 'Moral Letters to Lucilius, LXXI (tr. R. M. Gummere)'),
+    Q('foc', 'If you do not know which harbour you are sailing for, no wind is in your favour.', 'Seneca', 'Moral Letters to Lucilius, LXXI'),
     Q('foc', 'Our life is frittered away by detail.', 'Henry David Thoreau', 'Walden'),
     Q('foc', 'To be awake is to be alive.', 'Henry David Thoreau', 'Walden'),
     Q('foc', 'The cost of a thing is the amount of what I will call life which is required to be exchanged for it.', 'Henry David Thoreau', 'Walden'),
@@ -197,17 +199,17 @@ const D66 = (() => {
     Q('con', 'If one advances confidently in the direction of his dreams, and endeavors to live the life which he has imagined, he will meet with a success unexpected in common hours.', 'Henry David Thoreau', 'Walden'),
     Q('con', 'Our doubts are traitors, / And make us lose the good we oft might win / By fearing to attempt.', 'William Shakespeare', 'Measure for Measure'),
     Q('con', 'Far better it is to dare mighty things, to win glorious triumphs, even though checkered by failure, than to take rank with those poor spirits who neither enjoy much nor suffer much.', 'Theodore Roosevelt', 'The Strenuous Life'),
-    Q('con', 'Optimism is the faith that leads to achievement; nothing can be done without hope.', 'Helen Keller', 'Optimism'),
+    Q('con', 'They can, because they believe they can.', 'Virgil', 'Aeneid, V'),
     Q('con', 'To see what is right and not to do it is want of courage.', 'Confucius', 'Analects, II.24 (tr. James Legge)'),
-    Q('wis', 'We suffer more often in imagination than in reality.', 'Seneca', 'Moral Letters to Lucilius, XIII (tr. R. M. Gummere)'),
-    Q('wis', 'It is not the man who has too little, but the man who craves more, that is poor.', 'Seneca', 'Moral Letters to Lucilius, II (tr. R. M. Gummere)'),
+    Q('wis', 'More things frighten us than hurt us, and we suffer more in our fears than in fact.', 'Seneca', 'Moral Letters to Lucilius, XIII'),
+    Q('wis', 'The poor man is not the one who has little, but the one who wants more.', 'Seneca', 'Moral Letters to Lucilius, II'),
     Q('wis', 'Men are disturbed not by the things which happen, but by the opinions about the things.', 'Epictetus', 'Enchiridion, 5 (tr. George Long)'),
     Q('wis', 'The best way of avenging thyself is not to become like the wrong doer.', 'Marcus Aurelius', 'Meditations, VI.6 (tr. George Long)'),
     Q('wis', 'Take away thy opinion, and then there is taken away the complaint, “I have been harmed.”', 'Marcus Aurelius', 'Meditations, IV.7 (tr. George Long)'),
     Q('wis', 'Nothing can bring you peace but yourself.', 'Ralph Waldo Emerson', 'Self-Reliance'),
     Q('wis', 'A man is literally what he thinks, his character being the complete sum of all his thoughts.', 'James Allen', 'As a Man Thinketh'),
     Q('wis', 'Self-control is strength; Right Thought is mastery; Calmness is power.', 'James Allen', 'As a Man Thinketh'),
-    Q('wis', 'He will win who knows when to fight and when not to fight.', 'Sun Tzu', 'The Art of War, III (tr. Lionel Giles)'),
+    Q('wis', 'Victory goes to the one who knows when to fight and when to hold back.', 'Sun Tzu', 'The Art of War, III'),
     Q('wis', 'Success is to be measured not so much by the position that one has reached in life as by the obstacles which he has overcome while trying to succeed.', 'Booker T. Washington', 'Up from Slavery'),
   ].map((q, i) => Object.assign(q, { id: i }));
   const RARITY = [{ id: 'c', name: 'Common', odds: .58 }, { id: 'r', name: 'Rare', odds: .27 }, { id: 'e', name: 'Epic', odds: .11 }, { id: 'm', name: 'Mythic', odds: .04 }];
@@ -326,7 +328,7 @@ const D66 = (() => {
     ], 'Pick one worry. Put it on the right list. Act only if it is on yours.'),
     B('letters', 'Letters to Lucilius', 'Seneca', 'c. 65', 'read', [
       ['Guard your time like money', 'People protect their property and give their hours away to anyone who asks. Only time cannot be earned back.'],
-      ['Fear is bigger than the facts', 'We suffer more in imagination than in reality. Much of what you dread will be smaller when it arrives, or will not arrive.'],
+      ['Fear is bigger than the facts', 'More things frighten us than hurt us. Much of what you dread will be smaller when it arrives, or will not arrive.'],
       ['Know your harbour', 'Without a destination no wind helps. A plan fails less from lack of effort than from lack of aim.'],
       ['Rich is wanting less', 'Poverty is craving more, not owning little. Enough is a decision.'],
       ['Start with today', 'Take hold of today’s task and you will lean less on tomorrow. Postponing is how a life goes missing.'],
@@ -384,6 +386,39 @@ const D66 = (() => {
   ];
   const MOODS = [{ id: 1, name: 'Rough' }, { id: 2, name: 'Low' }, { id: 3, name: 'Okay' }, { id: 4, name: 'Good' }, { id: 5, name: 'Great' }];
 
-  return { STATS, HABITS, HERO, HERO_TO, QUIZ, BASE, GOAL_STAT, GOAL_HABITS, FIX, PACE, CLASSES, ACH, TIERS, QUOTES, RARITY, SHADOWS, BOSSES, GEAR, SLOTS, LEAGUE, RIVALS, SUGGEST, TIPS, FOCUS, CALM, BOOKS, LIFTS, FOODS, MOODS };
+  // ----- the small print -----
+  // The privacy policy and the credits, kept as data so that the screens in Settings and the pages on the site
+  // (privacy.html and support.html, written by legal.js) say the same thing. Each section is a heading and its
+  // paragraphs. Change the date when the meaning of the policy changes.
+  const SITE = 'https://kcglr.github.io/ascend-gym-project/66/';
+  const LEGAL = {
+    site: SITE, privacyUrl: SITE + 'privacy.html', supportUrl: SITE + 'support.html',
+    contactUrl: 'https://github.com/kcglr/ascend-gym-project/issues', contactName: 'the Ascend 66 issue list on GitHub',
+    updated: '30 November 2026',
+    privacy: [
+      ['The short version', ['Ascend 66 has no accounts and no server. What you enter stays on your device. The developer of Ascend 66 does not collect, see, sell or share your data, and the app carries no advertising, no analytics and no tracking code.']],
+      ['What the app keeps on your device', ['The name you type, your answers to the opening questions, your program and its tasks, what you log (amounts, times, workouts, food entries), your streak, XP, level, achievements, cards and gear, your journal entries, moods and the photos you add to them, your league oath, the friend codes you have added, and your settings.', 'All of it is kept in the app’s own storage on your device. None of it is sent to the developer or to anyone else.']],
+      ['What leaves your device, and only when you choose', ['A backup. When you save a backup file or copy the backup as text, the app hands it to you, and it goes wherever you put it. A backup holds everything listed above except the journal photos.', 'A friend code. When you copy your code, it holds your name as typed, your day, streak, level, season XP and league, your oath, how many tasks you finished today and the names of your last five finished tasks. It goes to whoever you give it to. There is no server in between.', 'A shared card. When you share a card of the day, your phone’s share sheet sends the text to the app you pick.']],
+      ['Camera and photos', ['The app opens the camera or your photo library only when you add a photo to a journal entry. The photo is stored on your device and is not part of a backup.']],
+      ['Voice, sound and vibration', ['Spoken guidance uses the voice built into your device. Sounds are made by the app as it runs. Nothing is recorded, and the app never uses the microphone.']],
+      ['The league and friends', ['The rivals on the league table are simulated on your device and say so. They are not real people, and nothing about you is sent anywhere to rank you. A friend exists in your app only as the code they gave you.']],
+      ['Apple, the App Store and your phone’s backups', ['If you install Ascend 66 from the App Store or TestFlight, Apple handles the download under its own privacy policy. If you have agreed on your phone to share analytics with app developers, Apple may show the developer crash reports and usage figures that do not identify you.', 'If you back up your phone, for example to iCloud, the app’s data is part of that backup under your own account.']],
+      ['The web version', ['The web version is hosted on GitHub Pages. Like any web host, GitHub receives technical data such as your IP address when the page loads, under GitHub’s own privacy statement. The app sets no cookies. It keeps its data in your browser’s storage and keeps a copy of itself there so that it opens without a connection.']],
+      ['Children', ['Ascend 66 is not directed at children under 13, and it collects no personal data from anyone.']],
+      ['Deleting your data', ['Settings, Erase everything removes it all from the app. Deleting the app, or clearing the site’s data in your browser, does the same. Since the developer holds none of your data, there is nothing to ask the developer to delete.']],
+      ['Your rights', ['Laws such as the GDPR in Europe, the KVKK in Türkiye and the CCPA in California give you rights over personal data that a company holds about you. The developer of Ascend 66 holds none. If you have a question about that, write through the contact below.']],
+      ['Changes', ['If this policy changes, the new text is published on this page with a new date. A change that would let any data leave your device would also be announced inside the app before it takes effect.']],
+    ],
+    credits: [
+      ['Made for this app', ['The name, the mark, the icons, the screens, every line of text and the sounds were made for Ascend 66. The sounds are produced by the app as it runs. There are no recordings in it.', 'Ascend 66 is an independent app. It is not affiliated with, sponsored by or endorsed by any other app, company, show or publisher.']],
+      ['Paintings', ['The 13 paintings were generated for this app with an image model, from prompts that describe a scene and a palette and name no artist, show, game or app. They do not show real people.']],
+      ['Cards and book summaries', ['Each card of the day is one line from a book that is in the public domain, with its author and source. The lines from Seneca, Sun Tzu and Virgil were translated for this app. The eight book summaries were written for this app, in its own words, about books that are in the public domain.']],
+      ['Fonts', ['Archivo, © 2020 The Archivo Project Authors. Instrument Sans, © 2022 The Instrument Sans Project Authors. JetBrains Mono, © 2020 The JetBrains Mono Project Authors. All three are used under the SIL Open Font License, Version 1.1, and the licence text is carried inside the app with the fonts.']],
+      ['Open-source software', ['The iPhone and Android apps are built with Capacitor, © 2017-present Drifty Co., used under the MIT License: “Permission is hereby granted, free of charge, to any person obtaining a copy of this software and associated documentation files (the “Software”), to deal in the Software without restriction, including without limitation the rights to use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of the Software, and to permit persons to whom the Software is furnished to do so, subject to the following conditions: The above copyright notice and this permission notice shall be included in all copies or substantial portions of the Software. THE SOFTWARE IS PROVIDED “AS IS”, WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.”']],
+      ['Your health', ['Ascend 66 is a habit tracker, not medical advice. Talk to a doctor before you start a new exercise plan, cold exposure or a change of diet, and stop if something hurts.']],
+    ],
+  };
+
+  return { STATS, HABITS, HERO, HERO_TO, QUIZ, BASE, GOAL_STAT, GOAL_HABITS, FIX, PACE, CLASSES, ACH, TIERS, QUOTES, RARITY, SHADOWS, BOSSES, GEAR, SLOTS, LEAGUE, RIVALS, SUGGEST, TIPS, FOCUS, CALM, BOOKS, LIFTS, FOODS, MOODS, LEGAL };
 })();
 if (typeof module !== 'undefined') module.exports = D66;

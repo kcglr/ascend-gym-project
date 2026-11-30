@@ -195,3 +195,9 @@ button.classcard:active { transform: scale(.985); }
 .bossrow.next div b { color: var(--mut); }
 .settings { gap: 22px; }
 .settings .facts { margin: 2px 0; }
+
+/* ----- the small print: Privacy, and Credits and licences ----- */
+.legal { padding: 14px 16px; border-radius: 14px; background: var(--p1); border: 1px solid var(--line); }
+.legal h2 { font: 800 15px/1.2 var(--disp); font-stretch: 110%; letter-spacing: .01em; color: var(--ink); }
+.legal p { font-size: 14px; line-height: 1.5; color: var(--mut); overflow-wrap: anywhere; }
+.legal a { color: var(--or2); text-decoration: underline; text-underline-offset: 2px; }
