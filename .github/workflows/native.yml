@@ -6,7 +6,7 @@
 #   Each must write the line "Ascend 66 is up" with its three plugins (see ascend66/src/native.js), and each
 #   leaves a picture of its first screen and its log among the files of the run. A small copy of the picture
 #   is also written into the log. The Android test build (an .apk that installs on a phone) is kept as well.
-#   The emulator runs Android 14: with the Android 15 image the emulator itself stopped as the app started.
+#   The emulator runs Android 14, whose web view is of 2023, so this is also the oldest web view the app meets.
 #
 # After a merge to main that touches the app, and by hand with "Send this build to TestFlight" ticked:
 #   - the iPhone app is built for real phones, signed by Apple with the team's own keys and sent to TestFlight.
@@ -80,18 +80,10 @@ jobs:
           if-no-files-found: ignore
 
   android:
-    name: Android app, built and opened in an emulator (${{ matrix.gpu }}, ${{ matrix.phone }})
+    name: Android app, built and opened in an emulator
     if: github.event_name != 'push'
     runs-on: ubuntu-latest
     timeout-minutes: 45
-    strategy:
-      fail-fast: false
-      matrix:
-        # Three ways to run the emulator, to find one in which it survives drawing the app.
-        include:
-          - { gpu: swangle_indirect, phone: pixel_6, still: false }
-          - { gpu: swangle_indirect, phone: Nexus 4, still: true }
-          - { gpu: swiftshader_indirect, phone: Nexus 4, still: true }
     steps:
       - uses: actions/checkout@v6
         with:
@@ -112,7 +104,6 @@ jobs:
         working-directory: ascend66/native/android
         run: ./gradlew assembleDebug --no-daemon
       - name: Keep the test app
-        if: matrix.phone == 'pixel_6'
         uses: actions/upload-artifact@v6
         with:
           name: android-test-app
@@ -128,15 +119,17 @@ jobs:
           api-level: 34
           target: google_apis
           arch: x86_64
-          profile: ${{ matrix.phone }}
-          disable-animations: ${{ matrix.still }}
-          emulator-options: -no-window -gpu ${{ matrix.gpu }} -no-snapshot -noaudio -no-boot-anim
+          profile: pixel_6
+          disable-animations: false
+          # The graphics mode matters: with the runner's usual one, swiftshader_indirect, the emulator itself
+          # stops as soon as the app's web view draws (tried on Android 14 and 15, large and small screens).
+          emulator-options: -no-window -gpu swangle_indirect -no-snapshot -noaudio -no-boot-anim
           script: bash ascend66/native/ci/open-android.sh ascend66/native/android/app/build/outputs/apk/debug/app-debug.apk "$RUNNER_TEMP/shots"
       - name: Keep the picture and the log
         if: always()
         uses: actions/upload-artifact@v6
         with:
-          name: android-first-screen-${{ strategy.job-index }}
+          name: android-first-screen
           path: ${{ runner.temp }}/shots
           if-no-files-found: ignore
 

@@ -13,6 +13,9 @@
         <item name="windowActionBar">false</item>
         <item name="windowNoTitle">true</item>
         <item name="android:background">@null</item>
+        <!-- What shows behind the status bar and the gesture bar on a phone whose web view is older than 140:
+             there the page is kept between the bars and does not reach under them. -->
+        <item name="android:windowBackground">@color/appBlack</item>
     </style>
 
 

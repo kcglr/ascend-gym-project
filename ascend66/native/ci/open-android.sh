@@ -29,7 +29,20 @@ for _ in $(seq 1 90); do
   sleep 2
 done
 sleep 5                                                    # the opening animation of the first screen
+timeout 60 adb exec-out screencap -p > "$OUT/android-early.png" || fail "No picture of the screen could be taken."
+
+# What the page itself says about its first screen, asked through the web view's debugging port.
+SOCKET=$(adb shell cat /proc/net/unix | grep -o 'webview_devtools_remote_[0-9]*' | head -n 1)
+echo "---- what the page says about its first screen ----"
+if [ -n "$SOCKET" ] && adb forward tcp:9222 "localabstract:$SOCKET" > /dev/null; then
+  node "$(dirname "$0")/look-android.js" 9222 | tee "$OUT/android-page.json" || echo "::warning::The page could not be asked."
+else
+  echo "::warning::The web view has no debugging port to ask the page through."
+fi
+
+sleep 20                                                   # a software-drawn emulator is slow to draw a frame
 timeout 60 adb exec-out screencap -p > "$OUT/android.png" || fail "No picture of the screen could be taken."
+node "$(dirname "$0")/show-picture.js" "$OUT/android-early.png" android-early || echo "::warning::No small copy of the early picture could be written into the log."
 node "$(dirname "$0")/show-picture.js" "$OUT/android.png" android || echo "::warning::No small copy of the picture could be written into the log."
 
 echo "---- what the phone wrote about the app ----"
