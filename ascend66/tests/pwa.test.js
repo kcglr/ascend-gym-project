@@ -183,7 +183,8 @@ async function test(name, fn) {
     await page.click('[data-act="page:settings"]');
     await page.waitForSelector('.page.p-settings');
     assert.doesNotMatch(await page.textContent('.page.p-settings'), /Daily Quest/, 'Settings no longer offers the first app');
-    assert.equal(await page.locator('.page.p-settings a.rowbtn').count(), 0);
+    // The only link out of Settings is the support page of the site; nothing leads back to the first app.
+    assert.deepEqual(await page.locator('.page.p-settings a.rowbtn').evaluateAll(l => l.map(a => a.getAttribute('href'))), ['https://kcglr.github.io/ascend-gym-project/66/support.html']);
     // With scripts switched off the forward still happens, and Ascend 66 says what it needs.
     const plain = await browser.newContext({ javaScriptEnabled: false });
     open.push(plain);
