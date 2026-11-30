@@ -28,13 +28,23 @@ const ask = `(async () => {
   };
 })()`;
 
+// The forwarded port may listen on one of the machine's own addresses only, so each is tried.
+async function list() {
+  const said = [];
+  for (const host of ['127.0.0.1', 'localhost', '[::1]']) {
+    try { return await (await fetch('http://' + host + ':' + port + '/json', { signal: AbortSignal.timeout(20000) })).json(); }
+    catch (e) { said.push(host + ': ' + (e.cause && (e.cause.code || e.cause.message) || e.message)); }
+  }
+  throw new Error('The web view did not answer on its debugging port (' + said.join('; ') + ').');
+}
+
 (async () => {
-  const pages = await (await fetch('http://127.0.0.1:' + port + '/json')).json();
+  const pages = await list();
   const page = pages.find(p => /^https:\/\/localhost/.test(p.url)) || pages[0];
   if (!page) throw new Error('The web view lists no page.');
   const ws = new WebSocket(page.webSocketDebuggerUrl);
   const answer = await new Promise((done, fail) => {
-    const late = setTimeout(() => fail(new Error('The page did not answer in 30 seconds.')), 30000);
+    const late = setTimeout(() => fail(new Error('The page did not answer in 45 seconds.')), 45000);
     ws.addEventListener('open', () => ws.send(JSON.stringify({ id: 1, method: 'Runtime.evaluate', params: { expression: ask, awaitPromise: true, returnByValue: true } })));
     ws.addEventListener('message', m => { const d = JSON.parse(m.data); if (d.id === 1) { clearTimeout(late); done(d); } });
     ws.addEventListener('error', e => { clearTimeout(late); fail(new Error('The connection to the web view failed: ' + (e.message || e.type))); });

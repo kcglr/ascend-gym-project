@@ -117,9 +117,11 @@ jobs:
         uses: reactivecircus/android-emulator-runner@v2
         with:
           api-level: 34
-          target: google_apis
+          # The plain Android image: on the one with Google's services, those services stopped answering in
+          # the slow emulator and took the app down with them.
+          target: default
           arch: x86_64
-          profile: pixel_6
+          profile: Nexus 4
           disable-animations: false
           # The graphics mode matters: with the runner's usual one, swiftshader_indirect, the emulator itself
           # stops as soon as the app's web view draws (tried on Android 14 and 15, large and small screens).
