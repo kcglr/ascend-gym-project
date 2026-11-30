@@ -2,11 +2,13 @@
 // its size, whether the opening screen is laid out and visible, its words, its fonts, and whether frames are
 // being drawn. The web view of a test build can be asked through its debugging port, which
 // open-android.sh forwards to this machine.
-//   node ascend66/native/ci/look-android.js <port>
+//   node ascend66/native/ci/look-android.js <port> [journey]
 // Prints what the page said as one JSON object, and fails when the opening screen is not all there: the
 // emulator draws without a graphics chip and can be many seconds behind, so a picture alone cannot tell a
-// slow emulator from a screen that is really empty. Needs Node 22 for its built-in WebSocket.
-const port = process.argv[2] || '9222';
+// slow emulator from a screen that is really empty. With "journey" it expects, in place of the opening screen
+// of a new install, the board of the journey that make-copy.js writes: the app has taken its save back.
+// Needs Node 22 for its built-in WebSocket.
+const port = process.argv[2] || '9222', journey = process.argv[3] === 'journey';
 
 const ask = `(async () => {
   const frames = await new Promise(done => {
@@ -24,6 +26,8 @@ const ask = `(async () => {
     state: document.documentElement.className,
     welcome: box(q('.ob-welcome')), art: box(q('.ob-art')), copy: box(q('.ob-copy')), title: box(q('.ob-copy h1')), button: box(q('.ob-copy .key')),
     words: ((q('.ob-copy') || {}).innerText || '').replace(/\\s+/g, ' ').slice(0, 200),
+    day: box(q('h1.day')), dayWords: ((q('h1.day') || {}).innerText || '').replace(/\\s+/g, ' '), tasks: document.querySelectorAll('.list .task').length,
+    saveOf: (() => { try { return JSON.parse(localStorage.getItem('ascend66.v1')).name; } catch (e) { return null; } })(),
     fonts: [...document.fonts].filter(f => f.status === 'loaded').map(f => f.family + ' ' + f.weight),
     safeAreas: { top: root.getPropertyValue('--sat'), bottom: root.getPropertyValue('--sab'), fromTheApp: root.getPropertyValue('--safe-area-inset-top') },
     animations: document.getAnimations().slice(0, 12).map(a => (a.animationName || 'transition') + ' ' + a.playState + ' ' + Math.round(a.currentTime || 0)),
@@ -66,10 +70,19 @@ async function list() {
   };
   if (!/\bready\b/.test(said.state)) wrong.push('the page is not marked ready');
   if (said.visible !== 'visible') wrong.push('the page is not the visible one');
-  if (!said.welcome || said.welcome.opacity !== '1' || said.welcome.w < said.width - 1 || said.welcome.h < said.height * 0.9) wrong.push('the opening screen does not fill the screen: ' + JSON.stringify(said.welcome));
-  shown('headline', said.title); shown('Begin button', said.button);
-  if (!/SIXTY-SIX DAYS/i.test(said.words) || !/BEGIN/i.test(said.words)) wrong.push('the words of the opening screen are missing: ' + JSON.stringify(said.words));
+  if (journey) {
+    // The app took its save back: it opens on the board of that journey, with its tasks, and not on the poster.
+    if (said.welcome) wrong.push('the opening screen of a new install is shown');
+    if (said.saveOf !== 'Mika') wrong.push('the save in web storage is not the one from the app\'s folder: ' + JSON.stringify(said.saveOf));
+    shown('headline of the day', said.day);
+    if (!/DAY\s*\d/i.test(said.dayWords)) wrong.push('the board does not name its day: ' + JSON.stringify(said.dayWords));
+    if (said.tasks < 1) wrong.push('the board lists no tasks');
+  } else {
+    if (!said.welcome || said.welcome.opacity !== '1' || said.welcome.w < said.width - 1 || said.welcome.h < said.height * 0.9) wrong.push('the opening screen does not fill the screen: ' + JSON.stringify(said.welcome));
+    shown('headline', said.title); shown('Begin button', said.button);
+    if (!/SIXTY-SIX DAYS/i.test(said.words) || !/BEGIN/i.test(said.words)) wrong.push('the words of the opening screen are missing: ' + JSON.stringify(said.words));
+  }
   for (const font of ['Archivo', 'Instrument Sans']) if (!said.fonts.some(f => f.startsWith(font))) wrong.push('the font ' + font + ' has not loaded');
   if (said.framesInTwoSeconds < 1) wrong.push('the page draws no frames');
-  if (wrong.length) throw new Error('The opening screen is not as it should be:\n  ' + wrong.join('\n  '));
+  if (wrong.length) throw new Error((journey ? 'The board of the journey' : 'The opening screen') + ' is not as it should be:\n  ' + wrong.join('\n  '));
 })().catch(e => { console.error(String(e && e.message || e)); process.exit(1); });

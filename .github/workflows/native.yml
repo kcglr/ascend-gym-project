@@ -3,9 +3,11 @@
 # On a pull request that touches the app, and by hand:
 #   - the iPhone app is built for the simulator and opened there,
 #   - the Android app is built and opened in an emulator.
-#   Each must write the line "Ascend 66 is up" with its three plugins (see ascend66/src/native.js), and each
-#   leaves a picture of its first screen and its log among the files of the run. A small copy of the picture
-#   is also written into the log. The Android test build (an .apk that installs on a phone) is kept as well.
+#   Each must write the line "Ascend 66 is up" with its three plugins (see ascend66/src/native.js). Each is
+#   then started a second time with a copy of a save in its own folder, and must take that save back and open
+#   on its journey. Each leaves a picture of both starts and its log among the files of the run. A small copy
+#   of each picture is also written into the log. The Android test build (an .apk that installs on a phone) is
+#   kept as well.
 #   The emulator runs Android 14, whose web view is of 2023, so this is also the oldest web view the app meets.
 #
 # After a merge to main that touches the app, and by hand with "Send this build to TestFlight" ticked:

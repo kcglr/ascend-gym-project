@@ -279,6 +279,7 @@ acts.wipe = async t => {
   try { localStorage.removeItem(KEY); } catch (e) {}
   labSave.drop();
   await photos.wipe();
+  try { if (Shell && Shell.forget) await Shell.forget(); } catch (e) {}       // the native app's second copy of the save
   S = null; ui.pages = []; ui.sheet = null; ui.tab = 'home'; ui.day = 0; ui.seen = 0; ui.ob = obNew(); el.view.scrollTop = 0; render();
   toast('Everything on this device was erased.');
 };

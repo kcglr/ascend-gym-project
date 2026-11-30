@@ -98,9 +98,20 @@ build of the app.
   file is written to the app's cache and handed to the share sheet (Save to Files, AirDrop, Mail).
   The calls go through the bridge's own `nativePromise`, so the page carries no library for it,
   and a plugin a build does not have is simply not used.
+- **Where progress is kept.** In the web view's storage, as on the web, and a second time in the
+  app's own folder. A phone may clear the storage of a web view; the app's folder it leaves alone.
+  Every save is written there a moment later (at once when the app leaves the screen), into two
+  files in turn, `ascend66-save-a.json` and `ascend66-save-b.json`, each with a number that only
+  goes up, so a write the phone stops in the middle of never costs the copy before it. When web storage
+  comes up empty at the start, the newer whole copy is put back before the first screen is drawn,
+  and the app says `Ascend 66 took its save back from the app's own files` in the log. "Erase
+  everything" removes the copies too. Journal photos are not copied: they stay in web storage only.
 - **What it does not do yet.** Reminders, widgets, blocking other apps, Apple Health and purchases
-  are not in it. Progress is kept in the app's own web storage, as on the web, and moves between
-  the web app and the native app with a backup.
+  are not in it. Progress moves between the web app and the native app with a backup.
+- **What Apple's upload looks at.** `ios/App/App/PrivacyInfo.xcprivacy` says that the app tracks
+  nobody, collects nothing, and reads file dates inside its own folder (the file plugin does).
+  `Info.plist` says the app uses no encryption of its own, and why it asks for the camera and
+  the photos.
 - **Name and identifier.** `capacitor.config.json` says `Ascend 66` and `io.github.kcglr.ascend66`.
   The identifier is a placeholder until the owner names the one of their developer account; it is
   also in `ios/App/App.xcodeproj/project.pbxproj` and `android/app/build.gradle`. It has to be
@@ -115,8 +126,8 @@ Mac and the Android SDK:
 
 | Job | When | What it does |
 | --- | --- | --- |
-| iPhone app, built and opened in a simulator | a pull request that touches the app, or by hand | Builds for the simulator, starts the app and waits for its line `Ascend 66 is up: version ..., ios, with Haptics, Filesystem, Share`. Keeps a picture of the first screen and the log. |
-| Android app, built and opened in an emulator | the same | Builds the test app (`app-debug.apk`, kept with the run and installable on a phone), starts it in an emulator with plain Android 14 and waits for the same line. Then it asks the page itself, through the web view's debugging port, whether the opening screen is laid out, visible, in its fonts and being drawn (`ci/look-android.js`), and checks that the app is still in front half a minute later. Keeps a picture and the log. |
+| iPhone app, built and opened in a simulator | a pull request that touches the app, or by hand | Builds for the simulator, checks that the app carries its privacy file, starts the app and waits for its line `Ascend 66 is up: version ..., ios, with Haptics, Filesystem, Share`. Then it puts a copy of a save into the app's own folder (`ci/make-copy.js`), starts the app again, and the app must say that it took the save back and write its own copy. Keeps a picture of each start and the logs. |
+| Android app, built and opened in an emulator | the same | Builds the test app (`app-debug.apk`, kept with the run and installable on a phone), starts it in an emulator with plain Android 14 and waits for the same line. Then it asks the page itself, through the web view's debugging port, whether the opening screen is laid out, visible, in its fonts and being drawn (`ci/look-android.js`). The second start, with a copy of a save in the app's folder, must open on the board of that journey, which the page is asked about as well. At the end the app must still be in front. Keeps a picture of each start and the log. |
 | iPhone app, sent to TestFlight | a merge to main that touches the app, or by hand | Builds for real phones, lets Apple sign it and sends it to App Store Connect. Skipped until the repository holds the team id and an App Store Connect key; the top of the workflow file lists the four values. No certificate or profile is stored: the signing is Apple's own for the team. |
 
 Both jobs also write a small copy of their picture into their log, between `BEGIN PICTURE` and

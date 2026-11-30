@@ -23,17 +23,31 @@ async function test(name, fn) {
 }
 
 // What the native app puts into the page before its scripts run. `opt.platform` is 'ios' or 'android',
-// `opt.plugins` the plugins this build has, `opt.fail` the calls that are refused, as { 'Plugin.method': message }.
+// `opt.plugins` the plugins this build has, `opt.fail` the calls that are refused, as { 'Plugin.method': message },
+// `opt.hang` the calls that are never answered, and `opt.files` what is in the app's folders at the start, as
+// { 'LIBRARY/name': text }. The folders outlive a reload of the page, as they do on a phone: they are kept in the
+// tab's session storage, which the page itself never uses.
 function bridge(opt) {
   const calls = window.__calls = [];
+  const files = window.__files = JSON.parse(sessionStorage.getItem('__files') || 'null') || Object.assign({}, opt.files);
+  const keep = () => sessionStorage.setItem('__files', JSON.stringify(files));
+  keep();
   window.Capacitor = {
     getPlatform: () => opt.platform,
     PluginHeaders: opt.plugins.map(name => ({ name, methods: [] })),
     nativePromise(plugin, method, options) {
       calls.push({ plugin, method, options, at: Date.now() });
-      const no = opt.fail && opt.fail[plugin + '.' + method];
+      const what = plugin + '.' + method;
+      if (opt.hang && opt.hang.includes(what)) return new Promise(() => {});
+      const no = opt.fail && opt.fail[what];
       if (no) return Promise.reject(Object.assign(new Error(no), { code: 'ERR' }));
-      return Promise.resolve(plugin === 'Filesystem' && method === 'writeFile' ? { uri: 'file:///cache/' + options.path } : {});
+      if (plugin !== 'Filesystem') return Promise.resolve({});
+      const at = options.directory + '/' + options.path, gone = () => Promise.reject(Object.assign(new Error('File does not exist'), { code: 'OS-PLUG-FILE-0008' }));
+      if (method === 'writeFile') { files[at] = options.data; keep(); return Promise.resolve({ uri: 'file:///' + options.directory.toLowerCase() + '/' + options.path }); }
+      if (method === 'readdir') return Promise.resolve({ files: Object.keys(files).filter(k => k.startsWith(at)).map(k => ({ name: k.slice(at.length), type: 'file' })) });
+      if (method === 'readFile') return at in files ? Promise.resolve({ data: files[at] }) : gone();
+      if (method === 'deleteFile') { if (!(at in files)) return gone(); delete files[at]; keep(); return Promise.resolve({}); }
+      return Promise.resolve({});
     },
   };
 }
@@ -50,9 +64,14 @@ function bridge(opt) {
     opt = Object.assign({ platform: 'ios', plugins: ['Haptics', 'Filesystem', 'Share'], seed: save() }, opt);
     const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 1, hasTouch: true, isMobile: true, timezoneId: 'Europe/Berlin', locale: 'en-GB' });
     open.push(ctx);
-    if (opt.platform) await ctx.addInitScript(bridge, { platform: opt.platform, plugins: opt.plugins, fail: opt.fail || null });
-    if (opt.seed) await ctx.addInitScript(([key, json]) => { if (!localStorage.getItem(key)) localStorage.setItem(key, json); }, [KEY, JSON.stringify(opt.seed)]);
+    if (opt.platform) await ctx.addInitScript(bridge, { platform: opt.platform, plugins: opt.plugins, fail: opt.fail || null, hang: opt.hang || null, files: opt.files || null });
+    // The save is put into web storage once, when the tab opens: a test may clear web storage and load the page again.
+    if (opt.seed) await ctx.addInitScript(([key, json]) => { if (!sessionStorage.getItem('__seeded')) { sessionStorage.setItem('__seeded', '1'); localStorage.setItem(key, json); } }, [KEY, JSON.stringify(opt.seed)]);
     await ctx.addInitScript(() => { window.__buzz = []; navigator.vibrate = p => { window.__buzz.push(p); return true; }; });
+    // A phone that clears the storage of a web view does it while the app is shut. Here the page is loaded again
+    // with a mark set, and web storage is emptied before any of the page's scripts run (the page itself saves once
+    // more as it is left, so emptying it before the reload would not last).
+    await ctx.addInitScript(() => { if (sessionStorage.getItem('__cleared')) { sessionStorage.removeItem('__cleared'); localStorage.clear(); } });
     const errors = [], said = [], page = await ctx.newPage();
     page.setDefaultTimeout(10000);
     page.on('pageerror', e => errors.push('page error: ' + e.message));
@@ -147,7 +166,7 @@ function bridge(opt) {
     await forget(page);
     await page.click('.page.p-settings [data-act="backupSave"]');
     await page.waitForFunction(() => (window.__calls || []).some(c => c.plugin === 'Share'));
-    const [write] = await calls(page, 'Filesystem'), [share] = await calls(page, 'Share');
+    const [write] = (await calls(page, 'Filesystem')).filter(c => c.options.directory === 'CACHE'), [share] = await calls(page, 'Share');
     assert.equal(write.method, 'writeFile');
     assert.match(write.options.path, /^ascend66-\d{4}-\d{2}-\d{2}\.json$/);
     assert.equal(write.options.directory, 'CACHE');
@@ -205,6 +224,159 @@ function bridge(opt) {
     assert.equal(await page.evaluate(() => window.AppShell.native), 'web');
     await page.click('.list .task .check');
     await page.waitForFunction(k => JSON.parse(localStorage.getItem(k)).xp > 0, KEY);
+    assert.deepEqual(errors, []);
+    await done();
+  });
+
+  // ----- the second copy of the save, in the app's own files -----
+  const A = 'LIBRARY/ascend66-save-a.json', B = 'LIBRARY/ascend66-save-b.json';
+  const copies = async page => { const f = await page.evaluate(() => window.__files); const read = k => { try { const m = JSON.parse(f[k]); return Object.assign(m, { state: E.load(m.save) }); } catch (e) { return f[k] == null ? null : 'broken'; } }; return { a: read(A), b: read(B) }; };
+  const written = async page => (await calls(page, 'Filesystem')).filter(c => c.method === 'writeFile' && c.options.directory === 'LIBRARY');
+  const copy = (n, state) => JSON.stringify({ n, save: JSON.stringify(state) });
+  const named = name => { const S = save(); S.name = name; return S; };
+  // Waits until the newer of the two copies holds a tick.
+  const tickKept = page => page.waitForFunction(() => { const all = Object.keys(window.__files).filter(k => /ascend66-save/.test(k)).map(k => { try { return JSON.parse(window.__files[k]); } catch (e) { return null; } }).filter(Boolean).sort((x, y) => y.n - x.n); return !!all.length && JSON.parse(all[0].save).xp > 0; });
+  const libraryWrites = n => window.__calls.filter(c => c.method === 'writeFile' && c.options.directory === 'LIBRARY').length > n;
+
+  await test('every save is also written into the app’s own files, two files in turn, and not more often than needed', async () => {
+    const { page, errors } = await start();
+    await page.waitForSelector('h1.day');
+    await page.waitForFunction(k => window.__files[k], A);                  // the save of the start, a moment after it
+    let c = await copies(page);
+    assert.ok(Math.abs(c.a.n - Date.now()) < 60000, 'the number of a copy is the time it was written'); assert.equal(c.a.state.name, 'Mika'); assert.equal(c.b, null);
+    const firstNumber = c.a.n;
+    const first = (await written(page))[0];
+    assert.deepEqual([first.options.path, first.options.encoding], ['ascend66-save-a.json', 'utf8']);
+    assert.ok((await calls(page, 'Filesystem'))[0].method === 'readdir', 'the folder is listed before anything is read or written');
+    assert.deepEqual((await calls(page, 'Filesystem')).filter(c => c.method === 'readFile'), [], 'and a file that is not there is not asked for');
+    // a tick is a new save: it goes to the other file, with the next number, and the first file stays as it was
+    await page.click('.list .task .check');
+    await page.waitForFunction(k => window.__files[k], B);
+    c = await copies(page);
+    assert.ok(c.b.n > firstNumber); assert.ok(c.b.state.xp > 0, 'the copy holds the tick'); assert.equal(c.a.n, firstNumber); assert.equal(c.a.state.xp, 0);
+    await page.waitForTimeout(1800);                                        // whatever the tick still set off is written
+    // three changes in a row are one write: the sound switch, pressed three times
+    await page.evaluate(() => document.querySelectorAll('.modal [data-act="closeModal"]').forEach(b => b.click()));
+    await page.waitForSelector('.modal', { state: 'detached' });
+    await settings(page);
+    const before = (await written(page)).length;
+    for (let i = 0; i < 3; i++) await page.click('.page.p-settings [data-act="set:sound"]');
+    await page.waitForFunction(libraryWrites, before);
+    await page.waitForTimeout(1800);
+    const after = await written(page);
+    assert.equal(after.length, before + 1, 'three saves in a row are written once');
+    assert.equal(E.load(JSON.parse(after[after.length - 1].options.data).save).settings.sound, false, 'and it is the last of them');
+    // a save that says nothing new is not written again; when the app leaves the screen a new one is written at once
+    await page.evaluate(() => { Object.defineProperty(document, 'hidden', { configurable: true, get: () => true }); document.dispatchEvent(new Event('visibilitychange')); });
+    await page.waitForTimeout(300);
+    assert.equal((await written(page)).length, before + 1, 'leaving with nothing new writes nothing');
+    await page.evaluate(() => document.querySelector('.page.p-settings [data-act="set:sound"]').click());
+    await page.waitForFunction(libraryWrites, before + 1, { timeout: 600 });
+    c = await copies(page);
+    assert.equal([c.a, c.b].sort((x, y) => y.n - x.n)[0].state.settings.sound, true);
+    assert.deepEqual(errors, []);
+    await done();
+  });
+
+  await test('when the phone has cleared web storage, the save comes back from the app’s files', async () => {
+    let { page, errors, said } = await start();
+    await page.waitForSelector('h1.day');
+    await page.click('.list .task .check');
+    await tickKept(page);
+    assert.deepEqual(said.filter(t => /took its save back/.test(t)), [], 'a start with its save in place takes nothing back');
+    const xp = await page.evaluate(k => JSON.parse(localStorage.getItem(k)).xp, KEY);
+    await page.evaluate(() => sessionStorage.setItem('__cleared', '1'));    // what a phone short of space does to a web view
+    await page.reload();
+    await page.waitForSelector('html.ready');
+    await page.waitForSelector('h1.day');                                   // the board, not the poster of a new install
+    assert.equal(await page.locator('.ob-welcome').count(), 0);
+    assert.equal(await page.evaluate(k => JSON.parse(localStorage.getItem(k)).xp, KEY), xp, 'the tick is still there');
+    assert.equal(said.filter(t => /Ascend 66 took its save back from the app's own files/.test(t)).length, 1, 'and the app says so once in the log');
+    assert.deepEqual(errors, []);
+    await done();
+    // the higher number is the newer copy
+    // (the newer one carries a number from a clock that ran a year ahead: the next number is still higher)
+    const ahead = Date.now() + 365 * 864e5;
+    ({ page, errors } = await start({ seed: null, files: { [A]: copy(ahead, named('Newer')), [B]: copy(7, named('Older')) } }));
+    await page.waitForSelector('h1.day');
+    assert.equal(await page.evaluate(k => JSON.parse(localStorage.getItem(k)).name, KEY), 'Newer');
+    await page.waitForTimeout(1900);
+    assert.deepEqual(await written(page), [], 'what was just read is not written again');
+    await page.click('.list .task .check');                                 // the next save takes the older file and a higher number
+    await page.waitForFunction(k => { try { return JSON.parse(window.__files[k]).n > 7; } catch (e) { return false; } }, B);
+    const both = await copies(page);
+    assert.equal(both.a.n, ahead); assert.equal(both.b.n, ahead + 1); assert.equal(both.b.state.name, 'Newer'); assert.ok(both.b.state.xp > 0);
+    assert.deepEqual(errors, []);
+    await done();
+    // a file the phone stopped in the middle of is passed over for the whole one
+    ({ page, errors } = await start({ seed: null, files: { [A]: copy(8, named('Newer')).slice(0, 300), [B]: copy(7, named('Older')) } }));
+    await page.waitForSelector('h1.day');
+    assert.equal(await page.evaluate(k => JSON.parse(localStorage.getItem(k)).name, KEY), 'Older');
+    assert.deepEqual(errors, []);
+    await done();
+    // nothing usable there: a new install
+    ({ page, errors } = await start({ seed: null, files: { [A]: 'not a save', [B]: JSON.stringify({ n: 3, save: '{"app":"another"}' }) } }));
+    await page.waitForSelector('.ob-welcome');
+    assert.equal(await page.evaluate(k => localStorage.getItem(k), KEY), null);
+    assert.deepEqual(errors, []);
+    await done();
+  });
+
+  await test('a phone that does not answer, or refuses, does not keep the app from opening', async () => {
+    const t0 = Date.now();
+    let { page, errors } = await start({ seed: null, hang: ['Filesystem.readdir'], files: { [A]: copy(4, named('Unreached')) } });
+    await page.waitForSelector('.ob-welcome');
+    const took = Date.now() - t0;
+    assert.ok(took < 6000, 'it opened after ' + took + ' ms');
+    assert.deepEqual(errors, []);
+    await done();
+    ({ page, errors } = await start({ seed: null, fail: { 'Filesystem.readdir': 'No such directory' } }));
+    await page.waitForSelector('.ob-welcome');
+    await page.click('[data-act="obSample"]');                              // and saving goes on working without the copy
+    await page.waitForSelector('h1.day');
+    await page.waitForTimeout(1800);
+    assert.ok(await page.evaluate(k => !!localStorage.getItem(k), KEY));
+    assert.deepEqual(errors, []);
+    await done();
+    // with a save in place, erasing everything still comes to its end
+    ({ page, errors } = await start({ hang: ['Filesystem.readdir'] }));
+    await page.waitForSelector('h1.day');
+    await settings(page);
+    await page.click('.page.p-settings [data-act="wipe"]');
+    await page.click('.page.p-settings [data-act="wipe"]');
+    await page.waitForSelector('.ob-welcome', { timeout: 6000 });
+    assert.equal(await page.evaluate(k => localStorage.getItem(k), KEY), null);
+    assert.deepEqual(errors, []);
+    await done();
+  });
+
+  await test('erasing everything erases the copy too, and the Lab’s clock does not get into it', async () => {
+    let { page, errors } = await start();
+    await page.waitForSelector('h1.day');
+    await page.waitForFunction(k => window.__files[k], A);
+    // the Lab moves the clock ahead in a sandbox: the copy stays the save as it really is
+    await settings(page);
+    await page.click('.page.p-settings [data-act="lab:1"]');
+    await page.click('.page.p-settings [data-act="lab:1"]');               // it asks to be tapped twice
+    await page.waitForFunction(k => JSON.parse(localStorage.getItem(k)).settings.shift > 0, KEY);
+    await page.waitForTimeout(1900);
+    const c = await copies(page);
+    for (const m of [c.a, c.b]) if (m) assert.ok(!m.state.settings.shift, 'no copy holds the moved clock');
+    assert.deepEqual(errors, []);
+    await done();
+    ({ page, errors } = await start());
+    await page.waitForSelector('h1.day');
+    await page.waitForFunction(k => window.__files[k], A);
+    await settings(page);
+    await page.click('.page.p-settings [data-act="wipe"]');
+    await page.click('.page.p-settings [data-act="wipe"]');
+    await page.waitForSelector('.ob-welcome');
+    await page.waitForFunction(() => !Object.keys(window.__files).some(k => /ascend66-save/.test(k)));
+    await page.waitForTimeout(1900);                                        // and nothing that was still waiting writes it back
+    assert.deepEqual(Object.keys(await page.evaluate(() => window.__files)).filter(k => /ascend66-save/.test(k)), []);
+    await page.reload();
+    await page.waitForSelector('html.ready');
+    await page.waitForSelector('.ob-welcome');                              // still a new install after the next start
     assert.deepEqual(errors, []);
     await done();
   });

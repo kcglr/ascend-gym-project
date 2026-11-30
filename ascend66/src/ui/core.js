@@ -96,7 +96,13 @@ const ic = (name, cls) => `<svg class="ic${cls ? ' ' + cls : ''}" viewBox="0 0 2
 const KEY = 'ascend66.v1';
 let S = null, saveOk = true;
 function readSave() { try { const raw = localStorage.getItem(KEY); return raw ? E.load(raw) : null; } catch (e) { saveOk = false; return null; } }
-function save() { try { localStorage.setItem(KEY, JSON.stringify(S)); saveOk = true; } catch (e) { saveOk = false; } }
+function save() {
+  const text = JSON.stringify(S);
+  try { localStorage.setItem(KEY, text); saveOk = true; } catch (e) { saveOk = false; }
+  // The native app keeps a second copy in its own files (native.js). It is the save as it really is: while the
+  // Lab's clock is ahead, that is the one kept aside.
+  try { if (Shell && Shell.keep) { const real = realSave(); Shell.keep(real === S ? text : JSON.stringify(real)); } } catch (e) {}
+}
 // The Lab in Settings can move the app's clock ahead. That is a sandbox: the save as it was before the first skip is
 // kept aside here, and going back to real time puts it back.
 const LAB = KEY + '.lab';
