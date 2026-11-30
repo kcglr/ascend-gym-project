@@ -218,9 +218,11 @@ PAGES.settings = () => {
       ${files ? `<button class="rowbtn" data-act="backupSave">${ic('download')}<span><b>Save a backup file</b><small>Everything except the journal photos.</small></span>${ic('right')}</button>` : ''}
       <button class="rowbtn" data-act="backupCopy">${ic('copy')}<span><b>${files ? 'Copy the backup as text' : 'Copy a backup'}</b><small>${files ? 'For when a file cannot be saved.' : 'Everything except the journal photos, as text to keep in a note.'}</small></span>${ic('right')}</button>
       <button class="rowbtn" data-act="restore">${ic('upload')}<span><b>Restore a backup</b><small>From a file or from the text. Replaces what is on this device.</small></span>${ic('right')}</button>
-      <p class="fine">There are no accounts. Your progress lives in this browser on this device, so a backup is the only copy that survives a lost phone.${sh ? '' : ' This is the preview page: take a backup before you clear this browser or move to another one.'}${set.shift ? ' While the Lab’s clock is ahead, a backup holds your progress as it really is.' : ''}</p>
+      <p class="fine">There are no accounts. Your progress lives in this ${sh && sh.native ? 'app' : 'browser'} on this device, so a backup is the only copy that survives a lost phone.${sh ? '' : ' This is the preview page: take a backup before you clear this browser or move to another one.'}${set.shift ? ' While the Lab’s clock is ahead, a backup holds your progress as it really is.' : ''}</p>
     </section>
-    ${sh ? `<section>${lab('App', 'version ' + sh.version)}
+    ${sh && sh.native ? `<section>${lab('App', 'version ' + sh.version)}
+      <div class="rowbtn static">${ic('check')}<span><b>Installed app</b><small>Everything is inside the app, so it works without a connection. New versions arrive as app updates.</small></span></div>
+    </section>` : sh ? `<section>${lab('App', 'version ' + sh.version)}
       <div class="rowbtn static">${ic('wifi')}<span><b>${sh.offline ? 'Works offline' : 'Not kept offline yet'}</b><small>${sh.offline ? 'A copy of the app is kept on this device.' : 'The offline copy is made after the first full load.'}</small></span></div>
       ${install}
       ${sh.updateReady ? `<button class="rowbtn hot" data-act="appUpdate">${ic('bolt')}<span><b>A new version is ready</b><small>Tap to switch to it.</small></span>${ic('right')}</button>` : `<button class="rowbtn" data-act="appCheck">${ic('refresh')}<span><b>Check for a new version</b><small>${sh.built ? 'This one is from ' + sh.built + '.' : 'Usually it updates by itself.'}</small></span>${ic('right')}</button>`}
@@ -249,7 +251,7 @@ acts.restartRun = t => {
 };
 // The backup as a file where one can be saved, and always as text: copied, or shown to be copied by hand.
 acts.backupSave = async () => {
-  const name = 'ascend66-' + E.dayKey(Date.now()) + '.json', viewer = !!filer, how = await saveFile(name, backupText());
+  const name = 'ascend66-' + E.dayKey(Date.now()) + '.json', viewer = !!filer || !!(Shell && Shell.native), how = await saveFile(name, backupText());
   if (how === 'saved') toast(`${ic('download')} ${viewer ? 'Backup file handed over. Keep it somewhere safe.' : 'Saved as ' + name}`, 'good', 3600);
   else if (how === 'wait') toast(`${ic('clock')} One moment, then try again.`, '', 2600);
   else if (how === 'failed') toast(`${ic('ban')} A file could not be saved here. Copy it as text instead.`, 'bad', 3600);

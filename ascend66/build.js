@@ -2,6 +2,7 @@
 // (node build.js at the top of the repository writes the rest of dist/ and then runs this.)
 //
 //   dist/site/66/      The installable web app, served by GitHub Pages at .../66/. The top of the site forwards here.
+//   dist/native66/     The same page as the native app carries it: the web folder of the Capacitor project in native/.
 //   dist/artifact66/   The same page as a Claude Artifact takes it, published with the pictures in assets/.
 //
 // It stops if the page asks for a picture or an icon that does not exist, or if the site would miss a file.
@@ -111,10 +112,30 @@ for (const icon of webapp.icons) {
 }
 if (site.length) throw new Error('site problems:\n  ' + Array.from(new Set(site)).join('\n  '));
 
+// ---------- the native app ----------
+// The page for the iPhone and Android app: one document with the pictures and fonts beside it, and native.js as
+// its shell. It has no manifest, icons, launch pictures or service worker; the native project brings its own.
+const inApp = files.filter(f => /^assets\/|^fonts\//.test(f.to));
+const appDraft = fillIn('src/native.html', read('src/native.html'), {
+  '/*FONTS*/': read('fonts/fonts.css').trimEnd(), '/*CSS*/': css, '<!--BODY-->': body, '/*SHELL*/': read('src/native.js').trimEnd(), '/*APP*/': app,
+});
+const appPrint = crypto.createHash('sha256').update(appDraft).update(day);
+for (const f of inApp) appPrint.update(f.to + '\0').update(f.bytes);
+const appVersion = appPrint.digest('hex').slice(0, 10);
+const appPage = fillIn('src/native.js', appDraft, { '/*VERSION*/': appVersion, '/*BUILT*/': day });
+{
+  const carried = new Set(inApp.map(f => f.to)), lost = [];
+  for (const r of new Set([...appPage.matchAll(/(?:href|src)="([\w.\/-]+)"/g), ...appPage.matchAll(/url\(["']?([\w.\/-]+)["']?\)/g)].map(m => m[1]))) if (!carried.has(r)) lost.push('the page points at ' + r + ', which the app does not carry');
+  if (/serviceWorker|manifest\.webmanifest/.test(read('src/native.html') + read('src/native.js'))) lost.push('the native shell must not register a service worker or link a web manifest');
+  if (lost.length) throw new Error('native app problems:\n  ' + lost.join('\n  '));
+}
+
 // ---------- write ----------
 const write = (to, data) => { fs.mkdirSync(path.dirname(top('dist', to)), { recursive: true }); fs.writeFileSync(top('dist', to), data); };
-for (const d of ['site/66', 'artifact66']) fs.rmSync(top('dist', d), { recursive: true, force: true });
+for (const d of ['site/66', 'artifact66', 'native66']) fs.rmSync(top('dist', d), { recursive: true, force: true });
 write('artifact66/index.html', artifact);
+write('native66/index.html', appPage);
+for (const f of inApp) write('native66/' + f.to, f.bytes);
 write('site/66/index.html', page);
 write('site/66/sw.js', sw);
 for (const f of files) write('site/66/' + f.to, f.bytes);
@@ -124,3 +145,4 @@ const sum = pick => files.filter(f => pick(f.to)).reduce((n, f) => n + f.bytes.l
 console.log('dist/artifact66/index.html  ' + kb(Buffer.byteLength(artifact)) + '. Publish it with the ' + have.size + ' pictures in ascend66/assets/ (' + kb(sum(f => f.startsWith('assets/'))) + ').');
 console.log('dist/site/66/               version ' + version + (day ? ' of ' + day : '') + ': the page ' + kb(Buffer.byteLength(page)) + ', ' + files.length + ' files beside it ('
   + kb(sum(() => true)) + '), ' + offline.length + ' of them kept for offline use (' + kb(Buffer.byteLength(page) + sum(f => offline.includes(f))) + ').');
+console.log('dist/native66/              version ' + appVersion + ': the page ' + kb(Buffer.byteLength(appPage)) + ' and ' + inApp.length + ' files (' + kb(inApp.reduce((n, f) => n + f.bytes.length, 0)) + '), the web folder of the native app.');

@@ -1,0 +1,12 @@
+{
+  "appId": "io.github.kcglr.ascend66",
+  "appName": "Ascend 66",
+  "webDir": "../../dist/native66",
+  "backgroundColor": "#0b0a09",
+  "plugins": {
+    "SystemBars": {
+      "style": "DARK",
+      "initialViewportFitValueHint": "cover"
+    }
+  }
+}

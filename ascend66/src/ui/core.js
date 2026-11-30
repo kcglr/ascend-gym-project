@@ -214,7 +214,11 @@ const sfx = {
   bad: () => tone(160, 0, .26, 'sawtooth', .045),
   step: () => tone(440, 0, .04, 'sine', .03),
 };
-const buzz = p => { if ((!S || S.settings.haptic) && navigator.vibrate && touched()) try { navigator.vibrate(p); } catch (e) {} };
+// A buzz: through the native app's own haptics where the page runs inside one, otherwise the browser's vibration.
+const buzz = p => {
+  if ((S && !S.settings.haptic) || !touched()) return;
+  try { if (Shell && Shell.haptic) Shell.haptic(p); else if (navigator.vibrate) navigator.vibrate(p); } catch (e) {}
+};
 
 // ---------- sparks: one canvas over everything, used for bursts only ----------
 const fx = (() => {
@@ -416,6 +420,7 @@ async function saveFile(name, text) {
     }
   }
   if (!Shell) return 'failed';
+  if (Shell.saveFile) return Shell.saveFile(name, text);   // the native app hands the file to the phone's share sheet
   try {
     const a = document.createElement('a'), url = URL.createObjectURL(new Blob([text], { type: 'application/json' }));
     a.href = url; a.download = name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 5000);

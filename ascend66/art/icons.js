@@ -1,5 +1,7 @@
 // Draws the home-screen icons and the iPhone launch pictures of Ascend 66.
-// Run from the repository root:   node ascend66/art/icons.js [icons|splash]
+// Run from the repository root:   node ascend66/art/icons.js [icons|splash|native]
+// With `native` it draws only the icons and launch pictures of the native app, into ascend66/native/ios and
+// ascend66/native/android. With no word it draws the web app's icons and launch pictures.
 //
 // It needs Playwright with Chromium (npm install --no-save playwright && npx playwright install chromium).
 // Nothing here comes from an image model: the mark is the two chevrons of the logo, drawn as SVG, and the
@@ -62,6 +64,28 @@ h1 b { color: #ff6a1a; text-shadow: 0 0 34px rgba(255, 106, 26, .55); }
 p { font: 600 10.5px/1 "JetBrains Mono", monospace; letter-spacing: .2em; text-transform: uppercase; color: #a89f90; }
 </style><main><div class="mark">${tile(0, 15.5)}</div><h1>Ascend <b>66</b></h1><p>Sixty-six days. One new baseline.</p></main>`;
 
+// The launch picture of the native app. Every size is a share of the picture's height, so one page serves a
+// phone in portrait, a phone on its side and the square an iPhone cuts its launch screen from (it shows the
+// middle of the square at the height of the screen, which makes the mark the size it has in the web app's own).
+const launchPage = () => `<!doctype html><meta charset="utf-8"><style>
+@font-face { font-family: "Archivo"; font-weight: 100 900; font-stretch: 62% 125%; src: url(${font('archivo-latin.woff2')}) format("woff2"); }
+@font-face { font-family: "JetBrains Mono"; font-weight: 400 700; src: url(${font('jetbrains-mono-latin.woff2')}) format("woff2"); }
+* { box-sizing: border-box; margin: 0; }
+html, body { height: 100%; }
+body { display: grid; place-items: center; background: #0b0a09; color: #f2e9d8; overflow: hidden; } /* flat on purpose: a wide glow makes these pictures many times larger */
+main { display: grid; justify-items: center; gap: 2.6vh; margin-top: -6vh; }
+.mark { width: 12.2vh; height: 12.2vh; border-radius: 2.93vh; overflow: hidden; box-shadow: 0 .82vh 0 #a33c06, 0 0 8.2vh rgba(255, 106, 26, .5); }
+h1 { font: 900 5.87vh/.9 "Archivo", sans-serif; font-stretch: 62%; letter-spacing: .01em; text-transform: uppercase; white-space: nowrap; }
+h1 b { color: #ff6a1a; text-shadow: 0 0 4vh rgba(255, 106, 26, .55); }
+p { font: 600 1.23vh/1 "JetBrains Mono", monospace; letter-spacing: .2em; text-transform: uppercase; color: #a89f90; white-space: nowrap; }
+</style><main><div class="mark">${tile(0, 15.5)}</div><h1>Ascend <b>66</b></h1><p>Sixty-six days. One new baseline.</p></main>`;
+
+// Android: folder suffix, the side of a launcher icon, and the side of the layer an adaptive icon is cut from.
+const DENSITIES = [['mdpi', 48, 108], ['hdpi', 72, 162], ['xhdpi', 96, 216], ['xxhdpi', 144, 324], ['xxxhdpi', 192, 432]];
+// Android launch pictures of the app template: folder and size.
+const LAUNCH = [['drawable', 480, 320], ['drawable-land-mdpi', 480, 320], ['drawable-land-hdpi', 800, 480], ['drawable-land-xhdpi', 1280, 720], ['drawable-land-xxhdpi', 1600, 960], ['drawable-land-xxxhdpi', 1920, 1280],
+  ['drawable-port-mdpi', 320, 480], ['drawable-port-hdpi', 480, 800], ['drawable-port-xhdpi', 720, 1280], ['drawable-port-xxhdpi', 960, 1600], ['drawable-port-xxxhdpi', 1280, 1920]];
+
 (async () => {
   const browser = await chromium.launch();
   async function shot(html, w, h, ratio, file, opt) {
@@ -74,6 +98,25 @@ p { font: 600 10.5px/1 "JetBrains Mono", monospace; letter-spacing: .2em; text-t
   }
   const icon = (round, scale) => `<!doctype html><style>html, body { margin: 0; height: 100%; background: transparent; } svg { display: block; }</style>${tile(round, scale)}`;
 
+  if (only === 'native') {
+    const ios = (...p) => at('native', 'ios', 'App', 'App', 'Assets.xcassets', ...p), res = (...p) => at('native', 'android', 'app', 'src', 'main', 'res', ...p);
+    const png = { type: 'png', omitBackground: true }, launch = launchPage();
+    // The iPhone cuts the icon to its own shape and the store refuses one with transparency: a full square, no alpha.
+    await shot(icon(0, 14.5), 1024, 1024, 1, ios('AppIcon.appiconset', 'AppIcon-512@2x.png'), { type: 'png' });
+    // One square launch picture, which the launch screen scales to cover the phone. The template keeps it under three names.
+    await shot(launch, 1366, 1366, 2, ios('Splash.imageset', 'splash-2732x2732.png'), { type: 'png' });
+    for (const copy of ['splash-2732x2732-1.png', 'splash-2732x2732-2.png']) fs.copyFileSync(ios('Splash.imageset', 'splash-2732x2732.png'), ios('Splash.imageset', copy));
+    for (const [d, side, layer] of DENSITIES) {
+      await shot(icon(.23, 15.5), side, side, 1, res('mipmap-' + d, 'ic_launcher.png'), png);
+      await shot(icon(.5, 12.5), side, side, 1, res('mipmap-' + d, 'ic_launcher_round.png'), png);
+      // An adaptive icon shows the middle two thirds of this layer, cut to the shape the phone likes: the tile fills it.
+      await shot(icon(0, 10.5), layer, layer, 1, res('mipmap-' + d, 'ic_launcher_foreground.png'), { type: 'png' });
+    }
+    for (const [dir, w, h] of LAUNCH) await shot(launch, w, h, 1, res(dir, 'splash.png'), { type: 'png' });
+    console.log('native: the iPhone icon and launch picture, ' + DENSITIES.length * 3 + ' Android icons and ' + LAUNCH.length + ' Android launch pictures in ascend66/native/');
+    await browser.close();
+    return;
+  }
   if (only !== 'splash') {
     fs.mkdirSync(at('icons'), { recursive: true });
     const png = { type: 'png', omitBackground: true };

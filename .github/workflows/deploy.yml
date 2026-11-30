@@ -3,6 +3,7 @@
 # deploying, so a break shows before a merge. The first app, Ascend: Daily Quest, is retired: it is still built,
 # because the Ascend 66 suite installs it first to check that a phone that kept it is moved over, and its rule
 # tests still run. Its own two browser suites are no longer part of the checks.
+# The native app (iPhone and Android) is built by native.yml; the page it carries is tested here.
 # In the repository settings, Pages has to use "GitHub Actions" as its source.
 name: Deploy
 
@@ -62,6 +63,8 @@ jobs:
         run: node ascend66/tests/ui.test.js
       - name: Browser tests, Ascend 66 as a web app, and the move over from the first app
         run: node ascend66/tests/pwa.test.js
+      - name: Browser tests, the page as the native app carries it
+        run: node ascend66/tests/native.test.js
 
   deploy:
     if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'

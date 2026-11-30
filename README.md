@@ -5,7 +5,8 @@ five stats, a league and a set of small tools.
 
 **Play it: https://kcglr.github.io/ascend-gym-project/66/** The main link of the site,
 https://kcglr.github.io/ascend-gym-project/, forwards there. Everything about the app is in
-[`ascend66/README.md`](ascend66/README.md).
+[`ascend66/README.md`](ascend66/README.md), including its native form for iPhone and Android
+(`ascend66/native/`, built by `.github/workflows/native.yml`).
 
 **The first app, Ascend: Daily Quest, was retired on 30 Nov 2026.** It was the top of the site
 until then. The site does not serve it any more, and its sources stay in this folder for one

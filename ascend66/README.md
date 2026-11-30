@@ -17,6 +17,10 @@ forwards here. The first app of this repository, Ascend: Daily Quest, was the to
 until 30 Nov 2026 and is retired; a phone that kept it is moved over (see `moved/` and the main
 README). This address stays as it is, because it is the one the app is installed from.
 
+**It is also a native app for iPhone and Android** (`native/`, see [The native app](#the-native-app)):
+the same page, carried inside the app, with the phone's own haptics and share sheet. It is built
+on GitHub and is not in a store yet.
+
 ## What is in it
 
 | Part | What it does |
@@ -34,8 +38,9 @@ README). This address stays as it is, because it is the one the app is installed
 
 **What it does not do, and says so on its screens.** There is no server and there are no accounts,
 so the 39 rivals on the league table are simulated on the device, and friends reach each other
-with a code that holds a snapshot of where they stand. A web app cannot block other apps: Phone
-Down keeps the screen awake and ends the session if you leave. The fuel log is typed, not read
+with a code that holds a snapshot of where they stand. A web app cannot block other apps, and
+the first native build does not do it yet: Phone Down keeps the screen awake where it can and ends
+the session if you leave. The fuel log is typed, not read
 from a photo. There are no notifications, no widgets and no paywall.
 
 **The Lab** (Settings) moves the app's clock ahead one day at a time, to see what tomorrow asks or
@@ -52,13 +57,16 @@ a bar while the clock is ahead, and "Back to real time" puts everything back.
 | `src/css/` | The look, in seven files joined in name order. |
 | `src/shell.html`, `src/artifact.html`, `src/body.html` | The two documents the page is built into, and the fixed layers both share. |
 | `src/pwa.js`, `src/sw.js`, `src/manifest.webmanifest` | The shell of the installable app (`window.AppShell`: versions, updates, installing), its service worker and its manifest. |
+| `src/native.html`, `src/native.js` | The document and the shell of the native app. This `window.AppShell` has no worker, no manifest and no updates to fetch; it gives the page the phone's haptics and the share sheet, through the bridge the native app puts into the page. |
+| `native/` | The native project (Capacitor 8): `ios/` for Xcode, `android/` for Gradle, `capacitor.config.json` with the app's name and identifier, `package.json` with the exact versions of the bridge and its three plugins, and `ci/` with the scripts the build on GitHub runs. |
 | `assets/` | The 13 paintings as WebP (about 460 KB). |
-| `art/` | `src/` holds the paintings as they were made, `process.py` turns them into `assets/`, and `icons.js` draws the home-screen icons and the 13 iPhone launch pictures from the logo. |
+| `art/` | `src/` holds the paintings as they were made, `process.py` turns them into `assets/`, and `icons.js` draws the home-screen icons and the 13 iPhone launch pictures from the logo, and with `native` the icons and launch pictures inside the native project. |
 | `fonts/`, `icons/`, `splash/` | Archivo, Instrument Sans and JetBrains Mono (SIL Open Font License), the icons and the launch pictures. |
-| `build.js` | Builds `dist/site/66/` (the web app) and `dist/artifact66/` (the same page as a Claude Artifact). It stops if the script does not parse, if a picture, an icon or a file is missing or unused, or if a token of the look is set twice. |
+| `build.js` | Builds `dist/site/66/` (the web app), `dist/artifact66/` (the same page as a Claude Artifact) and `dist/native66/` (the folder the native app carries). It stops if the script does not parse, if a picture, an icon or a file is missing or unused, or if a token of the look is set twice. |
 | `tests/engine.test.js` | 44 rule tests. |
 | `tests/ui.test.js` | 20 checks that drive the page in a phone-sized browser with a fixed clock: the opening, the board, sheets, journal, league and friends, tools, a new day arriving, the Lab, backup and restore as a file and as text, Hard Mode, the last day, every screen at 390 and 320 px, and the Artifact form with and without the viewer's file save. `W=320 H=568 node ascend66/tests/ui.test.js` runs all of it on the smallest phone. |
 | `tests/pwa.test.js` | 8 checks of the installable app and of the top of the site: install tags and manifest, the offline copy, a new version arriving in use and at launch, the main link forwarding here, and a phone that kept the first app being moved over (both apps kept, the first app left open, this app opened directly) with the first app's worker and copy cleared and both saves kept. |
+| `tests/native.test.js` | 7 checks of the page as the native app carries it, with a stand-in for the native side that writes down every call: it runs from its own folder with no worker and nothing fetched from outside, a tick becomes a native haptic on an iPhone and keeps its length on Android, a backup file goes to the share sheet, a closed sheet is not an error, a build without the plugins still works, and the app says once in the log that it is up. |
 | `tests/gallery.js` | Saves a picture of every screen for looking at the design. |
 
 ## Build and test
@@ -69,12 +77,55 @@ node ascend66/build.js                 # only this one
 node ascend66/tests/engine.test.js     # the rules
 node ascend66/tests/ui.test.js         # the page in a browser (after a build)
 node ascend66/tests/pwa.test.js        # the installable app in a browser (after a build)
+node ascend66/tests/native.test.js     # the page as the native app carries it (after a build)
 node ascend66/tests/gallery.js [folder] [width] [height] [scale]
-node ascend66/art/icons.js [icons|splash]
+node ascend66/art/icons.js [icons|splash|native]
 ```
 
 The build and the rule tests need only Node. The browser tests, the gallery and the icon script
-need Playwright with Chromium.
+need Playwright with Chromium. The native app needs `npm ci` in `native/` (Node 22) and is built
+on GitHub.
+
+## The native app
+
+`native/` wraps the page in a real app with [Capacitor](https://capacitorjs.com/) 8. The app
+carries `dist/native66/` inside it: one page, its 13 pictures and its fonts. Nothing is loaded
+from the web, so it opens without a connection from the first start, and a new version is a new
+build of the app.
+
+- **What the page gets from the phone.** `src/native.js` is the shell in the place `pwa.js` has on
+  the web. Vibration goes to the phone's haptics (an iPhone gives a web page none), and a backup
+  file is written to the app's cache and handed to the share sheet (Save to Files, AirDrop, Mail).
+  The calls go through the bridge's own `nativePromise`, so the page carries no library for it,
+  and a plugin a build does not have is simply not used.
+- **What it does not do yet.** Reminders, widgets, blocking other apps, Apple Health and purchases
+  are not in it. Progress is kept in the app's own web storage, as on the web, and moves between
+  the web app and the native app with a backup.
+- **Name and identifier.** `capacitor.config.json` says `Ascend 66` and `io.github.kcglr.ascend66`.
+  The identifier is a placeholder until the owner names the one of their developer account; it is
+  also in `ios/App/App.xcodeproj/project.pbxproj` and `android/app/build.gradle`. It has to be
+  final before anyone keeps real progress in the app, because a phone treats another identifier
+  as another app.
+- **Versions.** The app is version 0.1.0 (`MARKETING_VERSION` in the Xcode project, `versionName`
+  in `android/app/build.gradle`). A TestFlight build gets the date and time as its build number.
+- **Icons and launch screens** inside `native/` are drawn by `node ascend66/art/icons.js native`.
+
+**Building it.** `.github/workflows/native.yml` does it on GitHub, because it needs Xcode 26 on a
+Mac and the Android SDK:
+
+| Job | When | What it does |
+| --- | --- | --- |
+| iPhone app, built and opened in a simulator | a pull request that touches the app, or by hand | Builds for the simulator, starts the app and waits for its line `Ascend 66 is up: version ..., ios, with Haptics, Filesystem, Share`. Keeps a picture of the first screen and the log. |
+| Android app, built and opened in an emulator | the same | Builds the test app (`app-debug.apk`, kept with the run and installable on a phone), starts it in an emulator and waits for the same line. Keeps a picture and the log. |
+| iPhone app, sent to TestFlight | a merge to main that touches the app, or by hand | Builds for real phones, lets Apple sign it and sends it to App Store Connect. Skipped until the repository holds the team id and an App Store Connect key; the top of the workflow file lists the four values. No certificate or profile is stored: the signing is Apple's own for the team. |
+
+On a Mac with Xcode, or a computer with Android Studio:
+
+```
+npm run native:sync                    # builds the page and puts it, and the plugins, into both projects
+cd ascend66/native
+npx cap open ios                       # or: npx cap open android
+```
 
 ## How it is made
 
