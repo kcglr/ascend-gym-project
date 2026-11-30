@@ -31,14 +31,14 @@ SHEETS.ach = p => {
     <button class="key cr big" data-act="closeSheet">Close</button></div>`;
 };
 
-// ----- Form: the five stats and the one number over them -----
+// ----- the rating -----
 PAGES.rating = p => {
   const when = p.when || 'now', r0 = E.ratings(S, 'day1'), r = E.ratings(S, when), cur = E.ratings(S, 'now'), L = E.level(S.xp), kl = E.klass(cur), P = S.program, gear = E.gearBonus(S), gsum = Object.keys(gear).reduce((n, k) => n + gear[k], 0);
   const seg = (k, name) => `<button class="${when === k ? 'on' : ''}" data-act="rWhen:${k}">${name}</button>`;
   const d = E.overall(r) - E.overall(r0);
-  return `${phead('Form')}<div class="pbody">
-    <div class="seg2 three">${seg('day1', 'Day 1')}${seg('now', 'Today')}${seg('day66', 'Day 66')}</div>
-    <div class="overall${when === 'day66' ? ' hot' : ''}"><b data-roll="${E.overall(r)}" data-from="0" data-keep>${E.overall(r)}</b><div><span>Form</span><em>${when === 'day1' ? 'where the questions put you' : d > 0 ? ic('tri') + '+' + d + (when === 'now' ? ' since Day 1' : ' if you keep showing up') : 'out of 99'}</em></div></div>
+  return `${phead('Rating')}<div class="pbody">
+    <div class="seg2 three">${seg('day1', 'Day 1')}${seg('now', 'Current')}${seg('day66', 'Day 66')}</div>
+    <div class="overall${when === 'day66' ? ' hot' : ''}"><b data-roll="${E.overall(r)}" data-from="0" data-keep>${E.overall(r)}</b><div><span>Overall</span><em>${when === 'day1' ? 'where the questions put you' : d > 0 ? ic('tri') + '+' + d + (when === 'now' ? ' since Day 1' : ' if you keep showing up') : 'out of 99'}</em></div></div>
     ${statRows(r, when === 'day1' ? null : r0)}
     ${when === 'now' && gsum ? `<p class="fine">${ic('sword')} Includes +${gsum} from the gear you are wearing.</p>` : ''}
     <div class="lvl"><div class="lvring sm"><i></i><b>${L.n}</b></div><div class="lv-t"><b>Level ${L.n}</b><span>${fmt(L.into)} / ${fmt(L.need)} XP to level ${L.n + 1}</span>${meter(L.into / L.need)}</div><em><b data-roll="${S.xp}" data-keep>${fmt(S.xp)}</b>XP</em></div>
@@ -47,7 +47,7 @@ PAGES.rating = p => {
       const feed = P.tasks.filter(t => !t.end && (E.H(t).stat || {})[s.id]).map(t => esc(E.H(t).name));
       return `<div class="feedrow h-${s.hue}"><i class="sic">${ic(s.icon)}</i><div><b>${s.name}</b><p>${s.line}</p><small>${feed.length ? feed.join(' · ') : 'Nothing in your program feeds this yet.'}</small></div></div>`;
     }).join('')}</div>
-    <p class="fine">Every finished task adds to the bars it feeds, and a little to Grit and Nerve. Day 66 is where this program can take you if nothing is missed.</p>
+    <p class="fine">Every finished task adds to the bars it feeds, and a little to Discipline and Confidence. Day 66 is where this program can take you if nothing is missed.</p>
   </div>`;
 };
 acts.rWhen = (t, w) => { const p = topPage(); if (p) { p.when = w; sfx.tap(); render(); } };
@@ -88,7 +88,7 @@ TABS.insight = () => {
   let moods = ''; for (let d = Math.max(1, t - 13); d <= t; d++) { const m = S.days[d] && S.days[d].mood; moods += `<i class="${m ? 'm' + m : ''}"><b>${d}</b></i>`; }
   return `<div class="insight" data-key="insight">
     <header class="thead"><h1>Insight</h1><p>Day ${t} of ${P.len}</p></header>
-    <button class="classcard" data-act="page:rating">${cover(kl.art)}<i class="shade"></i><span class="mono">Your class</span><b>${kl.name}</b><em>${kl.line}</em><span class="ov"><b data-roll="${E.overall(r)}" data-keep>${E.overall(r)}</b><small>form${E.overall(r) > E.overall(r0) ? ' · +' + (E.overall(r) - E.overall(r0)) : ''}</small></span></button>
+    <button class="classcard" data-act="page:rating">${cover(kl.art)}<i class="shade"></i><span class="mono">Your class</span><b>${kl.name}</b><em>${kl.line}</em><span class="ov"><b data-roll="${E.overall(r)}" data-keep>${E.overall(r)}</b><small>overall${E.overall(r) > E.overall(r0) ? ' · +' + (E.overall(r) - E.overall(r0)) : ''}</small></span></button>
     ${sug.length ? `<section class="sugs" data-key="sugs">${lab('Suggested for you', sug.length > 1 ? sug.length + ' ideas' : '')}<div class="sugrow">${sug.map(s => `<div class="sug" data-key="sug-${s.id}">${s.kind === 'add' ? pic(D.HABITS[s.habit].art, '', .9) + '<i class="shade"></i>' : ''}<p class="mono">${s.kind === 'raise' ? 'Step up' : 'New habit'}</p><b>${esc(s.title)}</b><p>${esc(s.why)}</p><div class="row"><button class="key or" data-act="sugTake:${s.id}">${ic(s.kind === 'raise' ? 'trend' : 'plus')}${s.kind === 'raise' ? 'Raise it' : 'Add it'}</button><button class="key gh" data-act="sugSkip:${s.id}">Not now</button></div></div>`).join('')}</div></section>` : ''}
     <section class="panel">${lab('Tasks completed', `${did} of ${due}`)}${lineChart(se.you, plan)}<p class="legend"><i class="you"></i>You<i class="plan"></i>The plan${due ? `<b>${pct(did / due)}</b>` : ''}</p></section>
     <section class="panel">${lab('What the days say')}${an.length ? an.map(a => `<p class="aline">${ic(a[0])}<span>${a[1]}</span></p>`).join('') : `<p class="aline dim">${ic('hourglass')}<span>There is not enough to read yet. Come back after a few days.</span></p>`}</section>
@@ -159,35 +159,35 @@ acts.jPhoto = async () => {
 };
 acts.jDrop = async t => { if (!sure(t, ic('trash'))) return; const d = today(); await photos.del(photoKey(d)); if (S.days[d]) delete S.days[d].photo; commit(); };
 
-// ----- Shadow Trials -----
+// ----- Character Mode -----
 PAGES.hero = () => {
   const P = S.program, t = Math.min(today(), P.len);
-  if (!P.char) return `${phead('Shadow Trials')}<div class="pbody"><div class="arena boss off">${cover('boss')}<i class="shade"></i><p class="pill">${ic('sword')} Switched off</p><h2>Shadows and bosses</h2><p class="mtext">Every day a shadow of an old habit shows up, and your tasks are the hits. A boss waits at the end of each week.</p></div><button class="key or big" data-act="setChar">Switch it on</button></div>`;
+  if (!P.char) return `${phead('Character Mode')}<div class="pbody"><div class="arena boss off">${cover('boss')}<i class="shade"></i><p class="pill">${ic('sword')} Switched off</p><h2>Shadows and bosses</h2><p class="mtext">Every day a shadow of an old habit shows up, and your tasks are the hits. A boss waits at the end of each week.</p></div><button class="key or big" data-act="setChar">Switch it on</button></div>`;
   const b = E.battle(S, t), f = b.foe, gearOf = id => D.GEAR.find(g => g.id === id), bag = S.hero.gear.map(gearOf).filter(Boolean).sort((x, y) => y.tier - x.tier || y.n - x.n);
   let week = ''; for (let d = Math.max(1, t - 6); d <= t; d++) { const x = E.foe(S, d), won = !!(S.days[d] && S.days[d].won); week += `<div class="wk${won ? ' won' : d === t ? ' now' : ' lost'}${x.boss ? ' boss' : ''}">${x.boss ? ic('skull') : foeSvg(x.shape, 'mini')}<b>${d}</b><small>${won ? 'Fell' : d === t ? 'Today' : 'Got away'}</small></div>`; }
-  return `${phead('Shadow Trials')}<div class="pbody">
+  return `${phead('Character Mode')}<div class="pbody">
     <div class="arena${f.boss ? ' boss' : ''}${b.won ? ' won' : ''}">${f.boss ? cover('boss') + '<i class="shade"></i>' : foeSvg(f.shape, 'big')}
       <p class="pill">${ic(f.boss ? 'skull' : 'eye')} ${f.boss ? 'Boss of week ' + Math.ceil(t / 7) : 'Shadow of day ' + t}</p><h2>${esc(f.name)}</h2><p class="mtext">${esc(f.line)}</p>
       ${b.won ? `<p class="felled">${ic('check')}Defeated</p>` : `<div class="hpbar">${meter(b.hp / 100, 'fat')}<span><b>${b.hp}</b> HP</span></div>`}
       <p class="fine">${f.boss ? 'A boss looks at the whole week. It falls when 70% of the last seven days of work is done, and the last hit has to land today.' : 'It falls when three quarters of today’s work is done. Harder tasks hit harder.'}</p>
     </div>
     <div class="facts"><div><b>${E.power(S)}</b><span>power</span></div><div><b>${S.hero.kills}</b><span>shadows</span></div><div><b>${S.hero.bosses}</b><span>bosses</span></div><div><b>${S.hero.gear.length}</b><span>gear</span></div></div>
-    <div class="panel">${lab('Wearing', 'counts toward your form')}<div class="slots">${D.SLOTS.map(s => { const g = gearOf(S.hero.on[s.id]); return `<div class="slot${g ? ' t' + g.tier : ''}"><small>${s.name}</small><b>${g ? esc(g.name) : 'Empty'}</b>${g ? `<em class="h-${STAT[g.stat].hue}">+${g.n} ${STAT[g.stat].name}</em>` : '<em>Shadows drop gear</em>'}</div>`; }).join('')}</div>
+    <div class="panel">${lab('Wearing', 'counts toward your rating')}<div class="slots">${D.SLOTS.map(s => { const g = gearOf(S.hero.on[s.id]); return `<div class="slot${g ? ' t' + g.tier : ''}"><small>${s.name}</small><b>${g ? esc(g.name) : 'Empty'}</b>${g ? `<em class="h-${STAT[g.stat].hue}">+${g.n} ${STAT[g.stat].name}</em>` : '<em>Shadows drop gear</em>'}</div>`; }).join('')}</div>
       ${bag.length ? `<div class="bag">${bag.map(g => { const on = S.hero.on[g.slot] === g.id; return `<button class="gear t${g.tier}${on ? ' on' : ''}" data-act="equip:${g.id}" aria-pressed="${on}"><span><b>${esc(g.name)}</b><small>${D.TIERS[g.tier]} ${D.SLOTS.find(s => s.id === g.slot).name.toLowerCase()} · +${g.n} ${STAT[g.stat].name}</small></span>${on ? `<em>${ic('check')}On</em>` : '<em>Wear</em>'}</button>`; }).join('')}</div>` : `<p class="fine">Nothing in the bag yet. About one shadow in three drops something. Bosses always do.</p>`}
     </div>
     <div class="panel">${lab('This week')}<div class="wkrow">${week}</div></div>
     <div class="panel">${lab('Bosses', S.hero.bosses + ' of ' + D.BOSSES.length)}${D.BOSSES.map(x => { const won = !!(S.days[x.day] && S.days[x.day].won), st = won ? 'won' : x.day < t ? 'lost' : x.day === t ? 'now' : 'next'; return `<div class="bossrow ${st}"><b>${x.day}</b><div><b>${st === 'next' && x.day - t > 7 ? '???' : esc(x.name)}</b><small>${st === 'won' ? 'Defeated' : st === 'lost' ? 'Got away' : st === 'now' ? 'Today' : 'Day ' + x.day}</small></div>${ic(st === 'won' ? 'check' : st === 'lost' ? 'x' : st === 'now' ? 'sword' : 'lock')}</div>`; }).join('')}</div>
-    <button class="key gh big" data-act="setChar">Switch Shadow Trials off</button>
+    <button class="key gh big" data-act="setChar">Switch Character Mode off</button>
   </div>`;
 };
 acts.equip = (t, id) => { E.equip(S, id); sfx.tap(); buzz(8); commit(); };
-acts.setChar = () => { S.program.char = !S.program.char; sfx.tap(); commit(); toast(S.program.char ? `${ic('sword')} Shadow Trials is on.` : 'Shadow Trials is off. Your gear is kept.'); };
+acts.setChar = () => { S.program.char = !S.program.char; sfx.tap(); commit(); toast(S.program.char ? `${ic('sword')} Character Mode is on.` : 'Character Mode is off. Your gear is kept.'); };
 
 // ----- settings -----
 PAGES.settings = () => {
   const P = S.program, t = today(), set = S.settings, sh = Shell, L = E.level(S.xp), edit = E.canEdit(S), files = !!(sh || filer);
   const tog = (k, name, sub, on) => `<button class="rowbtn tog${on ? ' on' : ''}" data-act="set:${k}" aria-pressed="${!!on}"><span><b>${name}</b><small>${sub}</small></span><i class="sw"><i></i></i></button>`;
-  const WHY = { new: 'replaced by a new program', hard: 'reset by Iron Run', restart: 'restarted' };
+  const WHY = { new: 'replaced by a new program', hard: 'reset by Hard Mode', restart: 'restarted' };
   const install = !sh ? '' : sh.standalone ? `<div class="rowbtn static">${ic('check')}<span><b>Installed</b><small>You opened this from your home screen.</small></span></div>`
     : sh.canInstall ? `<button class="rowbtn" data-act="appInstall">${ic('download')}<span><b>Install the app</b><small>Puts Ascend 66 on your home screen, full screen.</small></span>${ic('right')}</button>`
     : sh.ios ? `<div class="rowbtn static">${ic('share')}<span><b>Add it to your home screen</b><small>In Safari, tap Share, then “Add to Home Screen”. It opens full screen and keeps its data longer.</small></span></div>`
@@ -200,14 +200,14 @@ PAGES.settings = () => {
       <p class="fine">Started on ${longDate(P.start)}. Day ${P.len} is ${longDate(E.dateOf(S, P.len))}. A new day starts at 4:00.</p>
     </section>
     <section>${lab('Program')}
-      ${tog('char', 'Shadow Trials', 'A shadow every day and a boss every week.', P.char)}
-      ${P.hard ? `<div class="rowbtn static hardrow">${ic('skull')}<span><b>Iron Run is on</b><small>${P.pass ? 'Your pass was used on Day ' + P.pass + '. The next miss starts the run over.' : 'Your one pass is unused.'}${P.resets ? ' Resets so far: ' + P.resets + '.' : ''} It cannot be switched off.</small></span></div>` : `<div class="rowbtn static">${ic('shield')}<span><b>Iron Run is off</b><small>It can only be chosen when a program starts.</small></span></div>`}
+      ${tog('char', 'Character Mode', 'A shadow every day and a boss every week.', P.char)}
+      ${P.hard ? `<div class="rowbtn static hardrow">${ic('skull')}<span><b>Hard Mode is on</b><small>${P.pass ? 'Your pass was used on Day ' + P.pass + '. The next miss starts the run over.' : 'Your one pass is unused.'}${P.resets ? ' Resets so far: ' + P.resets + '.' : ''} It cannot be switched off.</small></span></div>` : `<div class="rowbtn static">${ic('shield')}<span><b>Hard Mode is off</b><small>It can only be chosen when a program starts.</small></span></div>`}
       ${P.tasks.filter(x => !x.end).map(x => `<button class="rowbtn" ${edit ? `data-act="sheet:edit:${x.id}"` : 'disabled'}>${ic(E.H(x).icon || 'spark')}<span><b>${esc(E.title(x, Math.min(t, P.len)))}</b><small>${E.freqText(x)} · ${E.DIFF[x.diff]}${(x.start || 1) > t ? ' · opens on Day ' + x.start : ''}</small></span>${ic(edit ? 'edit' : 'lock')}</button>`).join('')}
       ${edit ? `<button class="rowbtn" data-act="sheet:add">${ic('plus')}<span><b>Add a task</b><small>From the list, or write your own.</small></span>${ic('right')}</button>` : ''}
       <button class="key gh big danger" data-act="restartRun">${ic('refresh')}Restart from Day 1</button>
       <button class="key gh big" data-act="newProgram">${ic('repeat')}Retake the questions</button>
     </section>
-    ${S.past.length ? `<section>${lab('Earlier runs')}${S.past.slice().reverse().map(x => `<div class="rowbtn static">${ic('flag')}<span><b>${longDate(x.start)} to ${longDate(x.end)}</b><small>Reached Day ${x.day} · ${plural(x.tasks, 'task')} · best streak ${x.best}${x.hard ? ' · Iron Run' : ''} · ${WHY[x.why] || x.why}</small></span></div>`).join('')}</section>` : ''}
+    ${S.past.length ? `<section>${lab('Earlier runs')}${S.past.slice().reverse().map(x => `<div class="rowbtn static">${ic('flag')}<span><b>${longDate(x.start)} to ${longDate(x.end)}</b><small>Reached Day ${x.day} · ${plural(x.tasks, 'task')} · best streak ${x.best}${x.hard ? ' · Hard Mode' : ''} · ${WHY[x.why] || x.why}</small></span></div>`).join('')}</section>` : ''}
     <section>${lab('Sound and feel')}
       ${tog('sound', 'Sound', 'Ticks, chimes and the bell.', set.sound)}
       ${tog('haptic', 'Vibration', 'A short buzz on the phones that allow it.', set.haptic)}

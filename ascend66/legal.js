@@ -59,7 +59,7 @@ const HELP = [
   ['Where is my progress kept?', ['On your device, inside the app. There are no accounts and nothing is stored online, so a backup is the only copy that survives a lost or reset phone.']],
   ['How do I back up and restore?', ['Open Settings (the gear on Today), then Your data. Save a backup file, or copy the backup as text into a note. On a new phone, choose Restore a backup and pick the file or paste the text. Journal photos are not part of a backup.']],
   ['When does a new day start?', ['At 4:00 in the morning, so a late night still counts for the day it belongs to. Two finished tasks keep the streak alive.']],
-  ['What does Iron Run do, and can I leave it?', ['In Iron Run a missed day sends the run back to Day 1, with one pass. The program cannot be edited and a skipped task costs XP. It cannot be switched off during a run. Restart from Day 1 or retake the questions in Settings to begin a run without it.']],
+  ['What does Hard Mode do, and can I leave it?', ['In Hard Mode a missed day sends the run back to Day 1, with one pass. The program cannot be edited and a skipped task costs XP. It cannot be switched off during a run. Restart from Day 1 or retake the questions in Settings to begin a run without it.']],
   ['Who are the people on the league table?', ['They are simulated on your device, and the app says so on the table. With no accounts there is nobody real to rank against. Friends are real: you swap codes with them yourself.']],
   ['How do I delete everything?', ['Settings, Start over, Erase everything. Deleting the app does the same.']],
   ['Is this medical advice?', ['No. Ascend 66 is a habit tracker. Talk to a doctor before you start a new exercise plan, cold exposure or a change of diet.']],

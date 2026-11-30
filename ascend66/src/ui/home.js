@@ -69,8 +69,8 @@ TABS.home = () => {
       <div class="chips">
         <button class="chip fire${streak ? ' lit' : ''}" data-act="sheet:streak" aria-label="Streak">${ic('flame')}<b data-roll="${streak}" data-keep>${streak}</b></button>
         <button class="chip" data-act="page:ach" aria-label="Achievements">${ic('trophy')}<b data-roll="${ach}" data-keep>${ach}</b></button>
-        <button class="chip" data-act="page:rating" aria-label="Form" id="xpchip">${ic('spark')}<b data-roll="${S.xp}" data-keep>${fmt(S.xp)}</b></button>
-        ${P.hard ? `<span class="chip hard" role="img" aria-label="Iron Run">${ic('skull')}<span>Iron</span></span>` : ''}
+        <button class="chip" data-act="page:rating" aria-label="Rating" id="xpchip">${ic('spark')}<b data-roll="${S.xp}" data-keep>${fmt(S.xp)}</b></button>
+        ${P.hard ? `<span class="chip hard" role="img" aria-label="Hard Mode">${ic('skull')}<span>Hard</span></span>` : ''}
         <i class="sp"></i>
         <button class="key sq" data-act="page:settings" aria-label="Settings">${ic('gear')}</button>
       </div>
@@ -216,7 +216,7 @@ acts.add = (t, id, by) => {
 
 // ----- adding and editing tasks -----
 SHEETS.add = p => {
-  if (!E.canEdit(S)) return `<div class="sh-body"><h2 class="sh-h">Locked</h2><p class="aim">${ic('skull')}<span>Iron Run does not allow changes to the program. That is the deal you made on Day 1.</span></p></div>`;
+  if (!E.canEdit(S)) return `<div class="sh-body"><h2 class="sh-h">Locked</h2><p class="aim">${ic('skull')}<span>Hard Mode does not allow changes to the program. That is the deal you made on Day 1.</span></p></div>`;
   const P = S.program, has = id => P.tasks.some(t => t.habit === id && !t.end), free = PICK_ORDER.filter(id => !has(id)), c = ui.custom || (ui.custom = { title: '', kind: 'check', goal: 10, unit: 'min', freq: 7, diff: 2, stat: 'dis' });
   if (p.a === 'custom') return `<div class="sh-body"><h2 class="sh-h">Your own task</h2>
     <label class="fl">What is it?<input class="field" data-in="cTitle" maxlength="40" placeholder="Practise guitar" value="${esc(c.title)}"></label>
@@ -308,13 +308,13 @@ MODALS.ach = m => `<div class="mbox achbox t${m.a.tier}"><p class="pill">${ic('t
 MODALS.away = m => {
   const ev = m.ev, missed = ev.filter(e => e.type === 'missed'), esc_ = ev.filter(e => e.type === 'escaped'), reset = ev.find(e => e.type === 'reset'), pass = ev.find(e => e.type === 'pass'), exit = ev.find(e => e.type === 'hardExit'), season = ev.find(e => e.type === 'seasonEnd');
   return `<div class="mbox away"><p class="pill">${ic('clock')} While you were away</p><h2 class="mh">${reset ? 'Back to Day 1' : missed.length ? (missed.length === 1 ? 'A day got away' : missed.length + ' days got away') : season ? 'The season closed' : 'A new day'}</h2>
-    ${reset ? `<p class="line bad">${ic('skull')}<span>Iron Run: Day ${reset.day} did not reach two tasks and your pass was already used. The run starts again today. Your XP and level stay.</span></p>` : ''}
-    ${pass && !reset ? `<p class="line">${ic('shield')}<span>Iron Run: Day ${pass.day} fell short. Your one pass is now used.</span></p>` : ''}
+    ${reset ? `<p class="line bad">${ic('skull')}<span>Hard Mode: Day ${reset.day} did not reach two tasks and your pass was already used. The run starts again today. Your XP and level stay.</span></p>` : ''}
+    ${pass && !reset ? `<p class="line">${ic('shield')}<span>Hard Mode: Day ${pass.day} fell short. Your one pass is now used.</span></p>` : ''}
     ${!reset ? missed.slice(-4).map(e => `<p class="line">${ic('x')}<span>Day ${e.day}: ${e.done} of ${e.of} done. The streak did not survive it.</span></p>`).join('') : ''}
     ${!reset && esc_.length ? `<p class="line">${ic('eye')}<span>${esc_.length === 1 ? `<b>${esc(esc_[0].foe.name)}</b> got away.` : `${esc_.length} shadows got away.`} They will be back.</span></p>` : ''}
     ${season ? `<p class="line up">${ic('trophy')}<span>${E.monthName(season.id)} closed. You finished in <b>${esc(season.tier)}</b> with ${fmt(season.xp)} XP. A new season is open.</span></p>` : ''}
     <p class="mtext small">${reset ? 'This is what you signed up for. Go again.' : 'Today is a clean board. Two tasks start a new streak.'}</p>
-    ${exit ? `<button class="key gh big" data-act="leaveHard">Leave Iron Run</button>` : ''}
+    ${exit ? `<button class="key gh big" data-act="leaveHard">Leave Hard Mode</button>` : ''}
     <button class="key or big" data-act="closeModal">${reset ? 'Start Day 1' : 'Back to it'}</button></div>`;
 };
-acts.leaveHard = () => { E.leaveHard(S); commit(); closeModal(); toast(`${ic('shield')} Iron Run is off. The program goes on.`); };
+acts.leaveHard = () => { E.leaveHard(S); commit(); closeModal(); toast(`${ic('shield')} Hard Mode is off. The program goes on.`); };

@@ -4,11 +4,11 @@
 const D66 = (() => {
   // The five stats every habit feeds. Order is the order they are shown in.
   const STATS = [
-    { id: 'dis', name: 'Grit', short: 'GRIT', icon: 'lock', hue: 'bl', line: 'Doing it when you do not feel like it.' },
-    { id: 'foc', name: 'Aim', short: 'AIM', icon: 'target', hue: 'cy', line: 'One thing at a time, all the way through.' },
-    { id: 'str', name: 'Body', short: 'BODY', icon: 'dumbbell', hue: 'rd', line: 'A body that can carry the plan.' },
-    { id: 'con', name: 'Nerve', short: 'NERVE', icon: 'shield', hue: 'gr', line: 'The quiet courage of someone who keeps their word.' },
-    { id: 'wis', name: 'Mind', short: 'MIND', icon: 'book', hue: 'pu', line: 'Knowing what matters, and why.' },
+    { id: 'dis', name: 'Discipline', short: 'DISC.', icon: 'lock', hue: 'bl', line: 'Doing it when you do not feel like it.' },
+    { id: 'foc', name: 'Focus', short: 'FOCUS', icon: 'target', hue: 'cy', line: 'One thing at a time, all the way through.' },
+    { id: 'str', name: 'Strength', short: 'STRENGTH', icon: 'dumbbell', hue: 'rd', line: 'A body that can carry the plan.' },
+    { id: 'con', name: 'Confidence', short: 'CONFID.', icon: 'shield', hue: 'gr', line: 'Proof, kept daily, that you keep your word.' },
+    { id: 'wis', name: 'Wisdom', short: 'WISDOM', icon: 'book', hue: 'pu', line: 'Knowing what matters, and why.' },
   ];
 
   // kind: 'count' is logged as an amount, 'time' is a clock time to beat, 'check' is done or not.
@@ -214,7 +214,7 @@ const D66 = (() => {
   ].map((q, i) => Object.assign(q, { id: i }));
   const RARITY = [{ id: 'c', name: 'Common', odds: .58 }, { id: 'r', name: 'Rare', odds: .27 }, { id: 'e', name: 'Epic', odds: .11 }, { id: 'm', name: 'Mythic', odds: .04 }];
 
-  // Shadow Trials. Shadows are the habits you are leaving behind; a boss guards the end of each week.
+  // Character Mode. Shadows are the habits you are leaving behind; a boss guards the end of each week.
   const SHADOWS = [
     { id: 'snooze', name: 'Snooze Wraith', shape: 0, line: 'Feeds on five more minutes.' },
     { id: 'scroll', name: 'Scroll Leech', shape: 1, line: 'It only wants a quick look.' },
@@ -282,7 +282,7 @@ const D66 = (() => {
     { id: 'walk', habit: 'walk', need: [], lack: ['walk', 'run'], title: 'A daily walk', why: 'There is no cardio in your plan. This is the easiest way in.' },
     { id: 'deepwork', habit: 'deepwork', need: ['meditate', 'screen'], lack: ['deepwork', 'study'], title: 'One block of deep work', why: 'Your focus habits are holding. Point them at something that matters.' },
     { id: 'bed', habit: 'bed', need: ['wake'], lack: ['bed'], title: 'Make your bed', why: 'You are getting up on time. Add one small finished thing straight after.' },
-    { id: 'read', habit: 'read', need: [], lack: ['read', 'study'], title: 'A few pages a day', why: 'Nothing in your plan feeds Mind yet.' },
+    { id: 'read', habit: 'read', need: [], lack: ['read', 'study'], title: 'A few pages a day', why: 'Nothing in your plan feeds Wisdom yet.' },
   ];
   const TIPS = [
     { stat: 'dis', title: 'Shrink the first step', text: 'When a task feels heavy, do the first two minutes only. Shoes on. Book open. Most days you will keep going.' },
@@ -291,7 +291,7 @@ const D66 = (() => {
     { stat: 'foc', title: 'One tab, one task', text: 'Decide what done looks like before you start the timer, and close everything that is not it.' },
     { stat: 'str', title: 'Count the week, not the day', text: 'A bad session still counts. Three average workouts beat one perfect one.' },
     { stat: 'str', title: 'Eat for tomorrow', text: 'Protein and water tonight are tomorrow morning’s energy.' },
-    { stat: 'con', title: 'Keep the smallest promise', text: 'Nerve is a record of kept promises. Two tasks keep the streak. Start there on bad days.' },
+    { stat: 'con', title: 'Keep the smallest promise', text: 'Confidence is a record of kept promises. Two tasks keep the streak. Start there on bad days.' },
     { stat: 'con', title: 'Look back on purpose', text: 'Open Day 1 in your journal once a week. The distance is the proof.' },
     { stat: 'wis', title: 'Read with a pen', text: 'One underlined sentence a day is worth more than twenty pages you forget.' },
     { stat: 'wis', title: 'Ask what the day taught', text: 'One line in the journal: what worked, what did not. That is the whole method.' },

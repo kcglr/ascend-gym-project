@@ -125,7 +125,7 @@ button.check:active { transform: scale(.86); }
   .tile b { font-size: 13px; -webkit-line-clamp: 3; line-clamp: 3; }
   .tile em { font-size: 11px; }
 }
-/* The row of chips has to hold a two-digit streak, a five-digit XP and the Iron Run mark on the narrowest phones. */
+/* The row of chips has to hold a two-digit streak, a five-digit XP and the Hard Mode mark on the narrowest phones. */
 @media (max-width: 379px) {
   .hd .chips { gap: 6px; }
   .hd .chip { gap: 4px; padding: 0 8px; font-size: 13px; }

@@ -531,7 +531,7 @@ async function test(name, fn) {
     clean(t);
   });
 
-  await test('Iron Run locks the program and charges for a skip', async () => {
+  await test('Hard Mode locks the program and charges for a skip', async () => {
     const seed = own(1, { hard: true }), t = await start({ seed }), { page } = t, first = E.tasksOn(seed, 2)[0];
     assert.equal(await page.locator('.chip.hard').count(), 1);
     await page.locator('.segs [data-act="sheet:add"]').click();
@@ -551,8 +551,8 @@ async function test(name, fn) {
     clean(t);
   });
 
-  // The row at the top of Today is at its longest late in a Iron Run run. It has to fit the smallest phones.
-  for (const width of [320, 360]) await test(`the top row holds a long streak, five-digit XP and the Iron Run mark at ${width}px`, async () => {
+  // The row at the top of Today is at its longest late in a Hard Mode run. It has to fit the smallest phones.
+  for (const width of [320, 360]) await test(`the top row holds a long streak, five-digit XP and the Hard Mode mark at ${width}px`, async () => {
     const seed = own(60, { hard: true });
     seed.xp = 23456;
     const t = await start({ seed, width, height: 640 }), { page } = t;

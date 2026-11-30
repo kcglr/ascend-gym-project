@@ -1,4 +1,4 @@
-/* ---------- rating, achievements, insight, journal, Shadow Trials, settings ---------- */
+/* ---------- rating, achievements, insight, journal, Character Mode, settings ---------- */
 .classcard { position: relative; display: grid; align-content: end; gap: 3px; width: 100%; min-height: 178px; padding: 16px; border-radius: 20px; overflow: hidden; isolation: isolate; border: 1px solid var(--line2); text-align: left; transition: transform .12s; }
 button.classcard:active { transform: scale(.985); }
 .classcard .pic { z-index: -2; }
