@@ -62,17 +62,16 @@ const font = f => 'data:font/woff2;base64,' + fs.readFileSync(path.join(__dirnam
     const c = CAPTIONS[i];
     if (!raw[c.screen]) throw new Error('captions.json names a screen that was not taken: ' + c.screen);
     await sheet.setContent(`<!doctype html><meta charset="utf-8"><style>
-@font-face { font-family: "Archivo"; font-weight: 100 900; font-stretch: 62% 125%; src: url(${font('archivo-latin.woff2')}) format("woff2"); }
-@font-face { font-family: "Instrument Sans"; font-weight: 400 700; src: url(${font('instrument-sans-latin.woff2')}) format("woff2"); }
+@font-face { font-family: "Saira"; font-weight: 100 900; font-stretch: 50% 125%; src: url(${font('saira-latin.woff2')}) format("woff2"); }
 * { box-sizing: border-box; margin: 0; }
-body { width: 1320px; height: 2868px; overflow: hidden; background: radial-gradient(130% 34% at 50% -6%, rgba(255, 106, 26, .34), transparent 64%), radial-gradient(90% 30% at ${i % 2 ? 0 : 100}% 104%, rgba(255, 106, 26, .2), transparent 62%), #0b0a09; color: #f2e9d8; }
+body { width: 1320px; height: 2868px; overflow: hidden; background: radial-gradient(130% 34% at 50% -6%, rgba(255, 190, 46, .34), transparent 64%), radial-gradient(90% 30% at ${i % 2 ? 0 : 100}% 104%, rgba(255, 190, 46, .2), transparent 62%), #0a0a12; color: #eef0fa; }
 .cap { height: 640px; padding: 150px 84px 0; display: grid; align-content: start; gap: 30px; }
-.eye { font: 700 34px/1 "Archivo", sans-serif; font-stretch: 125%; letter-spacing: .2em; text-transform: uppercase; color: #ff8a3d; }
-h1 { font: 900 148px/.92 "Archivo", sans-serif; font-stretch: 62%; text-transform: uppercase; letter-spacing: .005em; text-wrap: balance; }
-h1 b { color: #ff7a2a; text-shadow: 0 0 70px rgba(255, 106, 26, .55); }
+.eye { font: 700 34px/1 "Saira", sans-serif; font-stretch: 100%; letter-spacing: .2em; text-transform: uppercase; color: #ffcb52; }
+h1 { font: 900 148px/.92 "Saira", sans-serif; font-stretch: 62%; text-transform: uppercase; letter-spacing: .005em; text-wrap: balance; }
+h1 b { color: #ffc640; text-shadow: 0 0 70px rgba(255, 190, 46, .55); }
 h1 i { font-style: normal; white-space: nowrap; }
-.frame { position: absolute; left: 105px; top: 640px; width: 1110px; height: 2412px; border-radius: 96px; overflow: hidden; border: 3px solid rgba(255, 170, 110, .4);
-  box-shadow: 0 0 0 12px #17110c, 0 0 0 14px rgba(255, 150, 90, .22), 0 0 170px rgba(255, 106, 26, .4), 0 60px 120px rgba(0, 0, 0, .7); background: #0b0a09; }
+.frame { position: absolute; left: 105px; top: 640px; width: 1110px; height: 2412px; border-radius: 96px; overflow: hidden; border: 3px solid rgba(255, 215, 130, .4);
+  box-shadow: 0 0 0 12px #12121d, 0 0 0 14px rgba(255, 205, 110, .22), 0 0 170px rgba(255, 190, 46, .4), 0 60px 120px rgba(0, 0, 0, .7); background: #0a0a12; }
 .frame img { display: block; width: 100%; }
 </style><div class="cap"><p class="eye">${c.eyebrow}</p><h1>${c.title}</h1></div><div class="frame"><img src="${b64(raw[c.screen])}"></div>`);
     await sheet.waitForTimeout(300);

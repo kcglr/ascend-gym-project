@@ -61,7 +61,7 @@ OB.scan = o => `<section class="ob ob-scan" data-key="ob-scan">
   </div>
 </section>`;
 
-// The five stats as rows with a bar: used here, on the rating page and on a friend's card.
+// The five stats as rows with a bar: used here, on the Form page and on a friend's card.
 function statRows(r, from, opt) {
   opt = opt || {};
   return `<div class="stats">${D.STATS.map(s => {
@@ -75,8 +75,8 @@ OB.rating = o => {
   return `<section class="ob ob-rating" data-key="ob-rating">${obTop(o)}
   <div class="ob-body">
     <p class="eyebrow">${esc(o.name.trim() || 'Player')}, here is where you start</p>
-    <div class="seg2"><button class="${o.when === 'day1' ? 'on' : ''}" data-act="obWhen:day1">Day 1 rating</button><button class="${o.when === 'day66' ? 'on' : ''}" data-act="obWhen:day66">Day 66 potential</button></div>
-    <div class="overall${o.when === 'day66' ? ' hot' : ''}"><b data-roll="${E.overall(r)}" data-from="0" data-keep>${E.overall(r)}</b><div><span>Overall</span><em>${o.when === 'day66' ? ic('tri') + '+' + (E.overall(top) - E.overall(base)) + ' in 66 days' : 'out of 99'}</em></div></div>
+    <div class="seg2"><button class="${o.when === 'day1' ? 'on' : ''}" data-act="obWhen:day1">Day 1 baseline</button><button class="${o.when === 'day66' ? 'on' : ''}" data-act="obWhen:day66">Day 66 forecast</button></div>
+    <div class="overall${o.when === 'day66' ? ' hot' : ''}"><b data-roll="${E.overall(r)}" data-from="0" data-keep>${E.overall(r)}</b><div><span>Form</span><em>${o.when === 'day66' ? ic('tri') + '+' + (E.overall(top) - E.overall(base)) + ' in 66 days' : 'out of 99'}</em></div></div>
     ${statRows(r, o.when === 'day66' ? base : null, { roll: true })}
     <p class="note">${o.when === 'day1' ? `Your strongest side today is <b>${STAT[hi].name}</b>. The most room to grow is in <b>${STAT[lo].name}</b>, so the program leans on it.` : `This is where the program can take you if you keep showing up. Two tasks a day keep the streak alive. Every task moves a bar.`}</p>
   </div>
@@ -107,8 +107,8 @@ OB.modes = o => `<section class="ob ob-modes" data-key="ob-modes">${obTop(o)}
   <div class="ob-body">
     <p class="eyebrow">Last step</p>
     <h1 class="h-q">How do you want to play?</h1>
-    <button class="mode${o.char ? ' on' : ''}" data-act="obMode:char" aria-pressed="${o.char}">${cover('boss')}<i class="shade"></i><span class="sw"><i></i></span><b>Character Mode</b><p>Every day a shadow of an old habit shows up. Your tasks are the hits. Do three quarters of the day and it falls. A boss waits at the end of each week, and what they drop is yours to wear.</p></button>
-    <button class="mode hard${o.hard ? ' on' : ''}" data-act="obMode:hard" aria-pressed="${o.hard}"><span class="sw"><i></i></span><b>${ic('skull')} Hard Mode</b><ul><li>Miss a day and the run starts over at Day 1.</li><li>You get one pass. It is used on your first miss.</li><li>The program cannot be edited once it starts.</li><li>Skipping a task costs 10 XP.</li><li>It cannot be switched off.</li></ul></button>
+    <button class="mode${o.char ? ' on' : ''}" data-act="obMode:char" aria-pressed="${o.char}">${cover('boss')}<i class="shade"></i><span class="sw"><i></i></span><b>Shadow Trials</b><p>Every day a shadow of an old habit shows up. Your tasks are the hits. Do three quarters of the day and it falls. A boss waits at the end of each week, and what they drop is yours to wear.</p></button>
+    <button class="mode hard${o.hard ? ' on' : ''}" data-act="obMode:hard" aria-pressed="${o.hard}"><span class="sw"><i></i></span><b>${ic('skull')} Iron Run</b><ul><li>Miss a day and the run starts over at Day 1.</li><li>You get one pass. It is used on your first miss.</li><li>The program cannot be edited once it starts.</li><li>Skipping a task costs 10 XP.</li><li>It cannot be switched off.</li></ul></button>
     <p class="why">${ic('clock')}<span>A new day starts at <b>4:00 in the morning</b>. The program cannot be paused, and two tasks a day keep the streak alive.</span></p>
   </div>
   <div class="ob-foot"><button class="key or big" data-act="obGo">Start Day 1 ${ic('right')}</button></div>

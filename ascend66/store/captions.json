@@ -1,7 +1,7 @@
 [
   { "screen": "today",     "eyebrow": "A 66-day program", "title": "Your habits become <b>daily quests</b>" },
   { "screen": "rating",    "eyebrow": "Eleven questions", "title": "See where <b><i>Day 66</i></b> can take you" },
-  { "screen": "character", "eyebrow": "Character Mode",   "title": "A shadow a day. <b>A boss a week.</b>" },
+  { "screen": "character", "eyebrow": "Shadow Trials",    "title": "A shadow a day. <b>A boss a week.</b>" },
   { "screen": "insight",   "eyebrow": "Insight",          "title": "Watch five stats <b>climb</b>" },
   { "screen": "tools",     "eyebrow": "Seven tools",      "title": "Focus. Breathe. <b>Train. Read.</b>" },
   { "screen": "journal",   "eyebrow": "Journal",          "title": "Write the day down in <b>three lines</b>" },

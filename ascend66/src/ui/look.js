@@ -78,10 +78,10 @@ function celebrate(ev, opt) {
   const clear = one('clear'), kill = one('kill'), level = one('level'), streak = one('streak'), mile = one('milestone');
   for (const e of get('fed')) { const t = E.task(S, e.id); if (t) toast(`${ic('check')} Counted toward <b>${esc(E.title(t, today()))}</b>`, 'good'); }
   for (const e of get('bonus')) if (!opt.quiet) toast(`${ic('spark')} +${e.xp} XP`, 'xp', 1600);
-  for (const e of get('penalty')) toast(`${ic('ban')} Hard Mode: -${e.xp} XP for skipping`, 'bad');
+  for (const e of get('penalty')) toast(`${ic('ban')} Iron Run: -${e.xp} XP for skipping`, 'bad');
   if (clear) showModal('clear', { xp: S.xpLog[E.dayKey(now())] || 0, streak: E.streak(S, today()), level: level ? level.n : 0, kill, mile, enter: () => { sfx.clear(); buzz([20, 40, 20, 40, 60]); fx.rise(90); } });
   else {
-    if (kill) { if (kill.foe.boss || kill.gear) showModal('kill', { kill, enter: () => { sfx.hit(); buzz([30, 30, 80]); fx.confetti(['#ff6a1a', '#f2e9d8', '#f0c053']); } }); else { toast(`${ic('sword')} <b>${esc(kill.foe.name)}</b> falls. +${kill.xp} XP`, 'kill', 3000); sfx.hit(); } }
+    if (kill) { if (kill.foe.boss || kill.gear) showModal('kill', { kill, enter: () => { sfx.hit(); buzz([30, 30, 80]); fx.confetti(['#ffbe2e', '#eef0fa', '#f0c053']); } }); else { toast(`${ic('sword')} <b>${esc(kill.foe.name)}</b> falls. +${kill.xp} XP`, 'kill', 3000); sfx.hit(); } }
     if (level) showModal('level', { n: level.n, enter: () => { sfx.level(); buzz([20, 30, 60]); fx.rise(70); } });
     if (mile) toast(`${ic('flame')} ${mile.n} day streak. +${mile.xp} XP`, 'xp', 3200);
     else if (streak && streak.n > 1) toast(`${ic('flame')} Streak safe: <b>${streak.n} days</b>`, 'fire', 2600);

@@ -28,38 +28,38 @@ const PHONES = [
   [420, 912, 3], // Air
 ];
 
-// The mark on its orange tile. `round` is the corner radius as a share of the side (0 fills the square, for
+// The mark on its gold tile. `round` is the corner radius as a share of the side (0 fills the square, for
 // icons the phone cuts to its own shape), `scale` is how large the chevrons are drawn.
 function tile(round, scale) {
   const chevrons = 'M8 16.5l8-8 8 8M8 24l8-8 8 8';
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="100%" height="100%">
   <defs>
-    <linearGradient id="g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ff9146"/><stop offset=".55" stop-color="#ff6a1a"/><stop offset="1" stop-color="#ee4c05"/></linearGradient>
-    <radialGradient id="h" cx=".28" cy=".1" r=".85"><stop offset="0" stop-color="#ffe1b8" stop-opacity=".6"/><stop offset=".55" stop-color="#ffb070" stop-opacity="0"/></radialGradient>
-    <radialGradient id="v" cx=".5" cy=".5" r=".72"><stop offset=".7" stop-color="#7a2603" stop-opacity="0"/><stop offset="1" stop-color="#7a2603" stop-opacity=".42"/></radialGradient>
+    <linearGradient id="g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffd76a"/><stop offset=".55" stop-color="#ffbe2e"/><stop offset="1" stop-color="#f0a208"/></linearGradient>
+    <radialGradient id="h" cx=".28" cy=".1" r=".85"><stop offset="0" stop-color="#fff3d1" stop-opacity=".6"/><stop offset=".55" stop-color="#ffe09a" stop-opacity="0"/></radialGradient>
+    <radialGradient id="v" cx=".5" cy=".5" r=".72"><stop offset=".7" stop-color="#7a4a03" stop-opacity="0"/><stop offset="1" stop-color="#7a4a03" stop-opacity=".42"/></radialGradient>
   </defs>
   <rect width="512" height="512" rx="${512 * round}" fill="url(#g)"/>
   <rect width="512" height="512" rx="${512 * round}" fill="url(#h)"/>
   <rect width="512" height="512" rx="${512 * round}" fill="url(#v)"/>
   <g transform="translate(256 262) scale(${scale}) translate(-16 -16.25)" fill="none" stroke-width="3.5" stroke-linecap="square" stroke-linejoin="miter">
-    <path d="${chevrons}" stroke="#b6440a" transform="translate(0 1.05)"/>
-    <path d="${chevrons}" stroke="#170b03"/>
+    <path d="${chevrons}" stroke="#b8790a" transform="translate(0 1.05)"/>
+    <path d="${chevrons}" stroke="#1a1203"/>
   </g>
 </svg>`;
 }
 
 const font = f => 'data:font/woff2;base64,' + fs.readFileSync(at('fonts', f)).toString('base64');
 const splashPage = () => `<!doctype html><meta charset="utf-8"><style>
-@font-face { font-family: "Archivo"; font-weight: 100 900; font-stretch: 62% 125%; src: url(${font('archivo-latin.woff2')}) format("woff2"); }
+@font-face { font-family: "Saira"; font-weight: 100 900; font-stretch: 50% 125%; src: url(${font('saira-latin.woff2')}) format("woff2"); }
 @font-face { font-family: "JetBrains Mono"; font-weight: 400 700; src: url(${font('jetbrains-mono-latin.woff2')}) format("woff2"); }
 * { box-sizing: border-box; margin: 0; }
 html, body { height: 100%; }
-body { display: grid; place-items: center; background: radial-gradient(120% 46% at 50% -8%, rgba(255, 106, 26, .22), transparent 62%), radial-gradient(90% 40% at 100% 108%, rgba(255, 106, 26, .09), transparent 60%), #0b0a09; color: #f2e9d8; }
+body { display: grid; place-items: center; background: radial-gradient(120% 46% at 50% -8%, rgba(255, 190, 46, .2), transparent 62%), radial-gradient(90% 40% at 100% 108%, rgba(124, 92, 255, .1), transparent 60%), #0a0a12; color: #eef0fa; }
 main { display: grid; justify-items: center; gap: 22px; margin-top: -6vh; }
-.mark { width: 104px; height: 104px; border-radius: 25px; overflow: hidden; box-shadow: 0 7px 0 #a33c06, 0 0 70px rgba(255, 106, 26, .5); }
-h1 { font: 900 50px/.9 "Archivo", sans-serif; font-stretch: 62%; letter-spacing: .01em; text-transform: uppercase; }
-h1 b { color: #ff6a1a; text-shadow: 0 0 34px rgba(255, 106, 26, .55); }
-p { font: 600 10.5px/1 "JetBrains Mono", monospace; letter-spacing: .2em; text-transform: uppercase; color: #a89f90; }
+.mark { width: 104px; height: 104px; border-radius: 25px; overflow: hidden; box-shadow: 0 7px 0 #8f5f00, 0 0 70px rgba(255, 190, 46, .5); }
+h1 { font: 900 50px/.9 "Saira", sans-serif; font-stretch: 62%; letter-spacing: .01em; text-transform: uppercase; }
+h1 b { color: #ffbe2e; text-shadow: 0 0 34px rgba(255, 190, 46, .55); }
+p { font: 600 10.5px/1 "JetBrains Mono", monospace; letter-spacing: .2em; text-transform: uppercase; color: #9c9fb6; }
 </style><main><div class="mark">${tile(0, 15.5)}</div><h1>Ascend <b>66</b></h1><p>Sixty-six days. One new baseline.</p></main>`;
 
 (async () => {

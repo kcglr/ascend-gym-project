@@ -240,7 +240,7 @@ const E66 = (() => {
   function undo(S, id, now) {
     return act(S, now, (ev, day) => { const t = task(S, id), e = entry(S, day, id); if (!t || !e) return; unfinish(S, day, t); e.v = 0; e.skip = 0; });
   }
-  // Skipping is allowed, but it is not free in Hard Mode.
+  // Skipping is allowed, but it is not free in Iron Run.
   function skip(S, id, now) {
     return act(S, now, (ev, day) => {
       const t = task(S, id); if (!t || !tasksOn(S, day).includes(t)) return;
@@ -291,7 +291,7 @@ const E66 = (() => {
     if (when === 'now') { const g = gearBonus(S); for (const k of Object.keys(g)) out[k] = Math.min(99, out[k] + g[k]); }
     return out;
   }
-  // What the gear being worn adds to the current rating (Character Mode only).
+  // What the gear being worn adds to the current rating (Shadow Trials only).
   function gearBonus(S) {
     const out = {};
     if (!S.program || !S.program.char) return out;
@@ -331,7 +331,7 @@ const E66 = (() => {
     return D.ACH.map(a => ({ a, got: S.ach[a.id] || null, have: Math.min(a.n, achValue(a, c)) }));
   }
 
-  // ----- Character Mode -----
+  // ----- Shadow Trials -----
   const foe = (S, day) => {
     const b = D.BOSSES.find(x => x.day === day);
     return b ? Object.assign({ boss: true }, b) : Object.assign({ boss: false }, D.SHADOWS[Math.floor(rnd(S.seed, day, 3) * D.SHADOWS.length)]);
@@ -379,7 +379,7 @@ const E66 = (() => {
     S.past.push({ id: P.id, start: P.start, end: dayKey(now), why, day, tasks: c.tasks - S.life.tasks, perfect: c.perfect - S.life.perfect, best: S.best, hard: P.hard, habits: P.tasks.filter(t => !t.end).length });
     S.life = { tasks: c.tasks, perfect: c.perfect, journal: c.journal, mood: c.mood, habit: c.habit, day: Math.max(S.life.day, day) };
   }
-  // Hard Mode: a day that did not keep the streak costs the one pass, and after that the run starts over at Day 1.
+  // Iron Run: a day that did not keep the streak costs the one pass, and after that the run starts over at Day 1.
   function hardReset(S, now, ev, day) {
     const P = S.program;
     archive(S, now, 'hard');
@@ -424,7 +424,7 @@ const E66 = (() => {
     ramp(P.tasks);
   }
 
-  // ----- changing the program (not in Hard Mode) -----
+  // ----- changing the program (not in Iron Run) -----
   const canEdit = S => !!S.program && !S.program.hard;
   function addTask(S, what, now) {
     const P = S.program; if (!canEdit(S)) return null;

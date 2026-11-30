@@ -182,8 +182,8 @@ test('levels need a little more each time', () => {
   assert.equal(E.level(total).n, 30);
 });
 
-// ---------- Hard Mode ----------
-test('Hard Mode: a skip costs 10 XP once, the first miss uses the pass, the second starts over', () => {
+// ---------- Iron Run ----------
+test('Iron Run: a skip costs 10 XP once, the first miss uses the pass, the second starts over', () => {
   const S = start({ hard: true, char: false });
   play(S, 1); play(S, 2);
   const xp = S.xp, t = E.tasksOn(S, 3)[0];
@@ -211,7 +211,7 @@ test('Hard Mode: a skip costs 10 XP once, the first miss uses the pass, the seco
   assert.equal(S.past.length, 1);
   assert.equal(S.past[0].why, 'hard');
 });
-test('Hard Mode locks the program', () => {
+test('Iron Run locks the program', () => {
   const S = start({ hard: true });
   assert.equal(E.canEdit(S), false);
   assert.equal(E.addTask(S, 'cold', on(S, 1)), null);
@@ -238,7 +238,7 @@ test('the rating starts where the questions put it and climbs toward Day 66 with
   assert.deepEqual(E.ratings(S, 'now'), top, 'a program with nothing missed ends at its potential');
   assert.ok(E.klass(top).name);
 });
-test('gear adds to the current rating in Character Mode only, and only what is worn', () => {
+test('gear adds to the current rating in Shadow Trials only, and only what is worn', () => {
   const S = start({ char: true });
   const g = D.GEAR.find(x => x.slot === 'blade'), g2 = D.GEAR.find(x => x.slot === 'blade' && x.id !== g.id);
   const base = E.ratings(S, 'now');
@@ -253,7 +253,7 @@ test('gear adds to the current rating in Character Mode only, and only what is w
   assert.deepEqual(E.ratings(S, 'now'), base);
 });
 
-// ---------- Character Mode ----------
+// ---------- Shadow Trials ----------
 test('the shadow of the day falls at three quarters of the work, once', () => {
   const S = start({ char: true });
   E.settle(S, on(S, 6));

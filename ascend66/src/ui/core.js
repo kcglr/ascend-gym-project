@@ -235,7 +235,7 @@ const fx = (() => {
     if (parts.length) requestAnimationFrame(loop); else { on = false; g.clearRect(0, 0, w, h); }
   }
   function add(list) { if (calm.matches) return; if (!w) size(); parts = parts.concat(list).slice(-420); if (!on) { on = true; last = performance.now(); requestAnimationFrame(loop); } }
-  const EMBER = ['#ff6a1a', '#ff9248', '#ffc37a', '#fff0cf'];
+  const EMBER = ['#ffbe2e', '#ffd76a', '#ffe7a6', '#fff6dc'];
   const at = node => { const r = node.getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; };
   window.addEventListener('resize', size);
   return {
@@ -253,7 +253,7 @@ const fx = (() => {
       add(out);
     },
     confetti(colors) {
-      const out = [], cs = colors || ['#ff6a1a', '#f2e9d8', '#f0c053', '#3d8bff', '#5fd38a'];
+      const out = [], cs = colors || ['#ffbe2e', '#eef0fa', '#f0c053', '#3d8bff', '#5fd38a'];
       for (let i = 0; i < 90; i++) out.push({ x: w / 2 + (Math.random() - .5) * 80, y: h * .34, vx: (Math.random() - .5) * 760, vy: -(160 + Math.random() * 560), grav: 900, drag: 1.3, life: 0, max: 1.4 + Math.random() * 1.1, size: 6 + Math.random() * 7, color: cs[i % cs.length], shape: 'rect', rot: Math.random() * 6, vr: (Math.random() - .5) * 14 });
       add(out);
     },

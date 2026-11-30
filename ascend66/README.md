@@ -1,16 +1,15 @@
 # Ascend 66
 
 Sixty-six days, one new baseline. A habit program in which your habits are daily quests: you answer
-eleven questions, get a rating in five stats, and a program is built from the answers that starts
+eleven questions, get a baseline in five stats, and a program is built from the answers that starts
 light and climbs once a week to Day 66. Clearing quests earns XP, levels and a streak. Around that
 sit a shadow to beat every day and a boss every week, a monthly league with an oath, friends by
 code, a card of the day, a journal, an insight screen, 50 achievements and seven small tools.
 
-It was built to see how close an app could get to [Life Reset](https://www.lifereset.com/), the
-app of this repository's owner and a friend, working only from its public site and a video about
-it. It follows that app's shape under a name of its own. Nothing of Life Reset's name, logo,
-pictures or text is used: the mark, the 13 paintings and every line of copy were made for this
-app.
+It started as a study of the 66-day habit apps already on the store and was then given a shape of
+its own: its own five stats (Grit, Aim, Body, Nerve and Mind), its own names for its two modes
+(Shadow Trials and Iron Run), its own wording, typefaces and colours. The mark, the 13 paintings
+and every line of copy were made for this app. `store/README.md` holds the rules that keep it so.
 
 **Where it lives: https://kcglr.github.io/ascend-gym-project/66/** The main link of the site
 forwards here. The first app of this repository, Ascend: Daily Quest, was the top of the site
@@ -21,11 +20,11 @@ README). This address stays as it is, because it is the one the app is installed
 
 | Part | What it does |
 | --- | --- |
-| The opening | A poster, your name, 11 questions, a rating for Day 1 and what Day 66 can look like, a program suggested from the answers (5, 6 or 8 habits out of 21, or the hero routine of 100 push-ups, 100 sit-ups, 100 squats and a 5 km run), then the two modes. "Look around first" opens a sample Day 14 instead. |
+| The opening | A poster, your name, 11 questions, a baseline for Day 1 and a forecast for Day 66, a program suggested from the answers (5, 6 or 8 habits out of 21, or the hero routine of 100 push-ups, 100 sit-ups, 100 squats and a 5 km run), then the two modes. "Look around first" opens a sample Day 14 instead. |
 | Today | The day counter, the 66-day strip, the shadow or boss of the day, the card of the day, and the board: To do, Done, Skipped. A task is ticked, swiped, or opened for its sheet (amounts, the week, skip, edit, its tool). Day 1 opens three tasks and one more joins each day. Goals step up once a week. |
 | Streak | Two tasks a day keep it. 7, 14, 33 and 66 days pay a bonus. A new day starts at 4:00. |
-| Hard Mode | Miss a day and the run starts over at Day 1, with one pass. The program cannot be edited, a skip costs 10 XP, and it cannot be switched off. |
-| Character Mode | A shadow falls when three quarters of the day is done. A boss looks at the whole week and needs its last hit on its own day. Shadows sometimes drop gear, bosses always do, and gear adds to the rating. |
+| Iron Run | Miss a day and the run starts over at Day 1, with one pass. The program cannot be edited, a skip costs 10 XP, and it cannot be switched off. |
+| Shadow Trials | A shadow falls when three quarters of the day is done. A boss looks at the whole week and needs its last hit on its own day. Shadows sometimes drop gear, bosses always do, and gear adds to your form. |
 | Insight | Your class, the five stats now and at Day 66, XP by day, how each habit is holding, and suggestions (add a habit, raise a goal). |
 | Journal | A mood and a few lines for today, a photo kept on the device, and the road so far day by day. |
 | League | A season is a calendar month. You take an oath, then climb six leagues by the XP you earn. |
@@ -54,10 +53,10 @@ a bar while the clock is ahead, and "Back to real time" puts everything back.
 | `src/pwa.js`, `src/sw.js`, `src/manifest.webmanifest` | The shell of the installable app (`window.AppShell`: versions, updates, installing), its service worker and its manifest. |
 | `assets/` | The 13 paintings as WebP (about 460 KB). |
 | `art/` | `src/` holds the paintings as they were made, `process.py` turns them into `assets/`, and `icons.js` draws the home-screen icons and the 13 iPhone launch pictures from the logo. |
-| `fonts/`, `icons/`, `splash/` | Archivo, Instrument Sans and JetBrains Mono (SIL Open Font License), the icons and the launch pictures. |
+| `fonts/`, `icons/`, `splash/` | Saira, Figtree and JetBrains Mono (SIL Open Font License), the icons and the launch pictures. |
 | `build.js` | Builds `dist/site/66/` (the web app) and `dist/artifact66/` (the same page as a Claude Artifact). It stops if the script does not parse, if a picture, an icon or a file is missing or unused, or if a token of the look is set twice. |
 | `tests/engine.test.js` | 44 rule tests. |
-| `tests/ui.test.js` | 20 checks that drive the page in a phone-sized browser with a fixed clock: the opening, the board, sheets, journal, league and friends, tools, a new day arriving, the Lab, backup and restore as a file and as text, Hard Mode, the last day, every screen at 390 and 320 px, and the Artifact form with and without the viewer's file save. `W=320 H=568 node ascend66/tests/ui.test.js` runs all of it on the smallest phone. |
+| `tests/ui.test.js` | 20 checks that drive the page in a phone-sized browser with a fixed clock: the opening, the board, sheets, journal, league and friends, tools, a new day arriving, the Lab, backup and restore as a file and as text, Iron Run, the last day, every screen at 390 and 320 px, and the Artifact form with and without the viewer's file save. `W=320 H=568 node ascend66/tests/ui.test.js` runs all of it on the smallest phone. |
 | `tests/pwa.test.js` | 8 checks of the installable app and of the top of the site: install tags and manifest, the offline copy, a new version arriving in use and at launch, the main link forwarding here, and a phone that kept the first app being moved over (both apps kept, the first app left open, this app opened directly) with the first app's worker and copy cleared and both saves kept. |
 | `tests/gallery.js` | Saves a picture of every screen for looking at the design. |
 
@@ -79,7 +78,7 @@ need Playwright with Chromium.
 ## How it is made
 
 - **Days.** A day runs from 4:00 to 4:00. `settle()` closes the days that passed while the app was
-  shut: it marks what was missed, lets shadows get away, applies Hard Mode, ends a season at the
+  shut: it marks what was missed, lets shadows get away, applies Iron Run, ends a season at the
   turn of a month and finishes the program after Day 66. The page calls it when it opens and when
   a new day arrives while it is open.
 - **The save** is one JSON object in `localStorage` under `ascend66.v1` (journal photos are in
@@ -89,8 +88,8 @@ need Playwright with Chromium.
 - **Drawing.** Every screen is described as HTML from the save and patched into the page by key
   and position, so what stays on screen stays the same element and keeps its scroll, focus and
   running transition. Buttons carry `data-act="name:argument"`, and one listener runs them.
-- **The look** is "ember": warm black, cream ink and one orange, with Archivo set very wide or very
-  narrow for display. Each stat has a hue, each league a colour. Glows are kept for what matters
+- **The look** is "first light": night indigo, cool white ink and one gold, with Saira set at its
+  regular width or very narrow for display. Each stat has a hue, each league a colour. Glows are kept for what matters
   now: the day, the primary button, a reward.
 - **Layout rules.** A column of blocks is a grid with `minmax(0, 1fr)`, so a long word or a wide
   button never widens the page. Class names are shared across all the files, so a short name that
