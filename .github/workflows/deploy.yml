@@ -1,6 +1,6 @@
-# Builds the installable web app and publishes it on GitHub Pages.
-# A push to main deploys. A pull request runs the rule tests, the build and the two browser test suites without
-# deploying, so a break shows before a merge.
+# Builds the two installable web apps (Ascend: Daily Quest at the top of the site, Ascend 66 in 66/) and publishes
+# them on GitHub Pages. A push to main deploys. A pull request runs the rule tests, the build and the browser test
+# suites of both apps without deploying, so a break shows before a merge.
 # In the repository settings, Pages has to use "GitHub Actions" as its source.
 name: Deploy
 
@@ -29,6 +29,8 @@ jobs:
           node-version: 22
       - name: Rule tests
         run: node tests/engine.test.js
+      - name: Rule tests, Ascend 66
+        run: node ascend66/tests/engine.test.js
       - name: Build
         run: node build.js
       - name: Upload the site
@@ -58,6 +60,10 @@ jobs:
         run: node tests/ui.test.js
       - name: Browser tests, web app
         run: node tests/pwa.test.js
+      - name: Browser tests, Ascend 66
+        run: node ascend66/tests/ui.test.js
+      - name: Browser tests, Ascend 66 as a web app beside the first one
+        run: node ascend66/tests/pwa.test.js
 
   deploy:
     if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
