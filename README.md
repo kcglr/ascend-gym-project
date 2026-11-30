@@ -11,6 +11,12 @@ filigree, cyan and violet glow, with painted art made for this app.
 It is an installable web app. It opens full screen from the home screen, works without a
 connection, and updates itself when a new version is deployed.
 
+> **A second app lives in this repository: Ascend 66**, a 66-day habit program with daily quests,
+> a rating in five stats, a league and a set of small tools. It is served beside this one at
+> https://kcglr.github.io/ascend-gym-project/66/ and shares nothing with it on a device: its own
+> save, its own offline copy, its own icon. Everything about it is in
+> [`ascend66/README.md`](ascend66/README.md). The rest of this page is about Ascend: Daily Quest.
+
 ## Putting it on a device
 
 | Device | How |
@@ -33,23 +39,25 @@ or to move progress between a phone and a PC, use **System, Backup** (see [Backu
 | `pwa/` | What turns the page into an installable web app. `shell.html` is the full document with the iPhone and Android tags, `pwa.css` the styles a standalone app needs (notch, home bar, no text selection), `pwa.js` the shell (`window.AppShell`: versions, updates, installing), `sw.js` the service worker, `manifest.webmanifest` the web app manifest, `fonts/` the three typefaces (SIL Open Font License), `icons/` and `splash/` the home-screen icons and the iPhone launch pictures. |
 | `assets/` | 17 WebP pictures (about 900 KB) and `manifest.json`, which names them and gives the icon sheet's layout. |
 | `art/` | `src/` holds the masters as they came from the image model, `samples/` the three style samples. `process.py` cuts the masters into `assets/`. `app_icons.py` composes the icons and launch pictures in `pwa/` from the same art. |
-| `build.js` | `node build.js` builds both forms of the page into `dist/` and stops if a picture, an icon or a file is missing. |
+| `build.js` | `node build.js` builds both forms of the page into `dist/` and stops if a picture, an icon or a file is missing. It then runs `ascend66/build.js`, which adds the second app to `dist/site/66/`. |
+| `ascend66/` | The second app, Ascend 66, with its own sources, art, build and tests. See [`ascend66/README.md`](ascend66/README.md). |
 | `tests/engine.test.js` | 74 rule tests. `node tests/engine.test.js` |
 | `tests/sim.js` | Plays up to 800 days for several player types and prints the pace. `node tests/sim.js` |
 | `tests/ui.test.js` | 28 checks that drive the Claude Artifact form in a phone-sized headless browser, including two devices sharing a stand-in cloud, reduced motion, and every picture loading. |
 | `tests/pwa.test.js` | 23 checks that drive the installable web app the way a phone does: install tags and manifest, offline play, new versions (in use, while opening, half deployed, second window), backup and restore, the notch, the tab bar while scrolling and typing, and three screen sizes. |
 | `tests/gallery.js` | Takes pictures of every screen and reward moment for looking at the design. `node tests/gallery.js [scene ...] [--out dir] [--scale 2] [--width 400]` |
-| `tests/serve.js` | The small server the browser tests use. It serves either form, and can swap the site for a "new deploy" or go offline. |
-| `.github/workflows/deploy.yml` | Runs the rule tests and the build, then publishes `dist/site` on GitHub Pages. On a pull request it also runs both browser suites. |
+| `tests/serve.js` | The small server the browser tests of both apps use. It serves either form, and can swap the site for a "new deploy" or go offline. |
+| `.github/workflows/deploy.yml` | Runs the rule tests of both apps and the build, then publishes `dist/site` on GitHub Pages. On a pull request it also runs the browser suites of both apps. |
 | `v1/` | The first prototype, kept for the tests that carry an old save over. |
 
 ## Build, test, deploy
 
 ```
-node build.js                 # dist/site (the web app) and dist/artifact (the Claude Artifact)
+node build.js                 # dist/site (the web app, with Ascend 66 in 66/) and dist/artifact (the Claude Artifact)
 node tests/engine.test.js     # the rules
 node tests/ui.test.js         # the Artifact form in a browser
 node tests/pwa.test.js        # the web app in a browser
+npm run test:66               # Ascend 66: its rules, then its two browser suites
 ```
 
 The build needs only Node. The two browser test files need Playwright with Chromium
@@ -60,8 +68,8 @@ launch pictures.
 **Deploying.** Every push to `main` runs `.github/workflows/deploy.yml`, which publishes
 `dist/site` at https://kcglr.github.io/ascend-gym-project/. Installed copies pick the new version
 up by themselves. The repository setting **Pages, Source** has to be **GitHub Actions**. A pull
-request runs the rule tests, the build and both browser suites without deploying, so long test
-runs happen in the pull request's checks.
+request runs the rule tests, the build and the browser suites of both apps without deploying, so
+long test runs happen in the pull request's checks.
 
 **The Claude Artifact form.** `dist/artifact/index.html` is the same page as a body fragment for a
 Claude Artifact, published with every `assets/*.webp` at `assets/<name>.webp` and the capabilities

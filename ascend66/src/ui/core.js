@@ -1,0 +1,444 @@
+// ---------- Ascend 66, the page: the parts every screen stands on. ----------
+// The screens build their HTML from the state and hand it to draw(), which changes only what differs, so
+// elements that stay on the page keep their scroll, their focus and their running transitions.
+const E = E66, D = D66, Shell = window.AppShell || null;
+const root = document.documentElement;
+const $ = (s, r) => (r || document).querySelector(s), $$ = (s, r) => Array.from((r || document).querySelectorAll(s));
+const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+const fmt = n => Math.round(n).toLocaleString('en-US');
+const plural = (n, w) => n + ' ' + w + (n === 1 ? '' : 's');
+const calm = window.matchMedia ? matchMedia('(prefers-reduced-motion: reduce)') : { matches: false };
+const el = { app: $('#app'), view: $('#view'), nav: $('#nav'), pages: $('#pages'), layer: $('#layer'), toasts: $('#toasts'), fx: $('#fx') };
+const art = name => 'assets/' + name + '.webp';
+const wait = ms => new Promise(res => setTimeout(res, calm.matches ? Math.min(ms, 20) : ms));
+
+// ---------- icons: drawn here, in one weight, so nothing is fetched and they take the colour of their text ----------
+const ICONS = {
+  logo: '<path d="M5 12.5l7-7 7 7"/><path d="M5 19l7-7 7 7"/>',
+  flame: '<path class="f" d="M12.2 2.2c.7 3.3 4.8 5.2 4.8 10a5 5 0 0 1-10 0c0-1.9.8-3.3 2-4.4.2 1.5 1 2.2 1.9 2.2.1-2.9 1.3-5.200 1.300-7.800z"/>',
+  trophy: '<path d="M8 4h8v5a4 4 0 0 1-8 0z"/><path d="M8 6H5a3 3 0 0 0 3 4M16 6h3a3 3 0 0 1-3 4M12 13v4M8.5 20h7M10 17h4"/>',
+  spark: '<path class="f" d="M12 2.5l2.2 6.300 6.300 2.200-6.300 2.200L12 19.500l-2.200-6.300L3.500 11l6.300-2.200z"/>',
+  gear: '<circle cx="12" cy="12" r="3"/><path d="M12 2.800v2.700M12 18.500v2.700M2.800 12h2.700M18.500 12h2.700M5.500 5.500l1.900 1.900M16.600 16.600l1.900 1.900M5.500 18.500l1.900-1.900M16.600 7.400l1.900-1.900"/><circle cx="12" cy="12" r="6.500"/>',
+  check: '<path d="M5 12.500l4.500 4.500L19 7.500"/>',
+  plus: '<path d="M12 5v14M5 12h14"/>',
+  minus: '<path d="M5 12h14"/>',
+  x: '<path d="M6 6l12 12M18 6L6 18"/>',
+  left: '<path d="M14.500 5.500L8 12l6.500 6.500"/>',
+  right: '<path d="M9.500 5.500L16 12l-6.500 6.500"/>',
+  down: '<path d="M5.500 9.500L12 16l6.500-6.500"/>',
+  back: '<path d="M19 12H5M11 6l-6 6 6 6"/>',
+  repeat: '<path d="M4 11V9a3 3 0 0 1 3-3h11M15 3l3 3-3 3M20 13v2a3 3 0 0 1-3 3H6M9 21l-3-3 3-3"/>',
+  chart: '<path d="M5 20V10M12 20V4M19 20v-7"/>',
+  feather: '<path d="M4 20l3-9 9-7 4 4-7 9zM7 11l6 6M4 20l5-5"/>',
+  home: '<path d="M4 11l8-7 8 7v9h-5v-6H9v6H4z"/>',
+  grid: '<rect x="4" y="4" width="6.500" height="6.500" rx="1"/><rect x="13.500" y="4" width="6.500" height="6.500" rx="1"/><rect x="4" y="13.500" width="6.500" height="6.500" rx="1"/><rect x="13.500" y="13.500" width="6.500" height="6.500" rx="1"/>',
+  users: '<circle cx="9" cy="8" r="3.200"/><path d="M3 20c0-3.300 2.700-6 6-6s6 2.700 6 6M16 5.200a3.200 3.200 0 0 1 0 5.600M17.500 14.300c2 .8 3.500 2.900 3.500 5.700"/>',
+  shield: '<path d="M12 3l7.500 3v5.500c0 4.500-3 8-7.500 9.500-4.500-1.500-7.500-5-7.500-9.500V6z"/>',
+  lock: '<rect x="5" y="10.500" width="14" height="10" rx="1.500"/><path d="M8 10.500v-3a4 4 0 0 1 8 0v3"/>',
+  target: '<circle cx="12" cy="12" r="8.500"/><circle cx="12" cy="12" r="4.500"/><circle class="f" cx="12" cy="12" r="1.200"/>',
+  book: '<path d="M4 5.500C6.500 4.500 9.500 4.500 12 6c2.500-1.500 5.500-1.500 8-.5V19c-2.500-1-5.500-1-8 .5-2.500-1.500-5.500-1.500-8-.5zM12 6v13.500"/>',
+  dumbbell: '<path d="M3 9.500v5M6 7v10M18 7v10M21 9.500v5M6 12h12"/>',
+  drop: '<path d="M12 3.500c3 3.700 6 6.600 6 10.200a6 6 0 0 1-12 0c0-3.600 3-6.500 6-10.200z"/>',
+  moon: '<path d="M19.500 14.500A8 8 0 0 1 9.500 4.500a8 8 0 1 0 10 10z"/>',
+  sun: '<circle cx="12" cy="12" r="4"/><path d="M12 2.500V5M12 19v2.500M2.500 12H5M19 12h2.500M5.300 5.300l1.800 1.800M16.900 16.900l1.800 1.800M5.300 18.700l1.800-1.800M16.900 7.100l1.800-1.800"/>',
+  phone: '<rect x="7" y="2.500" width="10" height="19" rx="2"/><path d="M11 18h2"/>',
+  snow: '<path d="M12 2.500v19M3.800 7.200l16.400 9.600M20.200 7.200L3.800 16.800M9.500 4.500L12 7l2.500-2.500M9.500 19.500L12 17l2.500 2.500"/>',
+  timer: '<circle cx="12" cy="13.500" r="7.500"/><path d="M12 9.500v4l2.500 2M9.500 2.500h5M12 2.500V6"/>',
+  play: '<path class="f" d="M7.500 4.500l12 7.500-12 7.500z"/>',
+  pause: '<path d="M8.500 5v14M15.500 5v14"/>',
+  heart: '<path d="M12 20s-7.500-4.600-7.500-10A4.300 4.300 0 0 1 12 7.400 4.300 4.300 0 0 1 19.500 10c0 5.400-7.500 10-7.500 10z"/>',
+  bolt: '<path d="M13 2.500L5 13.500h6l-1 8 8-11h-6z"/>',
+  sword: '<path d="M19.500 3.500h-4.500L6.500 12l3 3L18 6.500zM5 13.500l5.500 5.500M4 20l3.200-3.200"/>',
+  skull: '<path d="M5 11a7 7 0 0 1 14 0c0 2.300-1 4-2.500 5v3.500h-9V16C6 15 5 13.300 5 11z"/><circle class="f" cx="9.300" cy="11.500" r="1.300"/><circle class="f" cx="14.700" cy="11.500" r="1.300"/><path d="M11 19.500v-2M13 19.500v-2"/>',
+  gift: '<rect x="4" y="9" width="16" height="11" rx="1"/><path d="M3 9h18M12 9v11M12 9c-2-4-6-3.500-5-1 .6 1.400 3 1 5 1zm0 0c2-4 6-3.500 5-1-.6 1.400-3 1-5 1z"/>',
+  share: '<path d="M12 3v12M7.500 7.500L12 3l4.500 4.500M5 13v6.500h14V13"/>',
+  copy: '<rect x="8" y="8" width="12" height="12" rx="1.500"/><path d="M16 8V5.500A1.500 1.500 0 0 0 14.500 4h-9A1.500 1.500 0 0 0 4 5.500v9A1.500 1.500 0 0 0 5.500 16H8"/>',
+  camera: '<path d="M4 8h3.500l1.500-2.500h6L16.500 8H20v11H4z"/><circle cx="12" cy="13" r="3.200"/>',
+  edit: '<path d="M4 20l1-4.500L16.500 4l3.500 3.500L8.500 19zM14 6.500l3.500 3.500"/>',
+  trash: '<path d="M4.500 7h15M9.500 7V4.500h5V7M6.500 7l1 13h9l1-13M10 11v5.500M14 11v5.500"/>',
+  info: '<circle cx="12" cy="12" r="8.500"/><path d="M12 11v5.500M12 7.500v.5"/>',
+  medal: '<circle cx="12" cy="14.500" r="5.500"/><path d="M8.500 9.500L6 3h4l2 4 2-4h4l-2.500 6.500"/>',
+  crown: '<path d="M4 18.500h16M4.500 15.500L3 7l5 3.500L12 5l4 5.500L21 7l-1.500 8.500z"/>',
+  star: '<path d="M12 3.500l2.600 5.400 5.900.8-4.300 4.100 1 5.900L12 16.900l-5.200 2.800 1-5.900-4.300-4.100 5.900-.8z"/>',
+  flag: '<path d="M5.500 21V4M5.500 4.500h12l-2.500 4 2.500 4h-12"/>',
+  send: '<path d="M21 3L10 14M21 3l-7 18-4-7-7-4z"/>',
+  cards: '<rect x="4" y="6" width="10" height="14" rx="1.500" transform="rotate(-8 9 13)"/><rect x="10" y="4.500" width="10" height="14" rx="1.500" transform="rotate(8 15 11.500)"/>',
+  bed: '<path d="M3 18.500V6M3 14.500h18v4M21 14.500V12a3 3 0 0 0-3-3h-7v5.500"/><circle cx="7" cy="11.500" r="1.600"/>',
+  shoe: '<path d="M3 17.500V11l3-1 2 2.500 5 1.500 5.500 1c1.500.3 2.500 1 2.500 2.500zM8 12.500L9.500 11M11 13.700l1.200-1.600M3 20.500h18"/>',
+  lotus: '<path d="M12 5c2.200 2.500 2.200 7.500 0 10-2.200-2.500-2.200-7.500 0-10zM12 15c-3 0-6-2-7-5.500 2.500 0 4.500.7 5.700 2.200M12 15c3 0 6-2 7-5.500-2.500 0-4.500.7-5.700 2.200M4 19h16"/>',
+  bowl: '<path d="M3.500 11h17a8.500 8.500 0 0 1-17 0zM9 20h6M8.500 7.500c0-1.500 1.500-1.500 1.500-3M12.500 7.500c0-1.500 1.500-1.500 1.500-3"/>',
+  steps: '<path d="M4 19.500h4v-4h4v-4h4v-4h4"/>',
+  clock: '<circle cx="12" cy="12" r="8.500"/><path d="M12 7.500V12l3 2"/>',
+  undo: '<path d="M8 5L4 9l4 4M4 9h10a5.500 5.500 0 0 1 0 11H9"/>',
+  ban: '<circle cx="12" cy="12" r="8.500"/><path d="M6 6l12 12"/>',
+  trend: '<path d="M3.500 17l6-6 4 4 7-8M15 7h5.500v5.500"/>',
+  download: '<path d="M12 4v11M7.500 10.500L12 15l4.500-4.500M5 19.500h14"/>',
+  upload: '<path d="M12 15V4M7.500 8.500L12 4l4.500 4.500M5 19.500h14"/>',
+  calendar: '<rect x="4" y="5.500" width="16" height="15" rx="1.500"/><path d="M4 10h16M8.500 3v4M15.500 3v4"/>',
+  sound: '<path d="M4 9.500v5h3.500L12 18V6L7.500 9.500zM15.500 9a4 4 0 0 1 0 6M18 6.500a7.500 7.500 0 0 1 0 11"/>',
+  tri: '<path class="f" d="M12 6.500l6.500 11h-13z"/>',
+  eye: '<path d="M2.500 12S6 5.500 12 5.500 21.500 12 21.500 12 18 18.500 12 18.500 2.500 12 2.500 12z"/><circle cx="12" cy="12" r="2.800"/>',
+  dots: '<circle class="f" cx="5.500" cy="12" r="1.600"/><circle class="f" cx="12" cy="12" r="1.600"/><circle class="f" cx="18.500" cy="12" r="1.600"/>',
+  hand: '<path d="M8 12V5.500a1.500 1.500 0 0 1 3 0V11M11 10.500v-6a1.500 1.500 0 0 1 3 0v6M14 11V6a1.500 1.500 0 0 1 3 0v8c0 4-2.500 7-6 7-3 0-4.500-1.500-6.500-5L3.500 13a1.500 1.500 0 0 1 2.500-1.500L8 14"/>',
+  wifi: '<path d="M3 9a13 13 0 0 1 18 0M6 12.500a8.500 8.500 0 0 1 12 0M9 16a4.500 4.500 0 0 1 6 0"/><circle class="f" cx="12" cy="19" r="1.200"/>',
+  hourglass: '<path d="M6.500 3h11M6.500 21h11M7.500 3c0 5 9 6 9 9s-9 4-9 9M16.500 3c0 5-9 6-9 9s9 4 9 9"/>',
+  swap: '<path d="M4 8h14M14 4l4 4-4 4M20 16H6M10 12l-4 4 4 4"/>',
+  face: '<circle cx="12" cy="12" r="8.500"/><path d="M8.500 14.500c1 1.300 2.200 2 3.500 2s2.500-.7 3.500-2M9 9.500v.5M15 9.500v.5"/>',
+  mic: '<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.500 11.500a6.500 6.500 0 0 0 13 0M12 18v3"/>',
+  expand: '<path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/>',
+  tag: '<path d="M3.500 12.500V4.500h8l9 9-8 8z"/><circle cx="8" cy="9" r="1.300"/>',
+  list: '<path d="M8.500 6.500h12M8.500 12h12M8.500 17.500h12M4 6.500h.5M4 12h.5M4 17.500h.5"/>',
+  refresh: '<path d="M20 5v5h-5M4 19v-5h5M19.500 10A8 8 0 0 0 5.500 7.500M4.500 14a8 8 0 0 0 14 2.500"/>',
+  };
+const ic = (name, cls) => `<svg class="ic${cls ? ' ' + cls : ''}" viewBox="0 0 24 24" aria-hidden="true">${ICONS[name] || ICONS.spark}</svg>`;
+
+// ---------- the save ----------
+const KEY = 'ascend66.v1';
+let S = null, saveOk = true;
+function readSave() { try { const raw = localStorage.getItem(KEY); return raw ? E.load(raw) : null; } catch (e) { saveOk = false; return null; } }
+function save() { try { localStorage.setItem(KEY, JSON.stringify(S)); saveOk = true; } catch (e) { saveOk = false; } }
+// The Lab in Settings can move the app's clock ahead. That is a sandbox: the save as it was before the first skip is
+// kept aside here, and going back to real time puts it back.
+const LAB = KEY + '.lab';
+const labSave = {
+  keep() { try { if (!localStorage.getItem(LAB)) localStorage.setItem(LAB, JSON.stringify(S)); } catch (e) {} },
+  peek() { try { const raw = localStorage.getItem(LAB); return raw ? E.load(raw) : null; } catch (e) { return null; } },
+  take() { const s = labSave.peek(); labSave.drop(); return s; },
+  drop() { try { localStorage.removeItem(LAB); } catch (e) {} },
+};
+// The save as it really is. While the Lab's clock is ahead that is the one kept aside, and it is the one a backup holds.
+const realSave = () => (S && S.settings.shift && labSave.peek()) || S;
+const backupText = () => { const r = realSave(); return JSON.stringify(E.backup(r, Date.now() + (r.settings.shift || 0))); };
+const now = () => Date.now() + ((S && S.settings && S.settings.shift) || 0);
+const today = () => (S && S.program ? clamp(E.today(S, now()), 1, S.program.len + 1) : 0);
+// Journal photos are too big for the save itself. They live in the browser's own small database, one per day.
+const photos = (() => {
+  const mem = new Map();
+  const ready = new Promise(res => {
+    try { const r = indexedDB.open('ascend66', 1); r.onupgradeneeded = () => r.result.createObjectStore('photos'); r.onsuccess = () => res(r.result); r.onerror = () => res(null); r.onblocked = () => res(null); } catch (e) { res(null); }
+  });
+  const run = async (mode, fn) => { const db = await ready; if (!db) return null; return new Promise(res => { try { const q = fn(db.transaction('photos', mode).objectStore('photos')); q.onsuccess = () => res(q.result == null ? null : q.result); q.onerror = () => res(null); } catch (e) { res(null); } }); };
+  return {
+    has: k => mem.has(k), peek: k => mem.get(k) || '',
+    async put(k, url) { mem.set(k, url); await run('readwrite', st => st.put(url, k)); },
+    async get(k) { if (mem.has(k)) return mem.get(k); const v = await run('readonly', st => st.get(k)); if (v) mem.set(k, v); return v; },
+    async del(k) { mem.delete(k); await run('readwrite', st => st.delete(k)); },
+    async wipe() { mem.clear(); await run('readwrite', st => st.clear()); },
+  };
+})();
+
+// ---------- drawing: make the page look like the new HTML, touching only what changed ----------
+const keyOf = n => (n.nodeType === 1 ? n.getAttribute('data-key') || n.id || null : null);
+function patch(a, b) {
+  if (a.nodeType !== 1) { if (a.nodeValue !== b.nodeValue) a.nodeValue = b.nodeValue; return; }
+  // A journal photo is filled in after the draw, from the phone's own storage. The next draw leaves it in place.
+  const photo = a.tagName === 'IMG' && a.hasAttribute('data-photo') && a.getAttribute('data-photo') === b.getAttribute('data-photo');
+  // A part whose inside is run by code (a counter, the breathing orb) keeps that inside, but only while it stays the same part.
+  const kept = a.hasAttribute('data-keep') && b.hasAttribute('data-keep') && a.getAttribute('class') === b.getAttribute('class');
+  for (const n of b.getAttributeNames()) { const v = b.getAttribute(n); if (a.getAttribute(n) !== v) a.setAttribute(n, v); }
+  for (const n of a.getAttributeNames()) if (!b.hasAttribute(n) && !(photo && n === 'src')) a.removeAttribute(n);
+  const tag = a.tagName;
+  if (tag === 'INPUT' || tag === 'TEXTAREA') {
+    if (document.activeElement === a) return;                               // never fight the person typing
+    if (a.type === 'checkbox' || a.type === 'radio') a.checked = b.hasAttribute('checked');
+    else { const v = tag === 'TEXTAREA' ? b.value : b.getAttribute('value') || ''; if (a.value !== v) a.value = v; }
+    return;
+  }
+  if (kept) return;
+  kids(a, b);
+}
+function kids(a, b) {
+  const keyed = new Map();
+  for (let c = a.firstChild; c; c = c.nextSibling) { const k = keyOf(c); if (k) keyed.set(k, c); }
+  let at = a.firstChild, n = b.firstChild;
+  while (n) {
+    const next = n.nextSibling, k = keyOf(n);
+    let m = null;
+    if (k) m = keyed.get(k) || null;
+    else { let p = at; while (p && keyOf(p)) p = p.nextSibling; m = p || null; }
+    if (m && m.nodeType === n.nodeType && m.nodeName === n.nodeName) {
+      if (k) keyed.delete(k);
+      if (m !== at) a.insertBefore(m, at); else at = at.nextSibling;
+      patch(m, n);
+    } else a.insertBefore(n, at);
+    n = next;
+  }
+  while (at) { const nx = at.nextSibling; a.removeChild(at); at = nx; }
+}
+function into(host, html) { const t = document.createElement('template'); t.innerHTML = html; kids(host, t.content); }
+
+// Numbers that count up to their new value instead of jumping. <b data-roll="1535" data-keep>1,535</b>
+function rolls() {
+  for (const n of $$('[data-roll]')) {
+    const to = Number(n.dataset.roll);
+    if (n._v == null) { if (n.dataset.from == null || calm.matches) { n._v = to; continue; } n._v = Number(n.dataset.from); }
+    if (n._v === to) continue;
+    if (calm.matches) { n._v = to; n.textContent = fmt(to); continue; }
+    const from = n._v, t0 = performance.now(), dur = clamp(Math.abs(to - from) * 14, 420, 1100);
+    n._v = to;
+    const step = t => { if (n._v !== to) return; const k = Math.min(1, (t - t0) / dur); n.textContent = fmt(from + (to - from) * (1 - Math.pow(1 - k, 3))); if (k < 1) requestAnimationFrame(step); };
+    requestAnimationFrame(step);
+  }
+}
+
+// ---------- sound and touch ----------
+// A browser allows neither before the first touch, and a sound asked for earlier would play late, with that touch.
+const touched = () => !navigator.userActivation || navigator.userActivation.hasBeenActive;
+let ac = null;
+function audio() {
+  if ((S && !S.settings.sound) || !touched()) return null;                  // before there is a save, sound is on
+  try { ac = ac || new (window.AudioContext || window.webkitAudioContext)(); if (ac.state === 'suspended') ac.resume(); return ac; } catch (e) { return null; }
+}
+function tone(f, at, dur, type, vol) {
+  const a = audio(); if (!a) return;
+  try {
+    const o = a.createOscillator(), g = a.createGain(), t = a.currentTime + at;
+    o.type = type || 'sine'; o.frequency.setValueAtTime(f, t);
+    g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(vol || .08, t + .012); g.gain.exponentialRampToValueAtTime(.0001, t + dur);
+    o.connect(g); g.connect(a.destination); o.start(t); o.stop(t + dur + .05);
+  } catch (e) {}
+}
+const run = (fs, gap, dur, type, vol) => fs.forEach((f, i) => tone(f, i * gap, dur, type, vol));
+const sfx = {
+  tap: () => tone(520, 0, .05, 'triangle', .03),
+  done: () => { tone(660, 0, .09, 'triangle', .07); tone(990, .07, .18, 'triangle', .07); },
+  undo: () => tone(300, 0, .12, 'sine', .05),
+  skip: () => { tone(280, 0, .1, 'sawtooth', .025); tone(210, .08, .16, 'sawtooth', .025); },
+  clear: () => run([523, 659, 784, 1047, 1319], .09, .55, 'triangle', .07),
+  level: () => run([392, 523, 659, 784, 1047], .07, .6, 'square', .028),
+  ach: () => run([784, 988, 1175, 1568], .08, .7, 'sine', .06),
+  hit: () => { tone(150, 0, .12, 'sawtooth', .05); tone(90, .03, .2, 'square', .035); },
+  card: () => run([1175, 1397, 1760, 2093], .05, .5, 'sine', .04),
+  bell: () => { tone(528, 0, 3.4, 'sine', .09); tone(1056, 0, 2.2, 'sine', .03); tone(1584, 0, 1.4, 'sine', .015); },
+  count: () => tone(720, 0, .06, 'triangle', .06),
+  bad: () => tone(160, 0, .26, 'sawtooth', .045),
+  step: () => tone(440, 0, .04, 'sine', .03),
+};
+const buzz = p => { if ((!S || S.settings.haptic) && navigator.vibrate && touched()) try { navigator.vibrate(p); } catch (e) {} };
+
+// ---------- sparks: one canvas over everything, used for bursts only ----------
+const fx = (() => {
+  const c = el.fx, g = c.getContext('2d');
+  let parts = [], on = false, w = 0, h = 0, dpr = 1, last = 0;
+  function size() { dpr = Math.min(2, window.devicePixelRatio || 1); w = window.innerWidth; h = window.innerHeight; c.width = Math.round(w * dpr); c.height = Math.round(h * dpr); }
+  function loop(t) {
+    const dt = Math.min(.034, (t - last) / 1000 || .016); last = t;
+    g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, w, h); g.globalCompositeOperation = 'lighter';
+    parts = parts.filter(p => (p.life += dt) < p.max);
+    for (const p of parts) {
+      p.vx *= 1 - p.drag * dt; p.vy = p.vy * (1 - p.drag * dt) + p.grav * dt; p.x += p.vx * dt; p.y += p.vy * dt; p.rot += p.vr * dt;
+      const k = 1 - p.life / p.max; g.globalAlpha = Math.min(1, k * 1.6); g.fillStyle = p.color;
+      if (p.shape === 'rect') { g.save(); g.translate(p.x, p.y); g.rotate(p.rot); g.fillRect(-p.size / 2, -p.size / 4, p.size, p.size / 2); g.restore(); }
+      else { g.beginPath(); g.arc(p.x, p.y, Math.max(.3, p.size * (.4 + .6 * k)), 0, 6.283); g.fill(); }
+    }
+    g.globalAlpha = 1;
+    if (parts.length) requestAnimationFrame(loop); else { on = false; g.clearRect(0, 0, w, h); }
+  }
+  function add(list) { if (calm.matches) return; if (!w) size(); parts = parts.concat(list).slice(-420); if (!on) { on = true; last = performance.now(); requestAnimationFrame(loop); } }
+  const EMBER = ['#ff6a1a', '#ff9248', '#ffc37a', '#fff0cf'];
+  const at = node => { const r = node.getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; };
+  window.addEventListener('resize', size);
+  return {
+    at,
+    // A puff of embers from a point: for a ticked task, a hit, a button that matters.
+    burst(x, y, n, colors, power) {
+      const out = [], cs = colors || EMBER, pw = power || 1;
+      for (let i = 0; i < (n || 18); i++) { const a = Math.random() * 6.283, v = (60 + Math.random() * 220) * pw; out.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 60 * pw, grav: 260, drag: 2.2, life: 0, max: .5 + Math.random() * .6, size: 1.2 + Math.random() * 2.6, color: cs[i % cs.length], shape: 'dot', rot: 0, vr: 0 }); }
+      add(out);
+    },
+    // Embers rising across the whole screen: for a cleared day and a new level.
+    rise(n, colors) {
+      const out = [], cs = colors || EMBER;
+      for (let i = 0; i < (n || 70); i++) out.push({ x: Math.random() * w, y: h + 10 + Math.random() * 60, vx: (Math.random() - .5) * 60, vy: -(260 + Math.random() * 520), grav: -30, drag: .5, life: 0, max: 1.1 + Math.random() * 1.2, size: 1.2 + Math.random() * 3, color: cs[i % cs.length], shape: 'dot', rot: 0, vr: 0 });
+      add(out);
+    },
+    confetti(colors) {
+      const out = [], cs = colors || ['#ff6a1a', '#f2e9d8', '#f0c053', '#3d8bff', '#5fd38a'];
+      for (let i = 0; i < 90; i++) out.push({ x: w / 2 + (Math.random() - .5) * 80, y: h * .34, vx: (Math.random() - .5) * 760, vy: -(160 + Math.random() * 560), grav: 900, drag: 1.3, life: 0, max: 1.4 + Math.random() * 1.1, size: 6 + Math.random() * 7, color: cs[i % cs.length], shape: 'rect', rot: Math.random() * 6, vr: (Math.random() - .5) * 14 });
+      add(out);
+    },
+  };
+})();
+
+// ---------- small messages at the top of the screen ----------
+function toast(html, kind, ms) {
+  const n = document.createElement('div');
+  n.className = 'toast' + (kind ? ' ' + kind : '');
+  n.innerHTML = html;
+  el.toasts.appendChild(n);
+  while (el.toasts.children.length > 3) el.toasts.firstChild.remove();
+  setTimeout(() => { n.classList.add('out'); setTimeout(() => n.remove(), 320); }, ms || 2400);
+  return n;
+}
+// "+20 XP" floating up from where it was earned.
+function floatText(node, text, cls) {
+  if (!node || calm.matches) return;
+  const r = node.getBoundingClientRect(), n = document.createElement('div');
+  n.className = 'float ' + (cls || ''); n.textContent = text;
+  n.style.left = r.left + r.width / 2 + 'px'; n.style.top = r.top + 'px';
+  document.body.appendChild(n);
+  setTimeout(() => n.remove(), 1100);
+}
+
+// ---------- the model of what is on screen (not saved) ----------
+const ui = {
+  tab: 'home', filter: 'todo', day: 0,            // day 0 = today
+  pages: [],                                      // full-screen pages opened over the tabs: [{ id, ... }]
+  sheet: null,                                    // one bottom sheet: { id, ... }
+  modal: null, queue: [],                         // celebrations, shown one at a time
+  ob: null,                                       // the opening flow, while it runs
+  open: {},                                       // small things that are folded open
+  seen: 0,                                        // the day of the program the page last drew, to notice a new one
+};
+const PAGES = {}, SHEETS = {}, MODALS = {}, TABS = {}, acts = {}, ins = {};
+let drawing = false;
+function render() {
+  if (drawing) return;
+  drawing = true;
+  try {
+    const flow = ui.ob || !S || !S.program;
+    into(el.app, flow ? obView() : `<div class="tabview t-${ui.tab}" data-key="tab-${ui.tab}">${TABS[ui.tab]()}</div>`);
+    el.nav.hidden = !!flow;
+    if (!flow) into(el.nav, navHtml());
+    into(el.pages, flow ? '' : ui.pages.map((p, i) => `<section class="page p-${p.id}${p.out ? ' out' : ''}" data-key="page-${i}-${p.id}" style="z-index:${10 + i}">${PAGES[p.id](p)}</section>`).join(''));
+    let layer = '';
+    if (ui.sheet) layer += `<div class="scrim${ui.sheet.out ? ' out' : ''}" data-key="scrim" data-act="closeSheet"></div><section class="sheet s-${ui.sheet.id}${ui.sheet.out ? ' out' : ''}" data-key="sheet-${ui.sheet.id}" role="dialog" aria-modal="true"><i class="grab" data-act="closeSheet"></i>${SHEETS[ui.sheet.id](ui.sheet)}</section>`;
+    if (ui.modal) layer += `<section class="modal m-${ui.modal.id}${ui.modal.out ? ' out' : ''}" data-key="modal-${ui.modal.n}" role="dialog" aria-modal="true">${MODALS[ui.modal.id](ui.modal)}</section>`;
+    into(el.layer, layer);
+    root.classList.toggle('flow', !!flow);
+    root.classList.toggle('covered', !!(ui.pages.length || ui.sheet || ui.modal));
+    rolls();
+    for (const img of $$('img[data-photo]')) if (!img.getAttribute('src')) photos.get(img.dataset.photo).then(u => { if (u && img.isConnected) img.src = u; });
+    if (typeof afterDraw === 'function') afterDraw();
+  } finally { drawing = false; }
+}
+const commit = () => { save(); render(); };
+
+// Pages slide in over the tabs and are closed with the back arrow.
+function openPage(id, p) { ui.pages.push(Object.assign({ id }, p || {})); render(); }
+async function closePage() {
+  const p = ui.pages[ui.pages.length - 1]; if (!p || p.out) return;
+  p.out = true; render(); await wait(230);
+  const i = ui.pages.indexOf(p); if (i >= 0) ui.pages.splice(i, 1);
+  render();
+}
+function openSheet(id, p) { ui.sheet = Object.assign({ id }, p || {}); render(); }
+async function closeSheet() {
+  const s = ui.sheet; if (!s || s.out) return;
+  s.out = true; render(); await wait(240);
+  if (ui.sheet === s) ui.sheet = null;
+  render();
+}
+let modalN = 0;
+function showModal(id, p) { ui.queue.push(Object.assign({ id, n: ++modalN }, p || {})); pump(); }
+function pump() { if (!ui.modal && ui.queue.length) { ui.modal = ui.queue.shift(); render(); if (ui.modal.enter) ui.modal.enter(); } }
+async function closeModal() {
+  const m = ui.modal; if (!m || m.out) return;
+  m.out = true; render(); await wait(220);
+  if (ui.modal === m) ui.modal = null;
+  render(); pump();
+}
+acts.closeSheet = closeSheet; acts.closeModal = closeModal; acts.back = closePage;
+acts.page = (t, id, a) => openPage(id, a ? { a } : null);
+acts.sheet = (t, id, a) => openSheet(id, a ? { a } : null);
+acts.fold = (t, k) => { ui.open[k] = !ui.open[k]; sfx.tap(); render(); };
+
+// ---------- one listener for every button: data-act="name:arg:arg" ----------
+let dragged = false;                              // a swipe just ended: the click that follows is not a tap
+document.addEventListener('click', e => {
+  const t = e.target.closest('[data-act]');
+  if (!t || t.disabled || t.getAttribute('aria-disabled') === 'true') return;
+  if (dragged) { dragged = false; return; }
+  const parts = t.dataset.act.split(':'), fn = acts[parts[0]];
+  if (fn) { e.preventDefault(); fn.apply(null, [t].concat(parts.slice(1), [e])); }
+});
+document.addEventListener('input', e => { const t = e.target.closest('[data-in]'); if (t && ins[t.dataset.in]) ins[t.dataset.in](t, e); });
+document.addEventListener('keydown', e => {
+  if (e.key === 'Escape') { if (ui.modal) { if (!ui.modal.sticky) closeModal(); } else if (ui.sheet) closeSheet(); else if (ui.pages.length) closePage(); }
+  if (e.key === 'Enter' && e.target.matches && e.target.matches('input[data-enter]')) { const fn = acts[e.target.dataset.enter]; if (fn) { e.preventDefault(); fn(e.target); } }
+});
+
+// ---------- the keyboard and the visible area (an iPhone moves the page under a keyboard, and can leave it moved) ----------
+const isField = n => !!n && (n.tagName === 'TEXTAREA' || (n.tagName === 'INPUT' && !['checkbox', 'radio', 'file', 'button', 'submit', 'range'].includes(n.type)));
+const touchy = window.matchMedia ? matchMedia('(hover: none) and (pointer: coarse)') : { matches: false };
+const vv = window.visualViewport;
+let typeT = 0;
+function pin() {
+  if (!vv) return;
+  const zoomed = vv.scale > 1.01, still = root.classList.contains('typing') || zoomed;
+  const top = still ? 0 : Math.round(vv.offsetTop), gap = still ? 0 : Math.round(vv.offsetTop + vv.height - window.innerHeight);
+  const kb = zoomed ? 0 : Math.round(window.innerHeight - vv.offsetTop - vv.height);
+  root.style.setProperty('--vv-top', (Math.abs(top) > 1 ? top : 0) + 'px');
+  root.style.setProperty('--vv-gap', (Math.abs(gap) > 1 ? gap : 0) + 'px');
+  root.style.setProperty('--kb', (kb > 1 ? kb : 0) + 'px');
+}
+function heal() { if (window.scrollX || window.scrollY) window.scrollTo(0, 0); if (document.body.scrollTop) document.body.scrollTop = 0; pin(); setTimeout(pin, 400); }
+document.addEventListener('focusin', e => { if (isField(e.target) && touchy.matches) { clearTimeout(typeT); root.classList.add('typing'); pin(); } });
+document.addEventListener('focusout', e => {
+  if (!isField(e.target) || isField(e.relatedTarget)) return;
+  clearTimeout(typeT);
+  typeT = setTimeout(() => { if (!isField(document.activeElement)) { root.classList.remove('typing'); heal(); } }, 120);
+});
+if (vv) { vv.addEventListener('resize', pin); vv.addEventListener('scroll', pin); }
+window.addEventListener('resize', pin);
+window.addEventListener('scroll', () => { if (!root.classList.contains('typing')) heal(); }, { passive: true });
+
+// ---------- handing things to the rest of the phone ----------
+async function copyText(text, said) {
+  let ok = false;
+  try { await navigator.clipboard.writeText(text); ok = true; } catch (e) {
+    try { const a = document.createElement('textarea'); a.value = text; a.setAttribute('readonly', ''); a.style.cssText = 'position:fixed;left:-99px;top:0;opacity:0'; document.body.appendChild(a); a.select(); ok = document.execCommand('copy'); a.remove(); } catch (e2) {}
+  }
+  toast(ok ? (said || 'Copied') : 'Could not copy. Select the text and copy it by hand.', ok ? 'good' : 'bad');
+  return ok;
+}
+async function shareText(text, title) {
+  try { if (navigator.share) { await navigator.share({ title: title || 'Ascend 66', text }); return true; } } catch (e) { if (e && e.name === 'AbortError') return false; }
+  return copyText(text);
+}
+// A page inside a Claude Artifact cannot start a download. There the viewer hands the file over for the page:
+// `filer` is that helper once it has answered, and stays null wherever there is none.
+let filer = null;
+if (!Shell && window.claude && typeof window.claude.use === 'function') {
+  try { Promise.resolve(window.claude.use('downloads')).then(d => { if (d && typeof d.save === 'function') { filer = d; if (root.classList.contains('ready')) render(); } }).catch(() => {}); } catch (e) {}
+}
+// Gives the person a file. Says 'saved', 'declined' (they said no, so there is nothing to report), 'wait' or 'failed'.
+// It has to be called straight from the tap, with nothing awaited before it.
+async function saveFile(name, text) {
+  if (filer) {
+    try { await filer.save({ filename: name, data: text }); return 'saved'; }
+    catch (e) {
+      const c = e && e.code;
+      if (c === 'declined') return 'declined';
+      if (c === 'rate_limited') return 'wait';
+      if (!['too_large', 'bad_request', 'transform_error', 'rejected_extension'].includes(c)) { filer = null; render(); }   // files cannot be saved in this view: stop offering one
+      return 'failed';
+    }
+  }
+  if (!Shell) return 'failed';
+  try {
+    const a = document.createElement('a'), url = URL.createObjectURL(new Blob([text], { type: 'application/json' }));
+    a.href = url; a.download = name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 5000);
+    return 'saved';
+  } catch (e) { return 'failed'; }
+}
+// A photo from the camera or the library, made small enough to keep.
+function pickPhoto() {
+  return new Promise(res => {
+    const inp = document.createElement('input'); inp.type = 'file'; inp.accept = 'image/*';
+    inp.onchange = () => {
+      const f = inp.files && inp.files[0]; if (!f) return res(null);
+      const img = new Image(), url = URL.createObjectURL(f);
+      img.onload = () => {
+        const k = Math.min(1, 1080 / Math.max(img.width, img.height)), c = document.createElement('canvas');
+        c.width = Math.round(img.width * k); c.height = Math.round(img.height * k);
+        c.getContext('2d').drawImage(img, 0, 0, c.width, c.height); URL.revokeObjectURL(url);
+        try { res(c.toDataURL('image/jpeg', .8)); } catch (e) { res(null); }
+      };
+      img.onerror = () => { URL.revokeObjectURL(url); res(null); };
+      img.src = url;
+    };
+    inp.click();
+  });
+}

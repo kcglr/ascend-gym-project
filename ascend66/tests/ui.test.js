@@ -1,0 +1,703 @@
+// Drives Ascend 66 in a browser the way a phone does: the opening questions, the board and its sheets, the
+// tabs, the tools, a day that turns over while the app is open, the Lab, and a backup taken and put back
+// (as a file and as text).
+// Run after a build:   node ascend66/tests/ui.test.js ["a part of a test's name"]
+// Needs Playwright with Chromium. The clock is fixed (Wednesday 18 March 2026, 10:30 in Berlin), so the same
+// tasks are due on every run. The installable shell (the offline copy, updates) has its own file: pwa.test.js.
+process.env.TZ = 'Europe/Berlin'; // the saves below are made here with the page's own rules, so both must agree on what day it is
+const fs = require('fs'), os = require('os'), path = require('path'), assert = require('node:assert/strict');
+const { chromium } = require('playwright');
+const serve = require('../../tests/serve.js');
+const E = require('../src/engine.js');
+const D = E.D;
+
+const KEY = 'ascend66.v1', DAY = 864e5;
+const NOW = new Date(2026, 2, 18, 10, 30).getTime();
+const QUIZ = { goal: 3, wake: 1, water: 0, move: 1, sleep: 1, phone: 1, read: 0, focus: 1, grit: 1, self: 1, pace: 1 };
+const HABITS = ['wake', 'water', 'run', 'pushups', 'meditate', 'read', 'screen', 'journal'];
+// A program that began `ago` days before the test's clock, with every day before today played in full.
+function own(ago, opt, habits) {
+  const S = E.fresh(4242), t0 = NOW - ago * DAY;
+  S.name = 'Mika';
+  E.begin(S, QUIZ, habits || HABITS, opt || {}, t0);
+  for (let d = 1; d <= ago; d++) { const at = t0 + (d - 1) * DAY; E.settle(S, at); for (const t of E.tasksOn(S, d)) E.complete(S, t.id, at + 36e5); }
+  return S;
+}
+
+const ONLY = process.argv[2] || '';
+const WIDTH = Number(process.env.W) || 390, HEIGHT = Number(process.env.H) || 844; // W=320 H=568 runs everything on the smallest phone
+let passed = 0, failed = 0;
+async function test(name, fn) {
+  if (ONLY && !name.includes(ONLY)) return;
+  try { await fn(); passed++; console.log('  ok   ' + name); }
+  catch (e) { failed++; console.log('  FAIL ' + name + '\n       ' + String(e && e.stack || e).split('\n').slice(0, 7).join('\n       ')); }
+}
+
+(async () => {
+  const site = await serve({ site: true }), URL66 = site.url + '66/';
+  const browser = await chromium.launch();
+  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'ascend66-ui-'));
+  const open = [];
+
+  // Opens the app as a phone would. `seed` is a save that is already on the device. What the app has to say about the
+  // days that passed is closed first, unless `raw` asks to see it.
+  async function start(opt) {
+    opt = opt || {};
+    const ctx = await browser.newContext({
+      viewport: { width: opt.width || WIDTH, height: opt.height || HEIGHT }, deviceScaleFactor: 1, hasTouch: true, isMobile: true,
+      timezoneId: 'Europe/Berlin', locale: 'en-GB', serviceWorkers: 'block', acceptDownloads: true,
+    });
+    open.push(ctx);
+    if (opt.seed) await ctx.addInitScript(([key, json]) => { if (!localStorage.getItem(key)) localStorage.setItem(key, json); }, [KEY, JSON.stringify(opt.seed)]);
+    const page = await ctx.newPage(), errors = [];
+    page.setDefaultTimeout(8000);
+    await page.clock.install({ time: NOW });
+    page.on('pageerror', e => errors.push('page error: ' + e.message));
+    page.on('console', m => { if (m.type() === 'error') errors.push(m.text()); });
+    if (opt.before) await opt.before(page);
+    await page.goto(opt.url || URL66);
+    await page.waitForSelector('html.ready');
+    const num = async sel => Number(await page.getAttribute(sel, 'data-roll'));
+    const t = {
+      ctx, page, errors,
+      act: a => page.locator(`[data-act="${a}"]`).first().click(),
+      saved: () => page.evaluate(k => JSON.parse(localStorage.getItem(k)), KEY),
+      day: () => num('h1.day b'), xp: () => num('#xpchip b'), streak: () => num('.chip.fire b'),
+      count: async k => Number(await page.textContent(`[data-key="seg-${k}"] b`)),
+      card: id => page.locator(`.list .task[data-id="${id}"]`),
+      gone: sel => page.waitForFunction(s => !document.querySelector(s), sel),
+      back: async () => { const n = await page.locator('.page:not(.out)').count(); await page.locator('.page:not(.out) [data-act="back"]').last().click(); await page.waitForFunction(k => document.querySelectorAll('.page').length < k, n); },
+      // Closes the windows that celebrate something, one after another, and says which kinds came up.
+      async modals() {
+        const seen = [];
+        for (let quiet = 0, i = 0; quiet < 2 && i < 60; i++) {
+          const box = page.locator('.modal:not(.out) .mbox');
+          if (await box.count()) {
+            quiet = 0;
+            seen.push(((await box.last().getAttribute('class')) || '').replace('mbox', '').trim().split(' ')[0] || 'modal');
+            await page.locator('.modal:not(.out) [data-act="closeModal"]').last().click();
+            await page.waitForFunction(() => !document.querySelector('.modal.out'));
+          } else if (await page.locator('.modal').count()) await page.waitForTimeout(60);
+          else { quiet++; await page.waitForTimeout(160); }
+        }
+        return seen;
+      },
+      // Ticks a task on the board and waits until its card has left the list.
+      async tick(id) { await t.card(id).locator('.check').click(); await t.gone(`.list .task[data-id="${id}"]`); return t.modals(); },
+      // Nothing on the screen may be wider than the screen.
+      wide: () => page.evaluate(() => ['html', '#view', '.page:last-child', '.sheet', '.modal'].map(s => [s, s === 'html' ? document.documentElement : document.querySelector(s)])
+        .filter(x => x[1] && x[1].scrollWidth > x[1].clientWidth + 1).map(x => x[0] + ' is ' + x[1].scrollWidth + ' wide in ' + x[1].clientWidth)),
+    };
+    if (opt.seed && !opt.raw) await t.modals();
+    return t;
+  }
+  const clean = t => assert.deepEqual(t.errors, [], 'the page reported errors');
+  // Answers the eleven questions, the same way every time, and says what was answered.
+  async function answer(page) {
+    const quiz = {};
+    for (let i = 0; i < D.QUIZ.length; i++) {
+      const q = D.QUIZ[i], pick = Math.min([2, 1, 2, 1, 2, 1, 0, 2, 1, 1, 1][i % 11], q.a.length - 1);
+      quiz[q.id] = pick;
+      await page.locator(`[data-key="ob-quiz-${i}"] .opt`).nth(pick).click();
+    }
+    await page.waitForSelector('.ob-rating', { timeout: 15000 });
+    return quiz;
+  }
+  // Two taps on "Skip to tomorrow" in Settings, which has to be open.
+  async function skipDay(t) {
+    const was = (await t.saved()).settings.shift || 0;
+    await t.page.locator('.page [data-act="lab:1"]').click();
+    if (!(await t.saved()).sample) await t.page.locator('.page [data-act="lab:1"]').click();
+    await t.page.waitForFunction(([k, w]) => JSON.parse(localStorage.getItem(k)).settings.shift > w, [KEY, was]);
+    await t.modals();
+  }
+  // Erases everything from Settings (two taps) and waits for the poster.
+  async function erase(t) {
+    await t.page.locator('.page [data-act="wipe"]').click();
+    await t.page.locator('.page [data-act="wipe"]').click();
+    await t.page.waitForSelector('.ob-welcome');
+  }
+  // The Artifact takes its fonts from Google Fonts. The tests do not depend on that host being reachable.
+  const noFonts = page => page.route('https://fonts.googleapis.com/**', r => r.fulfill({ status: 200, contentType: 'text/css', body: '' }));
+  // What the page does with the clipboard: `true` takes the text (it is then in window.copied), `false` refuses, as some app views do.
+  const clipboard = works => page => page.addInitScript(ok => {
+    Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { writeText: s => (ok ? (window.copied = s, Promise.resolve()) : Promise.reject(new Error('refused'))) } });
+    if (!ok) document.execCommand = () => false;
+  }, works);
+
+  await test('a first visit goes from the poster through the questions to Day 1', async () => {
+    const t = await start(), { page } = t;
+    await page.waitForSelector('.ob-welcome');
+    assert.equal(await page.isHidden('#nav'), true, 'no tab bar before there is a program');
+    await t.act('obStart');
+    await page.waitForSelector('#ob-name');
+    assert.equal(await page.isDisabled('[data-act="obNext"]'), true, 'no name, no next step');
+    await page.fill('#ob-name', 'Mika');
+    await t.act('obNext');
+    const quiz = await answer(page);
+    await t.act('obWhen:day1');
+    const base = E.overall(E.baseRating(quiz));
+    assert.equal(Number(await page.getAttribute('.overall b', 'data-roll')), base, 'the rating is the one the answers give');
+    await t.act('obWhen:day66');
+    assert.ok(Number(await page.getAttribute('.overall b', 'data-roll')) > base, 'Day 66 promises more than Day 1');
+    await t.act('obNext');
+    await page.waitForSelector('.ob-pick');
+    const picks = E.suggest(quiz);
+    assert.deepEqual((await page.locator('.htile.on').evaluateAll(ns => ns.map(n => n.dataset.key.slice(3)))).sort(), picks.slice().sort(), 'the suggested habits are ticked');
+    const extra = Object.keys(D.HABITS).find(h => !picks.includes(h) && !D.HERO.includes(h));
+    await t.act('obPick:' + extra);
+    assert.equal(await page.textContent('.ob-foot .count b'), String(picks.length + 1));
+    await t.act('obNext');
+    await page.waitForSelector('.ob-modes');
+    await t.act('obGo');
+    await page.waitForSelector('.modal .mbox.start');
+    assert.equal((await t.modals())[0], 'start');
+    assert.equal(await t.day(), 1);
+    assert.equal(await page.isHidden('#nav'), false);
+    const s = await t.saved();
+    assert.equal(s.name, 'Mika');
+    assert.equal(s.program.start, '2026-03-18');
+    assert.equal(s.sample, false);
+    assert.deepEqual(s.quiz, quiz);
+    assert.deepEqual(s.program.tasks.map(x => x.habit).sort(), picks.concat(extra).sort());
+    const n = await page.locator('.list .task').count();
+    assert.ok(n >= 1 && n <= 3, 'Day 1 is light: ' + n + ' tasks');
+    assert.equal(await page.locator('.later p').count() > 0, true, 'the rest is announced');
+    assert.deepEqual(await t.wide(), []);
+    clean(t);
+  });
+
+  await test('a ticked task pays its XP, can be undone, and a cleared board is celebrated and kept', async () => {
+    const seed = own(0), ids = E.tasksOn(seed, 1).map(x => x.id), t = await start({ seed }), { page } = t;
+    assert.equal(await t.day(), 1);
+    assert.equal(await page.locator('.list .task.todo').count(), ids.length);
+    assert.equal(await t.xp(), 0);
+    await t.tick(ids[0]);
+    let s = await t.saved();
+    const pay = E.XP[E.task(seed, ids[0]).diff];
+    assert.ok(s.days[1].t[ids[0]].done > 0);
+    assert.equal(s.xp, pay);
+    assert.equal(await t.xp(), pay);
+    assert.equal(await t.count('done'), 1);
+    assert.equal(await t.streak(), 0, 'one task does not keep a streak');
+    await t.act('filter:done');
+    await t.card(ids[0]).locator('.check').click();                        // the same button takes it back
+    await t.gone(`.list .task[data-id="${ids[0]}"]`);
+    s = await t.saved();
+    assert.equal(s.xp, 0);
+    assert.equal(s.days[1].t[ids[0]].done, 0);
+    await t.act('filter:todo');
+    const seen = [];
+    for (const id of ids) seen.push(...await t.tick(id));
+    assert.ok(seen.includes('clear'), 'clearing the board is celebrated: ' + seen.join(', '));
+    assert.equal(await t.streak(), 1);
+    await page.waitForSelector('.list .cleared');
+    s = await t.saved();
+    assert.ok(s.days[1].bonus > 0);
+    const twin = E.load(JSON.stringify(seed));                              // the same taps, played by the rules alone
+    for (const id of ids) E.complete(twin, id, NOW);
+    assert.equal(s.xp, twin.xp, 'the page pays what the rules say');
+    assert.deepEqual(Object.keys(s.ach).sort(), Object.keys(twin.ach).sort());
+    await page.reload();
+    await page.waitForSelector('html.ready');
+    assert.equal(await t.day(), 1);
+    assert.equal(await t.count('done'), ids.length);
+    assert.equal(await t.xp(), s.xp);
+    assert.deepEqual(await t.saved(), s, 'a reload changes nothing');
+    clean(t);
+  });
+
+  await test('the sheet of a task logs an amount up to its goal, and skips and puts back', async () => {
+    const seed = own(0, {}, ['water', 'read', 'wake']), water = seed.program.tasks.find(x => x.habit === 'water'), read = seed.program.tasks.find(x => x.habit === 'read');
+    const goal = E.target(water, 1), step = D.HABITS.water.step || 1;
+    assert.equal(D.HABITS.water.kind, 'count');
+    const t = await start({ seed }), { page } = t;
+    await t.card(water.id).locator('.task-in').click({ position: { x: 60, y: 30 } });
+    await page.waitForSelector('.sheet.s-task .logger');
+    assert.deepEqual(await t.wide(), []);
+    await page.locator(`.sheet [data-act="add:${water.id}:${step}"]`).click();
+    assert.equal((await t.saved()).days[1].t[water.id].v, step);
+    await page.locator(`.sheet [data-act="add:${water.id}:-${step}"]`).click();
+    assert.equal((await t.saved()).days[1].t[water.id].v, 0);
+    for (let i = 0; i < 40 && !((await t.saved()).days[1].t[water.id].done); i++) await page.locator(`.sheet [data-act="add:${water.id}:${step * 4}"]`).click();
+    let s = await t.saved();
+    assert.ok(s.days[1].t[water.id].done > 0 && s.days[1].t[water.id].v >= goal, 'reaching the goal finishes the task');
+    await t.gone('.sheet');                                                // it closes by itself
+    await t.modals();
+    assert.equal(await t.count('done'), 1);
+    assert.equal(await t.xp(), E.XP[water.diff]);
+
+    await t.card(read.id).locator('.task-in').click({ position: { x: 60, y: 30 } });
+    await page.locator(`.sheet [data-act="skip:${read.id}"]`).click();
+    await t.gone('.sheet');
+    assert.equal(await t.count('skip'), 1);
+    assert.ok((await t.saved()).days[1].t[read.id].skip > 0);
+    await t.act('filter:skip');
+    await t.card(read.id).locator('.check.back').click();
+    await t.gone(`.list .task[data-id="${read.id}"]`);
+    assert.equal((await t.saved()).days[1].t[read.id].skip, 0);
+    await t.act('filter:todo');
+    assert.equal(await t.card(read.id).count(), 1, 'and it is back on the board');
+    clean(t);
+  });
+
+  await test('a task of your own can be added, a habit from the list too, and both can be removed again', async () => {
+    const seed = own(0, {}, ['water', 'read', 'wake']), t = await start({ seed }), { page } = t;
+    await page.locator('.segs [data-act="sheet:add"]').click();
+    await page.waitForSelector('.sheet.s-add .hgrid');
+    assert.equal(await page.locator('.sheet .htile').count(), Object.keys(D.HABITS).length - 3, 'the habits already in the program are not offered');
+    await t.act('sheet:add:custom');
+    assert.equal(await page.isDisabled('.sheet [data-act="cAdd"]'), true);
+    await page.fill('.sheet [data-in="cTitle"]', 'Practise guitar');
+    await t.act('cSet:kind:count');
+    await page.fill('.sheet [data-in="cGoal"]', '20');
+    assert.deepEqual(await t.wide(), []);
+    await page.locator('.sheet [data-act="cAdd"]').click();
+    await t.gone('.sheet');
+    let s = await t.saved();
+    const mine = s.program.tasks.find(x => x.title === 'Practise guitar');
+    assert.ok(mine && mine.to === 20, 'the task is in the program with its goal');
+    assert.equal(await t.card(mine.id).count(), 1, 'and on the board today');
+    await page.locator('.segs [data-act="sheet:add"]').click();
+    await page.locator('.sheet [data-act="addHabit:meditate"]').click();
+    await t.gone('.sheet');
+    s = await t.saved();
+    const med = s.program.tasks.find(x => x.habit === 'meditate');
+    assert.ok(med && await t.card(med.id).count() === 1);
+    await t.act('page:settings');
+    for (const id of [mine.id, med.id]) {
+      await page.locator(`.page [data-act="sheet:edit:${id}"]`).click();
+      await page.waitForSelector('.sheet.s-edit');
+      await page.locator(`.sheet [data-act="eDrop:${id}"]`).click();
+      assert.equal(await page.locator('.sheet').count(), 1, 'the first tap only asks');
+      await page.locator(`.sheet [data-act="eDrop:${id}"]`).click();
+      await t.gone('.sheet');
+    }
+    await t.back();
+    assert.equal(await t.card(mine.id).count() + await t.card(med.id).count(), 0);
+    assert.equal(await page.locator('.list .task').count(), 3);
+    clean(t);
+  });
+
+  await test('the journal keeps the mood and the note, and shows the days behind', async () => {
+    const seed = own(1), t = await start({ seed }), { page } = t, text = 'Up at 6:30 and it was almost easy.';
+    assert.equal(await t.day(), 2);
+    await t.act('tab:journal');
+    await t.act('mood:4');
+    await page.waitForSelector('.mood.m4.on');
+    await page.fill('#jnote', text);
+    await page.waitForFunction(k => { const s = JSON.parse(localStorage.getItem(k)); return !!(s.days[2] && s.days[2].note); }, KEY);
+    await t.modals();
+    let s = await t.saved();
+    assert.equal(s.days[2].mood, 4);
+    assert.equal(s.days[2].note, text);
+    const twin = E.load(JSON.stringify(seed)), diary = E.tasksOn(seed, 2).find(x => x.habit === 'journal');
+    E.settle(twin, NOW); E.setMood(twin, 4, NOW); E.setNote(twin, text, NOW);
+    assert.equal(s.xp, twin.xp, 'five XP for the mood, five for the first lines, and the Journal task if it is due');
+    assert.ok(s.xp >= seed.xp + 10);
+    if (diary) assert.ok(s.days[2].t[diary.id].done > 0, 'writing ticks the Journal task');
+    await page.locator('.jrow[data-key="j-1"] .jhead').click();
+    assert.equal(await page.locator('.jrow[data-key="j-1"] .jtasks li.done').count(), E.tasksOn(seed, 1).length);
+    assert.deepEqual(await t.wide(), []);
+    await page.reload();
+    await page.waitForSelector('html.ready');
+    await t.act('tab:journal');
+    assert.equal(await page.inputValue('#jnote'), text);
+    assert.equal(await page.locator('.mood.m4.on').count(), 1);
+    clean(t);
+  });
+
+  await test('taking the oath opens the table, and a friend joins by code', async () => {
+    const seed = own(3), t = await start({ seed }), { page } = t;
+    await t.act('tab:league');
+    await page.waitForSelector('.league.join');
+    assert.equal(await page.isDisabled('[data-act="oathGo"]'), true);
+    await t.act('oathPick:1');
+    assert.equal(await page.inputValue('#oath'), 'Read two books');
+    await t.act('oathGo');
+    await page.waitForSelector('.lg-top');
+    await t.modals();
+    assert.equal(await page.locator('.brow.you').count(), 1);
+    assert.equal(await page.locator('.board .brow').count(), D.RIVALS.length + 1);
+    assert.match(await page.textContent('.rankbig'), /^#\d+of \d+$/);
+    let s = await t.saved();
+    assert.equal(s.season.oath, 'Read two books');
+    assert.equal(s.season.joined, '2026-03-18');
+    assert.deepEqual(await t.wide(), []);
+
+    const friend = own(5); friend.seed = 777; friend.name = 'Ben'; E.joinSeason(friend, 'Run 5 km without stopping', NOW);
+    await t.act('lgView:friends');
+    await page.fill('#fcode', E.myCode(seed, NOW));
+    await t.act('friendAdd');
+    await page.waitForSelector('.toast.bad');                              // your own code is not a friend
+    assert.equal(await page.locator('.frow').count(), 0);
+    await page.fill('#fcode', 'A66-nonsense');
+    await t.act('friendAdd');
+    assert.equal(await page.locator('.frow').count(), 0);
+    await page.fill('#fcode', '  ' + E.myCode(friend, NOW) + '\n');
+    await t.act('friendAdd');
+    await page.waitForSelector('.frow');
+    assert.match(await page.textContent('.frow .who'), /Ben/);
+    s = await t.saved();
+    assert.equal(s.friends.length, 1);
+    assert.equal(s.friends[0].day, 6);
+    await page.locator('.frow').click();
+    await page.waitForSelector('.sheet.s-friend');
+    assert.deepEqual(await t.wide(), []);
+    await page.locator('.sheet [data-act^="friendDrop"]').click();
+    await page.locator('.sheet [data-act^="friendDrop"]').click();
+    await t.gone('.sheet');
+    assert.equal((await t.saved()).friends.length, 0);
+    clean(t);
+  });
+
+  await test('the tools feed their tasks: a focus block that runs out, and a count of reps', async () => {
+    const seed = own(6, { char: false }, ['deepwork', 'pushups', 'water']), deep = seed.program.tasks.find(x => x.habit === 'deepwork'), push = seed.program.tasks.find(x => x.habit === 'pushups');
+    assert.ok(E.tasksOn(seed, 7).includes(deep) && E.tasksOn(seed, 7).includes(push), 'both are due on Day 7');
+    const goal = E.target(deep, 7);
+    assert.ok(D.FOCUS.some(o => o.min === goal), 'there is a block as long as the goal');
+    const t = await start({ seed }), { page } = t;
+    assert.equal(await t.day(), 7);
+    await t.act('tab:tools');
+    await t.act('page:focus');
+    await t.act('foPick:' + goal);
+    await t.act('foStart');
+    await page.waitForSelector('#fo');
+    await page.clock.fastForward(goal * 60000 - 90000);
+    assert.equal((await t.saved()).tools.focus.length, 0, 'nothing is logged before the block is over');
+    assert.match(await page.textContent('#fo-t'), /^1:[0-5]\d$/);
+    await page.clock.fastForward(91000);
+    await page.waitForSelector('.modal .mbox.tdone');
+    assert.match(await page.textContent('.modal .mbox'), new RegExp(goal + ' minutes of focus'));
+    await t.modals();
+    let s = await t.saved();
+    assert.equal(s.tools.focus.length, 1);
+    assert.equal(s.tools.focus[0].min, goal);
+    assert.ok(s.days[7].t[deep.id].done > 0, 'the block finished the deep work task');
+    await t.back();
+
+    await t.act('page:counter');
+    for (let i = 0; i < 7; i++) await t.act('ctTap');
+    assert.equal(await page.textContent('#ct-n'), '7');
+    await t.act('ctSave');
+    await t.gone('.page');
+    s = await t.saved();
+    assert.equal(s.days[7].t[push.id].v, 7);
+    assert.equal(s.days[7].t[push.id].done, 0);
+    await t.act('tab:home');
+    assert.equal(await t.count('done'), 1);
+    assert.match(await t.card(push.id).textContent(), new RegExp('7 / ' + E.target(push, 7)));
+    clean(t);
+  });
+
+  await test('a new day that arrives while the app is open closes the old one and says what it cost', async () => {
+    const seed = own(2), t = await start({ seed }), { page } = t;
+    assert.equal(await t.day(), 3);
+    assert.equal(await t.streak(), 2);
+    await page.clock.fastForward(18 * 36e5);                                // to half past four the next morning
+    await page.waitForSelector('.modal .mbox.away');
+    assert.match(await page.textContent('.modal .mbox'), /A day got away/);
+    assert.deepEqual(await t.wide(), []);
+    await t.modals();
+    assert.equal(await t.day(), 4);
+    assert.equal(await t.streak(), 0);
+    const s = await t.saved();
+    assert.equal(s.program.settled, 3);
+    assert.equal(s.days[3].closed, 1);
+    clean(t);
+  });
+
+  await test('the Lab skips a day ahead, and going back puts the save back as it was', async () => {
+    const seed = own(2), t = await start({ seed }), { page } = t;
+    const before = await t.saved();
+    await t.act('page:settings');
+    await page.locator('.page [data-act="lab:1"]').click();
+    assert.equal((await t.saved()).settings.shift, 0, 'the first tap only asks');
+    await page.locator('.page [data-act="lab:1"]').click();
+    await page.waitForFunction(k => JSON.parse(localStorage.getItem(k)).settings.shift > 0, KEY);
+    await t.modals();
+    await t.back();
+    assert.equal(await t.day(), 4);
+    assert.equal(await page.locator('[data-key="labbar"]').count(), 1, 'Today says that the clock is ahead');
+    assert.notDeepEqual((await t.saved()).days, before.days);
+    assert.ok(await page.evaluate(k => !!localStorage.getItem(k + '.lab'), KEY), 'the real save is kept aside');
+    await page.reload();                                                   // the skip survives a reload, and so does the way back
+    await page.waitForSelector('html.ready');
+    await t.modals();
+    assert.equal(await t.day(), 4);
+    await page.locator('[data-key="labbar"]').click();
+    await page.waitForFunction(() => !document.querySelector('[data-key="labbar"]'));
+    await t.modals();
+    assert.equal(await t.day(), 3);
+    assert.equal(await t.streak(), 2);
+    assert.deepEqual(await t.saved(), before);
+    assert.equal(await page.evaluate(k => localStorage.getItem(k + '.lab'), KEY), null);
+    clean(t);
+  });
+
+  await test('a backup file brings everything back after the device was erased', async () => {
+    const seed = own(3), t = await start({ seed }), { page } = t;
+    const before = await t.saved();
+    await t.act('page:settings');
+    const [down] = await Promise.all([page.waitForEvent('download'), page.locator('.page [data-act="backupSave"]').click()]);
+    assert.equal(down.suggestedFilename(), 'ascend66-2026-03-18.json');
+    const file = path.join(tmp, 'backup.json');
+    await down.saveAs(file);
+    const kept = JSON.parse(fs.readFileSync(file, 'utf8'));
+    assert.equal(kept.app, 'ascend66');
+    assert.deepEqual(kept.state, before);
+    await page.locator('.page [data-act="wipe"]').click();
+    assert.ok(await page.evaluate(k => !!localStorage.getItem(k), KEY), 'the first tap only asks');
+    await page.locator('.page [data-act="wipe"]').click();
+    await page.waitForSelector('.ob-welcome');
+    assert.equal(await page.evaluate(k => localStorage.getItem(k), KEY), null);
+    const wrong = path.join(tmp, 'wrong.json');
+    fs.writeFileSync(wrong, '{"app":"something else","state":{}}');
+    await t.act('restore');
+    await page.waitForSelector('.sheet.s-restore');
+    assert.deepEqual(await t.wide(), []);
+    let [chooser] = await Promise.all([page.waitForEvent('filechooser'), t.act('restoreFile')]);
+    await chooser.setFiles(wrong);
+    await page.waitForSelector('.toast.bad');
+    assert.equal(await page.locator('.ob-welcome').count(), 1, 'a file that is not a backup changes nothing');
+    assert.equal(await page.evaluate(k => localStorage.getItem(k), KEY), null);
+    [chooser] = await Promise.all([page.waitForEvent('filechooser'), t.act('restoreFile')]);
+    await chooser.setFiles(file);
+    await page.waitForSelector('h1.day');
+    await t.gone('.sheet');
+    assert.equal(await t.day(), 4);
+    assert.deepEqual(await t.saved(), before);
+    clean(t);
+  });
+
+  await test('a backup copied as text is pasted back, and one taken while the Lab is ahead holds the real save', async () => {
+    const seed = own(3), t = await start({ seed, before: clipboard(true) }), { page } = t;
+    const before = await t.saved();
+    await t.act('page:settings');
+    await skipDay(t);
+    assert.notDeepEqual((await t.saved()).days, before.days, 'the Lab has changed the save that is in use');
+    await page.locator('.page [data-act="backupCopy"]').click();
+    await page.waitForFunction(() => !!window.copied);
+    const text = await page.evaluate(() => window.copied), kept = JSON.parse(text);
+    assert.deepEqual(kept.state, before, 'the backup holds the save from before the first skip');
+    assert.equal(kept.day, 4);
+    assert.equal(await page.locator('.sheet').count(), 0, 'copied: nothing more to show');
+    await erase(t);
+    assert.equal(await page.evaluate(k => localStorage.getItem(k + '.lab'), KEY), null);
+    await t.act('restore');
+    await page.waitForSelector('.sheet.s-restore');
+    await t.act('restorePaste');                                           // nothing pasted yet
+    await page.waitForSelector('.toast');
+    assert.equal(await page.locator('.sheet.s-restore:not(.out)').count(), 1);
+    await page.fill('#bk-text', '{"app":"ascend66","state":{"app":"something else"}}');
+    await t.act('restorePaste');
+    await page.waitForSelector('.toast.bad');
+    assert.equal(await page.locator('.ob-welcome').count(), 1, 'text that is not a backup changes nothing');
+    assert.equal(await page.inputValue('#bk-text'), '{"app":"ascend66","state":{"app":"something else"}}', 'and stays in the box to be corrected');
+    await page.fill('#bk-text', '  ' + text + '\n');
+    await t.act('restorePaste');
+    await page.waitForSelector('h1.day');
+    await t.gone('.sheet');
+    assert.equal(await t.day(), 4);
+    assert.equal(await page.locator('[data-key="labbar"]').count(), 0, 'what comes back is in real time');
+    assert.deepEqual(await t.saved(), before);
+    clean(t);
+  });
+
+  await test('a new program begun while the Lab is ahead starts from the save as it really is', async () => {
+    const seed = own(2), t = await start({ seed }), { page } = t;
+    const before = await t.saved();
+    await t.act('page:settings');
+    await skipDay(t);
+    assert.equal((await t.saved()).program.settled, 3, 'the Lab closed Day 3');
+    await page.locator('.page [data-act="newProgram"]').click();
+    await answer(page);
+    await t.act('obNext');
+    await page.waitForSelector('.ob-pick');
+    await t.act('obNext');
+    await page.waitForSelector('.ob-modes');
+    await t.act('obGo');
+    await page.waitForSelector('.modal .mbox.start');
+    await t.modals();
+    const s = await t.saved();
+    assert.equal(await t.day(), 1);
+    assert.equal(s.settings.shift, 0);
+    assert.equal(s.program.start, '2026-03-18', 'it starts today, not on the Lab\'s day');
+    assert.equal(s.xp, before.xp, 'nothing the Lab did is kept');
+    assert.equal(s.past.length, before.past.length + 1);
+    assert.equal(s.past[s.past.length - 1].day, 3, 'the run that ended was on Day 3');
+    assert.equal(await page.evaluate(k => localStorage.getItem(k + '.lab'), KEY), null);
+    assert.equal(await page.locator('[data-key="labbar"]').count(), 0);
+    clean(t);
+  });
+
+  await test('Hard Mode locks the program and charges for a skip', async () => {
+    const seed = own(1, { hard: true }), t = await start({ seed }), { page } = t, first = E.tasksOn(seed, 2)[0];
+    assert.equal(await page.locator('.chip.hard').count(), 1);
+    await page.locator('.segs [data-act="sheet:add"]').click();
+    assert.equal(await page.textContent('.sheet .sh-h'), 'Locked');
+    await page.keyboard.press('Escape');
+    await t.gone('.sheet');
+    const xp = await t.xp();
+    await t.card(first.id).locator('.task-in').click({ position: { x: 60, y: 30 } });
+    await page.locator(`.sheet [data-act="skip:${first.id}"]`).click();
+    await page.waitForSelector('.toast.bad');
+    await t.gone('.sheet');
+    assert.equal(await t.xp(), xp - 10);
+    await t.act('page:settings');
+    assert.equal(await page.locator('.page [data-act^="sheet:edit"]').count(), 0, 'no task can be edited');
+    assert.equal(await page.locator('.page .hardrow').count(), 1);
+    assert.deepEqual(await t.wide(), []);
+    clean(t);
+  });
+
+  // The row at the top of Today is at its longest late in a Hard Mode run. It has to fit the smallest phones.
+  for (const width of [320, 360]) await test(`the top row holds a long streak, five-digit XP and the Hard Mode mark at ${width}px`, async () => {
+    const seed = own(60, { hard: true });
+    seed.xp = 23456;
+    const t = await start({ seed, width, height: 640 }), { page } = t;
+    assert.equal(await t.day(), 61);
+    assert.equal(await t.streak(), 60);
+    assert.equal(await page.locator('.chip.hard').count(), 1);
+    assert.deepEqual(await t.wide(), []);
+    const edge = await page.evaluate(() => Math.max.apply(null, Array.from(document.querySelectorAll('.hd .chips > *'), n => n.getBoundingClientRect().right)) - document.querySelector('.hd').getBoundingClientRect().right);
+    assert.ok(edge <= .5, 'the row ends ' + edge + 'px past its column');
+    clean(t);
+  });
+
+  await test('after Day 66 the program closes with its last screen', async () => {
+    const seed = own(66, { char: false }), t = await start({ seed, raw: true }), { page } = t;
+    await page.waitForSelector('.modal .mbox');
+    const seen = [];
+    for (let i = 0; i < 8 && !seen.includes('clear'); i++) {              // achievements may come first; the last word is the finale
+      if (/Program complete/.test(await page.textContent('.modal:not(.out) .mbox'))) seen.push('finale');
+      seen.push(...await t.modals());
+    }
+    assert.ok(seen.includes('finale'), 'the finale is shown: ' + seen.join(', '));
+    await page.waitForSelector('.home.done66');
+    assert.match(await page.textContent('.finale .poster'), /66\s*\/ 66/);
+    assert.equal(await page.textContent('.facts div:nth-child(1) b'), '66');
+    assert.deepEqual(await t.wide(), []);
+    const s = await t.saved();
+    assert.equal(s.program.finished, '2026-03-18');
+    await t.act('tab:journal');
+    assert.equal(await page.locator('.jtoday').count(), 0, 'there is no today to write about');
+    assert.equal(await page.locator('.jrow').count(), 66);
+    await t.act('tab:home');
+    await page.locator('.done66 [data-act="newProgram"]').click();
+    await page.waitForSelector('.ob-quiz');                                // a new program starts with the questions, not with the name
+    clean(t);
+  });
+
+  // The sample journey, walked through every tab, page and sheet at two phone widths.
+  for (const width of [390, 320]) await test(`the sample journey opens every screen at ${width}px with nothing wider than the screen`, async () => {
+    const t = await start({ width, height: width === 320 ? 568 : 844 }), { page } = t, bad = [];
+    const look = async where => { for (const w of await t.wide()) bad.push(where + ': ' + w); };
+    await t.act('obSample');
+    await page.waitForSelector('h1.day');
+    assert.equal(await t.day(), 14);
+    assert.equal(await page.locator('[data-key="sample"]').count(), 1, 'the sample says that it is one');
+    await look('today');
+    for (const id of ['hero', 'rating', 'ach', 'settings']) { await t.act('page:' + id); await page.waitForSelector('.page.p-' + id); await look(id); await t.back(); }
+    await page.locator('.list .task .task-in').first().click({ position: { x: 60, y: 30 } });
+    await page.waitForSelector('.sheet.s-task'); await look('task sheet');
+    await page.keyboard.press('Escape'); await t.gone('.sheet');
+    await t.act('sheet:streak'); await page.waitForSelector('.sheet.s-streak'); await look('streak sheet');
+    await page.keyboard.press('Escape'); await t.gone('.sheet');
+    await t.act('card'); await page.waitForSelector('.modal .cardbox'); await look('card of the day');
+    await t.act('deck'); await page.waitForSelector('.page.p-deck'); await look('collection'); await t.back();
+    for (const tab of ['insight', 'journal', 'league', 'tools']) { await t.act('tab:' + tab); await page.waitForSelector('.tabview.t-' + tab); await look(tab); }
+    for (const id of ['focus', 'calm', 'lift', 'counter', 'books', 'lock', 'fuel']) { await t.act('page:' + id); await page.waitForSelector('.page.p-' + id); await look(id); await t.back(); }
+    await t.act('page:lift'); await t.act('liStart:push'); await t.act('liLog:0'); await look('a running workout');
+    await page.locator('.page [data-act="liDrop"]').click(); await page.locator('.page [data-act="liDrop"]').click(); await t.back();
+    await t.act('page:books'); await page.locator('.bcard').first().click(); await page.waitForSelector('.page.p-book'); await look('book'); await t.back(); await t.back();
+    await t.act('tab:league'); await t.act('lgView:friends'); await look('friends');
+    assert.deepEqual(bad, []);
+    clean(t);
+  });
+
+  await test('the page also runs as a Claude Artifact, with its pictures beside it', async () => {
+    const art = await serve({ page: path.join(__dirname, '..', '..', 'dist', 'artifact66', 'index.html'), assets: path.join(__dirname, '..', 'assets') });
+    try {
+      const t = await start({ url: art.url, before: async page => { await clipboard(false)(page); await noFonts(page); } }), { page } = t;
+      await page.waitForSelector('.ob-welcome');
+      assert.equal(await page.evaluate(() => typeof window.AppShell), 'undefined', 'there is no app shell inside an Artifact');
+      await t.act('obSample');
+      await page.waitForSelector('h1.day');
+      const id = await page.getAttribute('.list .task.todo', 'data-id');
+      await t.tick(id);
+      assert.ok((await t.saved()).days[14].t[id].done > 0);
+      await t.act('page:settings');
+      assert.equal(await page.locator('.page [data-act="appCheck"]').count(), 0, 'nothing about installing or versions');
+      assert.equal(await page.locator('.page [data-act="backupSave"]').count(), 0, 'an Artifact cannot hand over a file, so none is offered');
+      assert.deepEqual(await t.wide(), []);
+      await page.reload();
+      await page.waitForSelector('html.ready');
+      assert.equal(await t.day(), 14);
+      const before = await t.saved();
+      assert.ok(before.days[14].t[id].done > 0, 'the save survives a reload');
+      // The way out of an Artifact is the backup as text. Where copying is refused, the text is shown to be copied by hand.
+      await t.act('page:settings');
+      await page.locator('.page [data-act="backupCopy"]').click();
+      await page.waitForSelector('.sheet.s-bktext');
+      const text = await page.inputValue('#bk-out');
+      assert.deepEqual(JSON.parse(text).state, before);
+      await t.act('bkSelect');
+      assert.deepEqual(await page.evaluate(() => { const f = document.querySelector('#bk-out'); return [f.selectionStart, f.selectionEnd === f.value.length, document.activeElement === f]; }), [0, true, true]);
+      assert.deepEqual(await t.wide(), []);
+      await page.keyboard.press('Escape'); await t.gone('.sheet');
+      await erase(t);
+      await t.act('restore');
+      await page.waitForSelector('.sheet.s-restore');
+      await page.fill('#bk-text', text);
+      await t.act('restorePaste');
+      await page.waitForSelector('h1.day');
+      assert.deepEqual(await t.saved(), before, 'pasted back, it is all there again');
+      assert.deepEqual(art.missing, [], 'every picture the page asked for exists');
+      assert.ok(art.asked.includes('/assets/hero.webp'));
+      clean(t);
+    } finally { art.close(); }
+  });
+
+  await test('inside Claude a backup file goes through the viewer, which can say no or stop answering', async () => {
+    const art = await serve({ page: path.join(__dirname, '..', '..', 'dist', 'artifact66', 'index.html'), assets: path.join(__dirname, '..', 'assets') });
+    try {
+      // A stand-in for what the viewer gives a page: claude.use('downloads') answers a little after the page has started.
+      const viewer = page => page.addInitScript(() => {
+        window.saves = [];
+        const downloads = Object.freeze({ save: req => { window.saves.push(req); return window.sayNo ? Promise.reject({ code: window.sayNo, message: 'no' }) : Promise.resolve({ status: 'saved' }); } });
+        window.claude = { use: name => new Promise(res => setTimeout(() => res(name === 'downloads' ? downloads : null), 60)) };
+      });
+      const t = await start({ url: art.url, before: async page => { await viewer(page); await noFonts(page); } }), { page } = t;
+      await t.act('obSample');
+      await page.waitForSelector('h1.day');
+      const before = await t.saved(), save = page.locator('.page [data-act="backupSave"]');
+      await t.act('page:settings');
+      await save.waitFor();                                                // offered once the viewer has answered
+      await save.click();
+      await page.waitForSelector('.toast.good');
+      const file = await page.evaluate(() => window.saves[0]);
+      assert.equal(file.filename, 'ascend66-2026-03-18.json');
+      assert.deepEqual(JSON.parse(file.data).state, before);
+      await page.evaluate(() => { window.sayNo = 'declined'; });
+      await save.click();
+      await page.waitForFunction(() => window.saves.length === 2);
+      await page.waitForTimeout(250);
+      assert.equal(await page.locator('.toast.bad').count(), 0, 'a no is an answer, not an error');
+      assert.equal(await save.count(), 1);
+      await page.evaluate(() => { window.sayNo = 'unavailable'; });
+      await save.click();
+      await page.waitForSelector('.toast.bad');
+      await t.gone('.page [data-act="backupSave"]');                       // files cannot be saved in this view, so none is offered any more
+      assert.equal(await page.locator('.page [data-act="backupCopy"]').count(), 1, 'the backup as text stays');
+      assert.deepEqual(await t.wide(), []);
+      clean(t);
+    } finally { art.close(); }
+  });
+
+  for (const c of open) await c.close().catch(() => {});
+  await browser.close(); site.close();
+  fs.rmSync(tmp, { recursive: true, force: true });
+  console.log('\n' + passed + ' passed, ' + failed + ' failed');
+  if (failed) process.exitCode = 1;
+})().catch(e => { console.error(e); process.exit(1); });

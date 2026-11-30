@@ -1,0 +1,116 @@
+# Ascend 66
+
+Sixty-six days, one new baseline. A habit program in which your habits are daily quests: you answer
+eleven questions, get a rating in five stats, and a program is built from the answers that starts
+light and climbs once a week to Day 66. Clearing quests earns XP, levels and a streak. Around that
+sit a shadow to beat every day and a boss every week, a monthly league with an oath, friends by
+code, a card of the day, a journal, an insight screen, 50 achievements and seven small tools.
+
+It was built to see how close an app could get to [Life Reset](https://www.lifereset.com/), the
+app of this repository's owner and a friend, working only from its public site and a video about
+it. It follows that app's shape under a name of its own. Nothing of Life Reset's name, logo,
+pictures or text is used: the mark, the 13 paintings and every line of copy were made for this
+app.
+
+**Where it lives: https://kcglr.github.io/ascend-gym-project/66/**, beside the first app
+(Ascend: Daily Quest), which stays at the top of the site. The two do not share anything on a
+device: each has its own save, its own offline copy and its own home-screen icon.
+
+## What is in it
+
+| Part | What it does |
+| --- | --- |
+| The opening | A poster, your name, 11 questions, a rating for Day 1 and what Day 66 can look like, a program suggested from the answers (5, 6 or 8 habits out of 21, or the hero routine of 100 push-ups, 100 sit-ups, 100 squats and a 5 km run), then the two modes. "Look around first" opens a sample Day 14 instead. |
+| Today | The day counter, the 66-day strip, the shadow or boss of the day, the card of the day, and the board: To do, Done, Skipped. A task is ticked, swiped, or opened for its sheet (amounts, the week, skip, edit, its tool). Day 1 opens three tasks and one more joins each day. Goals step up once a week. |
+| Streak | Two tasks a day keep it. 7, 14, 33 and 66 days pay a bonus. A new day starts at 4:00. |
+| Hard Mode | Miss a day and the run starts over at Day 1, with one pass. The program cannot be edited, a skip costs 10 XP, and it cannot be switched off. |
+| Character Mode | A shadow falls when three quarters of the day is done. A boss looks at the whole week and needs its last hit on its own day. Shadows sometimes drop gear, bosses always do, and gear adds to the rating. |
+| Insight | Your class, the five stats now and at Day 66, XP by day, how each habit is holding, and suggestions (add a habit, raise a goal). |
+| Journal | A mood and a few lines for today, a photo kept on the device, and the road so far day by day. |
+| League | A season is a calendar month. You take an oath, then climb six leagues by the XP you earn. |
+| Tools | Focus timer, guided breathing sessions, workout tracker, rep counter, eight book summaries, Phone Down, and a fuel log. Each one counts toward the task it belongs to. |
+| Settings | The program and its tasks, sound, vibration and voice, backup and restore (as a file, or as text to paste), the app version, and the Lab. |
+
+**What it does not do, and says so on its screens.** There is no server and there are no accounts,
+so the 39 rivals on the league table are simulated on the device, and friends reach each other
+with a code that holds a snapshot of where they stand. A web app cannot block other apps: Phone
+Down keeps the screen awake and ends the session if you leave. The fuel log is typed, not read
+from a photo. There are no notifications, no widgets and no paywall.
+
+**The Lab** (Settings) moves the app's clock ahead one day at a time, to see what tomorrow asks or
+what a missed day costs. It is a sandbox: the save is kept aside before the first skip, Today shows
+a bar while the clock is ahead, and "Back to real time" puts everything back.
+
+## Files
+
+| File | What it is |
+| --- | --- |
+| `src/data.js` | What the app knows (`D66`): the questions, 21 habits, classes, bosses and shadows, gear, 50 quotes from old books with their authors, achievements, league tiers and rivals, sessions, workouts, book summaries, foods. |
+| `src/engine.js` | Every rule (`E66`). Pure logic: no DOM and no storage. A function that changes the save takes the moment it happens and returns a list of events (`done`, `clear`, `kill`, `level`, `ach`, `missed`, `reset` ...), which is what the page celebrates. |
+| `src/ui/` | The page, as eight files that the build joins into one script in this order: `core` (drawing, sound, the registries), `look` (shared pieces), `onboard`, `home`, `pages`, `league`, `tools`, `main`. They share one scope, so a name can only be declared once; the build checks that. |
+| `src/css/` | The look, in seven files joined in name order. |
+| `src/shell.html`, `src/artifact.html`, `src/body.html` | The two documents the page is built into, and the fixed layers both share. |
+| `src/pwa.js`, `src/sw.js`, `src/manifest.webmanifest` | The shell of the installable app (`window.AppShell`: versions, updates, installing), its service worker and its manifest. |
+| `assets/` | The 13 paintings as WebP (about 460 KB). |
+| `art/` | `src/` holds the paintings as they were made, `process.py` turns them into `assets/`, and `icons.js` draws the home-screen icons and the 13 iPhone launch pictures from the logo. |
+| `fonts/`, `icons/`, `splash/` | Archivo, Instrument Sans and JetBrains Mono (SIL Open Font License), the icons and the launch pictures. |
+| `build.js` | Builds `dist/site/66/` (the web app) and `dist/artifact66/` (the same page as a Claude Artifact). It stops if the script does not parse, if a picture, an icon or a file is missing or unused, or if a token of the look is set twice. |
+| `tests/engine.test.js` | 44 rule tests. |
+| `tests/ui.test.js` | 20 checks that drive the page in a phone-sized browser with a fixed clock: the opening, the board, sheets, journal, league and friends, tools, a new day arriving, the Lab, backup and restore as a file and as text, Hard Mode, the last day, every screen at 390 and 320 px, and the Artifact form with and without the viewer's file save. `W=320 H=568 node ascend66/tests/ui.test.js` runs all of it on the smallest phone. |
+| `tests/pwa.test.js` | 5 checks of the installable app next to the first one: install tags and manifest, the offline copy, both apps installed side by side and offline, and a new version arriving in use and at launch. |
+| `tests/gallery.js` | Saves a picture of every screen for looking at the design. |
+
+## Build and test
+
+```
+node build.js                          # at the top of the repository: builds both apps
+node ascend66/build.js                 # only this one
+node ascend66/tests/engine.test.js     # the rules
+node ascend66/tests/ui.test.js         # the page in a browser (after a build)
+node ascend66/tests/pwa.test.js        # the installable app in a browser (after a build)
+node ascend66/tests/gallery.js [folder] [width] [height] [scale]
+node ascend66/art/icons.js [icons|splash]
+```
+
+The build and the rule tests need only Node. The browser tests, the gallery and the icon script
+need Playwright with Chromium.
+
+## How it is made
+
+- **Days.** A day runs from 4:00 to 4:00. `settle()` closes the days that passed while the app was
+  shut: it marks what was missed, lets shadows get away, applies Hard Mode, ends a season at the
+  turn of a month and finishes the program after Day 66. The page calls it when it opens and when
+  a new day arrives while it is open.
+- **The save** is one JSON object in `localStorage` under `ascend66.v1` (journal photos are in
+  IndexedDB). A backup is that object in a small wrapper, saved as a file or copied as text, and it
+  comes back from a file or from pasted text. While the Lab's clock is ahead, a backup holds the save
+  that was kept aside. `load()` brings an older save up to date and refuses anything that is not one.
+- **Drawing.** Every screen is described as HTML from the save and patched into the page by key
+  and position, so what stays on screen stays the same element and keeps its scroll, focus and
+  running transition. Buttons carry `data-act="name:argument"`, and one listener runs them.
+- **The look** is "ember": warm black, cream ink and one orange, with Archivo set very wide or very
+  narrow for display. Each stat has a hue, each league a colour. Glows are kept for what matters
+  now: the day, the primary button, a reward.
+- **Layout rules.** A column of blocks is a grid with `minmax(0, 1fr)`, so a long word or a wide
+  button never widens the page. Class names are shared across all the files, so a short name that
+  also means a state (`.xp`, `.foe`) is scoped to its parent. The browser tests fail if anything
+  is wider than the screen.
+- **Sound and vibration** are made in the page (no audio files) and wait for the first touch.
+- **Browsers.** Written for current phones: Safari 16.4 or Chrome 111 and later. Tints are mixed with
+  `color-mix()`, and an older browser would show the app without them.
+- **As a Claude Artifact** the same page runs without the installable shell. A page there cannot
+  start a download, so a backup file goes through the viewer's own save (the `downloads`
+  capability, declared when the page is published) and is only offered where the viewer answers.
+  The backup as text is always there, and where copying is refused the text is shown to be copied
+  by hand. Progress is kept in the browser the page is opened in. Its side gutters follow the
+  phone's safe areas.
+- **Beside the first app.** The first app's service worker covers this folder too and passes its
+  requests through to the network. This app registers its own worker for `66/`, with its own cache
+  names, and only counts that one as its offline copy.
+
+## Art
+
+All 13 paintings were generated for this app with the Higgsfield connector (model `z_image`, 1.95
+credits in total). The prompts describe a scene and a palette and never name a game, a show, an
+app or an artist. The logo, the icons, the shadows, the crests and the achievement emblems are
+drawn as SVG in the code.

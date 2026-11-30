@@ -1,0 +1,43 @@
+// ---------- start-up, the clock, and what happens when a day turns over ----------
+MODALS.finale = () => `<div class="mbox clear"><p class="pill">${ic('crown')} Program complete</p><h2 class="stamp"><em>66</em> / 66</h2><p class="mtext">${esc(S.name)}, sixty-six days ago you answered a few questions about yourself. Go and look at the bars now.</p><button class="key or big" data-act="closeModal">See where I landed</button></div>`;
+
+// What the days that passed left behind: said once, in one window, then the small things.
+function afterSettle(ev) {
+  if (!ev || !ev.length) return;
+  if (ev.some(e => ['missed', 'escaped', 'reset', 'pass', 'seasonEnd', 'hardExit'].includes(e.type))) showModal('away', { ev, enter: () => { if (ev.some(e => e.type === 'reset')) { sfx.bad(); buzz([60, 60, 120]); } } });
+  if (ev.some(e => e.type === 'finished')) showModal('finale', { enter: () => { sfx.clear(); buzz([30, 40, 30, 40, 120]); fx.confetti(); fx.rise(90); } });
+  celebrate(ev.filter(e => e.type === 'ach' || e.type === 'level'));
+}
+
+// Four times a second: the running tools, and the moment a new day begins (4:00) while the app is open.
+function tick() {
+  toolsTick();
+  if (!S || !S.program || ui.ob) return;
+  const t = E.today(S, now());
+  if (!ui.seen) { ui.seen = t; return; }
+  if (t === ui.seen) return;
+  const ev = E.settle(S, now());
+  ui.seen = E.today(S, now()); ui.day = 0; ui.filter = 'todo';
+  commit();
+  if (ui.seen <= S.program.len) toast(`${ic('sun')} A new day. <b>Day ${ui.seen}</b>`, '', 3000);
+  afterSettle(ev);
+}
+
+S = readSave();
+document.body.insertAdjacentHTML('beforeend', DEFS);
+if (S && S.program) {
+  const ev = E.settle(S, now());
+  ui.seen = E.today(S, now());
+  save(); render(); afterSettle(ev);
+} else { ui.ob = obNew(); render(); }
+root.classList.add('ready');
+setInterval(tick, 250);
+document.addEventListener('visibilitychange', () => { if (document.hidden) { flushNote(); if (S && S.program) save(); } else { tick(); heal(); } });
+window.addEventListener('pagehide', () => { flushNote(); if (S && S.program) save(); });
+if (Shell) {
+  let told = false;
+  Shell.onChange(() => {
+    render();
+    if (Shell.updateReady && !told) { told = true; toast(`${ic('bolt')}<span>A new version is ready.</span><button class="link" data-act="appUpdate">Update</button>`, '', 9000); }
+  });
+}

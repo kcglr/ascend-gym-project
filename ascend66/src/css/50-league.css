@@ -1,0 +1,99 @@
+/* ---------- the league: the oath, the crest, the table, friends ---------- */
+.league.join { justify-items: stretch; }
+.lg-hero { display: grid; justify-items: center; gap: 12px; padding: 14px 0 4px; text-align: center; }
+.lg-hero .crest { animation: hover 4.6s ease-in-out infinite; }
+.lg-hero .lead { max-width: 34ch; }
+.league.join .field.big { text-align: center; }
+.league.join .chips.wrap { justify-content: center; }
+
+.lg-top { position: relative; display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 12px; padding: 16px 16px 16px 12px; border-radius: 22px; overflow: hidden;
+  background: radial-gradient(120% 150% at 0% 0%, color-mix(in srgb, var(--c1) 26%, transparent), transparent 62%), var(--p1); border: 1px solid color-mix(in srgb, var(--c1) 46%, transparent); }
+.lg-top > div { display: grid; gap: 5px; min-width: 0; }
+.lg-top h1 { font: 900 34px/.9 var(--disp); font-stretch: 74%; text-transform: uppercase; letter-spacing: .01em; color: var(--c1); text-shadow: 0 0 26px color-mix(in srgb, var(--c1) 45%, transparent); white-space: nowrap; }
+.oath { display: flex; align-items: flex-start; gap: 6px; font-size: 13px; line-height: 1.3; color: var(--mut); }
+.oath .ic { width: 14px; height: 14px; margin-top: 1px; color: var(--c1); }
+.oath span { min-width: 0; overflow-wrap: anywhere; }
+.rankbig { display: grid; justify-items: end; gap: 3px; font: 900 38px/.9 var(--disp); font-stretch: 72%; font-variant-numeric: tabular-nums; }
+.rankbig small { font: 600 9.5px/1 var(--mono); letter-spacing: .08em; text-transform: uppercase; color: var(--mut); }
+
+.lg-prog { display: grid; gap: 12px; }
+.lg-prog .row { justify-content: space-between; align-items: baseline; }
+.lg-prog .row > span { font: 600 10.5px/1.2 var(--mono); letter-spacing: .05em; text-transform: uppercase; color: var(--mut); text-align: right; }
+.sx { font: 600 13px/1 var(--body); color: var(--mut); white-space: nowrap; }
+.sx span { margin-right: 3px; font: 900 28px/1 var(--disp); font-stretch: 84%; font-variant-numeric: tabular-nums; color: var(--ink); }
+.lg-prog .meter { --hue: var(--c1, var(--or)); flex: none; }
+.ladder { display: grid; grid-template-columns: repeat(6, 1fr); gap: 2px; }
+.ladder > span { display: grid; justify-items: center; gap: 5px; min-width: 0; opacity: .34; transition: opacity .3s; }
+.ladder > span.past { opacity: .72; }
+.ladder > span.on { opacity: 1; }
+.ladder .crest { transition: transform .4s var(--spring); }
+.ladder .on .crest { transform: scale(1.22); filter: drop-shadow(0 0 9px color-mix(in srgb, var(--c1) 80%, transparent)); }
+.ladder small { max-width: 100%; overflow: hidden; font: 600 8px/1 var(--mono); text-transform: uppercase; color: var(--mut); }
+.ladder .on small { color: var(--c1); }
+.ladder.full { grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.ladder.full > span { gap: 4px; padding: 12px 4px 10px; border-radius: 13px; background: var(--p2); border: 1px solid var(--line); opacity: 1; }
+.ladder.full b { font: 800 13px/1 var(--disp); font-stretch: 104%; text-transform: uppercase; letter-spacing: .04em; color: var(--c1); }
+.ladder.full small { font-size: 10px; }
+
+/* XP by day: one bar a day, today lit, the league's average drawn across */
+.xbars { position: relative; display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 4px; height: 128px; }
+.xbars > div { position: relative; }
+.xbars i { position: absolute; left: 50%; bottom: 18px; width: min(100%, 15px); height: max(3px, calc(var(--p) * (100% - 18px))); margin-left: calc(min(100%, 15px) / -2); border-radius: 4px 4px 2px 2px; background: rgba(242, 233, 216, .22); transition: height .7s var(--out); }
+.xbars .over i { background: var(--cream); }
+.xbars .now i { background: linear-gradient(var(--or2), var(--or)); box-shadow: 0 0 14px rgba(255, 106, 26, .65); }
+.xbars b { position: absolute; left: 0; right: 0; bottom: 0; text-align: center; font: 600 9px/1 var(--mono); color: var(--dim); }
+.xbars .now b { color: var(--or2); }
+.avg { position: absolute; left: 0; right: 0; bottom: calc(18px + var(--avg) * (100% - 18px)); border-top: 1px dashed var(--line2); pointer-events: none; }
+.avg span { position: absolute; left: 0; bottom: 3px; padding: 2px 5px; border-radius: 5px; background: rgba(21, 18, 16, .86); font: 600 9px/1 var(--mono); letter-spacing: .05em; text-transform: uppercase; color: var(--mut); }
+
+.board { display: grid; gap: 6px; }
+.bdiv { display: flex; align-items: center; gap: 8px; margin-top: 10px; font: 800 12px/1 var(--disp); font-stretch: 108%; letter-spacing: .09em; text-transform: uppercase; color: var(--c1); }
+.bdiv:first-child { margin-top: 0; }
+.bdiv i { flex: 1; height: 1px; background: linear-gradient(90deg, color-mix(in srgb, var(--c1) 55%, transparent), transparent); }
+.brow { display: grid; grid-template-columns: 22px auto minmax(0, 1fr) auto auto; align-items: center; gap: 10px; min-height: 58px; padding: 8px 12px 8px 8px; border-radius: 14px; background: var(--p1); border: 1px solid var(--line); }
+.rk { font: 800 14px/1 var(--disp); font-variant-numeric: tabular-nums; text-align: center; color: var(--mut); }
+.rk.top { color: var(--go); text-shadow: 0 0 12px rgba(240, 192, 83, .5); }
+.who { display: grid; gap: 2px; min-width: 0; }
+.who b { font-size: 14.5px; line-height: 1.2; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.who b i { margin-left: 3px; padding: 2px 5px; border-radius: 5px; background: var(--or); color: var(--onor); font: 800 9px/1 var(--mono); letter-spacing: .06em; text-transform: uppercase; vertical-align: 1.5px; }
+.who small { font-size: 12px; line-height: 1.25; color: var(--mut); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.fl-g { margin-left: 2px; font-size: 12px; }
+.mv { display: inline-flex; align-items: center; justify-content: flex-end; gap: 1px; min-width: 24px; font: 700 10px/1 var(--mono); color: var(--dim); }
+.mv .ic { width: 10px; height: 10px; }
+.mv.up { color: var(--gr); }
+.mv.dn { color: var(--rd); }
+.mv.dn .ic { transform: rotate(180deg); }
+.brow .xp { display: grid; justify-items: end; gap: 3px; min-width: 44px; }
+.brow .xp b { display: inline-flex; align-items: center; gap: 3px; font: 800 15px/1 var(--disp); font-variant-numeric: tabular-nums; }
+.brow .xp small { display: inline-flex; align-items: center; gap: 2px; min-height: 11px; font: 600 10px/1 var(--mono); color: var(--or2); }
+.brow .xp .ic { width: 11px; height: 11px; }
+.brow .xp b .ic { width: 14px; height: 14px; color: var(--or); }
+.brow.you { position: sticky; z-index: 2; top: calc(var(--sat) + 8px); bottom: calc(var(--navh) + var(--sab) + 18px); border-color: var(--or); background: linear-gradient(90deg, #3d1b08, #20140d 70%); box-shadow: 0 10px 26px rgba(0, 0, 0, .6), 0 0 22px rgba(255, 106, 26, .22); }
+.brow.you .rk { color: var(--or2); }
+button.frow { width: 100%; grid-template-columns: auto minmax(0, 1fr) auto auto; padding-left: 10px; text-align: left; transition: transform .1s, background .2s; }
+button.frow:active { transform: scale(.985); background: var(--p2); }
+.frow .xp small { color: var(--mut); }
+.frow .go { width: 16px; height: 16px; color: var(--dim); }
+.pastrow { display: flex; align-items: center; gap: 10px; padding: 7px 0; border-top: 1px solid var(--line); }
+.lab + .pastrow { border-top: 0; padding-top: 0; }
+.pastrow span { display: grid; gap: 1px; }
+.pastrow b { font-size: 14.5px; }
+.pastrow small { font-size: 12px; color: var(--mut); }
+
+.mycode, .addf { display: grid; gap: 10px; }
+.mycode .lab, .addf .lab { margin-bottom: 0; }
+.code { padding: 12px; border-radius: 12px; border: 1px dashed rgba(255, 146, 72, .5); background: rgba(255, 106, 26, .06); font: 600 12.5px/1.4 var(--mono); color: var(--or2); overflow-wrap: anywhere; -webkit-user-select: all; user-select: all; }
+.addf .field { flex: 1; min-width: 0; }
+.addf .row > .key { flex: none; }
+.fhead { display: flex; align-items: center; gap: 14px; }
+.fhead > div { display: grid; gap: 5px; min-width: 0; }
+.friend .jtasks { margin-top: -6px; }
+
+@media (max-width: 359px) {
+  .lg-top { gap: 10px; padding: 14px 12px 14px 10px; }
+  .lg-top .crest.big { width: 60px; height: 60px; }
+  .lg-top h1 { font-size: 27px; }
+  .rankbig { font-size: 30px; }
+  .ladder:not(.full) small { visibility: hidden; }
+  .ladder:not(.full) .on small { visibility: visible; overflow: visible; }
+}

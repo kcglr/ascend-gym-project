@@ -1,0 +1,92 @@
+// ---------- the pieces every screen is built from ----------
+// Where the subject of each picture sits (x%, y%) and how far a task card zooms in on it.
+const FOCUS = {
+  run: [64, 50, 1.75], strength: [38, 40, 1.3], meditate: [56, 46, 1.55], read: [58, 38, 1.3], water: [52, 46, 1.25], wake: [58, 44, 1.45],
+  shower: [44, 36, 1.3], sleep: [42, 52, 1.35], phone: [56, 62, 1.35], desk: [52, 40, 1.3], meal: [60, 62, 1.25], hero: [58, 58, 1], boss: [54, 22, 1],
+};
+// A wide card sizes the picture by its width. A tile that is nearly square sizes it by its height (`tall`), so it is always filled.
+const artBg = (name, zoom, tall) => { const f = FOCUS[name] || [50, 50, 1.3], z = Math.round(Math.max(tall ? 1 : 0, f[2] * (zoom || 1)) * 100); return `background-image:url(${art(name)});background-position:${f[0]}% ${f[1]}%;background-size:${tall ? 'auto ' + z + '%' : z + '% auto'}`; };
+const pic = (name, cls, zoom, tall) => `<i class="pic ${cls || ''}" style="${artBg(name, zoom, tall)}"></i>`;
+const cover = (name, cls) => { const f = FOCUS[name] || [50, 50]; return `<i class="pic cover ${cls || ''}" style="background-image:url(${art(name)});background-position:${f[0]}% ${f[1]}%"></i>`; };
+
+const STAT = {}; for (const s of D.STATS) STAT[s.id] = s;
+const bars = n => `<span class="bars b${n}" aria-hidden="true"><i></i><i></i><i></i></span>`;
+const meter = (p, cls) => `<span class="meter ${cls || ''}"><i style="--p:${clamp(p, 0, 1).toFixed(4)}"></i></span>`;
+const phead = (title, right) => `<header class="phead"><button class="key sq" data-act="back" aria-label="Back">${ic('back')}</button><h1>${title}</h1>${right || '<i class="sq"></i>'}</header>`;
+const lab = (text, right) => `<p class="lab"><span>${text}</span>${right ? `<b>${right}</b>` : ''}</p>`;
+const empty = (icon, title, text) => `<div class="empty">${ic(icon)}<b>${title}</b><p>${text}</p></div>`;
+const logo = cls => `<svg class="logo ${cls || ''}" viewBox="0 0 32 32" aria-hidden="true"><rect x="1.5" y="1.5" width="29" height="29" rx="5"/><path d="M8 16.500l8-8 8 8"/><path d="M8 24l8-8 8 8"/></svg>`;
+
+// A face for each of the five moods.
+function face(m, cls) {
+  const mouth = ['', 'M8 16.800q4-3.600 8 0', 'M8.500 16.200q3.500-1.800 7 0', 'M8.500 15.500h7', 'M8.500 14.500q3.500 2.600 7 0', 'M7.800 13.800q4.200 5 8.400 0'][m] || 'M8.500 15.500h7';
+  const eyes = m === 1 ? '<path d="M7.200 9.200l2.800 1.300M16.800 9.200L14 10.500"/>' : m === 5 ? '<path d="M7.400 10.600q1.400-2 2.800 0M13.800 10.600q1.400-2 2.800 0"/>' : '<circle class="f" cx="9" cy="10" r="1.100"/><circle class="f" cx="15" cy="10" r="1.100"/>';
+  return `<svg class="ic face m${m} ${cls || ''}" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/>${eyes}<path d="${mouth}"/></svg>`;
+}
+// A shadow: one of five silhouettes, frayed at the edges by a noise filter, with two ember eyes.
+const SHAPES = [
+  ['M60 12c18 0 28 14 28 32 0 14 6 22 10 34 3 10-4 18-10 14-5-3-8 6-14 6s-8-8-14-8-8 8-14 8-9-9-14-6c-6 4-13-4-10-14 4-12 10-20 10-34 0-18 10-32 28-32z', 50, 42, 70, 42],
+  ['M12 80c0-24 16-42 42-42 10 0 16 4 24 4 16 0 30 10 30 28 0 12-8 22-18 22-6 0-8-6-14-6s-10 8-18 8-10-6-18-6c-12 0-28 6-28-8z', 44, 60, 62, 58],
+  ['M60 32c6-14 24-22 40-16 8 14 2 32-12 40 10 4 16 16 12 28-12 4-26-2-32-14-2 10-6 18-8 18s-6-8-8-18c-6 12-20 18-32 14-4-12 2-24 12-28-14-8-20-26-12-40 16-6 34 2 40 16z', 54, 54, 66, 54],
+  ['M32 30c0-8 8-14 28-14s28 6 28 14v10c10 2 18 12 18 26 0 10-4 18-10 18 0 12-8 22-18 22H42c-10 0-18-10-18-22-6 0-10-8-10-18 0-14 8-24 18-26z', 48, 42, 72, 42],
+  ['M38 20c4 8 8 14 14 16 4-2 12-2 16 0 6-2 10-8 14-16 6 10 6 24 0 32 8 8 12 20 8 34-6 12-18 18-30 18s-24-6-30-18c-4-14 0-26 8-34-6-8-6-22 0-32z', 50, 58, 70, 58],
+];
+function foeSvg(shape, cls) {
+  const s = SHAPES[shape % SHAPES.length];
+  return `<svg class="foe ${cls || ''}" viewBox="0 0 120 120" aria-hidden="true"><g filter="url(#smoke)"><path d="${s[0]}" fill="#070605"/><path d="${s[0]}" fill="none" stroke="#2a1608" stroke-width="2"/></g><ellipse cx="${s[1]}" cy="${s[2]}" rx="7" ry="4" fill="url(#eyeglow)"/><ellipse cx="${s[3]}" cy="${s[4]}" rx="7" ry="4" fill="url(#eyeglow)"/></svg>`;
+}
+// What a foe looks like wherever it is shown: a boss wears the painted picture, a shadow is drawn.
+const foeArt = (f, cls) => (f.boss ? `<i class="foe-pic ${cls || ''}" style="background-image:url(${art('boss')})"></i>` : foeSvg(f.shape, cls));
+const DEFS = '<svg class="defs" width="0" height="0" aria-hidden="true"><defs><filter id="smoke" x="-20%" y="-20%" width="140%" height="140%"><feTurbulence type="fractalNoise" baseFrequency=".045" numOctaves="2" seed="7"/><feDisplacementMap in="SourceGraphic" scale="13"/></filter><radialGradient id="eyeglow"><stop offset="0" stop-color="#fff3d0"/><stop offset=".35" stop-color="#ff9a3a"/><stop offset="1" stop-color="#ff5a00" stop-opacity="0"/></radialGradient></defs></svg>';
+
+// A square with an initial, coloured from the name. The frame comes from the league.
+function avatar(name, cls, frame) {
+  const h = Math.abs(E.hash(String(name))) % 360;
+  return `<span class="ava ${cls || ''}${frame ? ' fr-' + frame : ''}" style="--h:${h}">${esc(String(name || '?').trim().charAt(0).toUpperCase() || '?')}</span>`;
+}
+const WD = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'], MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+const dateText = key => { const d = E.noon(key); return WD[d.getDay()] + ' ' + d.getDate() + ' ' + MON[d.getMonth()]; };
+const longDate = key => { const d = E.noon(key); return d.getDate() + ' ' + MON[d.getMonth()] + ' ' + d.getFullYear(); };
+function leftText(ms) {
+  const m = Math.max(0, Math.floor(ms / 60000)), d = Math.floor(m / 1440), h = Math.floor((m % 1440) / 60);
+  return d ? d + 'd ' + h + 'h' : h ? h + 'h ' + (m % 60) + 'm' : (m % 60) + 'm';
+}
+const mmss = s => { s = Math.max(0, Math.ceil(s)); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); };
+const tierClass = t => 'lg-' + t.name.toLowerCase();
+
+// The crest of a league: a shield whose colours come from the league, with one pip per division left to climb.
+function crest(t, cls, bare) {
+  const pips = bare ? '' : t.div ? [1, 2, 3].map(i => `<circle cx="${10 + i * 5.500}" cy="27.500" r="1.500" class="${i > 3 - t.div ? 'on' : ''}"/>`).join('') : '<path class="on" d="M12 27.500l8-3 8 3"/>';
+  return `<svg class="crest ${tierClass(t)} ${cls || ''}" viewBox="0 0 40 40" aria-hidden="true"><path class="sh" d="M20 3l14 5v11c0 9-6 15-14 18C12 34 6 28 6 19V8z"/><path class="in" d="M20 8l9.500 3.400V19c0 6.200-4 10.600-9.500 12.800C14.500 29.600 10.500 25.200 10.500 19v-7.600z"/><path class="mk" d="M14.500 20.500l5.500-5.500 5.500 5.500M14.500 25l5.500-5.500 5.500 5.500" transform="translate(0 -3.500)"/>${pips}</svg>`;
+}
+
+// The tab bar.
+const NAV = [['insight', 'chart', 'Insight'], ['journal', 'feather', 'Journal'], ['home', 'logo', 'Today'], ['league', 'trophy', 'League'], ['tools', 'grid', 'Tools']];
+function navHtml() {
+  const t = today(), dots = { journal: S.program && t <= S.program.len && !(S.days[t] && S.days[t].mood), league: !S.season, insight: S.program && E.suggestions(S, t).length > 0 && !S.program.hard };
+  return `<div class="nav-in" data-key="nav-in" role="tablist">` + NAV.map(n => `<button class="nv${n[0] === 'home' ? ' mid' : ''}${ui.tab === n[0] ? ' on' : ''}" role="tab" aria-selected="${ui.tab === n[0]}" data-act="tab:${n[0]}" data-key="nv-${n[0]}">${n[0] === 'home' ? logo() : ic(n[1])}<span>${n[2]}</span>${dots[n[0]] ? '<i class="dot"></i>' : ''}</button>`).join('') + '</div>';
+}
+acts.tab = (t, id) => {
+  if (ui.tab === id) { el.view.scrollTo({ top: 0, behavior: calm.matches ? 'auto' : 'smooth' }); if (id === 'home' && ui.day) { ui.day = 0; render(); } return; }
+  ui.tab = id; ui.day = 0; ui.filter = 'todo'; sfx.tap(); render(); el.view.scrollTop = 0;
+};
+
+// ---------- what follows from a change: one place decides how loudly each thing is celebrated ----------
+function celebrate(ev, opt) {
+  opt = opt || {};
+  const get = t => ev.filter(e => e.type === t), one = t => get(t)[0];
+  const clear = one('clear'), kill = one('kill'), level = one('level'), streak = one('streak'), mile = one('milestone');
+  for (const e of get('fed')) { const t = E.task(S, e.id); if (t) toast(`${ic('check')} Counted toward <b>${esc(E.title(t, today()))}</b>`, 'good'); }
+  for (const e of get('bonus')) if (!opt.quiet) toast(`${ic('spark')} +${e.xp} XP`, 'xp', 1600);
+  for (const e of get('penalty')) toast(`${ic('ban')} Hard Mode: -${e.xp} XP for skipping`, 'bad');
+  if (clear) showModal('clear', { xp: S.xpLog[E.dayKey(now())] || 0, streak: E.streak(S, today()), level: level ? level.n : 0, kill, mile, enter: () => { sfx.clear(); buzz([20, 40, 20, 40, 60]); fx.rise(90); } });
+  else {
+    if (kill) { if (kill.foe.boss || kill.gear) showModal('kill', { kill, enter: () => { sfx.hit(); buzz([30, 30, 80]); fx.confetti(['#ff6a1a', '#f2e9d8', '#f0c053']); } }); else { toast(`${ic('sword')} <b>${esc(kill.foe.name)}</b> falls. +${kill.xp} XP`, 'kill', 3000); sfx.hit(); } }
+    if (level) showModal('level', { n: level.n, enter: () => { sfx.level(); buzz([20, 30, 60]); fx.rise(70); } });
+    if (mile) toast(`${ic('flame')} ${mile.n} day streak. +${mile.xp} XP`, 'xp', 3200);
+    else if (streak && streak.n > 1) toast(`${ic('flame')} Streak safe: <b>${streak.n} days</b>`, 'fire', 2600);
+  }
+  const ach = get('ach');
+  ach.slice(0, 2).forEach((e, i) => showModal('ach', { a: D.ACH.find(a => a.id === e.id), i, of: Math.min(2, ach.length), enter: () => { sfx.ach(); buzz([15, 40, 15]); } }));
+  if (ach.length > 2) toast(`${ic('trophy')} ${ach.length - 2} more achievement${ach.length > 3 ? 's' : ''} unlocked`, 'xp', 3200);
+}
