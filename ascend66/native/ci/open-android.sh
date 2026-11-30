@@ -1,11 +1,11 @@
 #!/bin/bash
 # Opens the Android app that was just built in the emulator that is running, waits for the line the app
 # writes when its first screen is up (see src/native.js), asks the page what its first screen looks like,
-# takes pictures of the screen and keeps the log.
-# It fails when the app does not come up, comes up without one of its three plugins, reports an error, or
-# is no longer the app in front at the end.
+# takes a picture of the screen and keeps the log.
+# It fails when the app does not come up, comes up without one of its three plugins, reports an error, does
+# not have its opening screen laid out and visible, or is no longer the app in front at the end.
 # The phone's log is written to a file as it comes, so it is still there if the emulator itself stops.
-#   open-android.sh <the built .apk> <folder for the pictures and the log>
+#   open-android.sh <the built .apk> <folder for the picture and the log>
 set -uo pipefail
 HERE="$(cd "$(dirname "$0")" && pwd)"
 APK="$1"; OUT="$2"
@@ -36,18 +36,19 @@ for _ in $(seq 1 90); do
   [ "$(adb get-state 2> /dev/null)" = device ] || fail "The emulator stopped while the app was starting."
   sleep 2
 done
+grep -q 'Ascend 66 is up' "$LOG" || fail "The Android app did not report that its first screen came up."
 sleep 5                                                    # the opening animation of the first screen
-picture android-early
 
 # What the page itself says about its first screen, asked through the web view's debugging port. The
-# emulator draws without a graphics chip and can be many seconds behind, so the page's own word counts.
+# emulator draws without a graphics chip, about two frames a second, so the page's own word is what counts,
+# and the picture is taken a while later (five seconds after the start it still showed an empty background).
 SOCKET=$(adb shell cat /proc/net/unix | grep -o 'webview_devtools_remote_[0-9]*' | head -n 1)
+[ -n "$SOCKET" ] || fail "The web view of the app has no debugging port to ask the page through."
+adb forward tcp:9222 "localabstract:$SOCKET" > /dev/null || fail "The web view's debugging port could not be reached."
 echo "---- what the page says about its first screen ----"
-if [ -n "$SOCKET" ] && adb forward tcp:9222 "localabstract:$SOCKET" > /dev/null; then
-  node "$HERE/look-android.js" 9222 | tee "$OUT/android-page.json" || echo "::warning::The page could not be asked."
-else
-  echo "::warning::The web view has no debugging port to ask the page through."
-fi
+node "$HERE/look-android.js" 9222 > "$OUT/android-page.json"; LOOKED=$?
+cat "$OUT/android-page.json"
+[ "$LOOKED" = 0 ] || fail "The opening screen of the Android app is not all there (see above)."
 
 sleep 15
 picture android

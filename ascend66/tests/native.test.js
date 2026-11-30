@@ -186,14 +186,18 @@ function bridge(opt) {
   await test('a build without the plugins, or the page outside the app, still works', async () => {
     let { page, errors } = await start({ plugins: [] });                    // the bridge is there, the plugins are not
     await page.waitForSelector('h1.day');
-    await page.click('.list .task .check');
-    await page.waitForFunction(k => JSON.parse(localStorage.getItem(k)).xp > 0, KEY);
-    assert.deepEqual(await calls(page), [], 'nothing is asked of a plugin the build does not have');
-    assert.ok((await page.evaluate(() => window.__buzz)).length >= 1, 'the browser’s vibration is used instead');
+    // The backup comes first: the first tick of a day opens a reward window a moment later, and that window
+    // would lie over Settings just as the button is pressed.
     await settings(page);
     await page.click('.page.p-settings [data-act="backupSave"]');
     await page.waitForFunction(() => /could not be saved/.test(document.querySelector('#toasts').textContent));
     assert.equal(await page.locator('.page.p-settings [data-act="backupCopy"]').count(), 1, 'the backup as text is still offered');
+    await page.click('.page.p-settings [data-act="back"]');
+    await page.waitForSelector('.page.p-settings', { state: 'detached' });
+    await page.click('.list .task .check');
+    await page.waitForFunction(k => JSON.parse(localStorage.getItem(k)).xp > 0, KEY);
+    assert.deepEqual(await calls(page), [], 'nothing is asked of a plugin the build does not have');
+    assert.ok((await page.evaluate(() => window.__buzz)).length >= 1, 'the browser’s vibration is used instead');
     assert.deepEqual(errors, []);
     await done();
     ({ page, errors } = await start({ platform: null }));                   // no bridge at all

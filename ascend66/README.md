@@ -116,8 +116,15 @@ Mac and the Android SDK:
 | Job | When | What it does |
 | --- | --- | --- |
 | iPhone app, built and opened in a simulator | a pull request that touches the app, or by hand | Builds for the simulator, starts the app and waits for its line `Ascend 66 is up: version ..., ios, with Haptics, Filesystem, Share`. Keeps a picture of the first screen and the log. |
-| Android app, built and opened in an emulator | the same | Builds the test app (`app-debug.apk`, kept with the run and installable on a phone), starts it in an emulator and waits for the same line. Keeps a picture and the log. |
+| Android app, built and opened in an emulator | the same | Builds the test app (`app-debug.apk`, kept with the run and installable on a phone), starts it in an emulator with plain Android 14 and waits for the same line. Then it asks the page itself, through the web view's debugging port, whether the opening screen is laid out, visible, in its fonts and being drawn (`ci/look-android.js`), and checks that the app is still in front half a minute later. Keeps a picture and the log. |
 | iPhone app, sent to TestFlight | a merge to main that touches the app, or by hand | Builds for real phones, lets Apple sign it and sends it to App Store Connect. Skipped until the repository holds the team id and an App Store Connect key; the top of the workflow file lists the four values. No certificate or profile is stored: the signing is Apple's own for the team. |
+
+Both jobs also write a small copy of their picture into their log, between `BEGIN PICTURE` and
+`END PICTURE` (`ci/show-picture.js`), for anyone who can read a log but not fetch the files of a
+run. Two settings of the emulator are there for a reason and are explained in the workflow file:
+the graphics mode `swangle_indirect` (with the usual one the emulator stops when the web view
+draws) and the image without Google's services (with them the app was closed when those services
+stopped answering).
 
 On a Mac with Xcode, or a computer with Android Studio:
 

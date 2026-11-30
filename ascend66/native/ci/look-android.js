@@ -3,7 +3,9 @@
 // being drawn. The web view of a test build can be asked through its debugging port, which
 // open-android.sh forwards to this machine.
 //   node ascend66/native/ci/look-android.js <port>
-// Prints one JSON object. Needs Node 22 for its built-in WebSocket.
+// Prints what the page said as one JSON object, and fails when the opening screen is not all there: the
+// emulator draws without a graphics chip and can be many seconds behind, so a picture alone cannot tell a
+// slow emulator from a screen that is really empty. Needs Node 22 for its built-in WebSocket.
 const port = process.argv[2] || '9222';
 
 const ask = `(async () => {
@@ -51,5 +53,23 @@ async function list() {
   });
   ws.close();
   if (answer.error || answer.result.exceptionDetails) throw new Error('The page could not answer: ' + JSON.stringify(answer.error || answer.result.exceptionDetails));
-  console.log(JSON.stringify(answer.result.result.value, null, 2));
+  const said = answer.result.result.value;
+  console.log(JSON.stringify(said, null, 2));
+
+  // A new install opens on the poster: it fills the screen, its headline and its button are on it and
+  // fully visible, the words are the app's, and the two fonts of the page have arrived.
+  const wrong = [];
+  const shown = (name, box) => {
+    if (!box) return wrong.push('the ' + name + ' is not on the page');
+    if (box.opacity !== '1') wrong.push('the ' + name + ' is not fully visible (opacity ' + box.opacity + ')');
+    if (box.w < 40 || box.h < 20 || box.x < 0 || box.y < 0 || box.x + box.w > said.width + 1 || box.y + box.h > said.height + 1) wrong.push('the ' + name + ' is not inside the screen: ' + JSON.stringify(box));
+  };
+  if (!/\bready\b/.test(said.state)) wrong.push('the page is not marked ready');
+  if (said.visible !== 'visible') wrong.push('the page is not the visible one');
+  if (!said.welcome || said.welcome.opacity !== '1' || said.welcome.w < said.width - 1 || said.welcome.h < said.height * 0.9) wrong.push('the opening screen does not fill the screen: ' + JSON.stringify(said.welcome));
+  shown('headline', said.title); shown('Begin button', said.button);
+  if (!/SIXTY-SIX DAYS/i.test(said.words) || !/BEGIN/i.test(said.words)) wrong.push('the words of the opening screen are missing: ' + JSON.stringify(said.words));
+  for (const font of ['Archivo', 'Instrument Sans']) if (!said.fonts.some(f => f.startsWith(font))) wrong.push('the font ' + font + ' has not loaded');
+  if (said.framesInTwoSeconds < 1) wrong.push('the page draws no frames');
+  if (wrong.length) throw new Error('The opening screen is not as it should be:\n  ' + wrong.join('\n  '));
 })().catch(e => { console.error(String(e && e.message || e)); process.exit(1); });
