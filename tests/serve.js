@@ -1,7 +1,8 @@
 // A small static server for the browser tests. It serves the page in either of its two forms:
 //
 //   serve()                 The Claude Artifact: dist/artifact/index.html inside the same wrapper the Artifact
-//                           host puts around it, with the pictures in assets/ beside it.
+//                           host puts around it, with the pictures in assets/ beside it. `page` and `assets`
+//                           pick another Artifact: its page file and the folder its pictures are in.
 //   serve({ site: true })   The installable web app: dist/site the way GitHub Pages serves it, in a folder
 //                           named after the repository. `root` picks another folder, and setRoot() swaps the
 //                           folder while the server runs, which is what a new deploy looks like to a browser.
@@ -20,6 +21,7 @@ module.exports = async function serve(opts) {
   opts = opts || {};
   const missing = [], asked = [];
   let root = opts.root || path.join(ROOT, 'dist', 'site'), down = false;
+  const artifact = opts.page || path.join(ROOT, 'dist', 'artifact', 'index.html'), pictures = opts.assets || path.join(ROOT, 'assets');
   const send = (res, file) => {
     res.writeHead(200, { 'content-type': TYPES[path.extname(file)] || 'application/octet-stream', 'cache-control': 'max-age=600' });
     fs.createReadStream(file).pipe(res);
@@ -30,20 +32,22 @@ module.exports = async function serve(opts) {
     asked.push(url);
     if (opts.site) {
       if (url === BASE.slice(0, -1)) { res.writeHead(301, { location: BASE }); res.end(); return; }
-      const rel = url.startsWith(BASE) ? url.slice(BASE.length) || 'index.html' : null;
+      let rel = url.startsWith(BASE) ? url.slice(BASE.length) || 'index.html' : null;
+      if (rel && rel.endsWith('/')) rel += 'index.html'; // a folder answers with its page, as on GitHub Pages
       const file = rel == null ? null : path.join(root, rel);
+      if (file && file.startsWith(root + path.sep) && !rel.endsWith('/') && fs.existsSync(file) && fs.statSync(file).isDirectory()) { res.writeHead(301, { location: url + '/' }); res.end(); return; } // a folder asked for without its slash
       if (!file || !file.startsWith(root + path.sep) || !fs.existsSync(file) || !fs.statSync(file).isFile()) { missing.push(url); res.writeHead(404, { 'content-type': 'text/plain' }); res.end('not found'); return; }
       send(res, file);
       return;
     }
     if (url.startsWith('/assets/')) {
-      const file = path.join(ROOT, 'assets', path.basename(url));
+      const file = path.join(pictures, path.basename(url));
       if (!fs.existsSync(file)) { missing.push(url); res.writeHead(404); res.end(); return; }
       send(res, file);
       return;
     }
     res.writeHead(200, { 'content-type': 'text/html; charset=utf-8' });
-    res.end(wrap(fs.readFileSync(path.join(ROOT, 'dist', 'artifact', 'index.html'), 'utf8')));
+    res.end(wrap(fs.readFileSync(artifact, 'utf8')));
   });
   await new Promise(r => server.listen(0, '127.0.0.1', r));
   const origin = 'http://127.0.0.1:' + server.address().port;

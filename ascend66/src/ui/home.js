@@ -1,0 +1,320 @@
+// ---------- Today: the day counter, the board of tasks, and everything a task can do ----------
+const viewDay = () => { const P = S.program, t = today(); return clamp(ui.day || t, 1, P.len); };
+const isToday = () => viewDay() === today();
+
+function sayLine(day, t, n, done) {
+  if (day > t) return `Day ${day} is ${plural(day - t, 'day')} away. This is what it will ask of you.`;
+  if (day < t) return `${dateText(E.dateOf(S, day))} · ${done} of ${n} done${S.days[day] && S.days[day].bonus ? ' · board cleared' : E.kept(S, day) ? ' · streak kept' : n ? ' · streak broken' : ''}`;
+  if (!n) return 'Nothing is scheduled today. Rest counts too.';
+  if (done >= n) return 'Board cleared. The next day starts at 4:00.';
+  if (!done) return day === 1 ? 'Day 1 is light on purpose. Start with the easiest one.' : 'Start with the easiest one. Two done keeps the streak.';
+  if (done === 1 && n > 1) return 'One down. One more locks in the streak.';
+  return `Streak is safe. ${n - done} to go for a clean board.`;
+}
+// The 66 days as a strip of ticks: orange for a cleared board, cream for a kept streak, red for a miss.
+function strip(day, t) {
+  const P = S.program;
+  let out = '';
+  for (let d = 1; d <= P.len; d++) {
+    const k = d < t ? (S.days[d] && S.days[d].bonus ? 'c' : E.kept(S, d) ? 'k' : E.kept(S, d) === false ? 'm' : 'r') : d === t ? 'n' : 'f';
+    out += `<i class="${k}${d === day ? ' v' : ''}${d % 7 === 0 ? ' w' : ''}"></i>`;
+  }
+  return `<div class="strip" data-act="strip" role="slider" aria-label="Day" aria-valuemin="1" aria-valuemax="${P.len}" aria-valuenow="${day}">${out}</div>`;
+}
+function taskCard(x, day, t) {
+  const tk = x.t, s = x.s, h = E.H(tk), id = tk.id, live = day === t, st = E.taskStreak(S, id, Math.min(day, t)), prog = E.progressText(tk, day, s.v);
+  const state = s.st === 'done' ? 'Done' : s.st === 'skip' ? 'Skipped' : day < t ? 'Missed' : '';
+  return `<article class="task ${s.st}${live ? '' : ' ro'}${day < t && s.st === 'todo' ? ' miss' : ''}" data-key="task-${id}" data-id="${id}">
+    ${live && s.st === 'todo' ? `<div class="task-acts"><button class="ta d" data-act="tick:${id}" tabindex="-1">${ic('check')}Done</button><button class="ta s" data-act="skip:${id}" tabindex="-1">${ic('ban')}Skip</button></div>` : ''}
+    <div class="task-in" data-act="task:${id}"${live && s.st === 'todo' ? ' data-swipe' : ''} role="button" tabindex="0">
+      ${pic(h.art || 'desk')}<i class="shade"></i>
+      <div class="task-txt">
+        ${st >= 2 ? `<span class="tstreak">${ic('flame')}${st}d</span>` : ''}
+        <h3>${esc(E.title(tk, day))}</h3>
+        <p class="meta"><span>${ic('repeat')}${E.freqText(tk)}</span><span>${bars(tk.diff)}${E.DIFF[tk.diff]}</span>${prog ? `<span class="pg">${prog}</span>` : state && !live ? `<span class="pg">${state}</span>` : ''}</p>
+      </div>
+      ${live ? (s.st === 'skip' ? `<button class="check back" data-act="unskip:${id}" aria-label="Put back">${ic('undo')}</button>` : `<button class="check" data-act="tick:${id}" aria-label="${s.st === 'done' ? 'Undo' : 'Complete'}" aria-pressed="${s.st === 'done'}">${ic('check')}</button>`)
+        : `<span class="check ro">${ic(day > t ? 'lock' : s.st === 'done' ? 'check' : s.st === 'skip' ? 'ban' : 'x')}</span>`}
+      <i class="bar"><i style="--p:${s.pct.toFixed(4)}"></i></i>
+    </div>
+  </article>`;
+}
+// The two small tiles under the day: the shadow of the day and the card of the day.
+function rail(t) {
+  const P = S.program, b = P.char ? E.battle(S, t) : null, c = E.card(S, now(), false);
+  const foe = b ? `<button class="tile foe${b.won ? ' won' : ''}${b.foe.boss ? ' boss' : ''}" data-act="page:hero" data-key="tile-foe">${foeArt(b.foe, 'mini')}<span><small>${b.foe.boss ? `Boss<i> of week ${Math.ceil(t / 7)}</i>` : '<i>Today’s </i>shadow'}</small><b>${esc(b.foe.name)}</b>${b.won ? `<em>${ic('check')}Defeated</em>` : `<span class="hp">${meter(b.hp / 100)}<i>${b.hp} HP</i></span>`}</span></button>` : '';
+  const card = `<button class="tile card${c.drawn ? ' drawn r-' + c.rarity.id : ''}" data-act="card" data-key="tile-card"><i class="cardback">${c.drawn ? ic(STAT[c.quote.s].icon) : ic('cards')}</i><span><small>Card<i> of the day</i></small><b>${c.drawn ? esc(c.rarity.name) + ' · ' + STAT[c.quote.s].name : 'Tap to draw'}</b><em class="q"><span>${c.drawn ? esc(c.quote.who) : 'Some are rare<i>.</i>'}</span></em></span></button>`;
+  return `<div class="rail${b ? '' : ' one'}">${foe}${card}</div>`;
+}
+
+TABS.home = () => {
+  const P = S.program, t = today();
+  if (t > P.len) return finishedView();
+  const day = viewDay(), live = day === t, tasks = E.tasksOn(S, day).map(x => ({ t: x, s: E.status(S, day, x) }));
+  const g = { todo: tasks.filter(x => x.s.st === 'todo'), done: tasks.filter(x => x.s.st === 'done'), skip: tasks.filter(x => x.s.st === 'skip') };
+  const list = g[ui.filter] || g.todo, later = P.tasks.filter(x => !x.end && (x.start || 1) > day).sort((a, b) => a.start - b.start);
+  const ach = Object.keys(S.ach).length, streak = E.streak(S, t);
+  const seg = (k, name) => `<button class="seg${ui.filter === k ? ' on' : ''}" data-act="filter:${k}" data-key="seg-${k}">${name}<b>${g[k].length}</b></button>`;
+  let body = list.map(x => taskCard(x, day, t)).join('');
+  if (!list.length) {
+    if (ui.filter === 'todo' && tasks.length && g.done.length === tasks.length) body = `<div class="cleared" data-key="cleared">${cover('hero')}<i class="shade"></i><p class="pill">${ic('check')} Day ${day}</p><h3>Board cleared</h3><p>${live ? `+${S.xpLog[E.dateOf(S, day)] || 0} XP today. Rest well.` : 'Every task was done.'}</p></div>`;
+    else if (ui.filter === 'todo') body = empty('check', tasks.length ? 'Nothing left to do' : 'A free day', tasks.length ? 'Everything is either done or skipped.' : 'No tasks are scheduled.');
+    else if (ui.filter === 'done') body = empty('spark', 'Nothing ticked yet', live ? 'The first one is the hardest. Pick the easiest.' : 'No task was completed on this day.');
+    else body = empty('ban', 'Nothing skipped', 'Good. Keep it that way.');
+  }
+  return `<div class="home" data-key="home">
+    ${S.sample ? `<button class="banner" data-act="newProgram" data-key="sample">${ic('eye')}<span><b>Sample journey.</b> None of this is yours yet.</span><em>Start my own ${ic('right')}</em></button>` : ''}
+    ${S.settings.shift ? `<button class="banner" data-act="lab:0" data-key="labbar">${ic('hourglass')}<span><b>The clock is ${plural(Math.round(S.settings.shift / E.DAY), 'day')} ahead.</b> Going back undoes the skip.</span><em>Real time ${ic('right')}</em></button>` : ''}
+    <header class="hd">
+      <div class="chips">
+        <button class="chip fire${streak ? ' lit' : ''}" data-act="sheet:streak" aria-label="Streak">${ic('flame')}<b data-roll="${streak}" data-keep>${streak}</b></button>
+        <button class="chip" data-act="page:ach" aria-label="Achievements">${ic('trophy')}<b data-roll="${ach}" data-keep>${ach}</b></button>
+        <button class="chip" data-act="page:rating" aria-label="Rating" id="xpchip">${ic('spark')}<b data-roll="${S.xp}" data-keep>${fmt(S.xp)}</b></button>
+        ${P.hard ? `<span class="chip hard" role="img" aria-label="Hard Mode">${ic('skull')}<span>Hard</span></span>` : ''}
+        <i class="sp"></i>
+        <button class="key sq" data-act="page:settings" aria-label="Settings">${ic('gear')}</button>
+      </div>
+      <div class="dayrow">
+        <h1 class="day"><span>Day</span> <b data-roll="${day}" data-keep>${day}</b> <em>/ ${P.len}</em></h1>
+        <div class="arrows"><button class="key sq" data-act="day:-1" aria-label="Previous day"${day <= 1 ? ' disabled' : ''}>${ic('left')}</button><button class="key sq" data-act="day:1" aria-label="Next day"${day >= P.len ? ' disabled' : ''}>${ic('right')}</button></div>
+      </div>
+      ${strip(day, t)}
+      <p class="say">${live ? '' : `<button class="backnow" data-act="day:0">${ic('undo')}Today</button>`}${sayLine(day, t, tasks.length, g.done.length)}</p>
+    </header>
+    ${live ? rail(t) : ''}
+    <div class="segs"><div class="seg-row">${seg('todo', 'To do')}${seg('done', 'Done')}${seg('skip', 'Skipped')}</div><button class="key sq cr" data-act="sheet:add" aria-label="Add a task">${ic('plus')}</button></div>
+    <div class="list" data-key="list-${ui.filter}-${day}">${body}</div>
+    ${ui.filter === 'todo' && later.length ? `<div class="later">${lab('Opening soon')}${later.slice(0, 3).map(x => `<p>${ic('lock')}<span><b>Day ${x.start}</b> ${esc(E.title(x, x.start))}</span></p>`).join('')}</div>` : ''}
+  </div>`;
+};
+
+function finishedView() {
+  const c = E.counts(S, now()), r0 = E.ratings(S, 'day1'), r1 = E.ratings(S, 'now'), kl = E.klass(r1);
+  let kept = 0, clear = 0; for (let d = 1; d <= S.program.len; d++) { if (E.kept(S, d)) kept++; if (S.days[d] && S.days[d].bonus) clear++; }
+  return `<div class="home done66" data-key="home-done">
+    <div class="finale">${cover('hero')}<i class="shade"></i><p class="pill">${ic('crown')} Program complete</p><h1 class="poster"><em>66</em> / 66</h1><p class="lead">${esc(S.name)}, you made it to the end. This is your new baseline.</p></div>
+    <div class="facts"><div><b>${kept}</b><span>days kept</span></div><div><b>${clear}</b><span>boards cleared</span></div><div><b>${S.best}</b><span>best streak</span></div><div><b>${E.level(S.xp).n}</b><span>level</span></div></div>
+    <div class="panel">${lab('Day 1 to Day 66', 'Class: ' + kl.name)}${statRows(r1, r0)}</div>
+    <button class="key or big" data-act="newProgram">Start a new program ${ic('right')}</button>
+    <button class="key gh big" data-act="tab:journal">Read the journey</button>
+    <button class="key gh big" data-act="page:settings">Settings and backup</button>
+  </div>`;
+}
+
+acts.filter = (t, k) => { if (ui.filter === k) return; ui.filter = k; sfx.tap(); render(); };
+acts.day = (t, by) => { const d = Number(by) ? clamp(viewDay() + Number(by), 1, S.program.len) : today(); ui.day = d === today() ? 0 : d; ui.filter = 'todo'; sfx.step(); render(); };
+acts.strip = (t, e) => { const r = t.getBoundingClientRect(), d = clamp(Math.ceil(((e.clientX - r.left) / r.width) * S.program.len), 1, S.program.len); ui.day = d === today() ? 0 : d; ui.filter = 'todo'; sfx.step(); render(); };
+
+// Shrinks a card out of its list before the list is redrawn without it.
+function collapse(node) {
+  if (!node || calm.matches || !node.animate) return Promise.resolve();
+  const h = node.getBoundingClientRect().height;
+  node.style.overflow = 'hidden';
+  return node.animate([{ height: h + 'px', opacity: 1, marginBottom: '0px' }, { height: '0px', opacity: 0, marginBottom: '-10px' }], { duration: 260, easing: 'cubic-bezier(.4,0,.2,1)', fill: 'forwards' }).finished.catch(() => {});
+}
+const cardOf = id => $(`.list .task[data-id="${CSS.escape(id)}"]`);
+async function finishTask(id, from) {
+  const card = cardOf(id), tk = E.task(S, id);
+  if (!tk || !isToday()) return;
+  const ev = E.complete(S, id, now()), done = ev.find(e => e.type === 'done');
+  save();
+  if (!done) { render(); return; }
+  sfx.done(); buzz(18);
+  const btn = from || (card && $('.check', card));
+  if (btn) { const p = fx.at(btn); fx.burst(p[0], p[1], 22); floatText(btn, '+' + done.xp + ' XP', 'xp'); }
+  if (card) { card.classList.add('hit'); await wait(430); if (ui.filter === 'todo') await collapse(card); }
+  render();
+  const chip = $('#xpchip'); if (chip) { chip.classList.remove('pop'); void chip.offsetWidth; chip.classList.add('pop'); }
+  celebrate(ev, { quiet: true });
+}
+acts.tick = async (t, id) => {
+  if (!isToday()) { toast(`${ic('lock')} Only today can be changed.`, '', 1800); return; }
+  const e = E.entry(S, today(), id);
+  if (e && e.done) { E.undo(S, id, now()); sfx.undo(); buzz(8); const c = cardOf(id); save(); if (c && ui.filter === 'done') await collapse(c); render(); return; }
+  if (ui.sheet && ui.sheet.id === 'task') closeSheet();
+  await finishTask(id, t.classList.contains('check') ? t : null);
+};
+acts.skip = async (t, id) => {
+  if (!isToday()) return;
+  const ev = E.skip(S, id, now()); sfx.skip(); buzz(10); save();
+  if (ui.sheet) closeSheet();
+  const c = cardOf(id); if (c && ui.filter === 'todo') await collapse(c);
+  render(); celebrate(ev);
+};
+acts.unskip = async (t, id) => { E.unskip(S, id, now()); sfx.tap(); save(); const c = cardOf(id); if (c && ui.filter === 'skip') await collapse(c); render(); };
+acts.task = (t, id) => { if (t.closest('.task') && t.closest('.task').classList.contains('open')) { closeSwipes(); return; } sfx.tap(); openSheet('task', { tid: id, day: viewDay() }); };
+
+// ----- swiping a card to the left shows Done and Skip behind it -----
+const SWIPE = 148;
+function closeSwipes(except) { for (const c of $$('.task.open')) if (c !== except) { c.classList.remove('open'); const i = $('.task-in', c); if (i) i.style.transform = ''; } }
+(() => {
+  let s = null;
+  document.addEventListener('pointerdown', e => {
+    const inn = e.target.closest('[data-swipe]');
+    if (!inn) { if (!e.target.closest('.task-acts')) closeSwipes(); return; }
+    if (e.target.closest('.check')) return;
+    const card = inn.closest('.task');
+    closeSwipes(card);
+    s = { inn, card, x: e.clientX, y: e.clientY, base: card.classList.contains('open') ? -SWIPE : 0, lock: 0, dx: 0 };
+  }, { passive: true });
+  document.addEventListener('pointermove', e => {
+    if (!s) return;
+    const dx = e.clientX - s.x, dy = e.clientY - s.y;
+    if (!s.lock) { if (Math.abs(dx) < 9 && Math.abs(dy) < 9) return; s.lock = Math.abs(dx) > Math.abs(dy) * 1.2 ? 1 : 2; if (s.lock === 1) s.inn.classList.add('drag'); }
+    if (s.lock !== 1) return;
+    let x = s.base + dx; if (x > 0) x = x * .2; if (x < -SWIPE) x = -SWIPE + (x + SWIPE) * .25;
+    s.dx = x; s.inn.style.transform = `translate3d(${x}px,0,0)`;
+  }, { passive: true });
+  const end = () => {
+    if (!s) return;
+    if (s.lock === 1) {
+      dragged = true; setTimeout(() => { dragged = false; }, 60);
+      const open = s.dx < -SWIPE * .42;
+      s.inn.classList.remove('drag'); s.card.classList.toggle('open', open); s.inn.style.transform = open ? `translate3d(${-SWIPE}px,0,0)` : '';
+      if (open) { sfx.step(); buzz(6); }
+    }
+    s = null;
+  };
+  document.addEventListener('pointerup', end, { passive: true });
+  document.addEventListener('pointercancel', end, { passive: true });
+})();
+
+// ----- the sheet of one task: what it is, why it is there, and the logger -----
+const TOOL_NAMES = { counter: ['Rep counter', 'hand'], calm: ['Guided session', 'lotus'], focus: ['Focus timer', 'timer'], lift: ['Workout tracker', 'dumbbell'], fuel: ['Fuel log', 'bowl'], lock: ['Phone down', 'phone'] };
+const stepsFor = tk => { const s = E.H(tk).step || 1; return [s, s * 2, s * 4]; };
+SHEETS.task = p => {
+  const tk = E.task(S, p.tid); if (!tk) return '';
+  const t = today(), day = p.day, live = day === t, h = E.H(tk), s = E.status(S, day, tk), week = E.week(S, tk.id, Math.min(day, t)), st = Object.keys(h.stat || { dis: 1 });
+  const tool = h.tool && TOOL_NAMES[h.tool];
+  let mid = '';
+  if (h.kind === 'count') {
+    mid = `<div class="logger${s.st === 'done' ? ' full' : ''}">
+      <div class="readout"><b data-roll="${Math.round(s.v * 100)}" data-keep hidden></b><strong>${E.num(s.v)}</strong><span>/ ${E.num(s.goal)} ${esc(h.unit)}</span></div>
+      ${meter(s.pct, 'fat')}
+      ${live && s.st !== 'done' ? `<div class="quick">${stepsFor(tk).map(v => `<button class="key gh" data-act="add:${tk.id}:${v}">+${E.num(v)}</button>`).join('')}<button class="key gh" data-act="add:${tk.id}:-${h.step || 1}" aria-label="Take one step back">${ic('minus')}</button></div>` : ''}
+    </div>`;
+  } else if (h.kind === 'time') mid = `<p class="aim">${ic('clock')}<span>${tk.habit === 'screen' ? 'Check your screen time report tonight and be honest.' : 'There is no timer on this one. Tick it when it is true.'}</span></p>`;
+  return `<div class="sh-art">${cover(h.art || 'desk')}<i class="shade"></i><div class="sh-title"><p class="mono">${E.freqText(tk)} · ${E.DIFF[tk.diff]} · +${E.XP[tk.diff]} XP</p><h2>${esc(E.title(tk, day))}</h2></div></div>
+  <div class="sh-body">
+    ${mid}
+    <p class="whytext">${esc(h.why || '')}</p>
+    <div class="feeds">${st.map(k => `<span class="chip h-${STAT[k].hue}">${ic(STAT[k].icon)}${STAT[k].name}</span>`).join('')}${tk.from != null && tk.to !== tk.from ? `<span class="chip">${ic('trend')}Day 66: ${esc(E.title(tk, 66))}</span>` : ''}</div>
+    <div class="week">${week.map(w => `<i class="${!w.on ? 'off' : w.done ? 'ok' : w.day === t ? 'now' : w.day > 0 ? 'no' : 'off'}"><b>${w.day > 0 ? WD[E.weekdayOf(S, w.day)].charAt(0) : ''}</b></i>`).join('')}</div>
+    ${live ? `<div class="sh-acts">
+      ${s.st === 'done' ? `<button class="key gh big" data-act="tick:${tk.id}">${ic('undo')}Undo</button>` : `<button class="key or big" data-act="tick:${tk.id}">${ic('check')}${h.kind === 'count' ? 'Mark it done' : 'Done'}</button>`}
+      ${tool && s.st !== 'done' ? `<button class="key cr big" data-act="tool:${h.tool}:${tk.id}">${ic(tool[1])}${tool[0]}</button>` : ''}
+      <div class="row">${s.st === 'todo' ? `<button class="key gh" data-act="skip:${tk.id}">${ic('ban')}Skip today</button>` : s.st === 'skip' ? `<button class="key gh" data-act="unskip:${tk.id}">${ic('undo')}Put back</button>` : ''}${E.canEdit(S) ? `<button class="key gh" data-act="sheet:edit:${tk.id}">${ic('edit')}Edit</button>` : `<span class="locked">${ic('lock')}Hard Mode: no edits</span>`}</div>
+    </div>` : `<p class="aim">${ic('lock')}<span>${day > t ? 'This day has not started yet.' : 'This day is closed. Only today can be changed.'}</span></p>`}
+  </div>`;
+};
+acts.add = (t, id, by) => {
+  const e = E.entry(S, today(), id), was = e ? e.v : 0, ev = E.setAmount(S, id, Math.max(0, was + Number(by)), now()), done = ev.find(x => x.type === 'done');
+  save(); sfx.count(); buzz(8);
+  if (done) { sfx.done(); const b = $('.sheet .readout'); if (b) { const p = fx.at(b); fx.burst(p[0], p[1], 26); floatText(b, '+' + done.xp + ' XP', 'xp'); } render(); setTimeout(() => { closeSheet(); celebrate(ev, { quiet: true }); }, 520); return; }
+  render();
+};
+
+// ----- adding and editing tasks -----
+SHEETS.add = p => {
+  if (!E.canEdit(S)) return `<div class="sh-body"><h2 class="sh-h">Locked</h2><p class="aim">${ic('skull')}<span>Hard Mode does not allow changes to the program. That is the deal you made on Day 1.</span></p></div>`;
+  const P = S.program, has = id => P.tasks.some(t => t.habit === id && !t.end), free = PICK_ORDER.filter(id => !has(id)), c = ui.custom || (ui.custom = { title: '', kind: 'check', goal: 10, unit: 'min', freq: 7, diff: 2, stat: 'dis' });
+  if (p.a === 'custom') return `<div class="sh-body"><h2 class="sh-h">Your own task</h2>
+    <label class="fl">What is it?<input class="field" data-in="cTitle" maxlength="40" placeholder="Practise guitar" value="${esc(c.title)}"></label>
+    <div class="fl">How is it measured?<div class="pick2"><button class="${c.kind === 'check' ? 'on' : ''}" data-act="cSet:kind:check">Done or not</button><button class="${c.kind === 'count' ? 'on' : ''}" data-act="cSet:kind:count">An amount</button></div></div>
+    ${c.kind === 'count' ? `<div class="fl two"><label>Goal<input class="field" data-in="cGoal" inputmode="decimal" value="${esc(c.goal)}"></label><label>Unit<input class="field" data-in="cUnit" maxlength="8" value="${esc(c.unit)}"></label></div>` : ''}
+    <div class="fl">How often?<div class="pickn">${[1, 2, 3, 4, 5, 6, 7].map(n => `<button class="${c.freq === n ? 'on' : ''}" data-act="cSet:freq:${n}">${n === 7 ? 'Daily' : n + '×'}</button>`).join('')}</div></div>
+    <div class="fl">How hard is it?<div class="pick2 three">${[1, 2, 3].map(n => `<button class="${c.diff === n ? 'on' : ''}" data-act="cSet:diff:${n}">${E.DIFF[n]} <small>+${E.XP[n]} XP</small></button>`).join('')}</div></div>
+    <div class="fl">Which stat does it build?<div class="pickn">${D.STATS.map(s => `<button class="h-${s.hue}${c.stat === s.id ? ' on' : ''}" data-act="cSet:stat:${s.id}">${ic(s.icon)}${s.short}</button>`).join('')}</div></div>
+    <button class="key or big" data-act="cAdd"${c.title.trim() ? '' : ' disabled'}>Add it to today</button></div>`;
+  return `<div class="sh-body"><h2 class="sh-h">Add a task</h2><p class="sub">It joins the program today and climbs its own ladder to Day 66.</p>
+    <button class="rowbtn" data-act="sheet:add:custom">${ic('edit')}<span><b>Write your own</b><small>Any habit, any goal.</small></span>${ic('right')}</button>
+    <div class="hgrid">${free.map(id => { const h = D.HABITS[id], t = E.makeTask(id, S.quiz, S.quiz ? S.quiz.pace : 1, false); return `<button class="htile" data-act="addHabit:${id}">${pic(h.art, '', .8, true)}<i class="shade"></i><b>${h.name}</b><small>${esc(E.title(t, Math.min(today(), 66)))} · ${E.freqText(t)}</small></button>`; }).join('')}</div>
+    ${free.length ? '' : '<p class="sub">Every built-in habit is already in your program.</p>'}</div>`;
+};
+ins.cTitle = t => { ui.custom.title = t.value; const b = $('.sheet [data-act="cAdd"]'); if (b) b.disabled = !t.value.trim(); };
+ins.cGoal = t => { ui.custom.goal = t.value; };
+ins.cUnit = t => { ui.custom.unit = t.value; };
+acts.cSet = (t, k, v) => { ui.custom[k] = k === 'freq' || k === 'diff' ? Number(v) : v; sfx.tap(); render(); };
+acts.cAdd = () => {
+  const c = ui.custom; if (!c.title.trim()) return;
+  const art = { str: 'strength', foc: 'desk', wis: 'read', con: 'run', dis: 'wake' }[c.stat];
+  E.addTask(S, { title: c.title.trim(), kind: c.kind, goal: parseFloat(String(c.goal).replace(',', '.')) || 1, unit: c.unit.trim() || 'times', freq: c.freq, diff: c.diff, stat: c.stat, art, icon: STAT[c.stat].icon }, now());
+  ui.custom = null; ui.filter = 'todo'; ui.day = 0; commit(); closeSheet(); sfx.done(); toast(`${ic('plus')} Added to your program.`, 'good');
+};
+acts.addHabit = (t, id) => { const tk = E.addTask(S, id, now()); if (!tk) return; ui.filter = 'todo'; ui.day = 0; commit(); closeSheet(); sfx.done(); buzz(12); toast(`${ic('plus')} <b>${esc(D.HABITS[id].name)}</b> joins the program today.`, 'good'); };
+
+SHEETS.edit = p => {
+  const tk = E.task(S, p.a); if (!tk) return '';
+  const h = E.H(tk), unit = h.round || 1;
+  // Five places the ladder can end: the goal it has now, two below it and two above, in the steps the habit is counted in.
+  const goals = tk.from != null && h.kind === 'count' ? [.6, .8, 1, 1.25, 1.5].map(m => Math.max(unit, Math.round((tk.to * m) / unit) * unit)).filter((v, i, a) => a.indexOf(v) === i) : [];
+  return `<div class="sh-body"><h2 class="sh-h">${esc(h.name || tk.title)}</h2><p class="sub">Changes apply from today. What is already logged stays.</p>
+    <div class="fl">How often?<div class="pickn">${[1, 2, 3, 4, 5, 6, 7].map(n => `<button class="${tk.freq === n ? 'on' : ''}" data-act="eSet:${tk.id}:freq:${n}">${n === 7 ? 'Daily' : n + '×'}</button>`).join('')}</div></div>
+    ${tk.freq < 7 ? `<div class="fl">On which days?<div class="pickn days">${[1, 2, 3, 4, 5, 6, 0].map(d => `<button class="${tk.days.includes(d) ? 'on' : ''}" data-act="eDay:${tk.id}:${d}">${WD[d]}</button>`).join('')}</div></div>` : ''}
+    <div class="fl">How hard is it?<div class="pick2 three">${[1, 2, 3].map(n => `<button class="${tk.diff === n ? 'on' : ''}" data-act="eSet:${tk.id}:diff:${n}">${E.DIFF[n]} <small>+${E.XP[n]} XP</small></button>`).join('')}</div></div>
+    ${goals.length ? `<div class="fl">Where should it end up on Day 66?<div class="pickn">${goals.map(v => `<button class="${Math.abs(tk.to - v) < 1e-9 ? 'on' : ''}" data-act="eSet:${tk.id}:to:${v}">${E.num(v)} ${esc(h.unit)}</button>`).join('')}</div></div>` : ''}
+    <button class="key gh big danger" data-act="eDrop:${tk.id}">${ic('trash')}Remove from the program</button>
+    <button class="key cr big" data-act="closeSheet">Done</button></div>`;
+};
+acts.eSet = (t, id, k, v) => { E.editTask(S, id, { [k]: Number(v) }); sfx.tap(); commit(); };
+acts.eDay = (t, id, d) => { const tk = E.task(S, id), n = Number(d), days = tk.days.includes(n) ? tk.days.filter(x => x !== n) : tk.days.concat(n); if (!days.length) return; E.editTask(S, id, { days }); sfx.tap(); commit(); };
+acts.eDrop = (t, id) => { if (!t.classList.contains('sure')) { t.classList.add('sure'); t.innerHTML = ic('trash') + 'Tap again to remove it'; sfx.tap(); return; } E.removeTask(S, id, now()); sfx.skip(); commit(); closeSheet(); toast(`${ic('trash')} Removed from the program.`); };
+
+// ----- the streak sheet -----
+SHEETS.streak = () => {
+  const t = today(), n = E.streak(S, t), P = S.program, safe = E.kept(S, Math.min(t, P.len)) === true;
+  let cells = '';
+  for (let d = 1; d <= P.len; d++) { const k = d < t ? (S.days[d] && S.days[d].bonus ? 'c' : E.kept(S, d) ? 'k' : E.kept(S, d) === false ? 'm' : 'r') : d === t ? (safe ? 'k n' : 'n') : 'f'; cells += `<i class="${k}">${d}</i>`; }
+  return `<div class="sh-body streak"><div class="flame-big${n ? ' lit' : ''}">${ic('flame')}<b>${n}</b></div><h2 class="sh-h">${n ? plural(n, 'day') + ' in a row' : 'No streak yet'}</h2>
+    <p class="sub">${safe ? 'Today is safe.' : t <= P.len ? 'Two tasks today keep it alive.' : ''} Your best so far is ${plural(S.best, 'day')}.</p>
+    <div class="miles">${Object.keys(E.MILESTONES).map(m => `<div class="${S.best >= m ? 'got' : ''}"><b>${m}</b><span>+${E.MILESTONES[m]} XP</span></div>`).join('')}</div>
+    <div class="cal">${cells}</div>
+    <p class="legend"><i class="c"></i>Board cleared<i class="k"></i>Streak kept<i class="m"></i>Missed</p></div>`;
+};
+
+// ----- the card of the day -----
+function cardFace(c, big) {
+  const s = STAT[c.quote.s];
+  return `<div class="qcard r-${c.rarity.id} h-${s.hue}${big ? ' big' : ''}"><i class="glow"></i><p class="qtop"><span>${ic(s.icon)}${s.name}</span><em>${c.rarity.name}</em></p><blockquote>${esc(c.quote.text).replace(/ \/ /g, '<br>')}</blockquote><p class="qby"><b>${esc(c.quote.who)}</b><span>${esc(c.quote.book)}</span></p></div>`;
+}
+MODALS.card = m => { const c = E.card(S, now(), false); return `<div class="mbox cardbox"><p class="pill">${ic('cards')} Card of the day</p><div class="flip${m.flip ? ' go' : ''}"><div class="back">${logo()}</div>${cardFace(c, true)}</div><p class="mtext small">One draw a day. A new card arrives at 4:00.</p><div class="row"><button class="key gh" data-act="shareCard">${ic('share')}Share</button><button class="key gh" data-act="deck">${ic('cards')}Collection</button></div><button class="key or big" data-act="closeModal">Keep it</button></div>`; };
+acts.card = () => {
+  const had = E.card(S, now(), false).drawn;
+  if (!had) { const ev = E.drawCard(S, now()); save(); render(); showModal('card', { flip: true, enter: () => { sfx.card(); buzz([10, 30, 10]); const c = E.card(S, now(), false); if (c.r >= 2) setTimeout(() => fx.confetti(), 500); } }); celebrate(ev, { quiet: true }); }
+  else showModal('card', {});
+};
+acts.shareCard = () => { const c = E.card(S, now(), false); if (c.drawn) shareText(`“${c.quote.text.replace(/ \/ /g, ' ')}”\n${c.quote.who}, ${c.quote.book}`); };
+acts.deck = () => { closeModal(); openPage('deck'); };
+PAGES.deck = () => {
+  const have = Object.keys(S.deck).length;
+  return `${phead('Collection')}<div class="pbody"><p class="sub center">You have drawn <b>${have}</b> of ${D.QUOTES.length} cards. Every line is from a real book, with its author.</p>
+    ${D.STATS.map(s => `<div class="decksec h-${s.hue}">${lab(ic(s.icon) + ' ' + s.name, D.QUOTES.filter(q => q.s === s.id && S.deck[q.id]).length + ' / ' + D.QUOTES.filter(q => q.s === s.id).length)}<div class="deck">${D.QUOTES.filter(q => q.s === s.id).map(q => S.deck[q.id] ? `<button class="dcard r-${D.RARITY[S.deck[q.id] - 1].id}" data-act="fold:q${q.id}" data-key="dq-${q.id}"><b>${esc(q.who)}</b>${ui.open['q' + q.id] ? `<span>${esc(q.text).replace(/ \/ /g, ' ')}</span><em>${esc(q.book)}</em>` : `<span class="cut">${esc(q.text).replace(/ \/ /g, ' ')}</span>`}</button>` : `<div class="dcard no">${ic('lock')}</div>`).join('')}</div></div>`).join('')}</div>`;
+};
+
+// ----- the big moments -----
+MODALS.clear = m => `<div class="mbox clear">
+  <p class="pill">${ic('check')} Every task done</p>
+  <h2 class="stamp">Day ${Math.min(today(), E.LEN)}<br><em>cleared</em></h2>
+  <div class="tally"><div><b data-roll="${m.xp}" data-from="0" data-keep>${m.xp}</b><span>XP today</span></div><div class="fire"><b data-roll="${m.streak}" data-from="0" data-keep>${m.streak}</b><span>day streak</span></div><div><b>${E.level(S.xp).n}</b><span>level</span></div></div>
+  ${m.level ? `<p class="line up">${ic('bolt')}<span>Level up. You are now <b>level ${m.level}</b>.</span></p>` : ''}
+  ${m.mile ? `<p class="line up">${ic('flame')}<span><b>${m.mile.n} days</b> in a row. +${m.mile.xp} XP.</span></p>` : ''}
+  ${m.kill ? `<p class="line">${ic('sword')}<span><b>${esc(m.kill.foe.name)}</b> falls. +${m.kill.xp} XP${m.kill.gear ? `, and it dropped <b>${esc(m.kill.gear.name)}</b>` : ''}.</span></p>` : ''}
+  <button class="key or big" data-act="closeModal">Onward</button>
+</div>`;
+MODALS.level = m => `<div class="mbox levelup"><p class="pill">${ic('bolt')} Level up</p><div class="lvring"><i></i><b>${m.n}</b></div><h2 class="mh">Level ${m.n}</h2><p class="mtext">${fmt(E.level(S.xp).need - E.level(S.xp).into)} XP to the next one.</p><button class="key or big" data-act="closeModal">Keep going</button></div>`;
+MODALS.kill = m => { const k = m.kill; return `<div class="mbox killbox"><p class="pill">${ic(k.foe.boss ? 'skull' : 'sword')} ${k.foe.boss ? 'Boss defeated' : 'Shadow defeated'}</p><div class="slain">${foeArt(k.foe, 'big')}<i class="slash"></i></div><h2 class="mh">${esc(k.foe.name)}</h2><p class="mtext">${esc(k.foe.line)} Not today. <b>+${k.xp} XP</b></p>${k.gear ? `<div class="loot t${k.gear.tier}">${ic('gift')}<span><small>${D.TIERS[k.gear.tier]} ${D.SLOTS.find(s => s.id === k.gear.slot).name.toLowerCase()}</small><b>${esc(k.gear.name)}</b><em>+${k.gear.n} ${STAT[k.gear.stat].name}</em></span></div>` : ''}<button class="key or big" data-act="closeModal">Take it</button></div>`; };
+MODALS.ach = m => `<div class="mbox achbox t${m.a.tier}"><p class="pill">${ic('trophy')} New achievement${m.of > 1 ? ` · ${m.i + 1} of ${m.of}` : ''}</p><h2 class="mh">${esc(m.a.name)}</h2><div class="achcard">${achArt(m.a, true)}</div><div class="achwhy"><p>${ic('star')}<span>${esc(m.a.desc)}</span></p><small>${D.TIERS[m.a.tier]} · unlocked on ${longDate(S.ach[m.a.id] || E.dayKey(now()))}</small></div><button class="key cr big" data-act="closeModal">Got it</button></div>`;
+// What happened on the days the app was not opened.
+MODALS.away = m => {
+  const ev = m.ev, missed = ev.filter(e => e.type === 'missed'), esc_ = ev.filter(e => e.type === 'escaped'), reset = ev.find(e => e.type === 'reset'), pass = ev.find(e => e.type === 'pass'), exit = ev.find(e => e.type === 'hardExit'), season = ev.find(e => e.type === 'seasonEnd');
+  return `<div class="mbox away"><p class="pill">${ic('clock')} While you were away</p><h2 class="mh">${reset ? 'Back to Day 1' : missed.length ? (missed.length === 1 ? 'A day got away' : missed.length + ' days got away') : season ? 'The season closed' : 'A new day'}</h2>
+    ${reset ? `<p class="line bad">${ic('skull')}<span>Hard Mode: Day ${reset.day} did not reach two tasks and your pass was already used. The run starts again today. Your XP and level stay.</span></p>` : ''}
+    ${pass && !reset ? `<p class="line">${ic('shield')}<span>Hard Mode: Day ${pass.day} fell short. Your one pass is now used.</span></p>` : ''}
+    ${!reset ? missed.slice(-4).map(e => `<p class="line">${ic('x')}<span>Day ${e.day}: ${e.done} of ${e.of} done. The streak did not survive it.</span></p>`).join('') : ''}
+    ${!reset && esc_.length ? `<p class="line">${ic('eye')}<span>${esc_.length === 1 ? `<b>${esc(esc_[0].foe.name)}</b> got away.` : `${esc_.length} shadows got away.`} They will be back.</span></p>` : ''}
+    ${season ? `<p class="line up">${ic('trophy')}<span>${E.monthName(season.id)} closed. You finished in <b>${esc(season.tier)}</b> with ${fmt(season.xp)} XP. A new season is open.</span></p>` : ''}
+    <p class="mtext small">${reset ? 'This is what you signed up for. Go again.' : 'Today is a clean board. Two tasks start a new streak.'}</p>
+    ${exit ? `<button class="key gh big" data-act="leaveHard">Leave Hard Mode</button>` : ''}
+    <button class="key or big" data-act="closeModal">${reset ? 'Start Day 1' : 'Back to it'}</button></div>`;
+};
+acts.leaveHard = () => { E.leaveHard(S); commit(); closeModal(); toast(`${ic('shield')} Hard Mode is off. The program goes on.`); };

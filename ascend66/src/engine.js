@@ -1,0 +1,690 @@
+// ---------- Ascend 66: the rules. Pure functions over one state object; nothing here touches the page. ----------
+// A program is 66 days long and cannot be paused. A day starts at 4:00 in the morning. Every function that
+// changes the state takes `now` (a timestamp), so the tests and the sample journey can play days at will.
+// Functions that change something answer with a list of events ({ type, ... }) for the page to celebrate.
+const E66 = (() => {
+  const D = typeof D66 !== 'undefined' ? D66 : require('./data.js');
+  const LEN = 66, DAY = 864e5, CUT = 4 * 36e5, FORMAT = 1;
+  const XP = [0, 10, 20, 30], CLEAR = 25, SKIP_COST = 10;
+  const MILESTONES = { 7: 50, 14: 100, 33: 200, 66: 400 };
+  const KILL_AT = .75, BOSS_AT = .7, KILL_XP = 15, BOSS_XP = 100, LAST_HIT = 5;
+
+  // ----- days -----
+  const pad = n => String(n).padStart(2, '0');
+  const keyOf = d => d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate());
+  const dayKey = ts => keyOf(new Date(ts - CUT));
+  const noon = key => { const p = key.split('-').map(Number); return new Date(p[0], p[1] - 1, p[2], 12); };
+  const addDays = (key, n) => { const d = noon(key); d.setDate(d.getDate() + n); return keyOf(d); };
+  const diffDays = (a, b) => Math.round((noon(a) - noon(b)) / DAY);
+  const dayStart = key => { const d = noon(key); d.setHours(4, 0, 0, 0); return d.getTime(); };   // the moment that app day begins
+  const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+  const snap = (v, r) => Math.round(Math.round(v / r) * r * 1000) / 1000;
+  // A repeatable "random" number in 0..1 from three whole numbers.
+  function rnd(a, b, c) {
+    let x = (Math.imul(a | 0, 374761393) + Math.imul(b | 0, 668265263) + Math.imul(c | 0, 1274126177)) | 0;
+    x = Math.imul(x ^ (x >>> 15), 2246822519); x = Math.imul(x ^ (x >>> 13), 3266489917); x ^= x >>> 16;
+    return (x >>> 0) / 4294967296;
+  }
+  const hash = s => { let h = 2166136261; for (let i = 0; i < s.length; i++) h = Math.imul(h ^ s.charCodeAt(i), 16777619); return h | 0; };
+
+  // ----- wording of amounts -----
+  const clock = m => { m = ((Math.round(m) % 1440) + 1440) % 1440; return Math.floor(m / 60) + ':' + pad(m % 60); };
+  const span = m => { const h = Math.floor(m / 60), r = Math.round(m % 60); return h ? h + ' h' + (r ? ' ' + r + ' min' : '') : r + ' min'; };
+  const num = v => (Math.abs(v) >= 1000 ? Math.round(v).toLocaleString('en-US') : String(Math.round(v * 100) / 100));
+  const TITLES = {
+    wake: v => 'Wake up by ' + clock(v), sleep: v => 'Lights out by ' + clock(v), screen: v => 'Screen time under ' + span(v),
+    water: v => 'Drink ' + num(v) + ' L of water', run: v => 'Run ' + num(v) + ' km', pushups: v => num(v) + ' push-ups', situps: v => num(v) + ' sit-ups', squats: v => num(v) + ' squats',
+    meditate: v => 'Meditate ' + num(v) + ' min', read: v => 'Read ' + num(v) + ' pages', cold: v => 'Cold shower, ' + num(v) + ' sec', journal: () => 'Write in your journal',
+    deepwork: v => 'Deep work, ' + num(v) + ' min', walk: v => 'Walk ' + num(v) + ' steps', workout: v => 'Train for ' + num(v) + ' min', stretch: v => 'Stretch ' + num(v) + ' min',
+    protein: v => 'Eat ' + num(v) + ' g of protein', nosugar: () => 'No added sugar', study: v => 'Study ' + num(v) + ' min', bed: () => 'Make your bed', phonebed: v => 'Phone down ' + num(v) + ' min before bed',
+  };
+  const FREQ_DAYS = { 1: [6], 2: [2, 5], 3: [1, 3, 5], 4: [1, 2, 4, 6], 5: [1, 2, 3, 4, 5], 6: [1, 2, 3, 4, 5, 6], 7: [0, 1, 2, 3, 4, 5, 6] };
+  const DIFF = ['', 'Easy', 'Medium', 'Hard'];
+
+  // ----- a new save -----
+  function fresh(seed) {
+    return {
+      app: 'ascend66', v: FORMAT, name: '', seed: seed == null ? Math.floor(Math.random() * 2147483647) : seed,
+      quiz: null, base: null, program: null, days: {}, xp: 0, xpLog: {}, best: 0,
+      life: { tasks: 0, perfect: 0, journal: 0, mood: 0, habit: {}, day: 0 },   // counts carried over from finished or restarted programs
+      ach: {}, seen: {}, cards: {}, deck: {}, season: null, seasons: [], friends: [],
+      hero: { gear: [], on: {}, kills: 0, bosses: 0 },
+      tools: { focus: [], calm: [], lifts: [], lock: [], books: {}, fuel: {}, cap: {} },
+      past: [], dismissed: {}, settings: { sound: true, haptic: true, voice: true, shift: 0 }, sample: false,
+    };
+  }
+  // Brings a save from disk or from a backup file up to date. Answers null when it is not one of ours.
+  function load(raw) {
+    let s = raw;
+    try { if (typeof s === 'string') s = JSON.parse(s); } catch (e) { return null; }
+    if (s && s.state && s.app === 'ascend66') s = s.state;                 // a backup file wraps the save
+    if (!s || typeof s !== 'object' || s.app !== 'ascend66' || !(s.v >= 1) || s.v > FORMAT) return null;
+    const f = fresh(s.seed || 1);
+    for (const k of Object.keys(f)) {
+      if (s[k] == null) s[k] = f[k];
+      else if (f[k] && typeof f[k] === 'object' && !Array.isArray(f[k])) for (const j of Object.keys(f[k])) if (s[k][j] == null) s[k][j] = f[k][j];
+    }
+    if (s.program && !Array.isArray(s.program.tasks)) return null;
+    return s;
+  }
+  function backup(S, now) {
+    const t = today(S, now);
+    return { app: 'ascend66', format: FORMAT, exportedAt: new Date(now).toISOString(), name: S.name, day: t, level: level(S.xp).n, state: S };
+  }
+
+  // ----- the opening questions -----
+  function baseRating(quiz) {
+    const out = {};
+    for (const s of D.STATS) {
+      let v = 0;
+      for (const q of Object.keys(D.BASE[s.id])) v += D.BASE[s.id][q] * (clamp(quiz[q] == null ? 1 : quiz[q], 0, 3) / 3);
+      out[s.id] = Math.round(22 + v * 36);
+    }
+    return out;
+  }
+  function suggest(quiz) {
+    const want = D.PACE[clamp(quiz.pace == null ? 1 : quiz.pace, 0, 2)].habits, pick = [];
+    const add = h => { if (h && !pick.includes(h) && pick.length < want) pick.push(h); };
+    for (const h of D.GOAL_HABITS[clamp(quiz.goal || 0, 0, 4)]) add(h);
+    const weak = Object.keys(D.FIX).map(q => [quiz[q] == null ? 1 : quiz[q], q]).sort((a, b) => a[0] - b[0]);
+    for (const w of weak) add(D.FIX[w[1]]);
+    for (const h of ['water', 'read', 'meditate', 'wake', 'pushups', 'sleep', 'run', 'screen']) add(h);
+    return pick;
+  }
+
+  // ----- tasks -----
+  const H = t => D.HABITS[t.habit] || t;                         // a custom task carries its own definition
+  function makeTask(habit, quiz, pace, hero) {
+    const h = D.HABITS[habit], t = { id: habit, habit, diff: h.diff, freq: h.freq, days: FREQ_DAYS[h.freq].slice(), start: 1 };
+    if (h.kind === 'check') return t;
+    const a = clamp(quiz && h.ask && quiz[h.ask] != null ? quiz[h.ask] : 1, 0, 3), mult = D.PACE[clamp(pace == null ? 1 : pace, 0, 2)].mult;
+    let from = h.from[a], to = h.to[a];
+    if (h.kind === 'count') to = Math.max(from, snap(from + (to - from) * mult, h.round));
+    else to = snap(to + (from > to ? 1 : -1) * 30 * (1 - clamp(pace == null ? 1 : pace, 0, 2)), h.round);   // gentle asks for half an hour less, intense for half an hour more
+    if (hero && D.HERO_TO[habit]) { to = D.HERO_TO[habit]; from = Math.min(from, to); t.freq = 7; t.days = FREQ_DAYS[7].slice(); }
+    t.from = from; t.to = to;
+    return t;
+  }
+  // Day 1 is light on purpose: the three easiest tasks, then one more opens each day.
+  function ramp(tasks) {
+    const order = tasks.map((t, i) => [t, i]).sort((a, b) => a[0].diff - b[0].diff || a[1] - b[1]);
+    order.forEach((o, i) => { o[0].start = Math.min(5, 1 + Math.max(0, i - 2)); });
+    return tasks;
+  }
+  function buildProgram(quiz, habits, opt, now) {
+    opt = opt || {};
+    const tasks = ramp(habits.filter(h => D.HABITS[h]).map(h => makeTask(h, quiz, quiz.pace, opt.hero)));
+    return { id: 'p' + now.toString(36), start: dayKey(now), len: LEN, hard: !!opt.hard, char: opt.char !== false, tasks, settled: 0, pass: 0, fails: 0, resets: 0, marks: {}, finished: null, n: 0 };
+  }
+  function begin(S, quiz, habits, opt, now) {
+    S.quiz = quiz; S.base = baseRating(quiz);
+    if (S.program) archive(S, now, 'new');
+    S.program = buildProgram(quiz, habits, opt, now);
+    S.days = {};
+    return S;
+  }
+  const task = (S, id) => (S.program ? S.program.tasks.find(t => t.id === id) : null) || null;
+  const today = (S, now) => (S.program ? diffDays(dayKey(now), S.program.start) + 1 : 0);
+  const dateOf = (S, day) => addDays(S.program.start, day - 1);
+  const weekdayOf = (S, day) => noon(dateOf(S, day)).getDay();
+  function tasksOn(S, day) {
+    const P = S.program;
+    if (!P || day < 1 || day > P.len) return [];
+    const wd = weekdayOf(S, day);
+    return P.tasks.filter(t => day >= (t.start || 1) && (!t.end || day <= t.end) && (t.freq >= 7 || t.days.includes(wd)));
+  }
+  // What a task asks for on a given day. It steps up once a week and reaches its goal in the last week.
+  function target(t, day) {
+    if (t.from == null) return null;
+    const p = Math.min(1, Math.floor((Math.max(1, day) - 1) / 7) / 9);
+    return snap(t.from + (t.to - t.from) * p, H(t).round || 1);
+  }
+  function title(t, day) {
+    if (t.title) return t.title;
+    const f = TITLES[t.habit];
+    return f ? f(target(t, day)) : H(t).name;
+  }
+  // What the card says about progress: "0 / 5 km". Empty for a task that is simply done or not.
+  function progressText(t, day, v) {
+    const h = H(t);
+    if (h.kind !== 'count') return '';
+    return num(v || 0) + ' / ' + num(target(t, day)) + ' ' + h.unit;
+  }
+  const freqText = t => (t.freq >= 7 ? 'Daily' : t.freq + '×/week');
+  const entry = (S, day, id) => (S.days[day] && S.days[day].t[id]) || null;
+  const rec = (S, day) => S.days[day] || (S.days[day] = { t: {} });
+  const touch = (S, day, id) => { const r = rec(S, day); return r.t[id] || (r.t[id] = { v: 0, done: 0, skip: 0, xp: 0 }); };
+  function status(S, day, t) {
+    const e = entry(S, day, t.id), goal = target(t, day), kind = H(t).kind;
+    const v = e ? e.v : 0, done = !!(e && e.done), skip = !!(e && e.skip);
+    return { st: done ? 'done' : skip ? 'skip' : 'todo', v, goal, kind, pct: done ? 1 : kind === 'count' && goal ? clamp(v / goal, 0, 1) : 0, at: e ? e.done || e.skip : 0 };
+  }
+  const doneCount = (S, day) => tasksOn(S, day).filter(t => { const e = entry(S, day, t.id); return e && e.done; }).length;
+  function allDone(S, day) { const ts = tasksOn(S, day); return ts.length > 0 && ts.every(t => { const e = entry(S, day, t.id); return e && e.done; }); }
+  // A day keeps the streak when two tasks are done (or the only one, on a day that has just one).
+  function kept(S, day) { const n = tasksOn(S, day).length; return n ? doneCount(S, day) >= Math.min(2, n) : null; }
+  // Today only counts once it is safe; until then the streak of the days before it still stands.
+  function streak(S, day) {
+    let n = 0;
+    for (let d = Math.min(day, S.program ? S.program.len : 0); d >= 1; d--) { const k = kept(S, d); if (k === null || (!k && d === day)) continue; if (!k) break; n++; }
+    return n;
+  }
+  function taskStreak(S, id, day) {
+    let n = 0;
+    for (let d = day; d >= 1; d--) {
+      if (!tasksOn(S, d).some(t => t.id === id)) continue;
+      const e = entry(S, d, id);
+      if (e && e.done) n++; else if (d !== day) break;
+    }
+    return n;
+  }
+
+  // ----- XP and levels -----
+  const need = L => 100 + 15 * (L - 1);
+  function level(xp) { let L = 1, left = Math.max(0, xp); while (left >= need(L)) { left -= need(L); L++; } return { n: L, into: left, need: need(L), total: xp }; }
+  function gain(S, n, key) { S.xp = Math.max(0, S.xp + n); S.xpLog[key] = Math.max(0, (S.xpLog[key] || 0) + n); }
+
+  // Runs a change and adds what follows from it: a slain shadow, a longer streak, achievements, a new level.
+  function act(S, now, fn) {
+    const ev = [], t = today(S, now), L0 = level(S.xp).n, xp0 = S.xp, s0 = S.program ? streak(S, t) : 0;
+    fn(ev, t);
+    if (S.program) {
+      strike(S, t, now, ev);
+      const s1 = streak(S, t);
+      if (s1 > s0) {
+        ev.push({ type: 'streak', n: s1 });
+        if (MILESTONES[s1] && !S.program.marks[s1]) { S.program.marks[s1] = 1; gain(S, MILESTONES[s1], dayKey(now)); ev.push({ type: 'milestone', n: s1, xp: MILESTONES[s1] }); }
+      }
+      S.best = Math.max(S.best, s1);
+    }
+    earn(S, now, ev);
+    const L1 = level(S.xp).n;
+    if (L1 > L0) ev.push({ type: 'level', n: L1 });
+    if (S.xp !== xp0) ev.push({ type: 'xp', n: S.xp - xp0 });
+    return ev;
+  }
+  function finish(S, day, t, now, ev) {
+    const e = touch(S, day, t.id), key = dateOf(S, day);
+    if (e.done) return;
+    e.done = now; e.skip = 0; e.xp = XP[t.diff] || 10;
+    gain(S, e.xp, key);
+    ev.push({ type: 'done', id: t.id, xp: e.xp });
+    const r = rec(S, day);
+    if (allDone(S, day) && !r.bonus) { r.bonus = CLEAR; gain(S, CLEAR, key); ev.push({ type: 'clear', day, xp: CLEAR }); }
+  }
+  function unfinish(S, day, t) {
+    const e = entry(S, day, t.id), r = S.days[day], key = dateOf(S, day);
+    if (!e || !e.done) return;
+    gain(S, -e.xp, key); e.done = 0; e.xp = 0;
+    if (r.bonus) { gain(S, -r.bonus, key); r.bonus = 0; }
+  }
+  // Ticks a task off. An amount task is filled to its goal.
+  function complete(S, id, now) {
+    return act(S, now, (ev, day) => {
+      const t = task(S, id); if (!t || !tasksOn(S, day).includes(t)) return;
+      const e = touch(S, day, id), goal = target(t, day);
+      if (H(t).kind === 'count') e.v = Math.max(e.v, goal);
+      finish(S, day, t, now, ev);
+    });
+  }
+  // Sets how much of an amount task is logged. Reaching the goal completes it; dropping below takes that back.
+  function setAmount(S, id, v, now) {
+    return act(S, now, (ev, day) => {
+      const t = task(S, id); if (!t || H(t).kind !== 'count' || !tasksOn(S, day).includes(t)) return;
+      const e = touch(S, day, id), goal = target(t, day);
+      e.v = Math.max(0, snap(v, .001)); e.skip = 0;
+      if (e.v >= goal) finish(S, day, t, now, ev); else unfinish(S, day, t);
+    });
+  }
+  const addAmount = (S, id, by, now) => { const e = entry(S, today(S, now), id); return setAmount(S, id, (e ? e.v : 0) + by, now); };
+  function undo(S, id, now) {
+    return act(S, now, (ev, day) => { const t = task(S, id), e = entry(S, day, id); if (!t || !e) return; unfinish(S, day, t); e.v = 0; e.skip = 0; });
+  }
+  // Skipping is allowed, but it is not free in Hard Mode.
+  function skip(S, id, now) {
+    return act(S, now, (ev, day) => {
+      const t = task(S, id); if (!t || !tasksOn(S, day).includes(t)) return;
+      unfinish(S, day, t);
+      const e = touch(S, day, id); e.skip = now;
+      if (S.program.hard && !e.pen) { e.pen = SKIP_COST; gain(S, -SKIP_COST, dateOf(S, day)); ev.push({ type: 'penalty', xp: SKIP_COST }); }
+      ev.push({ type: 'skip', id });
+    });
+  }
+  function unskip(S, id, now) { return act(S, now, (ev, day) => { const e = entry(S, day, id); if (e) e.skip = 0; }); }
+
+  // ----- the journal -----
+  function setMood(S, mood, now) {
+    return act(S, now, (ev, day) => { const r = rec(S, day); if (!r.mood) { gain(S, 5, dayKey(now)); ev.push({ type: 'bonus', what: 'mood', xp: 5 }); } r.mood = mood; });
+  }
+  function setNote(S, text, now) {
+    return act(S, now, (ev, day) => {
+      const r = rec(S, day), had = !!(r.note && r.note.trim()), has = !!text.trim();
+      r.note = text;
+      if (has && !had && !r.noted) { r.noted = 1; gain(S, 5, dayKey(now)); ev.push({ type: 'bonus', what: 'note', xp: 5 }); }
+      const j = tasksOn(S, day).find(t => t.habit === 'journal');
+      if (has && j) finish(S, day, j, now, ev);
+    });
+  }
+
+  // ----- ratings -----
+  // Every completion is worth its difficulty, shared between the stats its habit feeds.
+  function points(S, onlyDone) {
+    const out = { dis: 0, foc: 0, str: 0, con: 0, wis: 0 }, P = S.program;
+    if (!P) return out;
+    for (let d = 1; d <= P.len; d++) for (const t of tasksOn(S, d)) {
+      if (onlyDone) { const e = entry(S, d, t.id); if (!e || !e.done) continue; }
+      const st = H(t).stat || { dis: 1 };
+      for (const k of Object.keys(st)) out[k] += t.diff * st[k];
+      out.dis += t.diff * .1; out.con += t.diff * .1;            // every kept promise builds a little of both
+    }
+    return out;
+  }
+  // when: 'day1' (where the questions put you), 'now', or 'day66' (where this program can take you).
+  function ratings(S, when) {
+    const base = S.base || { dis: 30, foc: 30, str: 30, con: 30, wis: 30 }, out = {};
+    if (when === 'day1') return Object.assign({}, base);
+    const all = points(S, false), got = when === 'day66' ? all : points(S, true);
+    for (const s of D.STATS) {
+      const cap = Math.min(99, base[s.id] + Math.round(64 * Math.min(1, Math.sqrt(all[s.id] / 170))));
+      out[s.id] = Math.round(base[s.id] + (cap - base[s.id]) * (all[s.id] ? got[s.id] / all[s.id] : 0));
+    }
+    if (when === 'now') { const g = gearBonus(S); for (const k of Object.keys(g)) out[k] = Math.min(99, out[k] + g[k]); }
+    return out;
+  }
+  // What the gear being worn adds to the current rating (Character Mode only).
+  function gearBonus(S) {
+    const out = {};
+    if (!S.program || !S.program.char) return out;
+    for (const s of D.SLOTS) { const g = D.GEAR.find(x => x.id === S.hero.on[s.id]); if (g) out[g.stat] = (out[g.stat] || 0) + g.n; }
+    return out;
+  }
+  const overall = r => Math.round(D.STATS.reduce((n, s) => n + r[s.id], 0) / D.STATS.length);
+  function klass(r) {
+    const ids = D.STATS.map(s => s.id), top = ids.reduce((a, b) => (r[b] > r[a] ? b : a));
+    const lo = Math.min.apply(null, ids.map(i => r[i]));
+    return Object.assign({ id: r[top] - lo <= 5 ? 'all' : top, top }, D.CLASSES[r[top] - lo <= 5 ? 'all' : top]);
+  }
+
+  // ----- achievements -----
+  function counts(S, now) {
+    const c = { tasks: S.life.tasks, perfect: S.life.perfect, journal: S.life.journal, mood: S.life.mood, habit: Object.assign({}, S.life.habit) };
+    for (const d of Object.keys(S.days)) {
+      const r = S.days[d];
+      for (const id of Object.keys(r.t)) if (r.t[id].done) { c.tasks++; const t = task(S, id), h = t ? t.habit : null; if (h) c.habit[h] = (c.habit[h] || 0) + 1; }
+      if (r.bonus) c.perfect++;
+      if (r.note && r.note.trim()) c.journal++;
+      if (r.mood) c.mood++;
+    }
+    c.day = Math.max(S.life.day, S.program ? clamp(today(S, now), 0, S.program.len) : 0);
+    c.streak = S.best; c.level = level(S.xp).n;
+    c.focus = S.tools.focus.length; c.calm = S.tools.calm.length; c.lift = S.tools.lifts.length; c.books = Object.keys(S.tools.books).length;
+    c.kills = S.hero.kills + S.hero.bosses; c.bosses = S.hero.bosses; c.cards = Object.keys(S.deck).length;
+    return c;
+  }
+  const achValue = (a, c) => (a.t === 'habit' ? c.habit[a.h] || 0 : c[a.t] || 0);
+  function earn(S, now, ev) {
+    const c = counts(S, now);
+    for (const a of D.ACH) if (!S.ach[a.id] && achValue(a, c) >= a.n) { S.ach[a.id] = dayKey(now); ev.push({ type: 'ach', id: a.id }); }
+  }
+  function achievements(S, now) {
+    const c = counts(S, now);
+    return D.ACH.map(a => ({ a, got: S.ach[a.id] || null, have: Math.min(a.n, achValue(a, c)) }));
+  }
+
+  // ----- Character Mode -----
+  const foe = (S, day) => {
+    const b = D.BOSSES.find(x => x.day === day);
+    return b ? Object.assign({ boss: true }, b) : Object.assign({ boss: false }, D.SHADOWS[Math.floor(rnd(S.seed, day, 3) * D.SHADOWS.length)]);
+  };
+  function ratio(S, from, to) {
+    let got = 0, all = 0;
+    for (let d = Math.max(1, from); d <= to; d++) for (const t of tasksOn(S, d)) { all += t.diff; const e = entry(S, d, t.id); if (e && e.done) got += t.diff; }
+    return all ? got / all : 0;
+  }
+  // The shadow of the day falls when three quarters of the day's work is done. A boss looks at the whole week, and
+  // however strong the week was it needs one last hit on its own day: a task done there.
+  function battle(S, day) {
+    const f = foe(S, day), r = f.boss ? ratio(S, day - 6, day) : ratio(S, day, day), at = f.boss ? BOSS_AT : KILL_AT;
+    const won = !!(S.days[day] && S.days[day].won), floor = f.boss && !doneCount(S, day) ? LAST_HIT : 0;
+    return { foe: f, ratio: r, hp: won ? 0 : Math.max(floor, Math.round(100 - (r / at) * 100)), won, at };
+  }
+  function power(S) { return level(S.xp).n * 10 + D.SLOTS.reduce((n, s) => { const g = D.GEAR.find(x => x.id === S.hero.on[s.id]); return n + (g ? g.n * 5 : 0); }, 0); }
+  function drop(S, day, boss) {
+    let tier = 0;
+    if (boss) tier = day >= 66 ? 4 : day >= 35 ? 3 : 2;
+    else { const r = rnd(S.seed, day, 9); tier = r < .08 && day > 20 ? 2 : r < .33 ? 1 : 0; }
+    if (!tier) return null;
+    const pool = D.GEAR.filter(g => g.tier === tier && !S.hero.gear.includes(g.id));
+    return pool.length ? pool[Math.floor(rnd(S.seed, day, 11) * pool.length)] : null;
+  }
+  function strike(S, day, now, ev) {
+    const P = S.program;
+    if (!P.char || day < 1 || day > P.len) return;
+    const b = battle(S, day);
+    if (b.won || b.hp > 0) return;
+    rec(S, day).won = now;
+    const xp = b.foe.boss ? BOSS_XP : KILL_XP;
+    if (b.foe.boss) S.hero.bosses++; else S.hero.kills++;
+    gain(S, xp, dayKey(now));
+    const g = drop(S, day, b.foe.boss);
+    if (g) { S.hero.gear.push(g.id); const cur = D.GEAR.find(x => x.id === S.hero.on[g.slot]); if (!cur || cur.n < g.n) S.hero.on[g.slot] = g.id; }
+    ev.push({ type: 'kill', foe: b.foe, xp, gear: g });
+  }
+  function equip(S, id) { const g = D.GEAR.find(x => x.id === id); if (g && S.hero.gear.includes(id)) S.hero.on[g.slot] = id; }
+
+  // ----- days that passed while the app was closed -----
+  function archive(S, now, why) {
+    const P = S.program; if (!P) return;
+    const c = counts(S, now), day = clamp(today(S, now), 1, P.len);
+    S.past.push({ id: P.id, start: P.start, end: dayKey(now), why, day, tasks: c.tasks - S.life.tasks, perfect: c.perfect - S.life.perfect, best: S.best, hard: P.hard, habits: P.tasks.filter(t => !t.end).length });
+    S.life = { tasks: c.tasks, perfect: c.perfect, journal: c.journal, mood: c.mood, habit: c.habit, day: Math.max(S.life.day, day) };
+  }
+  // Hard Mode: a day that did not keep the streak costs the one pass, and after that the run starts over at Day 1.
+  function hardReset(S, now, ev, day) {
+    const P = S.program;
+    archive(S, now, 'hard');
+    S.days = {}; P.start = dayKey(now); P.settled = 0; P.pass = 0; P.marks = {}; P.resets++; P.finished = null;
+    ev.push({ type: 'reset', day });
+    if (P.fails >= 2) ev.push({ type: 'hardExit' });
+  }
+  function settle(S, now) {
+    const ev = [], P = S.program;
+    if (!P) return ev;
+    const t = today(S, now), L0 = level(S.xp).n;
+    for (let d = P.settled + 1; d <= Math.min(t - 1, P.len); d++) {
+      const r = rec(S, d), k = kept(S, d), n = tasksOn(S, d).length;
+      r.closed = 1; P.settled = d;
+      if (P.char && n && !r.won) ev.push({ type: 'escaped', day: d, foe: foe(S, d), ratio: battle(S, d).ratio });
+      if (k === false) {
+        ev.push({ type: 'missed', day: d, done: doneCount(S, d), of: n });
+        if (P.hard) {
+          P.fails++;
+          if (!P.pass) { P.pass = d; ev.push({ type: 'pass', day: d }); }
+          else { hardReset(S, now, ev, d); break; }
+        }
+      } else if (k === true) P.fails = 0;
+    }
+    if (t > P.len && !P.finished) { P.finished = dayKey(now); ev.push({ type: 'finished' }); }
+    if (S.season && S.season.id !== seasonId(now)) {
+      const old = S.season, xp = seasonXp(S, old.id, old.joined);
+      S.seasons.push({ id: old.id, xp, tier: tier(xp).label, oath: old.oath });
+      S.season = null;
+      ev.push({ type: 'seasonEnd', id: old.id, xp, tier: tier(xp).label });
+    }
+    earn(S, now, ev);
+    if (level(S.xp).n > L0) ev.push({ type: 'level', n: level(S.xp).n });
+    return ev;
+  }
+  function leaveHard(S) { if (S.program) { S.program.hard = false; S.program.fails = 0; } }
+  function restart(S, now) {
+    const P = S.program; if (!P) return;
+    archive(S, now, 'restart');
+    S.days = {}; P.start = dayKey(now); P.settled = 0; P.pass = 0; P.fails = 0; P.marks = {}; P.finished = null; P.n++;
+    for (const t of P.tasks.slice()) if (t.end) P.tasks.splice(P.tasks.indexOf(t), 1);
+    ramp(P.tasks);
+  }
+
+  // ----- changing the program (not in Hard Mode) -----
+  const canEdit = S => !!S.program && !S.program.hard;
+  function addTask(S, what, now) {
+    const P = S.program; if (!canEdit(S)) return null;
+    const day = clamp(today(S, now), 1, P.len);
+    let t;
+    if (typeof what === 'string') {
+      if (!D.HABITS[what] || P.tasks.some(x => x.habit === what && !x.end)) return null;
+      t = makeTask(what, S.quiz, S.quiz ? S.quiz.pace : 1, false);
+      const old = P.tasks.find(x => x.id === what);
+      if (old) t.id = what + '-' + day;                              // it was in the plan before and still has history under the old name
+    } else {
+      const kind = what.kind === 'count' ? 'count' : 'check', freq = clamp(what.freq || 7, 1, 7);
+      t = { id: 'c' + now.toString(36), habit: null, title: String(what.title || 'My task').slice(0, 40), name: String(what.title || 'My task').slice(0, 40), kind, diff: clamp(what.diff || 2, 1, 3), freq, days: FREQ_DAYS[freq].slice(),
+        stat: { [what.stat || 'dis']: 1 }, art: what.art || 'desk', icon: what.icon || 'spark', why: 'Your own task. You know why it is here.' };
+      if (kind === 'count') { t.unit = String(what.unit || 'times').slice(0, 8); t.from = t.to = Math.max(1, Number(what.goal) || 1); t.round = 1; t.step = Math.max(1, Math.round(t.to / 10)); }
+    }
+    t.start = day;
+    P.tasks.push(t);
+    syncClear(S, day);
+    return t;
+  }
+  // The bonus for a cleared board follows the board: a task added or taken away today can change it.
+  function syncClear(S, day) {
+    if (day < 1 || day > S.program.len) return;
+    const r = rec(S, day), key = dateOf(S, day), all = allDone(S, day);
+    if (all && !r.bonus) { r.bonus = CLEAR; gain(S, CLEAR, key); } else if (!all && r.bonus) { gain(S, -r.bonus, key); r.bonus = 0; }
+  }
+  function removeTask(S, id, now) {
+    const P = S.program, t = task(S, id); if (!t || !canEdit(S)) return;
+    const day = today(S, now);
+    if (S.days[day] && S.days[day].t[id]) { unfinish(S, day, t); delete S.days[day].t[id]; }
+    if (Object.keys(S.days).some(d => S.days[d].t[id])) t.end = day - 1; else P.tasks.splice(P.tasks.indexOf(t), 1);
+    syncClear(S, day);
+  }
+  function editTask(S, id, ch) {
+    const t = task(S, id); if (!t || !canEdit(S)) return;
+    if (ch.freq) { t.freq = clamp(ch.freq, 1, 7); t.days = FREQ_DAYS[t.freq].slice(); }
+    if (ch.days) { t.days = ch.days.slice().sort(); t.freq = t.days.length; }
+    if (ch.diff) t.diff = clamp(ch.diff, 1, 3);
+    if (ch.to != null && t.from != null) { t.to = ch.to; if (!t.habit) t.from = ch.to; }
+    if (ch.title && !t.habit) t.title = t.name = String(ch.title).slice(0, 40);
+  }
+
+  // ----- the season -----
+  const seasonId = now => dayKey(now).slice(0, 7);
+  const monthDays = id => { const p = id.split('-').map(Number); return new Date(p[0], p[1], 0).getDate(); };
+  const monthName = id => ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'][Number(id.slice(5)) - 1] + ' ' + id.slice(0, 4);
+  function seasonXp(S, id, joined) { let n = 0; for (const k of Object.keys(S.xpLog)) if (k.slice(0, 7) === id && (!joined || k >= joined)) n += S.xpLog[k]; return n; }
+  // Each league has three divisions (III, II, I). The top league has none.
+  function tier(xp) {
+    const L = D.LEAGUE;
+    let i = 0; while (i + 1 < L.length && xp >= L[i + 1].min) i++;
+    if (i === L.length - 1) return { i, div: 0, name: L[i].name, label: L[i].name, floor: L[i].min, next: null, nextLabel: null, pct: 1, step: i * 3 };
+    const size = (L[i + 1].min - L[i].min) / 3, k = Math.min(2, Math.floor((xp - L[i].min) / size)), names = ['III', 'II', 'I'];
+    const floor = Math.round(L[i].min + k * size), next = Math.round(L[i].min + (k + 1) * size);
+    return { i, div: 3 - k, name: L[i].name, label: L[i].name + ' ' + names[k], floor, next, nextLabel: k < 2 ? L[i].name + ' ' + names[k + 1] : L[i + 1].name + (i + 1 < L.length - 1 ? ' III' : ''), pct: (xp - floor) / (next - floor), step: i * 3 + k };
+  }
+  function joinSeason(S, oath, now) { S.season = { id: seasonId(now), oath: String(oath || '').trim().slice(0, 60), joined: dayKey(now) }; return act(S, now, () => {}); }
+  // The table. Rivals are simulated: each has a pace, good and bad days, and the odd day off.
+  function board(S, now) {
+    const id = seasonId(now), key = dayKey(now), dayN = Number(key.slice(8)), h = hash(id), part = clamp((now - dayStart(key)) / DAY, 0, 1);
+    const rivalDay = (i, d) => { const r = rnd(h, i, d); return r < .11 ? 0 : Math.round(D.RIVALS[i].pace * (.55 + .9 * rnd(h, i + 77, d)) / 5) * 5; };
+    const joined = !!(S.season && S.season.id === id), from = joined ? Number(S.season.joined.slice(8)) : 1;   // the table counts from the day you took the oath, so a late start is still a fair race
+    const rows = D.RIVALS.map((r, i) => {
+      let before = 0; for (let d = from; d < dayN; d++) before += rivalDay(i, d);
+      const full = rivalDay(i, dayN), now_ = Math.round(full * Math.min(1, part * 1.15) / 5) * 5;
+      let st = Math.floor(rnd(h, i, 99) * 9); for (let d = dayN - 1; d >= 1 && rivalDay(i, d) > 0; d--) st++;
+      return { you: false, name: r.name, flag: r.flag, oath: r.oath, xp: before + now_, today: now_, was: before, streak: st + (now_ > 0 ? 1 : 0), i };
+    });
+    const mine = joined ? seasonXp(S, id, S.season.joined) : 0, mineToday = joined ? S.xpLog[key] || 0 : 0;
+    rows.push({ you: true, name: S.name || 'You', flag: '', oath: S.season ? S.season.oath : '', xp: mine, today: mineToday, was: mine - mineToday, streak: S.program ? streak(S, today(S, now)) : 0 });
+    const rank = (list, f) => list.slice().sort((a, b) => f(b) - f(a) || (a.you ? 1 : -1)).forEach((r, n) => { r[f === byNow ? 'rank' : 'prev'] = n + 1; });
+    const byNow = r => r.xp, byWas = r => r.was;
+    rank(rows, byNow); rank(rows, byWas);
+    rows.sort((a, b) => a.rank - b.rank);
+    const me = rows.find(r => r.you);
+    // What the people in your league make on an average day, for the dotted line on the chart.
+    const mates = rows.filter(r => !r.you && tier(r.xp).i === tier(me.xp).i);
+    const avg = mates.length ? Math.round(mates.reduce((n, r) => n + D.RIVALS[r.i].pace * .9, 0) / mates.length) : 0;
+    const daily = []; for (let d = 1; d <= dayN; d++) daily.push(joined && d >= from ? S.xpLog[id + '-' + pad(d)] || 0 : 0);
+    return { id, name: monthName(id), rows, me, tier: tier(me.xp), avg, daily, from, dayN, days: monthDays(id), left: dayStart(addDays(id + '-' + pad(monthDays(id)), 1)) - now, joined };
+  }
+
+  // ----- friends: a snapshot code, since there is no server to keep anyone in touch -----
+  const b64 = { to: s => btoa(String.fromCharCode.apply(null, new TextEncoder().encode(s))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''),
+    from: s => new TextDecoder().decode(Uint8Array.from(atob(s.replace(/-/g, '+').replace(/_/g, '/')), c => c.charCodeAt(0))) };
+  function myCode(S, now) {
+    const t = clamp(today(S, now), 0, LEN), recent = [];
+    for (let d = t; d >= 1 && recent.length < 5; d--) for (const x of tasksOn(S, d)) { const e = entry(S, d, x.id); if (e && e.done && recent.length < 5) recent.push([title(x, d), d, e.xp]); }
+    const sx = S.season ? seasonXp(S, S.season.id, S.season.joined) : 0;
+    return 'A66-' + b64.to(JSON.stringify({ n: (S.name || 'Player').slice(0, 20), d: t, s: S.program ? streak(S, t) : 0, l: level(S.xp).n, x: sx, t: tier(sx).label, o: S.season ? S.season.oath : '', k: doneCount(S, t), r: recent, a: dayKey(now), u: S.seed }));
+  }
+  function readCode(code) {
+    try {
+      const m = /A66-([A-Za-z0-9_-]+)/.exec(String(code)); if (!m) return null;
+      const o = JSON.parse(b64.from(m[1]));
+      if (!o || typeof o.n !== 'string' || typeof o.d !== 'number') return null;
+      return { name: o.n.slice(0, 20), day: o.d | 0, streak: o.s | 0, level: o.l | 0, xp: o.x | 0, tier: String(o.t || 'Bronze III').slice(0, 20), oath: String(o.o || '').slice(0, 60), todayDone: o.k | 0,
+        recent: Array.isArray(o.r) ? o.r.slice(0, 5).map(r => [String(r[0]).slice(0, 48), r[1] | 0, r[2] | 0]) : [], at: String(o.a || ''), uid: o.u | 0 };
+    } catch (e) { return null; }
+  }
+  function addFriend(S, code, now) {
+    const f = readCode(code);
+    if (!f) return { ok: false, why: 'That does not look like an Ascend 66 code.' };
+    if (f.uid === S.seed) return { ok: false, why: 'That is your own code.' };
+    const i = S.friends.findIndex(x => x.uid === f.uid);
+    f.added = i >= 0 ? S.friends[i].added : dayKey(now);
+    if (i >= 0) S.friends[i] = f; else S.friends.push(f);
+    return { ok: true, friend: f, fresh: i < 0 };
+  }
+
+  // ----- the card of the day -----
+  function card(S, now, draw) {
+    const key = dayKey(now);
+    if (!S.cards[key] && draw) {
+      const h = hash(key), r = rnd(S.seed, h, 1);
+      let acc = 0, ri = 0; for (let i = 0; i < D.RARITY.length; i++) { acc += D.RARITY[i].odds; if (r < acc) { ri = i; break; } ri = i; }
+      const q = Math.floor(rnd(S.seed, h, 2) * D.QUOTES.length);
+      S.cards[key] = { q, r: ri };
+      S.deck[q] = Math.max(S.deck[q] || 0, ri + 1);
+    }
+    const c = S.cards[key];
+    return c ? { drawn: true, quote: D.QUOTES[c.q], rarity: D.RARITY[c.r], r: c.r } : { drawn: false };
+  }
+  const drawCard = (S, now) => act(S, now, () => { card(S, now, true); });
+
+  // ----- the tools: each one feeds the matching task of the day -----
+  function capped(S, now, what, max) { const k = dayKey(now), c = S.tools.cap[k] || (S.tools.cap = { [k]: {} })[k]; if ((c[what] || 0) >= max) return true; c[what] = (c[what] || 0) + 1; return false; }
+  function feed(S, tool, by, now, ev, day) {
+    const t = tasksOn(S, day).find(x => H(x).tool === tool && !(entry(S, day, x.id) || {}).done);
+    if (!t) return;
+    const e = touch(S, day, t.id); e.v = snap(e.v + by, .001); e.skip = 0;
+    if (e.v >= target(t, day)) finish(S, day, t, now, ev); else ev.push({ type: 'fed', id: t.id, by });
+  }
+  function toolXp(S, now, ev, what, max, xp) { if (!capped(S, now, what, max)) { gain(S, xp, dayKey(now)); ev.push({ type: 'bonus', what, xp }); } }
+  const logFocus = (S, min, now) => act(S, now, (ev, day) => { S.tools.focus.push({ at: now, min }); toolXp(S, now, ev, 'focus', 4, 5); feed(S, 'focus', min, now, ev, day); });
+  const logCalm = (S, id, min, now) => act(S, now, (ev, day) => { S.tools.calm.push({ at: now, id, min }); toolXp(S, now, ev, 'calm', 2, 5); feed(S, 'calm', min, now, ev, day); });
+  const logLock = (S, min, now) => act(S, now, (ev, day) => { S.tools.lock.push({ at: now, min }); toolXp(S, now, ev, 'lock', 2, 5); feed(S, 'lock', min, now, ev, day); });
+  // session: { name, min, moves: [{ name, sets: [{ reps, kg }] }] }
+  function logLift(S, session, now) {
+    return act(S, now, (ev, day) => {
+      let sets = 0, vol = 0; const reps = { pushups: 0, situps: 0, squats: 0 };
+      for (const m of session.moves) for (const s of m.sets) {
+        sets++; vol += (s.kg || 0) * (s.reps || 0);
+        const n = m.name.toLowerCase();
+        if (n.indexOf('push-up') === 0) reps.pushups += s.reps; else if (n.indexOf('sit-up') === 0) reps.situps += s.reps; else if (n === 'squat' && !s.kg) reps.squats += s.reps;
+      }
+      S.tools.lifts.push({ at: now, name: session.name, min: session.min, sets, vol: Math.round(vol), moves: session.moves.filter(m => m.sets.length).map(m => [m.name, m.sets.length]) });
+      if (S.tools.lifts.length > 60) S.tools.lifts.shift();
+      toolXp(S, now, ev, 'lift', 1, 10);
+      feed(S, 'lift', session.min, now, ev, day);
+      for (const h of Object.keys(reps)) if (reps[h]) { const t = tasksOn(S, day).find(x => x.habit === h); if (t && !(entry(S, day, t.id) || {}).done) { const e = touch(S, day, t.id); e.v += reps[h]; if (e.v >= target(t, day)) finish(S, day, t, now, ev); } }
+    });
+  }
+  const finishBook = (S, id, now) => act(S, now, ev => { if (!S.tools.books[id]) { S.tools.books[id] = dayKey(now); gain(S, 10, dayKey(now)); ev.push({ type: 'bonus', what: 'book', xp: 10 }); } });
+  function logFood(S, item, now) {
+    return act(S, now, (ev, day) => {
+      const k = dayKey(now), list = S.tools.fuel[k] || (S.tools.fuel[k] = []);
+      list.push({ n: String(item.n).slice(0, 40), k: Math.max(0, Math.round(item.k) || 0), p: Math.max(0, Math.round(item.p) || 0) });
+      const t = tasksOn(S, day).find(x => x.habit === 'protein'), sum = list.reduce((n, f) => n + f.p, 0);
+      if (t) { const e = touch(S, day, t.id); e.v = sum; e.skip = 0; if (sum >= target(t, day)) finish(S, day, t, now, ev); }
+    });
+  }
+  function dropFood(S, i, now) {
+    return act(S, now, (ev, day) => {
+      const list = S.tools.fuel[dayKey(now)]; if (!list || !list[i]) return;
+      list.splice(i, 1);
+      const t = tasksOn(S, day).find(x => x.habit === 'protein'), sum = list.reduce((n, f) => n + f.p, 0);
+      if (t) { const e = touch(S, day, t.id); e.v = sum; if (sum < target(t, day)) unfinish(S, day, t); }
+    });
+  }
+  const fuel = (S, now) => { const list = S.tools.fuel[dayKey(now)] || []; return { list, kcal: list.reduce((n, f) => n + f.k, 0), protein: list.reduce((n, f) => n + f.p, 0) }; };
+
+  // ----- insight -----
+  function series(S, day) {
+    const you = [], plan = []; let a = 0, b = 0;
+    for (let d = 1; d <= Math.min(day, S.program ? S.program.len : 0); d++) { a += doneCount(S, d); b += tasksOn(S, d).length; you.push(a); plan.push(b); }
+    return { you, plan, today: S.program ? doneCount(S, day) : 0 };
+  }
+  // Then and now for the amount habits: what the questions said, against what was logged in the last seven days.
+  function shifts(S, day) {
+    const out = [], P = S.program; if (!P || !S.quiz) return out;
+    for (const t of P.tasks) {
+      if (t.end || !t.habit) continue;
+      const h = H(t); if (!h.ask || S.quiz[h.ask] == null) continue;
+      const q = D.QUIZ.find(x => x.id === h.ask); let n = 0, sum = 0, hit = 0;
+      for (let d = day; d >= Math.max(1, day - 13) && n < 7; d--) { if (!tasksOn(S, d).includes(t)) continue; if (d === day && !(entry(S, d, t.id) || {}).done) continue; n++; const e = entry(S, d, t.id); if (e) { sum += e.v; if (e.done) hit++; } }
+      if (n < 3) continue;
+      out.push({ id: t.id, name: h.name, icon: h.icon, before: q.a[S.quiz[h.ask]], now: h.kind === 'count' ? num(Math.round(sum / n * 10) / 10) + ' ' + h.unit + ' a day' : hit + ' of the last ' + n + ' days', goal: title(t, day), good: hit / n >= .5 });
+    }
+    return out.sort((a, b) => Number(b.good) - Number(a.good)).slice(0, 4);
+  }
+  function week(S, id, day) {      // what was logged for one task on each of the last seven days
+    const t = task(S, id), out = [];
+    for (let d = day - 6; d <= day; d++) { const on = d >= 1 && t && tasksOn(S, d).includes(t), e = on ? entry(S, d, id) : null; out.push({ day: d, on, v: e ? (H(t).kind === 'count' ? e.v : e.done ? 1 : 0) : 0, goal: on ? (H(t).kind === 'count' ? target(t, d) : 1) : 0, done: !!(e && e.done) }); }
+    return out;
+  }
+  function rates(S, day) {         // share of tasks done per weekday, and the best and weakest habit
+    const wd = [0, 1, 2, 3, 4, 5, 6].map(() => [0, 0]), per = {}, hours = [0, 0, 0, 0];
+    for (let d = 1; d < day; d++) for (const t of tasksOn(S, d)) {
+      const e = entry(S, d, t.id), ok = !!(e && e.done), w = weekdayOf(S, d);
+      wd[w][1]++; if (ok) wd[w][0]++;
+      const p = per[t.id] || (per[t.id] = [0, 0, t]); p[1]++; if (ok) { p[0]++; const hr = new Date(e.done).getHours(); hours[hr < 4 ? 3 : hr < 12 ? 0 : hr < 17 ? 1 : hr < 22 ? 2 : 3]++; }
+    }
+    const list = Object.keys(per).map(k => ({ t: per[k][2], rate: per[k][0] / per[k][1], n: per[k][1] })).filter(x => x.n >= 2).sort((a, b) => b.rate - a.rate);
+    return { weekdays: wd.map(x => (x[1] ? x[0] / x[1] : null)), best: list[0] || null, worst: list.length > 1 ? list[list.length - 1] : null, hours, total: wd.reduce((n, x) => n + x[1], 0), done: wd.reduce((n, x) => n + x[0], 0) };
+  }
+  function suggestions(S, day) {
+    const P = S.program; if (!P || P.hard) return [];
+    const has = h => P.tasks.some(t => t.habit === h && !t.end), out = [];
+    for (const s of D.SUGGEST) if (!S.dismissed[s.id] && (!s.need.length || s.need.some(has)) && !s.lack.some(has)) out.push({ kind: 'add', id: s.id, habit: s.habit, title: s.title, why: s.why });
+    for (const t of P.tasks) {                                    // a task that has been easy for a week can go up a step
+      if (t.end || t.from == null || !t.habit || H(t).kind !== 'count' || S.dismissed['up-' + t.id + '-' + Math.floor(day / 7)]) continue;
+      const w = week(S, t.id, day - 1).filter(x => x.on);
+      if (w.length >= 3 && w.every(x => x.done) && day > 7 && day < P.len - 7) out.push({ kind: 'raise', id: 'up-' + t.id + '-' + Math.floor(day / 7), task: t.id, title: 'Raise ' + H(t).name.toLowerCase(), why: 'You have not missed it in a week. The goal moves from ' + num(t.to) + ' to ' + num(snap(t.to * 1.2, H(t).round)) + ' ' + H(t).unit + '.', to: snap(t.to * 1.2, H(t).round) });
+    }
+    return out.slice(0, 5);
+  }
+  function takeSuggestion(S, s, now) {
+    S.dismissed[s.id] = 1;
+    if (s.kind === 'add') return addTask(S, s.habit, now);
+    if (s.kind === 'raise') { editTask(S, s.task, { to: s.to }); return task(S, s.task); }
+    return null;
+  }
+
+  // ----- a sample journey, so every screen has something to show before the first real day -----
+  function sample(now, seed) {
+    const S = fresh(seed == null ? 6614 : seed), days = 13, first = addDays(dayKey(now), -days), start = dayStart(first), oath = 'Run 5 km without stopping';
+    S.name = 'Kai'; S.sample = true;
+    const quiz = { goal: 3, wake: 1, water: 0, move: 1, sleep: 1, phone: 1, read: 0, focus: 1, grit: 1, self: 1, pace: 1 };
+    begin(S, quiz, ['wake', 'water', 'run', 'pushups', 'meditate', 'read', 'screen', 'journal'], { char: true }, start + 5 * 36e5);
+    S.season = { id: seasonId(start), oath, joined: first };
+    const notes = ['Harder than I thought to get out of bed. Did it anyway.', 'Legs are sore. Water is easy, reading is not.', 'First run without stopping to walk.', 'Skipped the phone thing. Annoyed at myself.', 'Woke up before the alarm. Strange feeling.', 'Read on the train instead of scrolling.', 'Bad day at work. Did the two easy ones and went to bed.', 'One week. I did not expect to be here.', 'Push-ups felt lighter today.', 'Meditation is the one I keep wanting to skip.', 'Ran in the rain. Worth it.', 'Finished the book I started in March.', 'Tired but clear headed.'];
+    for (let d = 1; d <= days; d++) {
+      const base = dayStart(addDays(first, d - 1));
+      settle(S, base + 36e5);
+      const lazy = d === 7 || d === 4;
+      tasksOn(S, d).forEach((t, i) => {
+        const r = rnd(S.seed, d, i), at = base + (3 + Math.floor(rnd(S.seed, d, i + 20) * 15)) * 36e5;
+        if (r < (lazy ? .45 : .9)) complete(S, t.id, at); else if (r > .97) skip(S, t.id, at);
+        else if (H(t).kind === 'count') setAmount(S, t.id, snap(target(t, d) * .5, H(t).round), at);
+      });
+      setMood(S, lazy ? 2 : 3 + Math.floor(rnd(S.seed, d, 50) * 3), base + 17 * 36e5);
+      if (d !== 9 && d !== 11) setNote(S, notes[d - 1], base + 18 * 36e5);
+      if (d % 2) drawCard(S, base + 5 * 36e5);
+      if (d % 3 === 0) logFocus(S, 25, base + 11 * 36e5);
+      if (d % 4 === 0) logCalm(S, 'box', 4, base + 3 * 36e5);
+    }
+    logLift(S, { name: 'Push Day', min: 42, moves: [{ name: 'Bench press', sets: [{ reps: 8, kg: 60 }, { reps: 8, kg: 60 }, { reps: 7, kg: 60 }, { reps: 6, kg: 60 }] }, { name: 'Overhead press', sets: [{ reps: 6, kg: 35 }, { reps: 6, kg: 35 }, { reps: 5, kg: 35 }] }, { name: 'Dip', sets: [{ reps: 8, kg: 0 }, { reps: 8, kg: 0 }, { reps: 6, kg: 0 }] }] }, dayStart(addDays(first, 11)) + 14 * 36e5);
+    S.friends.push({ name: 'Deniz', day: 21, streak: 12, level: 14, xp: 1980, tier: 'Gold II', oath: 'Run a 10K in November', todayDone: 5, recent: [['Lights out by 23:00', 21, 20], ['Drink 2.5 L of water', 21, 10], ['Run 4 km', 20, 30], ['Read 20 pages', 20, 10]], at: dayKey(now), uid: 424242, added: addDays(first, 3), sample: true });
+    settle(S, now);
+    if (!S.season) S.season = { id: seasonId(now), oath, joined: seasonId(now) + '-01' };   // the month turned over during the sample: stay in the league
+    const t = tasksOn(S, days + 1)[0];
+    if (t) complete(S, t.id, Math.min(now, dayStart(dayKey(now)) + 36e5));         // one already done today, so the Done tab is not empty
+    return S;
+  }
+
+  return { LEN, DAY, XP, CLEAR, DIFF, FREQ_DAYS, MILESTONES, D, dayKey, addDays, diffDays, dayStart, noon, rnd, hash, clock, span, num, fresh, load, backup, baseRating, suggest, makeTask, buildProgram, begin, task, today, dateOf, weekdayOf, tasksOn, target, title,
+    progressText, freqText, H, entry, status, doneCount, allDone, kept, streak, taskStreak, level, need, complete, setAmount, addAmount, undo, skip, unskip, setMood, setNote, ratings, overall, klass, counts, achievements,
+    foe, battle, power, equip, gearBonus, settle, leaveHard, restart, canEdit, addTask, removeTask, editTask, seasonId, monthName, seasonXp, tier, joinSeason, board, myCode, readCode, addFriend, card, drawCard,
+    logFocus, logCalm, logLock, logLift, finishBook, logFood, dropFood, fuel, series, shifts, week, rates, suggestions, takeSuggestion, sample };
+})();
+if (typeof module !== 'undefined') module.exports = E66;

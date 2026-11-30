@@ -118,3 +118,6 @@ const sum = pick => files.filter(f => pick(f.to)).reduce((n, f) => n + f.bytes.l
 console.log('dist/artifact/index.html  ' + kb(Buffer.byteLength(artifact)) + '. Publish it with the ' + have.size + ' pictures in assets/ (' + kb(sum(f => f.startsWith('assets/'))) + ').');
 console.log('dist/site/                version ' + version + (day ? ' of ' + day : '') + ': the page ' + kb(Buffer.byteLength(page)) + ', ' + files.length + ' files beside it ('
   + kb(sum(() => true)) + '), ' + offline.length + ' of them kept for offline use (' + kb(Buffer.byteLength(page) + sum(f => offline.includes(f))) + ').');
+
+// The second app, Ascend 66, has its own folder and its own build. It is served from 66/ beside this one.
+require('./ascend66/build.js');

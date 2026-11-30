@@ -1,0 +1,291 @@
+// ---------- the pages behind the chips, and the two tabs that read the journey back ----------
+const topPage = () => ui.pages[ui.pages.length - 1] || null;
+const pct = v => Math.round(v * 100) + '%';
+// A button that asks to be tapped twice before it does something that cannot be taken back.
+function sure(t, html) {
+  if (t.classList.contains('sure')) return true;
+  const was = t.innerHTML;
+  t.classList.add('sure'); t.innerHTML = html; sfx.tap(); buzz(12);
+  setTimeout(() => { if (t.isConnected && t.classList.contains('sure')) { t.classList.remove('sure'); t.innerHTML = was; } }, 3600);
+  return false;
+}
+
+// ----- achievements -----
+// An achievement as an emblem: a hexagon in the colour of its tier.
+function achArt(a, big, locked) {
+  return `<span class="aart t${a.tier}${big ? ' big' : ''}${locked ? ' no' : ''}"><svg viewBox="0 0 64 64" aria-hidden="true"><path class="a1" d="M32 2.5l25.5 14.8v29.400L32 61.500 6.500 46.700V17.300z"/><path class="a2" d="M32 9.500l19.500 11.300v22.400L32 54.500 12.500 43.200V20.800z"/></svg>${locked ? '<b>?</b>' : ic(a.icon)}</span>`;
+}
+PAGES.ach = () => {
+  const list = E.achievements(S, now()), got = list.filter(x => x.got).length;
+  const tiers = [1, 2, 3, 4].map(n => { const of = list.filter(x => x.a.tier === n); return `<div class="t${n}"><b>${of.filter(x => x.got).length}<small>/${of.length}</small></b><span>${D.TIERS[n]}</span></div>`; }).join('');
+  return `${phead('Achievements')}<div class="pbody">
+    <div class="achtop"><p class="bignum"><b data-roll="${got}" data-from="0" data-keep>${got}</b><em>/ ${list.length}</em></p>${meter(got / list.length, 'fat')}<div class="tiers">${tiers}</div></div>
+    <div class="agrid">${list.map(x => `<button class="atile t${x.a.tier}${x.got ? ' got' : ''}" data-act="sheet:ach:${x.a.id}" data-key="a-${x.a.id}">${achArt(x.a, false, !x.got)}<span>${esc(x.a.name)}</span>${x.got ? '' : `<i class="apg"><i style="--p:${(x.have / x.a.n).toFixed(3)}"></i></i>`}</button>`).join('')}</div>
+  </div>`;
+};
+SHEETS.ach = p => {
+  const x = E.achievements(S, now()).find(y => y.a.id === p.a); if (!x) return '';
+  const a = x.a;
+  return `<div class="sh-body achsheet t${a.tier}">${achArt(a, true, !x.got)}<p class="mono">${D.TIERS[a.tier]}</p><h2 class="sh-h">${esc(a.name)}</h2><p class="sub center">${esc(a.desc)}</p>
+    ${x.got ? `<p class="pill">${ic('check')} Unlocked on ${longDate(x.got)}</p>` : `${meter(x.have / a.n, 'fat')}<p class="mono">${fmt(x.have)} / ${fmt(a.n)}</p>`}
+    <button class="key cr big" data-act="closeSheet">Close</button></div>`;
+};
+
+// ----- the rating -----
+PAGES.rating = p => {
+  const when = p.when || 'now', r0 = E.ratings(S, 'day1'), r = E.ratings(S, when), cur = E.ratings(S, 'now'), L = E.level(S.xp), kl = E.klass(cur), P = S.program, gear = E.gearBonus(S), gsum = Object.keys(gear).reduce((n, k) => n + gear[k], 0);
+  const seg = (k, name) => `<button class="${when === k ? 'on' : ''}" data-act="rWhen:${k}">${name}</button>`;
+  const d = E.overall(r) - E.overall(r0);
+  return `${phead('Rating')}<div class="pbody">
+    <div class="seg2 three">${seg('day1', 'Day 1')}${seg('now', 'Current')}${seg('day66', 'Day 66')}</div>
+    <div class="overall${when === 'day66' ? ' hot' : ''}"><b data-roll="${E.overall(r)}" data-from="0" data-keep>${E.overall(r)}</b><div><span>Overall</span><em>${when === 'day1' ? 'where the questions put you' : d > 0 ? ic('tri') + '+' + d + (when === 'now' ? ' since Day 1' : ' if you keep showing up') : 'out of 99'}</em></div></div>
+    ${statRows(r, when === 'day1' ? null : r0)}
+    ${when === 'now' && gsum ? `<p class="fine">${ic('sword')} Includes +${gsum} from the gear you are wearing.</p>` : ''}
+    <div class="lvl"><div class="lvring sm"><i></i><b>${L.n}</b></div><div class="lv-t"><b>Level ${L.n}</b><span>${fmt(L.into)} / ${fmt(L.need)} XP to level ${L.n + 1}</span>${meter(L.into / L.need)}</div><em><b data-roll="${S.xp}" data-keep>${fmt(S.xp)}</b>XP</em></div>
+    <div class="classcard">${cover(kl.art)}<i class="shade"></i><span class="mono">Your class</span><b>${kl.name}</b><em>${kl.line}</em></div>
+    <div class="panel">${lab('What moves each bar')}${D.STATS.map(s => {
+      const feed = P.tasks.filter(t => !t.end && (E.H(t).stat || {})[s.id]).map(t => esc(E.H(t).name));
+      return `<div class="feedrow h-${s.hue}"><i class="sic">${ic(s.icon)}</i><div><b>${s.name}</b><p>${s.line}</p><small>${feed.length ? feed.join(' · ') : 'Nothing in your program feeds this yet.'}</small></div></div>`;
+    }).join('')}</div>
+    <p class="fine">Every finished task adds to the bars it feeds, and a little to Discipline and Confidence. Day 66 is where this program can take you if nothing is missed.</p>
+  </div>`;
+};
+acts.rWhen = (t, w) => { const p = topPage(); if (p) { p.when = w; sfx.tap(); render(); } };
+
+// ----- insight -----
+function lineChart(you, plan) {
+  const W = 320, H = 150, L = 6, R = 6, T = 12, B = 22, len = plan.length, max = Math.max(1, plan[len - 1]);
+  const x = i => L + (i / Math.max(1, len - 1)) * (W - L - R), y = v => T + (1 - v / max) * (H - T - B);
+  const path = a => a.map((v, i) => (i ? 'L' : 'M') + x(i).toFixed(1) + ' ' + y(v).toFixed(1)).join('');
+  const n = you.length, lx = x(Math.max(0, n - 1)), ly = y(you[n - 1] || 0);
+  let weeks = ''; for (let d = 7; d < len; d += 7) weeks += `<path d="M${x(d - 1).toFixed(1)} ${T}V${H - B}"/>`;
+  return `<svg class="chart" viewBox="0 0 ${W} ${H}" role="img" aria-label="Tasks completed against the plan"><defs><linearGradient id="g-you" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ff6a1a" stop-opacity=".45"/><stop offset="1" stop-color="#ff6a1a" stop-opacity="0"/></linearGradient></defs>
+    <g class="grid">${weeks}<path d="M${L} ${H - B}H${W - R}"/></g><path class="plan" d="${path(plan)}"/>
+    ${n > 1 ? `<path class="area" d="${path(you)}L${lx.toFixed(1)} ${H - B}L${L} ${H - B}Z" fill="url(#g-you)"/><path class="you" d="${path(you)}"/>` : ''}
+    <circle class="halo" cx="${lx.toFixed(1)}" cy="${ly.toFixed(1)}" r="9"/><circle class="dot" cx="${lx.toFixed(1)}" cy="${ly.toFixed(1)}" r="4"/>
+    <g class="axis"><text x="${L}" y="${H - 6}">Day 1</text><text x="${x(32).toFixed(1)}" y="${H - 6}" text-anchor="middle">33</text><text x="${W - R}" y="${H - 6}" text-anchor="end">66</text></g></svg>`;
+}
+function analysis(ra) {
+  const out = [];
+  if (ra.total < 6) return out;
+  const WDN = ['Sundays', 'Mondays', 'Tuesdays', 'Wednesdays', 'Thursdays', 'Fridays', 'Saturdays'], wd = ra.weekdays.map((v, i) => [v, i]).filter(x => x[0] != null);
+  out.push(['check', `You have finished <b>${ra.done} of ${ra.total}</b> tasks so far. That is ${pct(ra.done / ra.total)}.`]);
+  if (wd.length >= 4) {
+    const hi = wd.reduce((a, b) => (b[0] > a[0] ? b : a)), lo = wd.reduce((a, b) => (b[0] < a[0] ? b : a));
+    if (hi[0] - lo[0] >= .1) { out.push(['trend', `<b>${WDN[hi[1]]}</b> are your strongest day (${pct(hi[0])}).`]); out.push(['calendar', `<b>${WDN[lo[1]]}</b> are where it slips (${pct(lo[0])}). Put the easy tasks first on that day.`]); }
+  }
+  if (ra.best) out.push(['star', `Your most reliable habit is <b>${esc(E.H(ra.best.t).name)}</b>, done ${pct(ra.best.rate)} of the time.`]);
+  if (ra.worst && ra.best && ra.worst.rate < ra.best.rate - .1) out.push(['target', `<b>${esc(E.H(ra.worst.t).name)}</b> is the one that gets away (${pct(ra.worst.rate)}). Make it smaller, or do it first.`]);
+  if (ra.done >= 8) out.push(['clock', `You get most of it done <b>${['in the morning', 'in the afternoon', 'in the evening', 'late at night'][ra.hours.indexOf(Math.max.apply(null, ra.hours))]}</b>.`]);
+  return out;
+}
+TABS.insight = () => {
+  const P = S.program, t = Math.min(today(), P.len), r = E.ratings(S, 'now'), r0 = E.ratings(S, 'day1'), kl = E.klass(r);
+  const se = E.series(S, t), plan = E.series(S, P.len).plan, ra = E.rates(S, today()), sug = E.suggestions(S, t), sh = E.shifts(S, t), an = analysis(ra);
+  const did = se.you[se.you.length - 1] || 0, due = se.plan[se.plan.length - 1] || 0;
+  const wd = ra.weekdays, known = wd.filter(v => v != null), hi = known.length ? Math.max.apply(null, known) : -1;
+  const weak = D.STATS.slice().sort((a, b) => r[a.id] - r[b.id]).map(s => s.id), tips = D.TIPS.slice().sort((a, b) => weak.indexOf(a.stat) - weak.indexOf(b.stat)).slice(0, 4);
+  let moods = ''; for (let d = Math.max(1, t - 13); d <= t; d++) { const m = S.days[d] && S.days[d].mood; moods += `<i class="${m ? 'm' + m : ''}"><b>${d}</b></i>`; }
+  return `<div class="insight" data-key="insight">
+    <header class="thead"><h1>Insight</h1><p>Day ${t} of ${P.len}</p></header>
+    <button class="classcard" data-act="page:rating">${cover(kl.art)}<i class="shade"></i><span class="mono">Your class</span><b>${kl.name}</b><em>${kl.line}</em><span class="ov"><b data-roll="${E.overall(r)}" data-keep>${E.overall(r)}</b><small>overall${E.overall(r) > E.overall(r0) ? ' · +' + (E.overall(r) - E.overall(r0)) : ''}</small></span></button>
+    ${sug.length ? `<section class="sugs" data-key="sugs">${lab('Suggested for you', sug.length > 1 ? sug.length + ' ideas' : '')}<div class="sugrow">${sug.map(s => `<div class="sug" data-key="sug-${s.id}">${s.kind === 'add' ? pic(D.HABITS[s.habit].art, '', .9) + '<i class="shade"></i>' : ''}<p class="mono">${s.kind === 'raise' ? 'Step up' : 'New habit'}</p><b>${esc(s.title)}</b><p>${esc(s.why)}</p><div class="row"><button class="key or" data-act="sugTake:${s.id}">${ic(s.kind === 'raise' ? 'trend' : 'plus')}${s.kind === 'raise' ? 'Raise it' : 'Add it'}</button><button class="key gh" data-act="sugSkip:${s.id}">Not now</button></div></div>`).join('')}</div></section>` : ''}
+    <section class="panel">${lab('Tasks completed', `${did} of ${due}`)}${lineChart(se.you, plan)}<p class="legend"><i class="you"></i>You<i class="plan"></i>The plan${due ? `<b>${pct(did / due)}</b>` : ''}</p></section>
+    <section class="panel">${lab('What the days say')}${an.length ? an.map(a => `<p class="aline">${ic(a[0])}<span>${a[1]}</span></p>`).join('') : `<p class="aline dim">${ic('hourglass')}<span>There is not enough to read yet. Come back after a few days.</span></p>`}</section>
+    <section class="panel">${lab('By weekday', 'share of tasks done')}<div class="wbars">${[1, 2, 3, 4, 5, 6, 0].map(w => `<div class="${wd[w] == null ? 'na' : wd[w] === hi ? 'top' : ''}"><i style="--p:${(wd[w] || 0).toFixed(3)}"></i><b>${WD[w].charAt(0)}</b><small>${wd[w] == null ? '' : Math.round(wd[w] * 100)}</small></div>`).join('')}</div></section>
+    ${sh.length ? `<section class="panel">${lab('Then and now')}${sh.map(x => `<div class="shift${x.good ? ' good' : ''}">${ic(x.icon)}<div><b>${esc(x.name)}</b><p><span>Before</span>${esc(x.before)}</p><p class="nowp"><span>Now</span>${esc(x.now)}</p></div>${ic(x.good ? 'trend' : 'hourglass', 'mark')}</div>`).join('')}</section>` : ''}
+    <section class="panel">${lab('Mood', 'last two weeks')}<div class="moodrow">${moods}</div><p class="fine">Log it in the Journal tab. It takes one tap.</p></section>
+    <section class="tips">${lab('For your weakest side')}<div class="tiprow">${tips.map(x => `<div class="tip h-${STAT[x.stat].hue}"><p class="mono">${ic(STAT[x.stat].icon)}${STAT[x.stat].name}</p><b>${esc(x.title)}</b><p>${esc(x.text)}</p></div>`).join('')}</div></section>
+  </div>`;
+};
+const findSug = id => E.suggestions(S, Math.min(today(), S.program.len)).find(s => s.id === id);
+acts.sugTake = (t, id) => { const s = findSug(id); if (!s) return; const tk = E.takeSuggestion(S, s, now()); commit(); sfx.done(); buzz(14); toast(`${ic('check')} ${s.kind === 'raise' ? 'Goal raised.' : `<b>${esc(tk ? E.H(tk).name : s.title)}</b> joins your program today.`}`, 'good', 3000); };
+acts.sugSkip = (t, id) => { S.dismissed[id] = 1; sfx.tap(); commit(); };
+
+// ----- the journal -----
+const photoKey = d => S.program.id + ':' + d;
+function jrow(d, t) {
+  const r = S.days[d] || { t: {} }, ts = E.tasksOn(S, d), done = E.doneCount(S, d), open = !!ui.open['j' + d], k = E.kept(S, d);
+  const dots = ts.map(x => { const e = r.t[x.id]; return `<i class="${e && e.done ? 'ok' : e && e.skip ? 'sk' : 'no'}"></i>`; }).join('');
+  const tasks = open ? `<ul class="jtasks">${ts.map(x => { const s = E.status(S, d, x); return `<li class="${s.st}">${ic(s.st === 'done' ? 'check' : s.st === 'skip' ? 'ban' : 'x')}<span>${esc(E.title(x, d))}</span>${s.kind === 'count' && s.st !== 'done' && s.v ? `<em>${E.num(s.v)} / ${E.num(s.goal)}</em>` : ''}</li>`; }).join('')}</ul>` : '';
+  return `<article class="jrow${open ? ' open' : ''}${r.bonus ? ' clear' : k === false ? ' miss' : ''}" data-key="j-${d}">
+    <button class="jhead" data-act="fold:j${d}" aria-expanded="${open}"><b class="jday">${d}</b><span class="jmeta"><b>${dateText(E.dateOf(S, d))}</b><small>${ts.length ? `${done} of ${ts.length} done${r.bonus ? ' · board cleared' : k ? ' · streak kept' : ' · streak broken'}` : 'Rest day'}</small></span>${r.mood ? face(r.mood) : ''}${ic('down', 'chev')}</button>
+    ${dots ? `<div class="jdots">${dots}</div>` : ''}
+    ${r.note && r.note.trim() ? `<p class="jnote">${esc(r.note)}</p>` : ''}
+    ${r.photo ? (t - d <= 7 || open ? `<img class="jimg" data-photo="${photoKey(d)}" alt="Photo from day ${d}">` : `<p class="jhas">${ic('camera')}A photo is kept for this day</p>`) : ''}
+    ${tasks}
+  </article>`;
+}
+TABS.journal = () => {
+  const P = S.program, t = today(), live = t <= P.len, r = (live && S.days[t]) || {}, hasJ = live && E.tasksOn(S, t).some(x => x.habit === 'journal');
+  let rows = '', notes = 0;
+  for (let d = Math.min(t - 1, P.len); d >= 1; d--) { rows += jrow(d, t); if (S.days[d] && S.days[d].note && S.days[d].note.trim()) notes++; }
+  return `<div class="journal" data-key="journal">
+    <header class="thead"><h1>Journal</h1><p>${live ? 'Day ' + t + '<br>' + dateText(E.dateOf(S, t)) : 'The whole road'}</p></header>
+    ${live ? `<section class="panel jtoday" data-key="jtoday">
+      ${lab('How was today?', r.mood ? '' : '+5 XP')}
+      <div class="moods">${D.MOODS.map(m => `<button class="mood m${m.id}${r.mood === m.id ? ' on' : ''}" data-act="mood:${m.id}" aria-pressed="${r.mood === m.id}">${face(m.id)}<span>${m.name}</span></button>`).join('')}</div>
+      ${lab('A few lines', r.noted ? '' : '+5 XP')}
+      <textarea class="field area" id="jnote" data-in="note" maxlength="2000" rows="4" placeholder="What worked today? What did not? Three lines are enough.">${esc(r.note || '')}</textarea>
+      ${hasJ ? `<p class="fine">${ic('feather')} Writing here ticks your Journal task.</p>` : ''}
+      ${r.photo ? `<div class="jphoto"><img data-photo="${photoKey(t)}" alt="Photo of the day"><button class="key sq" data-act="jDrop" aria-label="Remove the photo">${ic('x')}</button></div>` : ''}
+      <button class="key gh big" data-act="jPhoto">${ic('camera')}${r.photo ? 'Change the photo' : 'Add a photo of the day'}</button>
+    </section>` : ''}
+    ${lab('The road so far', notes ? plural(notes, 'entry').replace('entrys', 'entries') : '')}
+    <div class="timeline">${rows || empty('feather', 'Nothing behind you yet', 'Tomorrow, today will be the first entry here.')}</div>
+  </div>`;
+};
+acts.mood = (t, m) => { if (today() > S.program.len) return; const ev = E.setMood(S, Number(m), now()); sfx.tap(); buzz(8); commit(); celebrate(ev); };
+// The note is saved a moment after the typing stops, and at once when the app is put away.
+let noteT = 0, noteV = null;
+function flushNote() {
+  clearTimeout(noteT);
+  if (noteV == null) return;
+  const v = noteV; noteV = null;
+  if (!S || !S.program || today() > S.program.len) return;
+  const ev = E.setNote(S, v, now()); commit();
+  if (ev.some(e => e.type === 'done')) { toast(`${ic('feather')} Journal task ticked.`, 'good'); sfx.done(); }
+  celebrate(ev);
+}
+ins.note = t => { noteV = t.value; clearTimeout(noteT); noteT = setTimeout(flushNote, 600); };
+acts.jPhoto = async () => {
+  const url = await pickPhoto(); if (!url) { return; }
+  const t = today(), k = photoKey(t);
+  await photos.put(k, url);
+  (S.days[t] || (S.days[t] = { t: {} })).photo = 1;
+  commit();
+  for (const img of $$('img[data-photo]')) if (img.dataset.photo === k) img.src = url;
+  toast(`${ic('camera')} Photo kept on this device.`, 'good');
+};
+acts.jDrop = async t => { if (!sure(t, ic('trash'))) return; const d = today(); await photos.del(photoKey(d)); if (S.days[d]) delete S.days[d].photo; commit(); };
+
+// ----- Character Mode -----
+PAGES.hero = () => {
+  const P = S.program, t = Math.min(today(), P.len);
+  if (!P.char) return `${phead('Character Mode')}<div class="pbody"><div class="arena boss off">${cover('boss')}<i class="shade"></i><p class="pill">${ic('sword')} Switched off</p><h2>Shadows and bosses</h2><p class="mtext">Every day a shadow of an old habit shows up, and your tasks are the hits. A boss waits at the end of each week.</p></div><button class="key or big" data-act="setChar">Switch it on</button></div>`;
+  const b = E.battle(S, t), f = b.foe, gearOf = id => D.GEAR.find(g => g.id === id), bag = S.hero.gear.map(gearOf).filter(Boolean).sort((x, y) => y.tier - x.tier || y.n - x.n);
+  let week = ''; for (let d = Math.max(1, t - 6); d <= t; d++) { const x = E.foe(S, d), won = !!(S.days[d] && S.days[d].won); week += `<div class="wk${won ? ' won' : d === t ? ' now' : ' lost'}${x.boss ? ' boss' : ''}">${x.boss ? ic('skull') : foeSvg(x.shape, 'mini')}<b>${d}</b><small>${won ? 'Fell' : d === t ? 'Today' : 'Got away'}</small></div>`; }
+  return `${phead('Character Mode')}<div class="pbody">
+    <div class="arena${f.boss ? ' boss' : ''}${b.won ? ' won' : ''}">${f.boss ? cover('boss') + '<i class="shade"></i>' : foeSvg(f.shape, 'big')}
+      <p class="pill">${ic(f.boss ? 'skull' : 'eye')} ${f.boss ? 'Boss of week ' + Math.ceil(t / 7) : 'Shadow of day ' + t}</p><h2>${esc(f.name)}</h2><p class="mtext">${esc(f.line)}</p>
+      ${b.won ? `<p class="felled">${ic('check')}Defeated</p>` : `<div class="hpbar">${meter(b.hp / 100, 'fat')}<span><b>${b.hp}</b> HP</span></div>`}
+      <p class="fine">${f.boss ? 'A boss looks at the whole week. It falls when 70% of the last seven days of work is done, and the last hit has to land today.' : 'It falls when three quarters of today’s work is done. Harder tasks hit harder.'}</p>
+    </div>
+    <div class="facts"><div><b>${E.power(S)}</b><span>power</span></div><div><b>${S.hero.kills}</b><span>shadows</span></div><div><b>${S.hero.bosses}</b><span>bosses</span></div><div><b>${S.hero.gear.length}</b><span>gear</span></div></div>
+    <div class="panel">${lab('Wearing', 'counts toward your rating')}<div class="slots">${D.SLOTS.map(s => { const g = gearOf(S.hero.on[s.id]); return `<div class="slot${g ? ' t' + g.tier : ''}"><small>${s.name}</small><b>${g ? esc(g.name) : 'Empty'}</b>${g ? `<em class="h-${STAT[g.stat].hue}">+${g.n} ${STAT[g.stat].name}</em>` : '<em>Shadows drop gear</em>'}</div>`; }).join('')}</div>
+      ${bag.length ? `<div class="bag">${bag.map(g => { const on = S.hero.on[g.slot] === g.id; return `<button class="gear t${g.tier}${on ? ' on' : ''}" data-act="equip:${g.id}" aria-pressed="${on}"><span><b>${esc(g.name)}</b><small>${D.TIERS[g.tier]} ${D.SLOTS.find(s => s.id === g.slot).name.toLowerCase()} · +${g.n} ${STAT[g.stat].name}</small></span>${on ? `<em>${ic('check')}On</em>` : '<em>Wear</em>'}</button>`; }).join('')}</div>` : `<p class="fine">Nothing in the bag yet. About one shadow in three drops something. Bosses always do.</p>`}
+    </div>
+    <div class="panel">${lab('This week')}<div class="wkrow">${week}</div></div>
+    <div class="panel">${lab('Bosses', S.hero.bosses + ' of ' + D.BOSSES.length)}${D.BOSSES.map(x => { const won = !!(S.days[x.day] && S.days[x.day].won), st = won ? 'won' : x.day < t ? 'lost' : x.day === t ? 'now' : 'next'; return `<div class="bossrow ${st}"><b>${x.day}</b><div><b>${st === 'next' && x.day - t > 7 ? '???' : esc(x.name)}</b><small>${st === 'won' ? 'Defeated' : st === 'lost' ? 'Got away' : st === 'now' ? 'Today' : 'Day ' + x.day}</small></div>${ic(st === 'won' ? 'check' : st === 'lost' ? 'x' : st === 'now' ? 'sword' : 'lock')}</div>`; }).join('')}</div>
+    <button class="key gh big" data-act="setChar">Switch Character Mode off</button>
+  </div>`;
+};
+acts.equip = (t, id) => { E.equip(S, id); sfx.tap(); buzz(8); commit(); };
+acts.setChar = () => { S.program.char = !S.program.char; sfx.tap(); commit(); toast(S.program.char ? `${ic('sword')} Character Mode is on.` : 'Character Mode is off. Your gear is kept.'); };
+
+// ----- settings -----
+const UP = '../';
+PAGES.settings = () => {
+  const P = S.program, t = today(), set = S.settings, sh = Shell, L = E.level(S.xp), edit = E.canEdit(S);
+  const tog = (k, name, sub, on) => `<button class="rowbtn tog${on ? ' on' : ''}" data-act="set:${k}" aria-pressed="${!!on}"><span><b>${name}</b><small>${sub}</small></span><i class="sw"><i></i></i></button>`;
+  const WHY = { new: 'replaced by a new program', hard: 'reset by Hard Mode', restart: 'restarted' };
+  const install = !sh ? '' : sh.standalone ? `<div class="rowbtn static">${ic('check')}<span><b>Installed</b><small>You opened this from your home screen.</small></span></div>`
+    : sh.canInstall ? `<button class="rowbtn" data-act="appInstall">${ic('download')}<span><b>Install the app</b><small>Puts Ascend 66 on your home screen, full screen.</small></span>${ic('right')}</button>`
+    : sh.ios ? `<div class="rowbtn static">${ic('share')}<span><b>Add it to your home screen</b><small>In Safari, tap Share, then “Add to Home Screen”. It opens full screen and keeps its data longer.</small></span></div>`
+    : `<div class="rowbtn static">${ic('download')}<span><b>Install from the browser menu</b><small>Look for “Install app” or “Add to Home screen”.</small></span></div>`;
+  return `${phead('Settings')}<div class="pbody settings">
+    ${S.sample ? `<button class="banner" data-act="newProgram">${ic('eye')}<span><b>Sample journey.</b> None of this is yours yet.</span><em>Start my own ${ic('right')}</em></button>` : ''}
+    <section>${lab('You')}
+      <label class="fl">Name<input class="field" data-in="sName" maxlength="20" value="${esc(S.name)}" autocomplete="off"></label>
+      <div class="facts"><div><b>${Math.min(t, P.len)}</b><span>day</span></div><div><b>${L.n}</b><span>level</span></div><div><b>${fmt(S.xp)}</b><span>XP</span></div><div><b>${S.best}</b><span>best streak</span></div></div>
+      <p class="fine">Started on ${longDate(P.start)}. Day ${P.len} is ${longDate(E.dateOf(S, P.len))}. A new day starts at 4:00.</p>
+    </section>
+    <section>${lab('Program')}
+      ${tog('char', 'Character Mode', 'A shadow every day and a boss every week.', P.char)}
+      ${P.hard ? `<div class="rowbtn static hardrow">${ic('skull')}<span><b>Hard Mode is on</b><small>${P.pass ? 'Your pass was used on Day ' + P.pass + '. The next miss starts the run over.' : 'Your one pass is unused.'}${P.resets ? ' Resets so far: ' + P.resets + '.' : ''} It cannot be switched off.</small></span></div>` : `<div class="rowbtn static">${ic('shield')}<span><b>Hard Mode is off</b><small>It can only be chosen when a program starts.</small></span></div>`}
+      ${P.tasks.filter(x => !x.end).map(x => `<button class="rowbtn" ${edit ? `data-act="sheet:edit:${x.id}"` : 'disabled'}>${ic(E.H(x).icon || 'spark')}<span><b>${esc(E.title(x, Math.min(t, P.len)))}</b><small>${E.freqText(x)} · ${E.DIFF[x.diff]}${(x.start || 1) > t ? ' · opens on Day ' + x.start : ''}</small></span>${ic(edit ? 'edit' : 'lock')}</button>`).join('')}
+      ${edit ? `<button class="rowbtn" data-act="sheet:add">${ic('plus')}<span><b>Add a task</b><small>From the list, or write your own.</small></span>${ic('right')}</button>` : ''}
+      <button class="key gh big danger" data-act="restartRun">${ic('refresh')}Restart from Day 1</button>
+      <button class="key gh big" data-act="newProgram">${ic('repeat')}Retake the questions</button>
+    </section>
+    ${S.past.length ? `<section>${lab('Earlier runs')}${S.past.slice().reverse().map(x => `<div class="rowbtn static">${ic('flag')}<span><b>${longDate(x.start)} to ${longDate(x.end)}</b><small>Reached Day ${x.day} · ${plural(x.tasks, 'task')} · best streak ${x.best}${x.hard ? ' · Hard Mode' : ''} · ${WHY[x.why] || x.why}</small></span></div>`).join('')}</section>` : ''}
+    <section>${lab('Sound and feel')}
+      ${tog('sound', 'Sound', 'Ticks, chimes and the bell.', set.sound)}
+      ${tog('haptic', 'Vibration', 'A short buzz on the phones that allow it.', set.haptic)}
+      ${tog('voice', 'Spoken guidance', 'The guided sessions read their lines aloud.', set.voice)}
+    </section>
+    <section>${lab('Your data', saveOk ? 'saved on this device' : 'not saved')}
+      ${saveOk ? '' : `<p class="aim bad">${ic('ban')}<span>This browser is not letting the app save (private mode does that). Keep a backup.</span></p>`}
+      ${sh ? `<button class="rowbtn" data-act="backupSave">${ic('download')}<span><b>Save a backup file</b><small>Everything except the journal photos.</small></span>${ic('right')}</button>` : ''}
+      <button class="rowbtn" data-act="backupCopy">${ic('copy')}<span><b>${sh ? 'Copy the backup as text' : 'Copy a backup'}</b><small>${sh ? 'For when a file cannot be saved.' : 'Everything except the journal photos, as text to keep in a note.'}</small></span>${ic('right')}</button>
+      <button class="rowbtn" data-act="restore">${ic('upload')}<span><b>Restore a backup</b><small>From a file or from the text. Replaces what is on this device.</small></span>${ic('right')}</button>
+      <p class="fine">There are no accounts. Your progress lives in this browser on this device, so a backup is the only copy that survives a lost phone.${sh ? '' : ' This is the preview page: copy a backup before you clear this browser or move to another one.'}${set.shift ? ' While the Lab’s clock is ahead, a backup holds your progress as it really is.' : ''}</p>
+    </section>
+    ${sh ? `<section>${lab('App', 'version ' + sh.version)}
+      <div class="rowbtn static">${ic('wifi')}<span><b>${sh.offline ? 'Works offline' : 'Not kept offline yet'}</b><small>${sh.offline ? 'A copy of the app is kept on this device.' : 'The offline copy is made after the first full load.'}</small></span></div>
+      ${install}
+      ${sh.updateReady ? `<button class="rowbtn hot" data-act="appUpdate">${ic('bolt')}<span><b>A new version is ready</b><small>Tap to switch to it.</small></span>${ic('right')}</button>` : `<button class="rowbtn" data-act="appCheck">${ic('refresh')}<span><b>Check for a new version</b><small>${sh.built ? 'This one is from ' + sh.built + '.' : 'Usually it updates by itself.'}</small></span>${ic('right')}</button>`}
+      <a class="rowbtn" href="${UP}">${ic('swap')}<span><b>Open Ascend: Daily Quest</b><small>The first app is still here, with its own save.</small></span>${ic('right')}</a>
+    </section>` : ''}
+    <section>${lab('Lab', 'for trying things out')}
+      <button class="rowbtn" data-act="lab:1">${ic('hourglass')}<span><b>Skip to tomorrow</b><small>Moves the app’s clock one day ahead, to see what tomorrow asks. What is not done today counts as missed.</small></span>${ic('right')}</button>
+      ${set.shift ? `<button class="rowbtn hot" data-act="lab:0">${ic('undo')}<span><b>Back to real time</b><small>The clock is ${plural(Math.round(set.shift / E.DAY), 'day')} ahead. Going back undoes everything since the first skip.</small></span>${ic('right')}</button>` : ''}
+    </section>
+    <section>${lab('Start over')}
+      <button class="key gh big danger" data-act="wipe">${ic('trash')}Erase everything</button>
+    </section>
+    <p class="fine center">Ascend 66. The pictures and words were made for this app.<br>Fonts: Archivo, Instrument Sans and JetBrains Mono, under the SIL Open Font License.</p>
+  </div>`;
+};
+ins.sName = t => { S.name = t.value.slice(0, 20).trim() || 'Player'; save(); };
+acts.set = (t, k) => {
+  if (k === 'char') { acts.setChar(); return; }
+  S.settings[k] = !S.settings[k]; commit();
+  if (k === 'sound' && S.settings.sound) sfx.done();
+  if (k === 'haptic' && S.settings.haptic) buzz(30);
+};
+acts.restartRun = t => {
+  if (!sure(t, ic('refresh') + 'Tap again: back to Day 1')) return;
+  E.restart(S, now()); ui.pages = []; ui.day = 0; ui.tab = 'home'; ui.seen = 0; commit(); sfx.clear();
+  toast(`${ic('flag')} Day 1 again. Your XP, level and achievements stay.`, 'good', 3600);
+};
+// A page inside a Claude Artifact cannot hand over a file, so there the backup is text: copied, or shown to be copied by hand.
+acts.backupSave = () => {
+  const name = 'ascend66-' + E.dayKey(Date.now()) + '.json', ok = saveFile(name, backupText());
+  toast(ok ? `${ic('download')} Saved as ${name}` : `${ic('ban')} A file could not be saved here. Copy it as text instead.`, ok ? 'good' : 'bad', 3600);
+};
+acts.backupCopy = async () => {
+  const text = backupText();
+  if (!(await copyText(text, 'Backup copied. Paste it into a note to keep it.'))) openSheet('bktext', { text });
+};
+SHEETS.bktext = p => `<div class="sh-body bk">
+  <h2 class="sh-h">Your backup</h2>
+  <p class="mtext">Copying was not allowed here. Select all of the text in the box, copy it, and paste it into a note to keep it.</p>
+  <textarea class="field area raw" id="bk-out" rows="6" readonly spellcheck="false">${esc(p.text)}</textarea>
+  <button class="key or big" data-act="bkSelect">${ic('copy')}Select all of it</button>
+</div>`;
+acts.bkSelect = () => { const f = $('#bk-out'); if (!f) return; f.focus(); f.select(); try { f.setSelectionRange(0, f.value.length); } catch (e) {} };
+acts.lab = (t, k) => {
+  if (k === '0') { const was = labSave.take(); if (was) { was.settings.shift = 0; S = was; } else S.settings.shift = 0; ui.pages = ui.pages.filter(p => p.id === 'settings'); }
+  else { if (!S.sample && !sure(t, `${ic('hourglass')}<span><b>Tap again to skip a day</b><small>Unfinished tasks will count as missed. Going back undoes it.</small></span>`)) return; if (!S.settings.shift) labSave.keep(); S.settings.shift = (S.settings.shift || 0) + E.DAY; }
+  const ev = E.settle(S, now()); ui.day = 0; ui.seen = E.today(S, now()); commit(); sfx.step();
+  toast(k === '0' ? `${ic('clock')} Back to real time. Everything is as it was before the skip.` : `${ic('hourglass')} It is now ${dateText(E.dayKey(now()))}.`, '', 2600);
+  afterSettle(ev);
+};
+acts.wipe = async t => {
+  if (!sure(t, ic('trash') + 'Tap again to erase everything')) return;
+  try { localStorage.removeItem(KEY); } catch (e) {}
+  labSave.drop();
+  await photos.wipe();
+  S = null; ui.pages = []; ui.sheet = null; ui.tab = 'home'; ui.day = 0; ui.seen = 0; ui.ob = obNew(); el.view.scrollTop = 0; render();
+  toast('Everything on this device was erased.');
+};
+acts.appInstall = async () => { if (Shell) { const ok = await Shell.install(); if (ok) toast(`${ic('check')} Installed.`, 'good'); render(); } };
+acts.appUpdate = () => { if (Shell) Shell.update(); };
+acts.appCheck = async t => {
+  if (!Shell) return;
+  t.classList.add('busy');
+  const r = await Shell.check();
+  t.classList.remove('busy'); render();
+  toast(r === 'ready' ? `${ic('bolt')} A new version is ready.` : r === 'current' ? `${ic('check')} You have the newest version.` : r === 'offline' ? 'You seem to be offline.' : 'This browser keeps no offline copy, so it always loads the newest version.', r === 'ready' || r === 'current' ? 'good' : '');
+};

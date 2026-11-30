@@ -1,0 +1,322 @@
+// ---------- the tools: seven small helpers, each feeding the task of the day it belongs to ----------
+// A running session lives here, not in the save: it is measured against the real clock, and the ticker in
+// main.js moves its numbers on the page without redrawing the page.
+const tl = { focus: null, calm: null, lock: null, lift: null, count: null, rest: 0, wl: null };
+const speech = 'speechSynthesis' in window && typeof SpeechSynthesisUtterance !== 'undefined';
+const liveDay = () => { if (!S || !S.program) return 0; const t = today(); return t <= S.program.len ? t : 0; };
+const toolTask = kind => { const t = liveDay(); return (t && E.tasksOn(S, t).find(x => E.H(x).tool === kind && !(E.entry(S, t, x.id) || {}).done)) || null; };
+function feedsLine(kind) {
+  const tk = toolTask(kind); if (!tk) return '';
+  const t = today(), s = E.status(S, t, tk);
+  return `<p class="aim">${ic('target')}<span>Counts toward <b>${esc(E.title(tk, t))}</b>${s.kind === 'count' ? ' (' + E.progressText(tk, t, s.v) + ')' : ''}.</span></p>`;
+}
+const ring = (id, p, big, small) => `<div class="ring" id="${id}" style="--p:${clamp(p, 0, 1).toFixed(4)}"><svg viewBox="0 0 120 120" aria-hidden="true"><circle class="rt" cx="60" cy="60" r="54"/><circle class="rp" cx="60" cy="60" r="54" pathLength="100"/></svg><div><b id="${id}-t">${big}</b><small id="${id}-s">${small || ''}</small></div></div>`;
+const setText = (sel, text) => { const n = $(sel); if (n && n.textContent !== text) n.textContent = text; };
+const setRing = (sel, p) => { const n = $(sel); if (n) n.style.setProperty('--p', clamp(p, 0, 1).toFixed(4)); };
+const todayOnly = list => { const k = E.dayKey(now()); return list.filter(x => E.dayKey(x.at) === k); };
+const thero = (name, over, title) => `<div class="thero">${cover(name)}<i class="shade"></i><p class="mono">${over}</p><h2>${title}</h2></div>`;
+MODALS.tdone = m => `<div class="mbox tdone"><p class="pill">${ic(m.icon)} ${m.pill}</p><h2 class="mh">${esc(m.title)}</h2><p class="mtext">${m.text}</p><button class="key or big" data-act="closeModal">Done</button></div>`;
+
+const TOOLS = [
+  { id: 'focus', name: 'Focus timer', art: 'desk', icon: 'timer', sub: () => { const m = todayOnly(S.tools.focus).reduce((n, x) => n + x.min, 0); return m ? E.span(m) + ' today' : 'One block, one task'; } },
+  { id: 'calm', name: 'Guided sessions', art: 'meditate', icon: 'lotus', sub: () => (S.tools.calm.length ? plural(S.tools.calm.length, 'session') + ' so far' : 'Breathing and stillness') },
+  { id: 'lift', name: 'Workout tracker', art: 'strength', icon: 'dumbbell', sub: () => (S.tools.lifts.length ? plural(S.tools.lifts.length, 'workout') + ' logged' : 'Sets, reps and rest') },
+  { id: 'counter', name: 'Rep counter', art: 'hero', icon: 'hand', sub: () => 'One tap for each rep' },
+  { id: 'books', name: 'Book summaries', art: 'read', icon: 'book', sub: () => Object.keys(S.tools.books).length + ' of ' + D.BOOKS.length + ' read' },
+  { id: 'lock', name: 'Phone down', art: 'phone', icon: 'phone', sub: () => (S.tools.lock.length ? plural(S.tools.lock.length, 'session') + ' so far' : 'A timer that notices if you leave') },
+  { id: 'fuel', name: 'Fuel log', art: 'meal', icon: 'bowl', sub: () => { const f = E.fuel(S, now()); return f.list.length ? f.protein + ' g protein today' : 'Protein and calories'; } },
+];
+const running = id => (id === 'focus' ? tl.focus : id === 'calm' ? tl.calm : id === 'lock' ? tl.lock : id === 'lift' ? tl.lift : null);
+TABS.tools = () => `<div class="tools" data-key="tools">
+  <header class="thead"><h1>Tools</h1><p>Each one counts toward its task</p></header>
+  <div class="tgrid">${TOOLS.map((t, i) => `<button class="tcard${i === 0 ? ' wide' : ''}${running(t.id) ? ' live' : ''}" data-act="page:${t.id}" data-key="tc-${t.id}">${cover(t.art)}<i class="shade"></i>${running(t.id) ? `<em class="livechip">${ic('play')}<span id="lv-${t.id}">running</span></em>` : ''}<i class="tic">${ic(t.icon)}</i><b>${t.name}</b><small>${t.sub()}</small></button>`).join('')}</div>
+</div>`;
+acts.tool = (t, kind, tid) => { closeSheet(); if (kind === 'counter') tl.count = null; openPage(kind, { tid }); };
+
+// ----- focus timer -----
+const focusLeft = f => (f.paused ? f.left : Math.max(0, f.end - Date.now()));
+PAGES.focus = () => {
+  const f = tl.focus, min = ui.fmin || 25, mins = todayOnly(S.tools.focus).reduce((n, x) => n + x.min, 0);
+  if (!f) return `${phead('Focus timer')}<div class="pbody tool">${thero('desk', 'One block. One task.', 'Deep focus')}
+    <div class="presets">${D.FOCUS.map(o => `<button class="preset${min === o.min ? ' on' : ''}" data-act="foPick:${o.min}"><b>${o.min}</b><small>${o.name}</small></button>`).join('')}</div>
+    ${feedsLine('focus')}
+    <button class="key or big" data-act="foStart">${ic('play')}Start ${min} minutes</button>
+    <p class="fine center">Phone face down, one thing open. A bell rings at the end.${mins ? ' You have focused for ' + E.span(mins) + ' today.' : ''}</p></div>`;
+  const left = focusLeft(f);
+  return `${phead('Focus timer')}<div class="pbody tool run">${ring('fo', 1 - left / (f.min * 60000), mmss(left / 1000), f.paused ? 'paused' : 'stay with it')}
+    <p class="sub center">${f.min} minute block. Leaving this page does not stop the clock.</p>
+    <div class="row"><button class="key gh big" data-act="foPause">${f.paused ? ic('play') + 'Resume' : ic('pause') + 'Pause'}</button><button class="key gh big" data-act="foStop">${ic('x')}Stop</button></div></div>`;
+};
+acts.foPick = (t, m) => { ui.fmin = Number(m); sfx.tap(); render(); };
+acts.foStart = () => { const min = ui.fmin || 25; tl.focus = { min, end: Date.now() + min * 60000, paused: false, left: 0 }; sfx.bell(); buzz(20); render(); };
+acts.foPause = () => { const f = tl.focus; if (!f) return; if (f.paused) { f.end = Date.now() + f.left; f.paused = false; } else { f.left = focusLeft(f); f.paused = true; } sfx.tap(); render(); };
+function focusDone(min, full) {
+  tl.focus = null;
+  const ev = E.logFocus(S, min, now()); commit();
+  if (full) { sfx.bell(); buzz([60, 40, 60, 40, 120]); showModal('tdone', { icon: 'timer', pill: 'Block finished', title: min + ' minutes of focus', text: 'That was the hard part. Stand up, drink some water, then decide whether there is another block in you.' }); }
+  else toast(`${ic('timer')} Logged ${min} minutes of focus.`, 'good', 2800);
+  celebrate(ev);
+}
+acts.foStop = () => {
+  const f = tl.focus; if (!f) return;
+  const ran = Math.floor((f.min * 60000 - focusLeft(f)) / 60000);
+  if (ran >= 5) focusDone(ran, false); else { tl.focus = null; sfx.undo(); render(); toast('Stopped. Under five minutes is not logged.'); }
+};
+
+// ----- guided sessions -----
+function speak(text) {
+  if (!speech || !S.settings.voice) return;
+  try { const u = new SpeechSynthesisUtterance(text); u.rate = .86; u.pitch = .92; u.volume = .9; u.lang = 'en-US'; speechSynthesis.cancel(); speechSynthesis.speak(u); } catch (e) {}
+}
+function calmPhase(c, s) {
+  const br = s.breath, cyc = br.reduce((a, b) => a + b, 0), pos = ((Date.now() - c.t0) / 1000) % cyc;
+  let acc = 0;
+  for (let i = 0; i < 4; i++) { if (!br[i]) continue; if (pos < acc + br[i]) return { i, name: ['Breathe in', 'Hold', 'Breathe out', 'Hold'][i], left: Math.ceil(acc + br[i] - pos), dur: br[i] }; acc += br[i]; }
+  return { i: 0, name: 'Breathe in', left: br[0], dur: br[0] };
+}
+PAGES.calm = () => {
+  const c = tl.calm;
+  if (!c) return `${phead('Guided sessions')}<div class="pbody tool">${thero('meditate', 'Breathe on purpose', 'Stillness')}
+    ${feedsLine('calm')}
+    ${D.CALM.map(s => `<button class="rowbtn" data-act="caStart:${s.id}">${ic('lotus')}<span><b>${s.name} <i>${s.min} min</i></b><small>${s.line}</small></span>${ic('play')}</button>`).join('')}
+    <button class="rowbtn tog${S.settings.voice ? ' on' : ''}" data-act="set:voice" aria-pressed="${!!S.settings.voice}"><span><b>Spoken guidance</b><small>${speech ? 'Reads each line aloud. The lines are shown as well.' : 'This browser has no voice, so the lines are shown instead.'}</small></span><i class="sw"><i></i></i></button></div>`;
+  const s = D.CALM.find(x => x.id === c.id), ph = calmPhase(c, s);
+  return `${phead(s.name)}<div class="pbody tool run calmrun">
+    <div class="orbwrap" data-keep><i class="orb" id="ca-orb"></i><b id="ca-n">${ph.left}</b></div>
+    <h2 class="phase" id="ca-ph">${ph.name}</h2>
+    <p class="said" id="ca-say">${esc(c.line || '')}</p>
+    <p class="mono center" id="ca-left">${mmss((c.end - Date.now()) / 1000)}</p>
+    <button class="key gh big" data-act="caStop">${ic('x')}End the session</button></div>`;
+};
+acts.caStart = (t, id) => {
+  const s = D.CALM.find(x => x.id === id); if (!s) return;
+  tl.calm = { id, min: s.min, t0: Date.now(), end: Date.now() + s.min * 60000, ph: -1, said: -1, line: '' };
+  sfx.bell(); buzz(20); render(); calmTick(tl.calm);
+};
+function calmTick(c) {
+  const s = D.CALM.find(x => x.id === c.id), left = c.end - Date.now();
+  if (left <= 0) { calmDone(c.min, true); return; }
+  const ph = calmPhase(c, s), orb = $('#ca-orb');
+  if (ph.i !== c.ph) {
+    c.ph = ph.i;
+    if (ph.i === 0) tone(262, 0, 1.1, 'sine', .022); else if (ph.i === 2) tone(196, 0, 1.3, 'sine', .018);
+  }
+  if (orb && orb.dataset.ph !== String(ph.i)) {
+    orb.dataset.ph = String(ph.i);
+    orb.style.transitionDuration = (calm.matches ? 0 : ph.dur) + 's';
+    if (ph.i === 0) orb.style.transform = 'scale(1)'; else if (ph.i === 2) orb.style.transform = 'scale(.5)';
+  }
+  setText('#ca-ph', ph.name); setText('#ca-n', String(ph.left)); setText('#ca-left', mmss(left / 1000));
+  const m = Math.floor((Date.now() - c.t0) / 60000), say = s.say.filter(x => x[0] <= m).pop();
+  if (say && say[0] !== c.said) { c.said = say[0]; c.line = say[1]; setText('#ca-say', say[1]); speak(say[1]); }
+}
+function calmDone(min, full) {
+  const c = tl.calm; tl.calm = null;
+  try { if (speech) speechSynthesis.cancel(); } catch (e) {}
+  const ev = E.logCalm(S, c.id, min, now()); commit();
+  if (full) { sfx.bell(); buzz([40, 60, 40]); showModal('tdone', { icon: 'lotus', pill: 'Session finished', title: D.CALM.find(x => x.id === c.id).name, text: `${min} quiet minutes. Notice how the next thing you do feels a little slower.` }); }
+  else toast(`${ic('lotus')} Logged ${plural(min, 'minute')}.`, 'good', 2800);
+  celebrate(ev);
+}
+acts.caStop = () => {
+  const c = tl.calm; if (!c) return;
+  const ran = Math.floor((Date.now() - c.t0) / 60000);
+  if (ran >= 2) calmDone(ran, false); else { tl.calm = null; try { if (speech) speechSynthesis.cancel(); } catch (e) {} sfx.undo(); render(); toast('Ended. Under two minutes is not logged.'); }
+};
+
+// ----- phone down -----
+async function wake(on) {
+  try {
+    if (on) { if (navigator.wakeLock && !document.hidden) tl.wl = await navigator.wakeLock.request('screen'); }
+    else if (tl.wl) { const w = tl.wl; tl.wl = null; await w.release(); }
+  } catch (e) { if (on) tl.wl = null; }
+}
+PAGES.lock = () => {
+  const k = tl.lock, min = ui.lmin || 30;
+  if (!k) return `${phead('Phone down')}<div class="pbody tool">${thero('phone', 'The feed can wait', 'Phone down')}
+    <div class="presets">${[15, 30, 45, 60].map(m => `<button class="preset${min === m ? ' on' : ''}" data-act="lkPick:${m}"><b>${m}</b><small>min</small></button>`).join('')}</div>
+    ${feedsLine('lock')}
+    <button class="key or big" data-act="lkStart">${ic('lock')}Put it down for ${min} minutes</button>
+    <p class="why">${ic('info')}<span><b>What this can and cannot do.</b> A web app cannot block other apps. It keeps this screen awake and notices when you leave it: more than twenty seconds away ends the session with nothing logged.</span></p></div>`;
+  const left = Math.max(0, k.end - Date.now());
+  return `${phead('Phone down')}<div class="pbody tool run lockrun">${ring('lk', 1 - left / (k.min * 60000), mmss(left / 1000), 'hands off')}
+    <h2 class="mh">Put it down.</h2>
+    <p class="sub center">Leave this screen open and turn the phone face down. ${k.strict ? 'Leaving the app for more than twenty seconds ends the session.' : 'This browser cannot keep the screen awake, so the timer simply runs.'}</p>
+    <button class="key gh big" data-act="lkStop">Give up</button></div>`;
+};
+acts.lkPick = (t, m) => { ui.lmin = Number(m); sfx.tap(); render(); };
+acts.lkStart = async () => {
+  const min = ui.lmin || 30;
+  tl.lock = { min, end: Date.now() + min * 60000, strict: false, hid: 0 };
+  sfx.bell(); buzz(20); render();
+  await wake(true);
+  if (tl.lock && tl.wl) { tl.lock.strict = true; render(); }
+};
+function lockEnd(how) {
+  const k = tl.lock; if (!k) return;
+  tl.lock = null; wake(false);
+  if (how === 'done') {
+    const ev = E.logLock(S, k.min, now()); commit(); sfx.bell(); buzz([60, 40, 120]);
+    showModal('tdone', { icon: 'phone', pill: 'Session finished', title: k.min + ' minutes, phone down', text: 'Nothing on it needed you. It rarely does.' });
+    celebrate(ev);
+  } else {
+    render(); sfx.bad();
+    if (how === 'left') showModal('tdone', { icon: 'phone', pill: 'Session ended', title: 'You picked it up', text: 'Leaving the app ends a Phone Down session, and nothing was logged. Try a shorter one.' });
+    else toast('Session ended. Nothing was logged.');
+  }
+}
+acts.lkStop = t => { if (sure(t, 'Tap again to give up')) lockEnd('quit'); };
+document.addEventListener('visibilitychange', () => {
+  const k = tl.lock; if (!k) return;
+  if (document.hidden) { k.hid = Date.now(); return; }
+  if (k.strict && k.hid && Date.now() - k.hid > 20000 && Date.now() < k.end) { lockEnd('left'); return; }
+  k.hid = 0; wake(true);
+});
+
+// ----- workout tracker -----
+const isBody = name => /push-up|sit-up|pull-up|dip|plank|lunge|bridge|squat|calf/i.test(name);
+function moveCard(m, i) {
+  const unit = /\(sec\)/.test(m.name) ? 'sec' : 'reps';
+  return `<div class="move${m.plan && m.sets.length >= m.plan ? ' full' : ''}" data-key="mv-${i}">
+    <div class="mv-h"><b>${esc(m.name.replace(' (sec)', ''))}</b><small>${m.plan ? m.sets.length + ' / ' + m.plan + ' sets' : plural(m.sets.length, 'set')}</small></div>
+    ${m.sets.length ? `<div class="sets">${m.sets.map(s => `<span>${s.reps}${s.kg ? ' × ' + E.num(s.kg) + ' kg' : unit === 'sec' ? ' s' : ''}</span>`).join('')}<button class="link dim" data-act="liUndo:${i}" aria-label="Remove the last set">${ic('undo')}</button></div>` : ''}
+    <div class="steprow"><div class="stepper"><button data-act="liSet:${i}:reps:-1" aria-label="Fewer">${ic('minus')}</button><b>${m.reps}<small>${unit}</small></b><button data-act="liSet:${i}:reps:1" aria-label="More">${ic('plus')}</button></div>
+      <div class="stepper"><button data-act="liSet:${i}:kg:-2.5" aria-label="Lighter">${ic('minus')}</button><b>${m.kg ? E.num(m.kg) : '–'}<small>kg</small></b><button data-act="liSet:${i}:kg:2.5" aria-label="Heavier">${ic('plus')}</button></div>
+      <button class="key cr" data-act="liLog:${i}">${ic('check')}Set</button></div></div>`;
+}
+PAGES.lift = () => {
+  const w = tl.lift;
+  if (!w) {
+    const hist = S.tools.lifts.slice(-5).reverse();
+    return `${phead('Workout tracker')}<div class="pbody tool">${thero('strength', 'Sets, reps, rest', 'Train')}
+      ${feedsLine('lift')}
+      ${lab('Start from a plan')}
+      ${D.LIFTS.map(l => `<button class="rowbtn" data-act="liStart:${l.id}">${ic('dumbbell')}<span><b>${l.name}</b><small>${l.line || l.moves.map(m => m[0].replace(' (sec)', '')).join(' · ')}</small></span>${ic('play')}</button>`).join('')}
+      <button class="rowbtn" data-act="liStart:free">${ic('plus')}<span><b>Empty session</b><small>Add your own moves as you go.</small></span>${ic('play')}</button>
+      ${hist.length ? lab('Last sessions') + hist.map(h => `<div class="rowbtn static">${ic('calendar')}<span><b>${esc(h.name)}</b><small>${dateText(E.dayKey(h.at))} · ${plural(h.sets, 'set')} · ${h.min} min${h.vol ? ' · ' + fmt(h.vol) + ' kg moved' : ''}</small></span></div>`).join('') : ''}</div>`;
+  }
+  const resting = tl.rest > Date.now();
+  return `${phead(esc(w.name), `<b class="clockchip" id="li-time">${mmss((Date.now() - w.t0) / 1000)}</b>`)}<div class="pbody tool lifting">
+    ${w.moves.map(moveCard).join('')}
+    <div class="row addmove"><input class="field" id="li-new" placeholder="Add a move" maxlength="30" data-enter="liAdd" autocomplete="off"><button class="key gh sq" data-act="liAdd" aria-label="Add the move">${ic('plus')}</button></div>
+    ${resting ? `<div class="restbar" data-key="rest"><span>Rest</span><b id="li-rest">${mmss((tl.rest - Date.now()) / 1000)}</b><button class="key gh" data-act="liRest:15">+15 s</button><button class="key gh" data-act="liRest:0">Skip</button></div>` : ''}
+    <button class="key or big" data-act="liFinish">${ic('check')}Finish the session</button>
+    <button class="key gh big danger" data-act="liDrop">Discard</button></div>`;
+};
+acts.liStart = (t, id) => {
+  const l = D.LIFTS.find(x => x.id === id);
+  tl.lift = { name: l ? l.name : 'Workout', t0: Date.now(), moves: l ? l.moves.map(m => ({ name: m[0], plan: m[1], reps: m[2], kg: isBody(m[0]) ? 0 : 20, sets: [] })) : [] };
+  tl.rest = 0; sfx.done(); buzz(16); render();
+};
+acts.liSet = (t, i, k, by) => { const m = tl.lift && tl.lift.moves[i]; if (!m) return; m[k] = Math.max(k === 'reps' ? 1 : 0, Math.round((m[k] + Number(by)) * 10) / 10); sfx.step(); render(); };
+acts.liLog = (t, i) => {
+  const m = tl.lift && tl.lift.moves[i]; if (!m) return;
+  m.sets.push({ reps: m.reps, kg: m.kg });
+  tl.rest = Date.now() + 90000; sfx.count(); buzz(14);
+  const p = fx.at(t); fx.burst(p[0], p[1], 10);
+  render();
+};
+acts.liUndo = (t, i) => { const m = tl.lift && tl.lift.moves[i]; if (m && m.sets.length) { m.sets.pop(); sfx.undo(); render(); } };
+acts.liAdd = () => {
+  const f = $('#li-new'), name = f ? f.value.trim().slice(0, 30) : ''; if (!name || !tl.lift) return;
+  tl.lift.moves.push({ name, plan: 0, reps: 10, kg: isBody(name) ? 0 : 20, sets: [] });
+  f.value = ''; sfx.tap(); render();
+};
+acts.liRest = (t, by) => { tl.rest = Number(by) ? Math.max(tl.rest, Date.now()) + Number(by) * 1000 : 0; sfx.tap(); render(); };
+acts.liFinish = () => {
+  const w = tl.lift; if (!w) return;
+  const sets = w.moves.reduce((n, m) => n + m.sets.length, 0), vol = w.moves.reduce((n, m) => n + m.sets.reduce((a, s) => a + s.reps * (s.kg || 0), 0), 0);
+  if (!sets) { toast('Log at least one set first, or discard the session.', 'bad'); sfx.bad(); return; }
+  const min = Math.max(1, Math.round((Date.now() - w.t0) / 60000));
+  tl.lift = null; tl.rest = 0;
+  const ev = E.logLift(S, { name: w.name, min, moves: w.moves.map(m => ({ name: m.name, sets: m.sets })) }, now()); commit();
+  sfx.clear(); buzz([30, 40, 80]);
+  showModal('tdone', { icon: 'dumbbell', pill: 'Workout logged', title: w.name, text: `${plural(sets, 'set')} in ${min} min${vol ? ', ' + fmt(vol) + ' kg moved' : ''}. Eat, drink, sleep.` });
+  celebrate(ev);
+};
+acts.liDrop = t => { if (!sure(t, 'Tap again to discard it')) return; tl.lift = null; tl.rest = 0; sfx.undo(); render(); };
+
+// ----- rep counter -----
+PAGES.counter = p => {
+  const t = liveDay(), list = t ? E.tasksOn(S, t).filter(x => E.H(x).tool === 'counter') : [];
+  const c = tl.count || (tl.count = { tid: p.tid && list.some(x => x.id === p.tid) ? p.tid : (list.find(x => !(E.entry(S, t, x.id) || {}).done) || {}).id || '', n: 0 });
+  const tk = c.tid ? E.task(S, c.tid) : null, s = tk ? E.status(S, t, tk) : null;
+  return `${phead('Rep counter')}<div class="pbody tool counter">
+    ${list.length ? `<div class="pickn">${list.map(x => `<button class="${x.id === c.tid ? 'on' : ''}" data-act="ctPick:${x.id}">${esc(E.H(x).name)}</button>`).join('')}<button class="${c.tid ? '' : 'on'}" data-act="ctPick:">Free count</button></div>` : ''}
+    <button class="pad" data-act="ctTap" aria-label="Count one rep"><i></i><b id="ct-n">${c.n}</b><small>${tk ? `${E.num(s.v + c.n)} of ${E.num(s.goal)} ${esc(E.H(tk).unit)}` : 'tap for each rep'}</small></button>
+    <div class="row"><button class="key gh" data-act="ctAdj:-1">${ic('minus')}1</button><button class="key gh" data-act="ctAdj:5">${ic('plus')}5</button><button class="key gh" data-act="ctAdj:0">${ic('refresh')}Reset</button></div>
+    <button class="key or big" data-act="ctSave"${c.n ? '' : ' disabled'}>${tk ? `${ic('check')}Add ${c.n} to ${esc(E.H(tk).name)}` : `${ic('check')}Done`}</button>
+    <p class="fine center">Put the phone on the floor under your chest and tap it with your nose, or count as you go.</p></div>`;
+};
+acts.ctPick = (t, id) => { if (tl.count) tl.count.tid = id || ''; sfx.tap(); render(); };
+acts.ctTap = () => {
+  const c = tl.count; if (!c) return;
+  c.n++; if (c.n % 10 === 0) sfx.done(); else sfx.count(); buzz(c.n % 10 === 0 ? 30 : 10);
+  render();
+  const pad = $('.pad'); if (pad) { pad.classList.remove('hit'); void pad.offsetWidth; pad.classList.add('hit'); if (c.n % 10 === 0) { const q = fx.at(pad); fx.burst(q[0], q[1], 26); } }
+};
+acts.ctAdj = (t, by) => { const c = tl.count; if (!c) return; c.n = Number(by) ? Math.max(0, c.n + Number(by)) : 0; sfx.step(); render(); };
+acts.ctSave = () => {
+  const c = tl.count; if (!c || !c.n) return;
+  const tk = c.tid ? E.task(S, c.tid) : null;
+  tl.count = null;
+  if (!tk) { closePage(); return; }
+  const ev = E.addAmount(S, tk.id, c.n, now()), done = ev.find(e => e.type === 'done'); commit(); closePage();
+  if (done) { sfx.done(); toast(`${ic('check')} <b>${esc(E.title(tk, today()))}</b> done. +${done.xp} XP`, 'xp', 3000); } else toast(`${ic('plus')} ${c.n} added to ${esc(E.H(tk).name)}.`, 'good');
+  celebrate(ev, { quiet: true });
+};
+
+// ----- book summaries -----
+PAGES.books = () => `${phead('Book summaries')}<div class="pbody tool"><p class="sub center">Eight old books, five ideas each, in plain words. About five minutes a book.</p>
+  <div class="bgrid">${D.BOOKS.map(b => `<button class="bcard${S.tools.books[b.id] ? ' read' : ''}" data-act="page:book:${b.id}" data-key="bk-${b.id}">${cover(b.art)}<i class="shade"></i><small>${b.who}</small><b>${b.title}</b><em>${S.tools.books[b.id] ? ic('check') + 'Read' : b.year}</em></button>`).join('')}</div></div>`;
+PAGES.book = p => {
+  const b = D.BOOKS.find(x => x.id === p.a); if (!b) return phead('Summary');
+  const read = S.tools.books[b.id];
+  return `${phead('Summary')}<div class="pbody tool book"><div class="thero tall">${cover(b.art)}<i class="shade"></i><p class="mono">${b.who} · ${b.year}</p><h2>${b.title}</h2></div>
+    ${b.ideas.map((x, i) => `<div class="idea"><b class="num">${i + 1}</b><div><b>${x[0]}</b><p>${x[1]}</p></div></div>`).join('')}
+    <div class="panel try">${lab('Try this')}<p>${b.act}</p></div>
+    ${read ? `<p class="pill">${ic('check')} Read on ${longDate(read)}</p>` : `<button class="key or big" data-act="bkDone:${b.id}">${ic('check')}I read it · +10 XP</button>`}
+    <p class="fine center">A summary written for this app. The book itself is long out of copyright and free to read.</p></div>`;
+};
+acts.bkDone = (t, id) => { const ev = E.finishBook(S, id, now()); commit(); sfx.done(); buzz(14); const q = fx.at(t); fx.burst(q[0], q[1], 22); celebrate(ev); };
+
+// ----- fuel log -----
+PAGES.fuel = () => {
+  const f = E.fuel(S, now()), t = liveDay(), tk = t ? E.tasksOn(S, t).find(x => x.habit === 'protein') : null, goal = tk ? E.target(tk, t) : 0, c = ui.food || (ui.food = { n: '', k: '', p: '' });
+  return `${phead('Fuel log')}<div class="pbody tool fuel">
+    <div class="facts two"><div><b data-roll="${f.protein}" data-keep>${f.protein}</b><span>g protein${goal ? ' of ' + E.num(goal) : ''}</span></div><div><b data-roll="${f.kcal}" data-keep>${fmt(f.kcal)}</b><span>kcal today</span></div></div>
+    ${goal ? meter(f.protein / goal, 'fat') : ''}
+    ${lab('Quick add')}
+    <div class="foods">${D.FOODS.map((x, i) => `<button class="chip" data-act="fuAdd:${i}">${x[0]}<small>${x[2]} g</small></button>`).join('')}</div>
+    ${lab('Something else')}
+    <div class="fl three"><input class="field" data-in="fuN" placeholder="What" maxlength="40" value="${esc(c.n)}" autocomplete="off"><input class="field" data-in="fuK" inputmode="numeric" placeholder="kcal" value="${esc(c.k)}"><input class="field" data-in="fuP" inputmode="numeric" placeholder="protein" value="${esc(c.p)}"><button class="key cr sq" data-act="fuCustom" aria-label="Add it">${ic('plus')}</button></div>
+    ${lab('Today', f.list.length ? plural(f.list.length, 'item') : '')}
+    ${f.list.length ? `<ul class="flist">${f.list.map((x, i) => `<li><span><b>${esc(x.n)}</b><small>${x.k} kcal · ${x.p} g protein</small></span><button class="link dim" data-act="fuDrop:${i}" aria-label="Remove">${ic('x')}</button></li>`).join('')}</ul>` : empty('bowl', 'Nothing logged today', 'Tap a food above to add it.')}
+    <p class="fine center">The numbers are typical portions. This is a rough log, not nutrition advice.</p></div>`;
+};
+function fuelAdd(item, from) {
+  const ev = E.logFood(S, item, now()), done = ev.find(e => e.type === 'done'); commit(); sfx.count(); buzz(8);
+  if (from) { const q = fx.at(from); fx.burst(q[0], q[1], 8); }
+  if (done) { sfx.done(); toast(`${ic('check')} Protein goal reached. +${done.xp} XP`, 'xp', 3000); }
+  celebrate(ev, { quiet: true });
+}
+acts.fuAdd = (t, i) => { const x = D.FOODS[i]; if (x) fuelAdd({ n: x[0], k: x[1], p: x[2] }, t); };
+ins.fuN = t => { ui.food.n = t.value; }; ins.fuK = t => { ui.food.k = t.value; }; ins.fuP = t => { ui.food.p = t.value; };
+acts.fuCustom = t => {
+  const c = ui.food; if (!c || !c.n.trim()) { toast('Give it a name first.', 'bad'); return; }
+  fuelAdd({ n: c.n.trim(), k: parseFloat(c.k) || 0, p: parseFloat(c.p) || 0 }, t);
+  ui.food = { n: '', k: '', p: '' }; for (const f of $$('.fuel .fl input')) f.value = ''; if (document.activeElement && document.activeElement.blur) document.activeElement.blur(); render();
+};
+acts.fuDrop = (t, i) => { E.dropFood(S, Number(i), now()); sfx.undo(); commit(); };
+
+// ----- the ticker: moves the numbers of whatever is running -----
+function toolsTick() {
+  const n = Date.now(), f = tl.focus, k = tl.lock, w = tl.lift;
+  if (f && !f.paused) { const left = f.end - n; if (left <= 0) focusDone(f.min, true); else { setText('#fo-t', mmss(left / 1000)); setRing('#fo', 1 - left / (f.min * 60000)); setText('#lv-focus', mmss(left / 1000)); } }
+  if (tl.calm) { setText('#lv-calm', mmss((tl.calm.end - n) / 1000)); calmTick(tl.calm); }
+  if (k) { const left = k.end - n; if (left <= 0) lockEnd('done'); else { setText('#lk-t', mmss(left / 1000)); setRing('#lk', 1 - left / (k.min * 60000)); setText('#lv-lock', mmss(left / 1000)); } }
+  if (w) {
+    setText('#li-time', mmss((n - w.t0) / 1000)); setText('#lv-lift', mmss((n - w.t0) / 1000));
+    if (tl.rest) { if (tl.rest <= n) { tl.rest = 0; sfx.count(); setTimeout(() => sfx.count(), 200); buzz([40, 60, 40]); render(); } else setText('#li-rest', mmss((tl.rest - n) / 1000)); }
+  }
+}
