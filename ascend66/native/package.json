@@ -14,5 +14,9 @@
     "@capacitor/haptics": "8.0.2",
     "@capacitor/ios": "8.6.3",
     "@capacitor/share": "8.0.3"
+  },
+  "devDependencies": {
+    "jpeg-js": "0.4.4",
+    "pngjs": "7.0.0"
   }
 }

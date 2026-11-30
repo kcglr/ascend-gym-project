@@ -4,8 +4,9 @@
 #   - the iPhone app is built for the simulator and opened there,
 #   - the Android app is built and opened in an emulator.
 #   Each must write the line "Ascend 66 is up" with its three plugins (see ascend66/src/native.js), and each
-#   leaves a picture of its first screen and its log among the files of the run. The Android test build
-#   (an .apk that installs on a phone) is kept as well.
+#   leaves a picture of its first screen and its log among the files of the run. A small copy of the picture
+#   is also written into the log. The Android test build (an .apk that installs on a phone) is kept as well.
+#   The emulator runs Android 14: with the Android 15 image the emulator itself stopped as the app started.
 #
 # After a merge to main that touches the app, and by hand with "Send this build to TestFlight" ticked:
 #   - the iPhone app is built for real phones, signed by Apple with the team's own keys and sent to TestFlight.
@@ -115,7 +116,7 @@ jobs:
       - name: Open the app in an emulator and take a picture of it
         uses: reactivecircus/android-emulator-runner@v2
         with:
-          api-level: 35
+          api-level: 34
           target: google_apis
           arch: x86_64
           profile: pixel_6

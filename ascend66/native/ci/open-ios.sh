@@ -19,6 +19,7 @@ for _ in $(seq 1 90); do grep -q 'Ascend 66 is up' "$OUT/iphone.log" && break; s
 sleep 5                                                    # the opening animation of the first screen
 xcrun simctl io "$PHONE" screenshot "$OUT/iphone.png"
 xcrun simctl terminate "$PHONE" "$ID" || true
+node "$(dirname "$0")/show-picture.js" "$OUT/iphone.png" iphone || echo "::warning::No small copy of the picture could be written into the log."
 
 echo "---- what the app wrote ----"
 cat "$OUT/iphone.log"
