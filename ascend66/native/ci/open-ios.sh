@@ -65,3 +65,4 @@ if ! node -e 'const m = JSON.parse(require("fs").readFileSync(process.argv[1], "
   echo "::error::The iPhone app did not write its own copy of the save into its folder."; exit 1
 fi
 echo "The iPhone app took its save back from its own folder and wrote its own copy."
+sleep 5                                                    # the runner gets the time to take in the last lines

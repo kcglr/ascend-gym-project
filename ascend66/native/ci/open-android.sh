@@ -102,3 +102,4 @@ case "$FRONT" in
   *) fail "The Android app was no longer in front at the end. In front: ${FRONT:-nothing}" ;;
 esac
 echo "The Android app opened: $(grep -o 'Ascend 66 is up.*' "$LOG" | head -1)"
+sleep 5                                                    # the runner gets the time to take in the last lines

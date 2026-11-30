@@ -28,6 +28,9 @@ const text = jpeg.encode({ data: small, width: w, height: h }, 62).data.toString
 
 console.log('::group::A small copy of the picture (' + w + ' x ' + h + '), as text');
 console.log('-----BEGIN PICTURE ' + name + '-----');
-for (let i = 0; i < text.length; i += 100) console.log(text.slice(i, i + 100));
+// Long lines, and so few of them: a runner under load takes in what a step writes line by line, about a hundred
+// lines a second, and stops a few seconds after the step has ended. A picture of 500 short lines at the end of
+// a step was cut off that way, together with everything written after it.
+for (let i = 0; i < text.length; i += 2000) console.log(text.slice(i, i + 2000));
 console.log('-----END PICTURE ' + name + '-----');
 console.log('::endgroup::');
