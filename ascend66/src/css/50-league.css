@@ -40,7 +40,7 @@
 .xbars > div { position: relative; }
 .xbars i { position: absolute; left: 50%; bottom: 18px; width: min(100%, 15px); height: max(3px, calc(var(--p) * (100% - 18px))); margin-left: calc(min(100%, 15px) / -2); border-radius: 4px 4px 2px 2px; background: rgba(232, 235, 252, .22); transition: height .7s var(--out); }
 .xbars .over i { background: var(--cream); }
-.xbars .now i { background: linear-gradient(var(--or2), var(--or)); box-shadow: 0 0 14px rgba(255, 190, 46, .65); }
+.xbars .now i { background: linear-gradient(var(--or2), var(--or)); box-shadow: 0 0 14px rgba(var(--org), .65); }
 .xbars b { position: absolute; left: 0; right: 0; bottom: 0; text-align: center; font: 600 9px/1 var(--mono); color: var(--dim); }
 .xbars .now b { color: var(--or2); }
 .avg { position: absolute; left: 0; right: 0; bottom: calc(18px + var(--avg) * (100% - 18px)); border-top: 1px dashed var(--line2); pointer-events: none; }
@@ -68,7 +68,7 @@
 .brow .xp small { display: inline-flex; align-items: center; gap: 2px; min-height: 11px; font: 600 10px/1 var(--mono); color: var(--or2); }
 .brow .xp .ic { width: 11px; height: 11px; }
 .brow .xp b .ic { width: 14px; height: 14px; color: var(--or); }
-.brow.you { position: sticky; z-index: 2; top: calc(var(--sat) + 8px); bottom: calc(var(--navh) + var(--sab) + 18px); border-color: var(--or); background: linear-gradient(90deg, #3d1b08, #20140d 70%); box-shadow: 0 10px 26px rgba(0, 0, 0, .6), 0 0 22px rgba(255, 190, 46, .22); }
+.brow.you { position: sticky; z-index: 2; top: calc(var(--sat) + 8px); bottom: calc(var(--navh) + var(--sab) + 18px); border-color: var(--or); background: linear-gradient(90deg, color-mix(in srgb, var(--or) 22%, var(--bg)), color-mix(in srgb, var(--or) 9%, var(--bg)) 70%); box-shadow: 0 10px 26px rgba(0, 0, 0, .6), 0 0 22px rgba(var(--org), .22); }
 .brow.you .rk { color: var(--or2); }
 button.frow { width: 100%; grid-template-columns: auto minmax(0, 1fr) auto auto; padding-left: 10px; text-align: left; transition: transform .1s, background .2s; }
 button.frow:active { transform: scale(.985); background: var(--p2); }
@@ -82,7 +82,7 @@ button.frow:active { transform: scale(.985); background: var(--p2); }
 
 .mycode, .addf { display: grid; gap: 10px; }
 .mycode .lab, .addf .lab { margin-bottom: 0; }
-.code { padding: 12px; border-radius: 12px; border: 1px dashed rgba(255, 215, 106, .5); background: rgba(255, 190, 46, .06); font: 600 12.5px/1.4 var(--mono); color: var(--or2); overflow-wrap: anywhere; -webkit-user-select: all; user-select: all; }
+.code { padding: 12px; border-radius: 12px; border: 1px dashed rgba(var(--or2g), .5); background: rgba(var(--org), .06); font: 600 12.5px/1.4 var(--mono); color: var(--or2); overflow-wrap: anywhere; -webkit-user-select: all; user-select: all; }
 .addf .field { flex: 1; min-width: 0; }
 .addf .row > .key { flex: none; }
 .fhead { display: flex; align-items: center; gap: 14px; }

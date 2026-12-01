@@ -15,7 +15,8 @@ const meter = (p, cls) => `<span class="meter ${cls || ''}"><i style="--p:${clam
 const phead = (title, right) => `<header class="phead"><button class="key sq" data-act="back" aria-label="Back">${ic('back')}</button><h1>${title}</h1>${right || '<i class="sq"></i>'}</header>`;
 const lab = (text, right) => `<p class="lab"><span>${text}</span>${right ? `<b>${right}</b>` : ''}</p>`;
 const empty = (icon, title, text) => `<div class="empty">${ic(icon)}<b>${title}</b><p>${text}</p></div>`;
-const logo = cls => `<svg class="logo ${cls || ''}" viewBox="0 0 32 32" aria-hidden="true"><rect x="1.5" y="1.5" width="29" height="29" rx="5"/><path d="M8 16.500l8-8 8 8"/><path d="M8 24l8-8 8 8"/></svg>`;
+// The mark of the app is its icon: the same picture as on the home screen (assets/mark.webp is art/src/icon.png, scaled down).
+const logo = cls => `<i class="logo ${cls || ''}" aria-hidden="true"></i>`;
 
 // A face for each of the five moods.
 function face(m, cls) {
@@ -81,7 +82,7 @@ function celebrate(ev, opt) {
   for (const e of get('penalty')) toast(`${ic('ban')} Hard Mode: -${e.xp} XP for skipping`, 'bad');
   if (clear) showModal('clear', { xp: S.xpLog[E.dayKey(now())] || 0, streak: E.streak(S, today()), level: level ? level.n : 0, kill, mile, enter: () => { sfx.clear(); buzz([20, 40, 20, 40, 60]); fx.rise(90); } });
   else {
-    if (kill) { if (kill.foe.boss || kill.gear) showModal('kill', { kill, enter: () => { sfx.hit(); buzz([30, 30, 80]); fx.confetti(['#ffbe2e', '#eef0fa', '#f0c053']); } }); else { toast(`${ic('sword')} <b>${esc(kill.foe.name)}</b> falls. +${kill.xp} XP`, 'kill', 3000); sfx.hit(); } }
+    if (kill) { if (kill.foe.boss || kill.gear) showModal('kill', { kill, enter: () => { sfx.hit(); buzz([30, 30, 80]); fx.confetti([tok('--or'), tok('--cream'), tok('--orhi')]); } }); else { toast(`${ic('sword')} <b>${esc(kill.foe.name)}</b> falls. +${kill.xp} XP`, 'kill', 3000); sfx.hit(); } }
     if (level) showModal('level', { n: level.n, enter: () => { sfx.level(); buzz([20, 30, 60]); fx.rise(70); } });
     if (mile) toast(`${ic('flame')} ${mile.n} day streak. +${mile.xp} XP`, 'xp', 3200);
     else if (streak && streak.n > 1) toast(`${ic('flame')} Streak safe: <b>${streak.n} days</b>`, 'fire', 2600);

@@ -11,6 +11,7 @@ const plural = (n, w) => n + ' ' + w + (n === 1 ? '' : 's');
 const calm = window.matchMedia ? matchMedia('(prefers-reduced-motion: reduce)') : { matches: false };
 const el = { app: $('#app'), view: $('#view'), nav: $('#nav'), pages: $('#pages'), layer: $('#layer'), toasts: $('#toasts'), fx: $('#fx') };
 const art = name => 'assets/' + name + '.webp';
+const tok = name => getComputedStyle(root).getPropertyValue(name).trim();   // a colour of the look, as the styles set it
 const wait = ms => new Promise(res => setTimeout(res, calm.matches ? Math.min(ms, 20) : ms));
 
 // ---------- icons: drawn here, in one weight, so nothing is fetched and they take the colour of their text ----------
@@ -235,25 +236,25 @@ const fx = (() => {
     if (parts.length) requestAnimationFrame(loop); else { on = false; g.clearRect(0, 0, w, h); }
   }
   function add(list) { if (calm.matches) return; if (!w) size(); parts = parts.concat(list).slice(-420); if (!on) { on = true; last = performance.now(); requestAnimationFrame(loop); } }
-  const EMBER = ['#ffbe2e', '#ffd76a', '#ffe7a6', '#fff6dc'];
+  const ember = () => [tok('--or'), tok('--or2'), tok('--orhi'), '#fff'];   // the sparks take the colours of the look, read when they fly
   const at = node => { const r = node.getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; };
   window.addEventListener('resize', size);
   return {
     at,
     // A puff of embers from a point: for a ticked task, a hit, a button that matters.
     burst(x, y, n, colors, power) {
-      const out = [], cs = colors || EMBER, pw = power || 1;
+      const out = [], cs = colors || ember(), pw = power || 1;
       for (let i = 0; i < (n || 18); i++) { const a = Math.random() * 6.283, v = (60 + Math.random() * 220) * pw; out.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 60 * pw, grav: 260, drag: 2.2, life: 0, max: .5 + Math.random() * .6, size: 1.2 + Math.random() * 2.6, color: cs[i % cs.length], shape: 'dot', rot: 0, vr: 0 }); }
       add(out);
     },
     // Embers rising across the whole screen: for a cleared day and a new level.
     rise(n, colors) {
-      const out = [], cs = colors || EMBER;
+      const out = [], cs = colors || ember();
       for (let i = 0; i < (n || 70); i++) out.push({ x: Math.random() * w, y: h + 10 + Math.random() * 60, vx: (Math.random() - .5) * 60, vy: -(260 + Math.random() * 520), grav: -30, drag: .5, life: 0, max: 1.1 + Math.random() * 1.2, size: 1.2 + Math.random() * 3, color: cs[i % cs.length], shape: 'dot', rot: 0, vr: 0 });
       add(out);
     },
     confetti(colors) {
-      const out = [], cs = colors || ['#ffbe2e', '#eef0fa', '#f0c053', '#3d8bff', '#5fd38a'];
+      const out = [], cs = colors || [tok('--or'), tok('--cream'), tok('--orhi'), tok('--bl'), tok('--gr')];
       for (let i = 0; i < 90; i++) out.push({ x: w / 2 + (Math.random() - .5) * 80, y: h * .34, vx: (Math.random() - .5) * 760, vy: -(160 + Math.random() * 560), grav: 900, drag: 1.3, life: 0, max: 1.4 + Math.random() * 1.1, size: 6 + Math.random() * 7, color: cs[i % cs.length], shape: 'rect', rot: Math.random() * 6, vr: (Math.random() - .5) * 14 });
       add(out);
     },

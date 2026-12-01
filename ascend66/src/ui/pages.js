@@ -59,7 +59,7 @@ function lineChart(you, plan) {
   const path = a => a.map((v, i) => (i ? 'L' : 'M') + x(i).toFixed(1) + ' ' + y(v).toFixed(1)).join('');
   const n = you.length, lx = x(Math.max(0, n - 1)), ly = y(you[n - 1] || 0);
   let weeks = ''; for (let d = 7; d < len; d += 7) weeks += `<path d="M${x(d - 1).toFixed(1)} ${T}V${H - B}"/>`;
-  return `<svg class="chart" viewBox="0 0 ${W} ${H}" role="img" aria-label="Tasks completed against the plan"><defs><linearGradient id="g-you" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffbe2e" stop-opacity=".45"/><stop offset="1" stop-color="#ffbe2e" stop-opacity="0"/></linearGradient></defs>
+  return `<svg class="chart" viewBox="0 0 ${W} ${H}" role="img" aria-label="Tasks completed against the plan"><defs><linearGradient id="g-you" x1="0" y1="0" x2="0" y2="1"><stop offset="0" style="stop-color:var(--or);stop-opacity:.45"/><stop offset="1" style="stop-color:var(--or);stop-opacity:0"/></linearGradient></defs>
     <g class="grid">${weeks}<path d="M${L} ${H - B}H${W - R}"/></g><path class="plan" d="${path(plan)}"/>
     ${n > 1 ? `<path class="area" d="${path(you)}L${lx.toFixed(1)} ${H - B}L${L} ${H - B}Z" fill="url(#g-you)"/><path class="you" d="${path(you)}"/>` : ''}
     <circle class="halo" cx="${lx.toFixed(1)}" cy="${ly.toFixed(1)}" r="9"/><circle class="dot" cx="${lx.toFixed(1)}" cy="${ly.toFixed(1)}" r="4"/>
