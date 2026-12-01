@@ -732,7 +732,7 @@ async function test(name, fn) {
   await test('keeping Day 66 graduates: the look back opens, ends on the keepsake and the choice, and the choice waits for tomorrow', async () => {
     const t = await start({ seed: own(65, { char: false }) }), { page } = t;
     assert.equal(await t.day(), 66);
-    for (let i = 0; i < 2; i++) { await page.locator('.list .task.todo .check').first().click(); await page.waitForTimeout(700); if (!await page.locator('.ob-look').count()) await t.modals(); }
+    for (let i = 0; i < 2; i++) await t.tick(await page.locator('.list .task.todo').first().getAttribute('data-id'));
     await page.waitForSelector('.ob-look .poster');
     assert.match(await page.textContent('.ob-look .poster'), /66\s*\/\s*66/);
     await lookThrough(t);
