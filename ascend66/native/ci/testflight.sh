@@ -5,11 +5,16 @@
 #   testflight.sh ask       asks Apple whether it takes the key, and whether the app exists under its identifier
 #   testflight.sh archive   builds the app for real phones, with a build number made of the date and time
 #   testflight.sh sign      lets Apple sign it with the certificate it keeps for the team, and makes the .ipa
-#   testflight.sh check     looks at the signature Apple put on it, the way App Store Connect will
+#   testflight.sh check     looks at the signature Apple put on it, the way App Store Connect will. When Apple's
+#                           signing got the team's name wrong in it, it says so to the steps after it (RESIGN=yes)
+#   testflight.sh own       signs the app again with a certificate made for this build (own-certificate.js says
+#                           what that leaves in the developer account), and checks that signature. It does
+#                           nothing but stop unless ALLOWED is "yes", which the workflow sets from the owner's switch
 #   testflight.sh send      sends the .ipa to App Store Connect, where it shows up in TestFlight
 #   testflight.sh forget    removes the key again
 # The app is built without a certificate on the machine and signed only in the "sign" step, so a run leaves
-# no new certificate behind in the developer account.
+# no new certificate behind in the developer account. The one exception is "own", which runs only when the
+# signature of that step fails its check.
 # Reads TEAM, KEY_ID, ISSUER_ID and, for "key", PRIVATE_KEY from the environment.
 set -euo pipefail
 PROJECT="$(cd "$(dirname "$0")/../ios/App" && pwd)"
@@ -19,6 +24,19 @@ KEYS="$HOME/.appstoreconnect/private_keys"
 for name in TEAM KEY_ID ISSUER_ID; do
   if [ -n "${!name:-}" ]; then printf -v "$name" '%s' "$(printf '%s' "${!name}" | tr -d '[:space:]')"; fi
 done
+
+# What Xcode printed, with the ids, the name on a certificate and anything like a pass taken out: this log can
+# be read by anyone.
+shown() {
+  sed -E -e "s/${TEAM:-@no team@}/(team)/g" -e "s/${KEY_ID:-@no key id@}/(key id)/g" -e "s/${ISSUER_ID:-@no issuer@}/(issuer id)/g" \
+    -e 's/eyJ[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+/(pass)/g' -e 's/(Bearer|Authorization:?) +[^ ]+/\1 (hidden)/g' \
+    -e 's/((Apple|iPhone|iOS) (Distribution|Development)): [^("]*/\1: (name) /g' | cut -c1-600
+}
+# Xcode's short notes about an export that failed. Only the short ones: the long ones can name the people of the team.
+notes() {
+  local dir; dir="$(sed -n 's/.*Created bundle at path "\(.*\.xcdistributionlogs\)".*/\1/p' "$1" | head -1)"
+  if [ -n "$dir" ] && [ -s "$dir/IDEDistribution.critical.log" ]; then echo "--- Xcode's short notes (the last 40 lines) ---"; tail -40 "$dir/IDEDistribution.critical.log" | shown; fi
+}
 
 need() {
   for name in "$@"; do
@@ -95,17 +113,14 @@ case "${1:-}" in
 </plist>
 PLIST
     # Xcode says little when the signing fails ("No Account for Team") and keeps the reasons in a folder of
-    # notes. On a failure its short notes are shown, with the ids and anything like a pass taken out.
-    shown() { sed -E -e "s/$TEAM/(team)/g" -e "s/$KEY_ID/(key id)/g" -e "s/$ISSUER_ID/(issuer id)/g" -e 's/eyJ[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+/(pass)/g' -e 's/(Bearer|Authorization:?) +[^ ]+/\1 (hidden)/g' | cut -c1-600; }
+    # notes. On a failure its short notes are shown.
     if ! xcodebuild -exportArchive \
       -archivePath "$WORK/App.xcarchive" -exportOptionsPlist "$WORK/export.plist" -exportPath "$WORK/out" \
       -allowProvisioningUpdates \
       -authenticationKeyPath "$KEYS/AuthKey_$KEY_ID.p8" -authenticationKeyID "$KEY_ID" -authenticationKeyIssuerID "$ISSUER_ID" \
       > "$WORK/export.log" 2>&1; then
       shown < "$WORK/export.log"
-      NOTES="$(sed -n 's/.*Created bundle at path "\(.*\.xcdistributionlogs\)".*/\1/p' "$WORK/export.log" | head -1)"
-      # Only the short notes: the long ones can name the people of the team, and this log can be read by anyone.
-      if [ -n "$NOTES" ] && [ -s "$NOTES/IDEDistribution.critical.log" ]; then echo "--- Xcode's short notes (the last 40 lines) ---"; tail -40 "$NOTES/IDEDistribution.critical.log" | shown; fi
+      notes "$WORK/export.log"
       echo "::error::Apple did not sign the app. The lines above say why."
       exit 1
     fi
@@ -119,7 +134,88 @@ PLIST
     rm -rf "$WORK/look"; mkdir -p "$WORK/look"
     unzip -q "$IPA" -d "$WORK/look"
     BUILT="$(find "$WORK/look/Payload" -maxdepth 1 -name '*.app' | head -1)"
-    node "$(dirname "$0")/check-signature.js" "$BUILT" "$WORK/out/DistributionSummary.plist"
+    code=0; node "$(dirname "$0")/check-signature.js" "$BUILT" "$WORK/out/DistributionSummary.plist" || code=$?
+    if [ "$code" = 0 ]; then exit 0; fi
+    if [ "$code" = 3 ] && [ "${2:-}" != final ]; then
+      echo "::warning::Apple's cloud signing wrote the team's name into the signature in other bytes than the certificate has, so App Store Connect would refuse this upload. The app is signed again with a certificate made for this build."
+      echo "RESIGN=yes" >> "${GITHUB_ENV:-/dev/null}"
+      exit 0
+    fi
+    echo "::error::The signature on the app is not one App Store Connect takes. The lines above say what is wrong with it."
+    exit 1
+    ;;
+
+  own)
+    need TEAM KEY_ID ISSUER_ID
+    # This step makes a certificate and a profile in the developer account, so it runs only where the owner
+    # has switched it on (the workflow says how and sets ALLOWED).
+    if [ "${ALLOWED:-no}" != yes ]; then
+      echo "::error::Apple's cloud signing wrote the team's name wrong into the signature, and the way around it is switched off. It would make a certificate and a profile in the developer account for each build (ascend66/native/ci/own-certificate.js says exactly what). The owner switches it on with the repository variable BUILD_CERTIFICATE set to allowed, or for one pull request with the label build-certificate."
+      exit 1
+    fi
+    ID="$(node -p "require('$(dirname "$0")/../capacitor.config.json').appId")"
+    OWN="$WORK/own"; KEYCHAIN="$WORK/own.keychain-db"
+    SSL=/usr/bin/openssl # the Mac's own: the keychain can read the .p12 it writes, which is not so for every newer one
+    rm -rf "$OWN"; (umask 077; mkdir -p "$OWN")
+    # A new private key, which never leaves this machine, and the request for a certificate to go with it.
+    if ! (umask 077; "$SSL" req -new -newkey rsa:2048 -nodes -keyout "$OWN/own.key" -out "$OWN/own.csr" -subj "/CN=Ascend 66 build/C=US" > "$OWN/req.log" 2>&1); then
+      tail -5 "$OWN/req.log"; echo "::error::The request for a certificate could not be made."; exit 1
+    fi
+    node "$(dirname "$0")/own-certificate.js" make "$OWN"
+    PROFILE="$(node -p "require('$OWN/own.json').name")"; UUID="$(node -p "require('$OWN/own.json').uuid")"
+    # Key and certificate go into a keychain of this build's own, which "forget" deletes.
+    PW="$(uuidgen)"
+    "$SSL" x509 -inform DER -in "$OWN/own.cer" -out "$OWN/own.pem"
+    (umask 077; "$SSL" pkcs12 -export -inkey "$OWN/own.key" -in "$OWN/own.pem" -out "$OWN/own.p12" -passout "pass:$PW" -name "Ascend 66 build")
+    security delete-keychain "$KEYCHAIN" > /dev/null 2>&1 || true
+    security create-keychain -p "$PW" "$KEYCHAIN"
+    security set-keychain-settings -lut 3600 "$KEYCHAIN"
+    security unlock-keychain -p "$PW" "$KEYCHAIN"
+    security import "$OWN/own.p12" -k "$KEYCHAIN" -P "$PW" -T /usr/bin/codesign -T /usr/bin/security > /dev/null
+    security set-key-partition-list -S apple-tool:,apple:,codesign: -s -k "$PW" "$KEYCHAIN" > /dev/null
+    # shellcheck disable=SC2046
+    security list-keychains -d user -s "$KEYCHAIN" $(security list-keychains -d user | tr -d '"')
+    rm -f "$OWN/own.key" "$OWN/own.p12" "$OWN/own.pem"
+    # A certificate counts only with Apple's certificate above it. The machines of GitHub have that one; if this
+    # one does not, it is fetched from Apple.
+    usable() { security find-identity -v -p codesigning "$KEYCHAIN" | grep -c 'Distribution' || true; }
+    if [ "$(usable)" = 0 ]; then
+      for g in G3 G6 G2 G4 G5; do
+        if curl -fsSL --max-time 30 "https://www.apple.com/certificateauthority/AppleWWDRCA$g.cer" -o "$OWN/wwdr-$g.cer"; then security import "$OWN/wwdr-$g.cer" -k "$KEYCHAIN" > /dev/null 2>&1 || true; fi
+      done
+    fi
+    echo "The keychain of this build holds $(usable) usable signing certificate with its key."
+    for dir in "$HOME/Library/Developer/Xcode/UserData/Provisioning Profiles" "$HOME/Library/MobileDevice/Provisioning Profiles"; do
+      mkdir -p "$dir"; cp "$OWN/own.mobileprovision" "$dir/$UUID.mobileprovision"
+    done
+    cat > "$WORK/export-own.plist" <<PLIST
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+  <key>method</key><string>app-store-connect</string>
+  <key>destination</key><string>export</string>
+  <key>teamID</key><string>$TEAM</string>
+  <key>signingStyle</key><string>manual</string>
+  <key>signingCertificate</key><string>Apple Distribution</string>
+  <key>provisioningProfiles</key><dict><key>$ID</key><string>$PROFILE</string></dict>
+  <key>manageAppVersionAndBuildNumber</key><false/>
+  <key>uploadSymbols</key><true/>
+</dict>
+</plist>
+PLIST
+    rm -rf "$WORK/out"
+    if ! xcodebuild -exportArchive \
+      -archivePath "$WORK/App.xcarchive" -exportOptionsPlist "$WORK/export-own.plist" -exportPath "$WORK/out" \
+      > "$WORK/export.log" 2>&1; then
+      shown < "$WORK/export.log"
+      notes "$WORK/export.log"
+      echo "::error::The app could not be signed with the certificate made for this build. The lines above say why."
+      exit 1
+    fi
+    shown < "$WORK/export.log"
+    ls -l "$WORK/out"
+    bash "$0" check final
     ;;
 
   send)
@@ -131,9 +227,10 @@ PLIST
     ;;
 
   forget)
-    rm -rf "$KEYS"
+    rm -rf "$KEYS" "$WORK/own"
+    if [ -e "$WORK/own.keychain-db" ]; then security delete-keychain "$WORK/own.keychain-db" || true; fi
     ;;
 
   *)
-    echo "Use: testflight.sh key | ask | archive | sign | check | send | forget"; exit 2 ;;
+    echo "Use: testflight.sh key | ask | archive | sign | check | own | send | forget"; exit 2 ;;
 esac

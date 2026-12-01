@@ -114,10 +114,11 @@ if (require.main === module) {
   let ok = true, mismatch = false;
   for (const thing of things) { const r = look(thing, team); for (const line of r.out) console.log(line); ok = ok && r.ok; mismatch = mismatch || r.mismatch; }
   if (!ok) {
+    // 3 tells testflight.sh that this is Apple's fault with the name, which signing with a certificate of our own gets around.
     console.log(mismatch
-      ? '::error::The signature does not satisfy its own requirement, because the name on the certificate and the name in the requirement are the same name in different bytes. This is a fault in Apple\'s signing for names with letters outside plain English, and App Store Connect refuses such an upload (error 90035). Nothing in this project causes it.'
-      : '::error::The signature on the app is not one App Store Connect takes. The lines above say what is wrong with it.');
-    process.exit(1);
+      ? 'The signature does not satisfy its own requirement, because the name on the certificate and the name in the requirement are the same name in different bytes. This is a fault in Apple\'s cloud signing for names with letters outside plain English, and App Store Connect refuses such an upload (error 90035). Nothing in this project causes it.'
+      : 'The signature on the app is not one App Store Connect takes. The lines above say what is wrong with it.');
+    process.exit(mismatch ? 3 : 1);
   }
   console.log('The signature satisfies its own requirement.');
 }

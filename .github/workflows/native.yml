@@ -190,6 +190,18 @@ jobs:
         run: bash ascend66/native/ci/testflight.sh sign
       - name: Check the signature the way App Store Connect will
         run: bash ascend66/native/ci/testflight.sh check
+      # Apple's cloud signing writes a team name with letters outside plain English into the signature in other
+      # bytes than the certificate has, and App Store Connect refuses that. Only then: a certificate is made for
+      # this build, the app is signed with it here, and the check is made again. own-certificate.js says what
+      # this leaves in the developer account and how the next build takes it away.
+      # Because it changes something in the developer account, it is off until the owner switches it on: with
+      # the repository variable BUILD_CERTIFICATE set to "allowed", or for one pull request with the label
+      # "build-certificate". Without that, this step stops the job and says so.
+      - name: Sign it again with a certificate made for this build, when Apple's signing got the name wrong
+        if: env.RESIGN == 'yes'
+        env:
+          ALLOWED: ${{ (vars.BUILD_CERTIFICATE == 'allowed' || (github.event_name == 'pull_request' && contains(github.event.pull_request.labels.*.name, 'build-certificate'))) && 'yes' || 'no' }}
+        run: bash ascend66/native/ci/testflight.sh own
       - name: Send it to TestFlight
         run: bash ascend66/native/ci/testflight.sh send
       - name: Remove the key
