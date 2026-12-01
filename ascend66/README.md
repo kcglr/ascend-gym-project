@@ -21,7 +21,7 @@ README). This address stays as it is, because it is the one the app is installed
 | --- | --- |
 | The opening | A poster, your name, 11 questions, a rating for Day 1 and what Day 66 can look like, a program suggested from the answers (5, 6 or 8 habits out of 21, or the hero routine of 100 push-ups, 100 sit-ups, 100 squats and a 5 km run), then the two modes. "Look around first" opens a sample Day 14 instead. |
 | Today | The day counter, the 66-day strip, the shadow or boss of the day, the card of the day, and the board: To do, Done, Skipped. A task is ticked, swiped, or opened for its sheet (amounts, the week, skip, edit, its tool). Day 1 opens three tasks and one more joins each day. Goals step up once a week. |
-| Streak | Two tasks a day keep it. 7, 14, 33 and 66 days pay a bonus. A new day starts at 4:00. |
+| Streak | Two tasks a day keep it. 7, 14, 33 and 66 days pay a bonus. A new day starts at 4:00. The flame of the streak sheet grows with it, from small on day 1 to its fullest on day 66, and each of those four days lights another part of it (a white core and side flames, embers, a halo, a ring). |
 | Hard Mode | Miss a day and the run starts over at Day 1, with one pass. The program cannot be edited, a skip costs 10 XP, and it cannot be switched off. |
 | Character Mode | A shadow falls when three quarters of the day is done. A boss looks at the whole week and needs its last hit on its own day. Shadows sometimes drop gear, bosses always do, and gear adds to the rating. |
 | Insight | Your class, the five stats now and at Day 66, XP by day, how each habit is holding, and suggestions (add a habit, raise a goal). |
@@ -103,7 +103,7 @@ need Playwright with Chromium.
   its list; a page opened from the left half takes the place of the one there, and another tab closes them.
   Each half scrolls on its own, and nothing that is tapped comes within 16 points of the fold. The tabs mark
   their two halves with `panes()` (in `src/ui/look.js`); on a phone the panes are `display: contents`, so the
-  blocks stand in one column in the same order. Any screen at least 700 wide and 560 tall gets the two
+  blocks stand in one column in the same order. Any screen at least 700 wide and 460 tall gets the two
   halves (`wide` in `src/ui/core.js`, the media query in `70-wide.css`). The island sits at the side of both
   screens, so every edge takes its own safe area. The installed app fills the open screen only once it is
   built with the iOS 27.1 SDK; until then iOS shows it there at phone size.

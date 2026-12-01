@@ -566,6 +566,33 @@ async function test(name, fn) {
     clean(t);
   });
 
+  // The flame of the streak sheet starts small and grows, and each milestone lights more of it. Its number stays in the round
+  // body of the flame, which sits at 65% of the flame's box, at every size.
+  await test('the streak flame grows with the streak and keeps its number in the round body of the flame', async () => {
+    const seen = [];
+    for (const [ago, tier, embers] of [[1, 't0', 0], [7, 't1', 0], [14, 't2', 4], [33, 't3', 7]]) {
+      const t = await start({ seed: own(ago) }), { page } = t;
+      assert.equal(await t.streak(), ago);
+      await t.act('sheet:streak');
+      await page.waitForSelector('.sheet .flame-big b');
+      await page.waitForTimeout(500);
+      const f = await page.evaluate(() => {
+        const box = document.querySelector('.flame-big'), b = box.querySelector('b');
+        box.style.animation = 'none';                                      // measured standing still, not mid-flicker
+        const r = box.getBoundingClientRect(), n = b.getBoundingClientRect();
+        return { cls: box.className, embers: box.querySelectorAll('.embers i').length, size: r.height, dy: (n.top + n.bottom) / 2 - (r.top + r.height * .665), dx: (n.left + n.right) / 2 - (r.left + r.width / 2), w: n.width, text: b.textContent };
+      });
+      assert.ok(f.cls.includes(tier), ago + ' days: ' + f.cls);
+      assert.equal(f.embers, embers, ago + ' days: embers');
+      assert.equal(f.text, String(ago));
+      assert.ok(Math.abs(f.dy) < 2.5 && Math.abs(f.dx) < 1.5, ago + ' days: the number is off the middle of the flame by ' + JSON.stringify([f.dx, f.dy]));
+      assert.ok(f.w < f.size * .5, ago + ' days: the number is wider than the body of the flame');
+      seen.push(f.size);
+      clean(t);
+    }
+    assert.ok(seen[0] <= 50 && seen.every((s, i) => !i || s > seen[i - 1]), 'the flame grows: ' + seen);
+  });
+
   // The row at the top of Today is at its longest late in a Hard Mode run. It has to fit the smallest phones.
   for (const width of [320, 360, 890]) await test(`the top row holds a long streak, five-digit XP and the Hard Mode mark ${width > 700 ? 'in the left half of the open iPhone Duo' : 'at ' + width + 'px'}`, async () => {
     const seed = own(60, { hard: true });

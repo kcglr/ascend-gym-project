@@ -34,12 +34,31 @@
 .sheet .hgrid { margin-top: 2px; }
 
 .sh-body.streak { justify-items: center; text-align: center; }
-.flame-big { position: relative; display: grid; place-items: center; width: 124px; height: 124px; color: var(--p3); }
-.flame-big .ic { position: absolute; inset: 0; width: 100%; height: 100%; }
-.flame-big b { position: relative; margin-top: 34px; font: 900 36px/1 var(--disp); color: var(--mut); }
-.flame-big.lit { color: var(--or); filter: drop-shadow(0 0 30px rgba(var(--org), .65)); animation: flicker 2.6s ease-in-out infinite; }
-.flame-big.lit .ic .f { fill: url(#sheen); }                        /* the shimmer, from the gradient in the page's shared SVG defs */
+/* The big flame of the streak sheet (flameBig in ui/home.js). --sz is its box, from 48px on day 1 to 168px on day 66; everything in
+   it is measured from the box, so the number stays in the round body of the flame at every size. */
+.flame-big { position: relative; display: grid; place-items: center; width: var(--sz); height: var(--sz); margin: 6px 0 2px; color: var(--p3); }
+.flame-big .fl { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+.flame-big .f { fill: currentColor; }
+.flame-big b { position: relative; margin-top: calc(var(--sz) * .33); font: 900 calc(var(--sz) * .38)/1 var(--disp); color: var(--mut); }
+.flame-big.dd b { font-size: calc(var(--sz) * .31); }
+.flame-big.lit { color: var(--or); filter: drop-shadow(0 0 calc(var(--sz) * .1) rgba(var(--org), .5)); animation: flicker 2.6s ease-in-out infinite; }
+.flame-big.lit .f { fill: url(#sheen); }                            /* the shimmer, from the gradients in the page's shared SVG defs */
 .flame-big.lit b { color: var(--onor); }
+.flame-big .core { fill: url(#core); opacity: .4; }
+.flame-big .tg { fill: url(#sheen); opacity: .55; transform-box: fill-box; transform-origin: 50% 100%; animation: tongue 1.7s ease-in-out infinite; }
+.flame-big g + g .tg { animation-duration: 2.1s; animation-delay: -.8s; }
+.flame-big.t1 .core, .flame-big.t2 .core { opacity: .85; }
+.flame-big.t3 .core, .flame-big.t4 .core { opacity: 1; }
+.flame-big.t2 { filter: drop-shadow(0 0 calc(var(--sz) * .13) rgba(var(--org), .6)); }
+.flame-big.t3, .flame-big.t4 { filter: drop-shadow(0 0 calc(var(--sz) * .15) rgba(var(--org), .65)) drop-shadow(0 0 calc(var(--sz) * .04) rgba(var(--or2g), .7)); }
+.flame-big .embers { position: absolute; inset: 0; pointer-events: none; }
+.flame-big .embers i { position: absolute; left: calc(50% + var(--x) * 100%); top: 48%; width: calc(var(--sz) * .028 + 1.5px); aspect-ratio: 1; border-radius: 50%; background: var(--sh1); box-shadow: 0 0 6px var(--sh1); opacity: 0; animation: ember 2.7s var(--d) ease-out infinite; }
+.flame-big .embers i:nth-child(3n + 2) { background: var(--sh2); box-shadow: 0 0 6px var(--sh2); }
+.flame-big .embers i:nth-child(3n) { background: var(--sh3); box-shadow: 0 0 6px var(--sh3); }
+.flame-big.t3::before, .flame-big.t4::before { content: ""; position: absolute; inset: -14%; border-radius: 50%; background: radial-gradient(circle at 50% 60%, rgba(var(--org), .34), rgba(var(--org), .1) 38%, transparent 62%); animation: halo 2.4s ease-in-out infinite; }
+.flame-big.t4 { margin: 20px 0 16px; }
+.flame-big.t4::after { content: ""; position: absolute; inset: -9%; border-radius: 50%; background: conic-gradient(var(--sh1), var(--sh2), var(--sh3), var(--sh2), var(--sh1));
+  -webkit-mask: radial-gradient(farthest-side, transparent calc(100% - 2.5px), #000 calc(100% - 2px)); mask: radial-gradient(farthest-side, transparent calc(100% - 2.5px), #000 calc(100% - 2px)); animation: spin 9s linear infinite; }
 .miles { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; width: 100%; }
 .miles div { display: grid; gap: 3px; padding: 10px 4px; border-radius: 12px; border: 1px dashed var(--line2); color: var(--dim); }
 .miles b { font: 900 20px/1 var(--disp); }
@@ -189,6 +208,9 @@
 .dcard.no .ic { width: 18px; height: 18px; }
 
 @keyframes stampin { from { opacity: 0; transform: scale(2.1) rotate(-7deg); } 70% { opacity: 1; transform: scale(.96) rotate(1deg); } }
+@keyframes tongue { 0%, 100% { transform: scale(1, 1); } 40% { transform: scale(.94, 1.1); } 70% { transform: scale(1.04, .9); } }
+@keyframes ember { 0% { transform: translate(-50%, 0) scale(1); opacity: 0; } 12% { opacity: 1; } 100% { transform: translate(calc(-50% + var(--x) * var(--sz) * .5), calc(var(--sz) * -.62)) scale(.25); opacity: 0; } }
+@keyframes halo { 50% { transform: scale(1.08); opacity: .75; } }
 @keyframes flicker { 0%, 100% { transform: scale(1) rotate(0); } 30% { transform: scale(1.04, .98) rotate(-1.5deg); } 62% { transform: scale(.98, 1.03) rotate(1.5deg); } }
 @keyframes slash { from { clip-path: inset(0 100% 0 0); opacity: 1; } 60% { clip-path: inset(0 0 0 0); opacity: 1; } to { clip-path: inset(0 0 0 0); opacity: 0; } }
 @keyframes slain { 0% { transform: none; filter: none; } 30% { transform: translateX(-7px) rotate(-3deg); filter: brightness(2.4); } 100% { transform: translateY(6px) scale(.94); filter: grayscale(1) brightness(.6); opacity: .55; } }

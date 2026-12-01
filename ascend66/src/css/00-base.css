@@ -72,8 +72,13 @@ ul { list-style: none; padding: 0; }
 .nv.on .ic { transform: translateY(-1px) scale(1.1); color: var(--ac); filter: drop-shadow(0 0 8px rgba(var(--acg), .7)); }
 .nv:active .ic, .nv:active .logo { transform: scale(.88); }
 .nv.mid { align-content: start; }
-.nv.mid .logo { width: 48px; height: 48px; margin-top: -15px; border-radius: 14px; box-shadow: 0 4px 0 #000, 0 0 0 4px var(--bg); filter: brightness(.5) saturate(.5); transition: transform .3s var(--spring), box-shadow .2s, filter .2s; }
-.nv.mid.on .logo { filter: none; box-shadow: 0 4px 0 #7d7f92, 0 0 0 4px var(--bg), 0 0 28px rgba(var(--acg), .5); }
+/* The Today button is the app icon, raised out of the bar: the chevrons drawn larger than on the icon, a fine white rim, and the
+   nacre of a pearl at its edges (light from above, sky blue and pink at the sides, lavender at the foot). */
+.nv.mid .logo { --nacre: inset 0 2px 3px rgba(255, 255, 255, .9), inset 0 -7px 12px -5px rgba(150, 160, 255, .45), inset 6px 0 10px -7px rgba(159, 224, 255, .5), inset -6px 0 10px -7px rgba(234, 182, 238, .5);
+  width: 50px; height: 50px; margin-top: -17px; border-radius: 16px; background-size: 132%;
+  box-shadow: 0 0 0 1px rgba(255, 255, 255, .55), 0 0 0 4px var(--bg), 0 10px 18px rgba(0, 0, 0, .65), var(--nacre);
+  filter: brightness(.5) saturate(.5); transition: transform .3s var(--spring), box-shadow .2s, filter .2s; }
+.nv.mid.on .logo { filter: none; box-shadow: 0 0 0 1px rgba(255, 255, 255, .85), 0 0 0 4px var(--bg), 0 10px 18px rgba(0, 0, 0, .6), 0 0 30px 2px rgba(var(--acg), .45), var(--nacre); }
 .dot { position: absolute; top: 11px; left: calc(50% + 9px); width: 7px; height: 7px; border-radius: 50%; background: var(--or); box-shadow: 0 0 0 2px var(--p1), 0 0 8px var(--or); }
 
 .page { position: fixed; top: 0; bottom: 0; left: 0; right: 0; margin: 0 auto; max-width: var(--col); background: var(--bg); overflow: hidden auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; scrollbar-width: none; animation: pagein .36s var(--out) both; }
@@ -306,7 +311,7 @@ svg.foe.big { width: 170px; height: 170px; }
 
 /* ----- a wide but short window (a phone on its side, a small browser window): the phone column, centred, with the hero behind it.
    Taller wide screens, the open iPhone Duo among them, have two halves instead (70-wide.css). ----- */
-@media (min-width: 720px) and (max-height: 559px) {
+@media (min-width: 720px) and (max-height: 459px) {
   #backdrop { background: linear-gradient(rgba(10, 10, 18, .86), rgba(10, 10, 18, .93)), url(assets/hero.webp) 50% 30% / cover no-repeat, var(--bg); }
   #backdrop::before { content: ""; position: absolute; top: 0; bottom: 0; left: 50%; width: calc(var(--col) + 2px); margin-left: calc(var(--col) / -2 - 1px); background: var(--bg); border: solid var(--line2); border-width: 0 1px; box-shadow: 0 0 120px rgba(0, 0, 0, .8); }
   #backdrop::after { display: none; }
