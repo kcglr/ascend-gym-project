@@ -8,7 +8,8 @@
 #   testflight.sh check     looks at the signature Apple put on it, the way App Store Connect will. When Apple's
 #                           signing got the team's name wrong in it, it says so to the steps after it (RESIGN=yes)
 #   testflight.sh own       signs the app again with a certificate made for this build (own-certificate.js says
-#                           what that leaves in the developer account), and checks that signature. It does
+#                           what that leaves in the developer account), and checks that signature. When it fails
+#                           after the certificate was made, it takes the certificate away again. It does
 #                           nothing but stop unless ALLOWED is "yes", which the workflow sets from the owner's switch
 #   testflight.sh send      sends the .ipa to App Store Connect, where it shows up in TestFlight
 #   testflight.sh forget    removes the key again
@@ -17,7 +18,8 @@
 # signature of that step fails its check.
 # Reads TEAM, KEY_ID, ISSUER_ID and, for "key", PRIVATE_KEY from the environment.
 set -euo pipefail
-PROJECT="$(cd "$(dirname "$0")/../ios/App" && pwd)"
+HERE="$(cd "$(dirname "$0")" && pwd)" # whole, so that node finds a file beside this script wherever the job stands
+PROJECT="$(cd "$HERE/../ios/App" && pwd)"
 WORK="${RUNNER_TEMP:-/tmp}/testflight"
 KEYS="$HOME/.appstoreconnect/private_keys"
 # A space or a line end that came along when a value was pasted is taken off.
@@ -59,13 +61,13 @@ case "${1:-}" in
     [[ "$ISSUER_ID" =~ $GROUPS5 ]] || odd APPSTORE_ISSUER_ID "an issuer id (36 characters in five groups, it has ${#ISSUER_ID} characters)"
     mkdir -p "$KEYS"
     # p8.js checks that the secret is a key and writes it as the file Apple's tools want. It never prints the key.
-    if ! (umask 077; node "$(dirname "$0")/p8.js" > "$KEYS/AuthKey_$KEY_ID.p8"); then rm -f "$KEYS/AuthKey_$KEY_ID.p8"; exit 1; fi
+    if ! (umask 077; node "$HERE/p8.js" > "$KEYS/AuthKey_$KEY_ID.p8"); then rm -f "$KEYS/AuthKey_$KEY_ID.p8"; exit 1; fi
     echo "The key is in place."
     ;;
 
   ask)
     need TEAM KEY_ID ISSUER_ID
-    node "$(dirname "$0")/ask-apple.js"
+    node "$HERE/ask-apple.js"
     ;;
 
   archive)
@@ -75,7 +77,7 @@ case "${1:-}" in
     # The packages are fetched first, with more than one try, and into a folder a build before this one in
     # the same job may have filled already.
     PACKAGES="${RUNNER_TEMP:-/tmp}/packages"
-    bash "$(dirname "$0")/resolve-packages.sh" "$PACKAGES"
+    bash "$HERE/resolve-packages.sh" "$PACKAGES"
     xcodebuild archive -quiet \
       -project "$PROJECT/App.xcodeproj" -scheme App -configuration Release \
       -destination 'generic/platform=iOS' \
@@ -134,7 +136,7 @@ PLIST
     rm -rf "$WORK/look"; mkdir -p "$WORK/look"
     unzip -q "$IPA" -d "$WORK/look"
     BUILT="$(find "$WORK/look/Payload" -maxdepth 1 -name '*.app' | head -1)"
-    code=0; node "$(dirname "$0")/check-signature.js" "$BUILT" "$WORK/out/DistributionSummary.plist" || code=$?
+    code=0; node "$HERE/check-signature.js" "$BUILT" "$WORK/out/DistributionSummary.plist" || code=$?
     if [ "$code" = 0 ]; then exit 0; fi
     if [ "$code" = 3 ] && [ "${2:-}" != final ]; then
       echo "::warning::Apple's cloud signing wrote the team's name into the signature in other bytes than the certificate has, so App Store Connect would refuse this upload. The app is signed again with a certificate made for this build."
@@ -153,7 +155,7 @@ PLIST
       echo "::error::Apple's cloud signing wrote the team's name wrong into the signature, and the way around it is switched off. It would make a certificate and a profile in the developer account for each build (ascend66/native/ci/own-certificate.js says exactly what). The owner switches it on with the repository variable BUILD_CERTIFICATE set to allowed, or for one pull request with the label build-certificate."
       exit 1
     fi
-    ID="$(node -p "require('$(dirname "$0")/../capacitor.config.json').appId")"
+    ID="$(node -p "require('$HERE/../capacitor.config.json').appId")"
     OWN="$WORK/own"; KEYCHAIN="$WORK/own.keychain-db"
     SSL=/usr/bin/openssl # the Mac's own: the keychain can read the .p12 it writes, which is not so for every newer one
     rm -rf "$OWN"; (umask 077; mkdir -p "$OWN")
@@ -161,7 +163,10 @@ PLIST
     if ! (umask 077; "$SSL" req -new -newkey rsa:2048 -nodes -keyout "$OWN/own.key" -out "$OWN/own.csr" -subj "/CN=Ascend 66 build/C=US" > "$OWN/req.log" 2>&1); then
       tail -5 "$OWN/req.log"; echo "::error::The request for a certificate could not be made."; exit 1
     fi
-    node "$(dirname "$0")/own-certificate.js" make "$OWN"
+    node "$HERE/own-certificate.js" make "$OWN"
+    # From here on the account holds a certificate and a profile of this build. If this step does not reach its
+    # end, they are of no use to anyone, and are taken away again at once.
+    trap 'if [ "$?" != 0 ]; then node "$HERE/own-certificate.js" undo "$OWN" || true; fi' EXIT
     PROFILE="$(node -p "require('$OWN/own.json').name")"; UUID="$(node -p "require('$OWN/own.json').uuid")"
     # Key and certificate go into a keychain of this build's own, which "forget" deletes.
     PW="$(uuidgen)"

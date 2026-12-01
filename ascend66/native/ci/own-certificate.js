@@ -9,12 +9,15 @@
 //   writes <folder>/own.cer               the certificate
 //          <folder>/own.mobileprovision   the profile (App Store, for the app's identifier and this certificate)
 //          <folder>/own.json              their ids and the profile's name and uuid
+// Use: node own-certificate.js undo <folder>
+//   takes away the certificate and the profile that <folder>/own.json names, and nothing else. For a build
+//   that failed after they were made and before it was sent: they are of no use to anyone then.
 //
 // What it leaves in the account: one certificate ("Apple Distribution") and one profile whose name begins
-// with PREFIX. They are not taken away at the end of the build, so that nothing changes under a build Apple
-// is still working on. The next build takes them away first: every profile with that beginning, and the
-// certificates those profiles were made for. Nothing else in the account is touched. Apple may write an
-// e-mail to the team each time a certificate is taken away.
+// with PREFIX. They are not taken away at the end of a build that was sent, so that nothing changes under a
+// build Apple is still working on. The next build takes them away first: every profile with that beginning,
+// and the certificates those profiles were made for. Nothing else in the account is touched. Apple may write
+// an e-mail to the team each time a certificate is taken away.
 // It prints no key, id or name of a person.
 const fs = require('fs'), path = require('path');
 const { pass, words } = require('./ask-apple.js');
@@ -67,13 +70,29 @@ async function make({ apple, csr, id, stamp, say }) {
     cer: Buffer.from(cert.attributes.certificateContent, 'base64'), provision: Buffer.from(profile.attributes.profileContent, 'base64') };
 }
 
+// Takes away the certificate and the profile of this one build again.
+async function undo({ apple, made, say }) {
+  let gone = 0;
+  if (made.profile) try { await apple('DELETE', `/v1/profiles/${made.profile}`); gone++; } catch (e) { say('The profile of this build could not be taken away: ' + e.message); }
+  if (made.certificate) try { await apple('DELETE', `/v1/certificates/${made.certificate}`); gone++; } catch (e) { say('The certificate of this build could not be taken away: ' + e.message); }
+  if (gone === 2) say('The build did not get as far as being sent, so the certificate and the profile made for it were taken away again.');
+  return gone;
+}
+
 async function main() {
   const [what, folder] = process.argv.slice(2);
-  if (what !== 'make' || !folder) { console.error('Use: node own-certificate.js make <folder>'); process.exit(2); }
+  if ((what !== 'make' && what !== 'undo') || !folder) { console.error('Use: node own-certificate.js make|undo <folder>'); process.exit(2); }
+  // Nothing was made, so there is nothing to take away.
+  if (what === 'undo' && !fs.existsSync(path.join(folder, 'own.json'))) return;
   const need = name => process.env[name] || (console.error('::error::' + name + ' is missing.'), process.exit(1));
   const keyId = need('KEY_ID'), issuer = need('ISSUER_ID');
   const key = fs.readFileSync(path.join(process.env.HOME, '.appstoreconnect', 'private_keys', 'AuthKey_' + keyId + '.p8'), 'utf8');
   const send = async (method, url, headers, body) => { const r = await fetch(url, { method, headers, body, signal: AbortSignal.timeout(60000) }); let data = null; try { data = await r.json(); } catch (e) {} return { status: r.status, body: data }; };
+  if (what === 'undo') {
+    await undo({ apple: talker({ key, keyId, issuer, send }), made: JSON.parse(fs.readFileSync(path.join(folder, 'own.json'), 'utf8')), say: t => console.log(t) });
+    fs.rmSync(path.join(folder, 'own.json'), { force: true });
+    return;
+  }
   const made = await make({ apple: talker({ key, keyId, issuer, send }), csr: fs.readFileSync(path.join(folder, 'own.csr'), 'utf8'),
     id: require('../capacitor.config.json').appId, stamp: new Date().toISOString().slice(0, 16).replace('T', ' '), say: t => console.log(t) });
   fs.writeFileSync(path.join(folder, 'own.cer'), made.cer);
@@ -82,4 +101,4 @@ async function main() {
 }
 
 if (require.main === module) main().catch(e => { console.error('::error::' + (e && e.message || e)); process.exit(1); });
-module.exports = { talker, sweep, make, PREFIX };
+module.exports = { talker, sweep, make, undo, PREFIX };
