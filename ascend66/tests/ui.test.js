@@ -781,7 +781,16 @@ async function test(name, fn) {
     assert.ok(pa.l >= nav.r && pa.r <= half + 1 && pb.l >= half - 1 && pb.r <= width + 1, 'the panes meet at the fold: ' + JSON.stringify([pa, pb]));
     assert.ok((await box('h1.day')).r <= half, 'the day is in the left half');
     assert.ok((await box('.list .task')).l >= half, 'the board is in the right half');
-    assert.equal(await page.evaluate(() => getComputedStyle(document.querySelector('.pb')).overflowY), 'auto', 'the right half scrolls on its own');
+    const scroll = await page.evaluate(() => {
+      const v = document.getElementById('view'), a = document.querySelector('.pa'), b = document.querySelector('.pb');
+      b.scrollTop = 200;
+      const out = { view: v.scrollHeight - v.clientHeight, a: a.clientHeight, b: b.clientHeight, bTop: b.scrollTop, aTop: a.scrollTop };
+      b.scrollTop = 0;
+      return out;
+    });
+    assert.ok(scroll.view <= 1, 'nothing hides below the screen, out of reach of both halves: ' + JSON.stringify(scroll));
+    assert.ok(scroll.a <= height && scroll.b <= height, 'each half is as tall as the screen: ' + JSON.stringify(scroll));
+    assert.ok(scroll.bTop > 150 && scroll.aTop === 0, 'the right half scrolls on its own: ' + JSON.stringify(scroll));
     // A page opened from the left half takes the right half, and the next one takes its place; one opened inside it goes on top.
     await t.act('page:settings'); await page.waitForSelector('.page.p-settings');
     assert.ok((await box('.page.p-settings')).l >= half - 1, 'Settings opens in the right half');
@@ -810,6 +819,60 @@ async function test(name, fn) {
     await page.waitForFunction(() => getComputedStyle(document.querySelector('.pane')).display === 'contents');
     const bar = await box('.nav-in');
     assert.ok(bar.w > bar.h * 3 && bar.b > DUO.closed[1] - 120, 'the tab bar is back at the bottom: ' + JSON.stringify(bar));
+    assert.deepEqual(await t.wide(), []);
+    clean(t);
+  });
+
+  // Unfolding is a resize of the running app. The place the closed screen was scrolled to must not slide the halves out of sight
+  // (that left the screen black on the owner's Duo), and the new layout dissolves in over the backdrop.
+  await test('unfolding the iPhone Duo after scrolling the closed screen shows both halves from the top, and folding it back too', async () => {
+    const t = await start({ width: DUO.closed[0], height: DUO.closed[1], insets: DUO.closed[2] }), { page } = t;
+    await t.act('obSample'); await page.waitForSelector('h1.day');
+    await t.act('tab:insight'); await page.waitForSelector('.tabview.t-insight');
+    await page.evaluate(() => { document.getElementById('view').scrollTop = 900; });
+    assert.ok(await page.evaluate(() => document.getElementById('view').scrollTop) > 400, 'the closed screen is scrolled down');
+    // The class that plays the dissolve comes with the media query's change event, which can land a frame after the new layout
+    // is computed, and it goes half a second later: rather than catch it, count the times it starts.
+    await page.evaluate(() => {
+      let had = false; window.refolds = 0;
+      new MutationObserver(() => { const has = document.documentElement.classList.contains('refold'); if (has && !had) window.refolds++; had = has; })
+        .observe(document.documentElement, { attributes: true, attributeFilter: ['class'] });
+      document.getElementById('view').addEventListener('animationstart', e => { if (e.animationName === 'refold') window.refoldPlayed = true; });
+    });
+    await page.setViewportSize({ width: DUO.open[0], height: DUO.open[1] });
+    await page.waitForFunction(() => getComputedStyle(document.querySelector('.pane')).display !== 'contents');
+    await page.waitForFunction(() => window.refolds > 0 && window.refoldPlayed, null, { timeout: 3000 }).catch(() => {});
+    const dissolve = await page.evaluate(() => ({ starts: window.refolds, played: !!window.refoldPlayed, calm: matchMedia('(prefers-reduced-motion: reduce)').matches }));
+    assert.ok(dissolve.starts === 1 && dissolve.played, 'the new layout dissolves in, once: ' + JSON.stringify(dissolve));
+    await page.waitForFunction(() => !document.documentElement.classList.contains('refold'));
+    const open = await page.evaluate(() => {
+      const r = s => document.querySelector(s).getBoundingClientRect();
+      return { view: document.getElementById('view').scrollTop, app: r('#app').top, head: r('.pa .thead').top, panel: r('.pb > *').top, h: innerHeight };
+    });
+    assert.ok(open.view === 0 && open.app === 0, 'the view starts at the top: ' + JSON.stringify(open));
+    assert.ok(open.head >= 0 && open.head < 120 && open.panel >= 0 && open.panel < 120, 'both halves show their first block: ' + JSON.stringify(open));
+    await page.evaluate(() => { document.querySelector('.pb').scrollTop = 500; });
+    await page.setViewportSize({ width: DUO.closed[0], height: DUO.closed[1] });
+    await page.waitForFunction(() => getComputedStyle(document.querySelector('.pane')).display === 'contents');
+    await page.waitForFunction(() => !document.documentElement.classList.contains('refold'));
+    const shut = await page.evaluate(() => ({ view: document.getElementById('view').scrollTop, head: document.querySelector('.thead').getBoundingClientRect().top }));
+    assert.ok(shut.view === 0 && shut.head >= 0 && shut.head < 120, 'folded shut, the column starts at the top: ' + JSON.stringify(shut));
+    // A page or a sheet that is open clears with the rest, and does not slide or rise in a second time when the dissolve ends.
+    for (const [act, layer, entrance] of [['page:settings', '.page', 'pagein'], ['sheet:streak', '.sheet', 'sheetin']]) {
+      await t.act('tab:home'); await page.waitForSelector('[data-act="sheet:streak"]');
+      await t.act(act); await page.waitForSelector(layer); await page.waitForTimeout(600);
+      await page.evaluate(() => { window.entrances = []; document.addEventListener('animationstart', e => window.entrances.push(e.animationName), true); });
+      for (const size of [DUO.open, DUO.closed]) {
+        await page.setViewportSize({ width: size[0], height: size[1] });
+        await page.waitForFunction(() => document.documentElement.classList.contains('refold'));
+        await page.waitForFunction(() => !document.documentElement.classList.contains('refold'));
+        await page.waitForTimeout(450);
+      }
+      const seen = await page.evaluate(([l]) => ({ entrances: window.entrances, opacity: getComputedStyle(document.querySelector(l)).opacity, transform: getComputedStyle(document.querySelector(l)).transform }), [layer]);
+      assert.ok(!seen.entrances.includes(entrance) && seen.entrances.includes('refoldlayer'), `the open ${layer.slice(1)} only clears, its entrance does not play again: ` + JSON.stringify(seen));
+      assert.ok(seen.opacity === '1' && /^(none|matrix\(1, 0, 0, 1, 0, 0\))$/.test(seen.transform), `the ${layer.slice(1)} ends where it was: ` + JSON.stringify(seen));
+      await page.keyboard.press('Escape'); await page.waitForFunction(l => !document.querySelector(l), layer);
+    }
     assert.deepEqual(await t.wide(), []);
     clean(t);
   });
