@@ -97,7 +97,7 @@ function bridge(opt) {
     assert.equal(await page.locator('link[rel="manifest"]').count(), 0);
     assert.equal(await page.evaluate(async () => { const b = await createImageBitmap(await (await fetch('assets/hero.webp')).blob()); return b.width > 100; }), true, 'the pictures are in the folder');
     await page.evaluate(() => document.fonts.ready);
-    assert.equal(await page.evaluate(() => document.fonts.check('900 20px Archivo')), true, 'and so are the fonts');
+    assert.equal(await page.evaluate(() => document.fonts.check('900 20px Saira')), true, 'and so are the fonts');
     await page.click('[data-act="obSample"]');
     await page.waitForSelector('h1.day');
     await page.waitForTimeout(300);

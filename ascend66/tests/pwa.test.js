@@ -147,7 +147,7 @@ async function test(name, fn) {
     await ours(page);
     assert.deepEqual(await copies(page), ['ascend66:' + BASE66 + ':' + V1]);
     const kept = await page.evaluate(async () => (await (await caches.open((await caches.keys())[0])).keys()).map(r => new URL(r.url).pathname));
-    assert.ok(kept.includes(BASE66) && kept.includes(BASE66 + 'assets/hero.webp') && kept.includes(BASE66 + 'fonts/archivo-latin.woff2'));
+    assert.ok(kept.includes(BASE66) && kept.includes(BASE66 + 'assets/hero.webp') && kept.includes(BASE66 + 'fonts/saira-latin.woff2'));
     assert.ok(kept.every(p => p.startsWith(BASE66)), 'the copy holds nothing from outside its folder');
     site.setDown(true);
     await page.reload();
@@ -155,7 +155,7 @@ async function test(name, fn) {
     await page.waitForSelector('.ob-welcome');
     assert.equal(await page.evaluate(async () => { const b = await createImageBitmap(await (await fetch('assets/hero.webp')).blob()); return b.width > 100; }), true, 'the pictures come from the copy');
     await page.evaluate(() => document.fonts.ready);
-    assert.equal(await page.evaluate(() => document.fonts.check('900 20px Archivo')), true, 'and so do the fonts');
+    assert.equal(await page.evaluate(() => document.fonts.check('900 20px Saira')), true, 'and so do the fonts');
     await page.click('[data-act="obSample"]');
     await page.waitForSelector('h1.day');
     assert.equal(await day(page), 14);
@@ -183,7 +183,8 @@ async function test(name, fn) {
     await page.click('[data-act="page:settings"]');
     await page.waitForSelector('.page.p-settings');
     assert.doesNotMatch(await page.textContent('.page.p-settings'), /Daily Quest/, 'Settings no longer offers the first app');
-    assert.equal(await page.locator('.page.p-settings a.rowbtn').count(), 0);
+    // The only link out of Settings is the support page of the site; nothing leads back to the first app.
+    assert.deepEqual(await page.locator('.page.p-settings a.rowbtn').evaluateAll(l => l.map(a => a.getAttribute('href'))), ['https://kcglr.github.io/ascend-gym-project/66/support.html']);
     // With scripts switched off the forward still happens, and Ascend 66 says what it needs.
     const plain = await browser.newContext({ javaScriptEnabled: false });
     open.push(plain);

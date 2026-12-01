@@ -82,7 +82,7 @@ async function list() {
     shown('headline', said.title); shown('Begin button', said.button);
     if (!/SIXTY-SIX DAYS/i.test(said.words) || !/BEGIN/i.test(said.words)) wrong.push('the words of the opening screen are missing: ' + JSON.stringify(said.words));
   }
-  for (const font of ['Archivo', 'Instrument Sans']) if (!said.fonts.some(f => f.startsWith(font))) wrong.push('the font ' + font + ' has not loaded');
+  for (const font of ['Saira', 'Figtree']) if (!said.fonts.some(f => f.startsWith(font))) wrong.push('the font ' + font + ' has not loaded');
   if (said.framesInTwoSeconds < 1) wrong.push('the page draws no frames');
   if (wrong.length) throw new Error((journey ? 'The board of the journey' : 'The opening screen') + ' is not as it should be:\n  ' + wrong.join('\n  '));
 })().catch(e => { console.error(String(e && e.message || e)); process.exit(1); });

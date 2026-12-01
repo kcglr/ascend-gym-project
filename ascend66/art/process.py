@@ -1,7 +1,8 @@
 # Turns the pictures in art/src into the files the app shows (assets/*.webp). Run: python3 ascend66/art/process.py
 #
 # Every picture in art/src is original art made for this app. The habit scenes are 16:9, the welcome picture
-# is 9:16 and the boss is 3:4. The app crops them with CSS, so each one is stored once.
+# is 9:16, the boss is 3:4 and the ten card pictures (two per stat) are 5:7, the shape of a card. The app
+# crops them with CSS, so each one is stored once.
 import os
 from PIL import Image
 
@@ -12,6 +13,7 @@ os.makedirs(out, exist_ok=True)
 
 SCENES = ['run', 'strength', 'meditate', 'read', 'water', 'wake', 'shower', 'sleep', 'phone', 'desk', 'meal']
 SIZES = {'hero': (1008, 1792), 'boss': (960, 1280)}
+SIZES.update({'card-' + s + n: (800, 1120) for s in ('dis', 'foc', 'str', 'con', 'wis') for n in ('', '-2')})
 
 total = 0
 for name in SCENES + list(SIZES):

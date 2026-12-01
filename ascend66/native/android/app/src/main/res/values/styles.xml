@@ -21,7 +21,7 @@
 
     <style name="AppTheme.NoActionBarLaunch" parent="Theme.SplashScreen">
         <item name="android:background">@drawable/splash</item>
-        <!-- Android 12 and later draw their own launch screen: the app icon on this colour, the app's own black. -->
-        <item name="windowSplashScreenBackground">#0B0A09</item>
+        <!-- Android 12 and later draw their own launch screen: the app icon on this colour, the app's own night. -->
+        <item name="windowSplashScreenBackground">#0A0A12</item>
     </style>
 </resources>

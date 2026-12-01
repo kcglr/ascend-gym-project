@@ -599,6 +599,11 @@ async function test(name, fn) {
     assert.equal(await page.locator('[data-key="sample"]').count(), 1, 'the sample says that it is one');
     await look('today');
     for (const id of ['hero', 'rating', 'ach', 'settings']) { await t.act('page:' + id); await page.waitForSelector('.page.p-' + id); await look(id); await t.back(); }
+    // The small print behind Settings: the policy and the credits open as pages of the app, with no network.
+    await t.act('page:settings');
+    for (const id of ['privacy', 'credits']) { await t.act('page:' + id); await page.waitForSelector('.page.p-' + id); await look(id); assert.ok((await page.locator('.page.p-' + id + ' .legal').count()) >= 6, id + ' has its sections'); await t.back(); }
+    assert.equal(await page.getAttribute('.page.p-settings a.rowbtn', 'href'), 'https://kcglr.github.io/ascend-gym-project/66/support.html', 'Help and contact points at the support page of the site');
+    await t.back();
     await page.locator('.list .task .task-in').first().click({ position: { x: 60, y: 30 } });
     await page.waitForSelector('.sheet.s-task'); await look('task sheet');
     await page.keyboard.press('Escape'); await t.gone('.sheet');
@@ -613,6 +618,20 @@ async function test(name, fn) {
     await t.act('page:books'); await page.locator('.bcard').first().click(); await page.waitForSelector('.page.p-book'); await look('book'); await t.back(); await t.back();
     await t.act('tab:league'); await t.act('lgView:friends'); await look('friends');
     assert.deepEqual(bad, []);
+    clean(t);
+  });
+
+  // The two pages the App Store listing points at. They are written from the same text as the screens in Settings.
+  await test('the privacy policy and the support page are served beside the app and fit a phone', async () => {
+    const t = await start(), { page } = t;
+    for (const [file, has] of [['privacy.html', ['Privacy policy', 'no accounts and no server', 'Deleting your data', 'Contact']], ['support.html', ['Help and contact', 'How do I back up and restore?', 'Contact']]]) {
+      const res = await page.goto(URL66 + file);
+      assert.equal(res.status(), 200, file + ' is served');
+      const text = await page.textContent('main');
+      for (const h of has) assert.ok(text.includes(h), file + ' says "' + h + '"');
+      assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), file + ' is not wider than the screen');
+      assert.equal(await page.locator('footer a[href="privacy.html"], footer a[href="support.html"]').count(), 2, file + ' links both pages');
+    }
     clean(t);
   });
 

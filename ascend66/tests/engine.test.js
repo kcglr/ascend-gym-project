@@ -665,6 +665,14 @@ test('every habit, quote, book and piece of gear is complete', () => {
   for (const h of D.HERO) assert.ok(D.HABITS[h] && D.HERO_TO[h]);
   assert.equal(new Set(D.QUOTES.map(q => q.id)).size, D.QUOTES.length);
   for (const q of D.QUOTES) assert.ok(q.text && q.who && q.book && D.STATS.some(s => s.id === q.s), q.text);
+  // A card may only name a translator who died more than 70 years ago; any other line is this app's own translation.
+  const FREE = ['George Long', 'James Legge', 'T. W. Higginson', 'F. Max Müller'];
+  for (const q of D.QUOTES) { const m = /tr\. ([^)]+)/.exec(q.book); if (m) assert.ok(FREE.includes(m[1]), q.book + ': add the translator to the list only if they died before 1955'); }
+  for (const who of ['Will Durant', 'Helen Keller']) assert.ok(!D.QUOTES.some(q => q.who === who), who + ' is still in copyright outside the United States');
+  // The small print is one text for the app and the site.
+  assert.ok(D.LEGAL.privacy.length >= 10 && D.LEGAL.credits.length >= 5);
+  for (const [h, ps] of [...D.LEGAL.privacy, ...D.LEGAL.credits]) assert.ok(h && ps.length && ps.every(t => t && !/[<>]/.test(t)), h);
+  assert.ok(D.LEGAL.privacyUrl.startsWith(D.LEGAL.site) && D.LEGAL.supportUrl.startsWith(D.LEGAL.site));
   for (const b of D.BOOKS) { assert.equal(b.ideas.length, 5, b.id); assert.ok(b.title && b.who && b.act && b.art, b.id); }
   for (const g of D.GEAR) assert.ok(D.SLOTS.some(s => s.id === g.slot) && D.STATS.some(s => s.id === g.stat) && g.n > 0 && g.tier >= 1 && g.tier <= 4, g.id);
   for (const tier of [1, 2, 3, 4]) assert.ok(D.GEAR.some(g => g.tier === tier), 'gear of tier ' + tier);
