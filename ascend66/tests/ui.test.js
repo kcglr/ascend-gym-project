@@ -824,7 +824,7 @@ async function test(name, fn) {
   });
 
   // Unfolding is a resize of the running app. The place the closed screen was scrolled to must not slide the halves out of sight
-  // (that left the screen black on kadir's Duo), and the new layout dissolves in over the backdrop.
+  // (that left the screen black on the owner's Duo), and the new layout dissolves in over the backdrop.
   await test('unfolding the iPhone Duo after scrolling the closed screen shows both halves from the top, and folding it back too', async () => {
     const t = await start({ width: DUO.closed[0], height: DUO.closed[1], insets: DUO.closed[2] }), { page } = t;
     await t.act('obSample'); await page.waitForSelector('h1.day');
@@ -857,6 +857,22 @@ async function test(name, fn) {
     await page.waitForFunction(() => !document.documentElement.classList.contains('refold'));
     const shut = await page.evaluate(() => ({ view: document.getElementById('view').scrollTop, head: document.querySelector('.thead').getBoundingClientRect().top }));
     assert.ok(shut.view === 0 && shut.head >= 0 && shut.head < 120, 'folded shut, the column starts at the top: ' + JSON.stringify(shut));
+    // A page or a sheet that is open clears with the rest, and does not slide or rise in a second time when the dissolve ends.
+    for (const [act, layer, entrance] of [['page:settings', '.page', 'pagein'], ['sheet:streak', '.sheet', 'sheetin']]) {
+      await t.act('tab:home'); await page.waitForSelector('[data-act="sheet:streak"]');
+      await t.act(act); await page.waitForSelector(layer); await page.waitForTimeout(600);
+      await page.evaluate(() => { window.entrances = []; document.addEventListener('animationstart', e => window.entrances.push(e.animationName), true); });
+      for (const size of [DUO.open, DUO.closed]) {
+        await page.setViewportSize({ width: size[0], height: size[1] });
+        await page.waitForFunction(() => document.documentElement.classList.contains('refold'));
+        await page.waitForFunction(() => !document.documentElement.classList.contains('refold'));
+        await page.waitForTimeout(450);
+      }
+      const seen = await page.evaluate(([l]) => ({ entrances: window.entrances, opacity: getComputedStyle(document.querySelector(l)).opacity, transform: getComputedStyle(document.querySelector(l)).transform }), [layer]);
+      assert.ok(!seen.entrances.includes(entrance) && seen.entrances.includes('refoldlayer'), `the open ${layer.slice(1)} only clears, its entrance does not play again: ` + JSON.stringify(seen));
+      assert.ok(seen.opacity === '1' && /^(none|matrix\(1, 0, 0, 1, 0, 0\))$/.test(seen.transform), `the ${layer.slice(1)} ends where it was: ` + JSON.stringify(seen));
+      await page.keyboard.press('Escape'); await page.waitForFunction(l => !document.querySelector(l), layer);
+    }
     assert.deepEqual(await t.wide(), []);
     clean(t);
   });
