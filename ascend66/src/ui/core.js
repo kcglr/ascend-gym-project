@@ -310,6 +310,7 @@ function render() {
     if (ui.modal) layer += `<section class="modal m-${ui.modal.id}${ui.modal.out ? ' out' : ''}" data-key="modal-${ui.modal.n}" role="dialog" aria-modal="true">${MODALS[ui.modal.id](ui.modal)}</section>`;
     into(el.layer, layer);
     root.classList.toggle('flow', !!flow);
+    root.classList.toggle('looking', !!(ui.ob && ui.ob.step === 'look'));
     root.classList.toggle('covered', !!(ui.pages.length || ui.sheet || ui.modal));
     rolls();
     for (const img of $$('img[data-photo]')) if (!img.getAttribute('src')) photos.get(img.dataset.photo).then(u => { if (u && img.isConnected) img.src = u; });

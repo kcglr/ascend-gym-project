@@ -15,12 +15,17 @@ const KEY = 'ascend66.v1', DAY = 864e5;
 const NOW = new Date(2026, 2, 18, 10, 30).getTime();
 const QUIZ = { goal: 3, wake: 1, water: 0, move: 1, sleep: 1, phone: 1, read: 0, focus: 1, grit: 1, self: 1, pace: 1 };
 const HABITS = ['wake', 'water', 'run', 'pushups', 'meditate', 'read', 'screen', 'journal'];
-// A program that began `ago` days before the test's clock, with every day before today played in full.
-function own(ago, opt, habits) {
+// A program that began `ago` days before the test's clock, with every day before today played in full, except the
+// days `skip` names (counted from 1): on those the app was not opened.
+function own(ago, opt, habits, skip) {
   const S = E.fresh(4242), t0 = NOW - ago * DAY;
   S.name = 'Mika';
   E.begin(S, QUIZ, habits || HABITS, opt || {}, t0);
-  for (let d = 1; d <= ago; d++) { const at = t0 + (d - 1) * DAY; E.settle(S, at); for (const t of E.tasksOn(S, d)) E.complete(S, t.id, at + 36e5); }
+  for (let i = 1; i <= ago; i++) {
+    const at = t0 + (i - 1) * DAY; if (skip && skip(i)) continue;
+    E.settle(S, at); const d = E.today(S, at);
+    for (const t of E.tasksOn(S, d)) E.complete(S, t.id, at + 36e5);
+  }
   return S;
 }
 
@@ -405,17 +410,19 @@ async function test(name, fn) {
     clean(t);
   });
 
-  await test('a new day that arrives while the app is open closes the old one and says what it cost', async () => {
-    const seed = own(2), t = await start({ seed }), { page } = t;
+  // A missed day can be mended the next day, so the window says how. Hard Mode has no mending: it says what the day cost.
+  for (const hard of [false, true]) await test(`a new day that arrives while the app is open closes the old one and says ${hard ? 'what it cost in Hard Mode' : 'how to mend it'}`, async () => {
+    const seed = own(2, { hard }), t = await start({ seed }), { page } = t;
     assert.equal(await t.day(), 3);
     assert.equal(await t.streak(), 2);
     await page.clock.fastForward(18 * 36e5);                                // to half past four the next morning
     await page.waitForSelector('.modal .mbox.away');
-    assert.match(await page.textContent('.modal .mbox'), /A day got away/);
+    assert.match(await page.textContent('.modal .mbox'), hard ? /A day fell short/ : /Yesterday can still count/);
     assert.deepEqual(await t.wide(), []);
     await t.modals();
     assert.equal(await t.day(), 4);
-    assert.equal(await t.streak(), 0);
+    assert.equal(await t.streak(), hard ? 0 : 2, hard ? 'the streak is gone' : 'the streak stands while the day can be mended');
+    assert.equal(await page.locator('.say .mend').count(), hard ? 0 : 1);
     const s = await t.saved();
     assert.equal(s.program.settled, 3);
     assert.equal(s.days[3].closed, 1);
@@ -707,27 +714,141 @@ async function test(name, fn) {
     clean(t);
   });
 
-  await test('after Day 66 the program closes with its last screen', async () => {
-    const seed = own(66, { char: false }), t = await start({ seed, raw: true }), { page } = t;
-    await page.waitForSelector('.modal .mbox');
-    const seen = [];
-    for (let i = 0; i < 8 && !seen.includes('clear'); i++) {              // achievements may come first; the last word is the finale
-      if (/Program complete/.test(await page.textContent('.modal:not(.out) .mbox'))) seen.push('finale');
-      seen.push(...await t.modals());
+  // ----- after Day 66 -----
+  // The look back: the first screen, then Next until the choice. Says which steps it went through.
+  async function lookThrough(t) {
+    const { page } = t, steps = [];
+    await page.waitForSelector('.ob-look');
+    await t.modals();                                                      // an achievement can land on top of it
+    for (let i = 0; i < 9 && !await page.locator('.look-next').count(); i++) {
+      steps.push(((await page.getAttribute('.ob-look', 'class')) || '').match(/look-(\w+)/)?.[1] || (await page.textContent('.ob-look .eyebrow')).trim());
+      assert.deepEqual(await t.wide(), [], 'step ' + i);
+      await page.locator('.ob-look [data-act="lookNext"]').first().click();
+      await page.waitForTimeout(250);
     }
-    assert.ok(seen.includes('finale'), 'the finale is shown: ' + seen.join(', '));
-    await page.waitForSelector('.home.done66');
-    assert.match(await page.textContent('.finale .poster'), /66\s*\/ 66/);
-    assert.equal(await page.textContent('.facts div:nth-child(1) b'), '66');
+    return steps;
+  }
+
+  await test('keeping Day 66 graduates: the look back opens, ends on the keepsake and the choice, and the choice waits for tomorrow', async () => {
+    const t = await start({ seed: own(65, { char: false }) }), { page } = t;
+    assert.equal(await t.day(), 66);
+    for (let i = 0; i < 2; i++) { await page.locator('.list .task.todo .check').first().click(); await page.waitForTimeout(700); if (!await page.locator('.ob-look').count()) await t.modals(); }
+    await page.waitForSelector('.ob-look .poster');
+    assert.match(await page.textContent('.ob-look .poster'), /66\s*\/\s*66/);
+    await lookThrough(t);
+    assert.match(await page.textContent('.look-next .eyebrow'), /Day 67 starts tomorrow/);
+    assert.equal(await page.locator('.ob-look .kcard, .ob-look .kflip').count(), 0, 'the card is the step before');
+    let s = await t.saved();
+    assert.equal(s.program.grad, '2026-03-18');
+    assert.equal(s.keeps.length, 1);
+    assert.equal(s.keeps[0].kept, 66);
+    await page.locator('[data-act="arcPick:climb"]').click();
+    await t.act('arcGo');
+    await page.waitForSelector('.sheet.s-arc .arcrow');
+    assert.match(await page.textContent('.sheet.s-arc'), /Holds at 7:00/);   // a clock habit holds, shown as a time
+    await page.locator('[data-act="arcDo:0"]').click();
+    await t.gone('.ob-look');
+    await page.waitForSelector('[data-key="arcnext"]');
+    assert.match(await page.textContent('[data-key="arcnext"]'), /Climb into Arc 2/);
+    s = await t.saved();
+    assert.deepEqual([s.program.next.hold, s.program.arc, s.keeps[0].seen > 0], [false, 1, true]);
+    await t.act('arcUndo');                                                // changed before midnight: back to the card
+    await page.waitForSelector('.arccard');
+    assert.equal((await t.saved()).program.next, null);
+    clean(t);
+  });
+
+  await test('Day 67 begins a Hold by itself with the streak, and its first week can still make it a Climb', async () => {
+    const t = await start({ seed: own(66, { char: false }), raw: true }), { page } = t;
+    const steps = await lookThrough(t);                                    // the arc that ended is looked back on first
+    assert.ok(steps.length >= 5, 'the look back has its steps: ' + steps.join(', '));
+    assert.match(await page.textContent('.look-next .eyebrow'), /Day 67 has begun/);
+    await t.act('lookDone');
+    await t.gone('.ob-look');
+    assert.equal(await t.day(), 67);
+    assert.match(await page.textContent('h1.day'), /Hold/i);
+    assert.equal(await t.streak(), 66);
+    assert.equal(await page.locator('.arccard .kpill').count(), 1);
+    assert.equal(await page.locator('.strip.seven i').count(), 7, 'a Hold shows its week');
+    let s = await t.saved();
+    assert.deepEqual([s.program.arc, s.program.hold, s.program.auto, s.program.carry], [2, true, true, 66]);
+    assert.equal(s.past.length, 1);
     assert.deepEqual(await t.wide(), []);
-    const s = await t.saved();
-    assert.equal(s.program.finished, '2026-03-18');
-    await t.act('tab:journal');
-    assert.equal(await page.locator('.jtoday').count(), 0, 'there is no today to write about');
-    assert.equal(await page.locator('.jrow').count(), 66);
-    await t.act('tab:home');
-    await page.locator('.done66 [data-act="newProgram"]').click();
+    const pushups = s.program.tasks.find(x => x.habit === 'pushups');
+    await page.locator('.arccard [data-act="arcPick:climb"]').click();
+    await t.act('arcGo');
+    await page.waitForSelector('.sheet.s-arc');
+    await page.locator('[data-act="arcDo:0"]').click();
+    await t.gone('.sheet');
+    await t.gone('.arccard');
+    s = await t.saved();
+    const climbed = s.program.tasks.find(x => x.habit === 'pushups');
+    assert.deepEqual([s.program.arc, s.program.hold, climbed.from], [2, false, pushups.from]);
+    assert.ok(climbed.to > climbed.from, `push-ups climb: ${climbed.from} to ${climbed.to}`);
+    assert.equal(await t.day(), 1);
+    assert.match(await page.textContent('h1.day'), /Arc 2/i);
+    assert.equal(await t.streak(), 66, 'the streak stays');
+    clean(t);
+  });
+
+  await test('Day 67 can still start over with new questions', async () => {
+    const t = await start({ seed: own(66, { char: false }) }), { page } = t;
+    if (await page.locator('.ob-look').count()) await page.locator('.ob-look [data-act="lookBack"]').first().click();
+    await page.locator('.arccard [data-act="newProgram"]').click();
     await page.waitForSelector('.ob-quiz');                                // a new program starts with the questions, not with the name
+    clean(t);
+  });
+
+  await test('a pause from the streak sheet takes days out of the arc, and can be called off the day it is set', async () => {
+    const t = await start({ seed: own(20, { char: false }) }), { page } = t;
+    assert.equal(await t.day(), 21);
+    await t.act('sheet:streak');
+    await t.act('pauseOpen');
+    await page.locator('[data-act="pauseN:7"]').click();
+    await page.locator('[data-act="pauseGo:7"]').click();
+    await t.gone('.sheet');
+    await page.waitForSelector('.pausebox');
+    assert.match(await page.textContent('.pausebox'), /Day 21/);
+    let s = await t.saved();
+    assert.deepEqual(s.program.gaps.map(g => [g.from, g.to, g.why]), [['2026-03-18', '2026-03-24', 'pause']]);
+    assert.deepEqual(await t.wide(), []);
+    await t.act('resume');
+    await t.gone('.pausebox');
+    s = await t.saved();
+    assert.deepEqual(s.program.gaps, []);
+    assert.equal(await t.day(), 21);
+    clean(t);
+  });
+
+  await test('a missed day can be mended by most of the next board', async () => {
+    const t = await start({ seed: own(20, { char: false }, null, i => i === 20), raw: true }), { page } = t;
+    await page.waitForSelector('.modal .mbox');
+    assert.match(await page.textContent('.modal .mbox'), /Yesterday can still count/i);
+    assert.doesNotMatch(await page.textContent('.modal .mbox'), /lost|broke/i);
+    await t.modals();
+    assert.equal(await t.streak(), 19);
+    const need = Number((await page.textContent('.say .mend')).match(/of (\d+)/)[1]);
+    for (let i = 0; i < need; i++) await t.tick(await page.locator('.list .task.todo').first().getAttribute('data-id'));
+    await t.gone('.say .mend');
+    const s = await t.saved();
+    assert.equal(E.kept(E.load(s), 20), true, 'Day 20 counts again');
+    assert.equal(await t.streak(), 21);
+    clean(t);
+  });
+
+  await test('after days away the arc waits, and the board comes back lighter', async () => {
+    const t = await start({ seed: own(20, { char: false }, null, i => i > 15), raw: true }), { page } = t;
+    await page.waitForSelector('.modal .mbox');
+    const text = await page.textContent('.modal .mbox');
+    assert.match(text, /Welcome back/i);
+    assert.match(text, /taken out of the arc/);
+    assert.doesNotMatch(text, /lost|broke|did not survive/i);
+    await t.modals();
+    assert.equal(await t.day(), 16);
+    assert.equal(await t.count('todo'), 3);
+    const s = await t.saved();
+    assert.equal(s.program.back.from, 16);
+    assert.deepEqual(s.program.gaps.map(g => g.why), ['away']);
     clean(t);
   });
 
