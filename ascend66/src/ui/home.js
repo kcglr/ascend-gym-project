@@ -273,10 +273,11 @@ SHEETS.streak = () => {
 };
 
 // ----- the card of the day -----
-// The picture each suit of cards carries, and where its subject sits (x%, y%). A card with an odd number shows it mirrored,
-// so two cards of one suit do not look the same.
-const CARD_ART = { dis: ['wake', 60, 42], foc: ['desk', 50, 38], str: ['strength', 36, 38], con: ['hero', 58, 50], wis: ['read', 60, 36] };
-const cardArt = q => { const a = CARD_ART[q.s]; return `<i class="qart${q.id % 2 ? ' mir' : ''}" style="background-image:url(${art(a[0])});background-position:${a[1]}% ${a[2]}%"></i>`; };
+// The pictures each suit of cards carries: two paintings per stat, made in the shape of a card with the subject in the upper
+// two thirds, where the quote does not sit. Cards take them in turn and every second pair shows them mirrored, so a suit
+// has four looks.
+const CARD_ART = { dis: [art('card-dis'), art('card-dis-2')], foc: [art('card-foc'), art('card-foc-2')], str: [art('card-str'), art('card-str-2')], con: [art('card-con'), art('card-con-2')], wis: [art('card-wis'), art('card-wis-2')] };
+const cardArt = q => `<i class="qart${q.id % 4 > 1 ? ' mir' : ''}" style="background-image:url(${CARD_ART[q.s][q.id % 2]})"></i>`;
 const gems = r => `<i class="gems" aria-hidden="true">${[0, 1, 2, 3].map(i => `<i${i <= r ? ' class="on"' : ''}></i>`).join('')}</i>`;
 // The back every card shares: the mark inside a ring of 66 ticks, one for each day.
 const CARD_BACK = (() => {

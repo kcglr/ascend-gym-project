@@ -7,7 +7,7 @@ sit a shadow to beat every day and a boss every week, a monthly league with an o
 code, a card of the day, a journal, an insight screen, 50 achievements and seven small tools.
 
 It started as a study of the 66-day habit apps already on the store and was then given a look of
-its own: its own colours and typefaces, beside its own mark, 13 paintings and copy, all made for
+its own: its own colours and typefaces, beside its own mark, 23 paintings and copy, all made for
 this app. `store/README.md` holds the rules that keep it so.
 
 **Where it lives: https://kcglr.github.io/ascend-gym-project/66/** The main link of the site
@@ -50,8 +50,8 @@ a bar while the clock is ahead, and "Back to real time" puts everything back.
 | `src/css/` | The look, in seven files joined in name order. |
 | `src/shell.html`, `src/artifact.html`, `src/body.html` | The two documents the page is built into, and the fixed layers both share. |
 | `src/pwa.js`, `src/sw.js`, `src/manifest.webmanifest` | The shell of the installable app (`window.AppShell`: versions, updates, installing), its service worker and its manifest. |
-| `assets/` | The 13 paintings as WebP (about 460 KB). |
-| `art/` | `src/` holds the paintings as they were made, `process.py` turns them into `assets/`, and `icons.js` draws the home-screen icons and the 13 iPhone launch pictures from the logo. |
+| `assets/` | The 23 paintings as WebP (about 1.7 MB): 13 scenes, and the ten pictures on the cards of the day, two per stat. |
+| `art/` | `src/` holds the paintings as they were made, `process.py` turns them into `assets/`, `card-prompts.md` keeps the prompt and job id of each card picture, and `icons.js` draws the home-screen icons and the 13 iPhone launch pictures from the logo. |
 | `fonts/`, `icons/`, `splash/` | Saira, Figtree and JetBrains Mono (SIL Open Font License), the icons and the launch pictures. |
 | `build.js` | Builds `dist/site/66/` (the web app) and `dist/artifact66/` (the same page as a Claude Artifact). It stops if the script does not parse, if a picture, an icon or a file is missing or unused, or if a token of the look is set twice. |
 | `tests/engine.test.js` | 44 rule tests. |
@@ -110,7 +110,9 @@ need Playwright with Chromium.
 
 ## Art
 
-All 13 paintings were generated for this app with the Higgsfield connector (model `z_image`, 1.95
-credits in total). The prompts describe a scene and a palette and never name a game, a show, an
-app or an artist. The logo, the icons, the shadows, the crests and the achievement emblems are
-drawn as SVG in the code.
+All 23 paintings were generated for this app with the Higgsfield connector. The 13 scenes came
+first (model `z_image`, 1.95 credits in total). The ten pictures on the cards of the day, two per
+stat, were made on 1 Dec 2026 (model `gpt_image_2_6`, 2 credits each); `art/card-prompts.md` holds
+their prompts and job ids. Every prompt describes a scene and a palette and never names a game, a
+show, an app or an artist. The logo, the icons, the shadows, the crests, the card backs and the
+achievement emblems are drawn as SVG in the code.
