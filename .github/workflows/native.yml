@@ -48,7 +48,10 @@ jobs:
   iphone:
     name: iPhone app, built and opened in a simulator
     if: github.event_name != 'push'
-    runs-on: macos-26
+    # An Intel Mac, with the same Xcode (26.6) and the same iPhone 17 simulator as macos-26, which GitHub had too
+    # few of on 2026-12-01: this job was dropped there again and again. From April 2027 Apple takes only builds
+    # made with Xcode 27, and both iPhone jobs move to an image that has it (xcode-27, Apple silicon only).
+    runs-on: macos-26-intel
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@v6
@@ -163,6 +166,8 @@ jobs:
     # An Intel Mac, with the same Xcode as macos-26 (26.6). On 2026-12-01 GitHub had too few of its other Macs
     # (arm64): this job waited fifteen minutes four times in a row and was dropped each time. It builds for
     # real phones only and opens no simulator, so the kind of Mac does not matter to it. macos-26 works too.
+    # From April 2027 Apple takes only builds made with Xcode 27 (warning 90725 on the first upload): before
+    # then this job moves to an image that has it (xcode-27).
     runs-on: macos-26-intel
     timeout-minutes: 60
     env:

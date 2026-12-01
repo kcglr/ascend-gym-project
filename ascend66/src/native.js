@@ -10,6 +10,10 @@
 // carries no library for it. A plugin that the build of the app does not have is simply not used.
 (() => {
   const VERSION = '/*VERSION*/', BUILT = '/*BUILT*/';
+  // The page's security policy (native.html) refuses any script but the page's own and any fetch. Whatever it
+  // refuses is written into the phone's log as an error, so the builds on GitHub notice a picture or a font it
+  // keeps out, which on the phone would only be missing.
+  document.addEventListener('securitypolicyviolation', e => console.error('The page\'s security policy refused ' + (e.effectiveDirective || e.violatedDirective) + ': ' + String(e.blockedURI || '(no address)').slice(0, 80)));
   const cap = window.Capacitor || null;
   const platform = cap && typeof cap.getPlatform === 'function' ? cap.getPlatform() : 'web';   // 'ios' or 'android'; 'web' when the page is opened outside the app
   const has = name => !!(cap && typeof cap.nativePromise === 'function' && Array.isArray(cap.PluginHeaders) && cap.PluginHeaders.some(h => h && h.name === name));

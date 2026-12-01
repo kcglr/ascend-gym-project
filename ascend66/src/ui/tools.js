@@ -137,7 +137,7 @@ PAGES.lock = () => {
     <div class="presets">${[15, 30, 45, 60].map(m => `<button class="preset${min === m ? ' on' : ''}" data-act="lkPick:${m}"><b>${m}</b><small>min</small></button>`).join('')}</div>
     ${feedsLine('lock')}
     <button class="key or big" data-act="lkStart">${ic('lock')}Put it down for ${min} minutes</button>
-    <p class="why">${ic('info')}<span><b>What this can and cannot do.</b> ${Shell && Shell.native ? 'This version does not block other apps yet.' : 'A web app cannot block other apps.'} It keeps this screen awake and notices when you leave it: more than twenty seconds away ends the session with nothing logged.</span></p></div>`;
+    <p class="why">${ic('info')}<span><b>What this can and cannot do.</b> ${Shell && Shell.native ? 'It cannot block other apps.' : 'A web app cannot block other apps.'} It keeps this screen awake and notices when you leave it: more than twenty seconds away ends the session with nothing logged.</span></p></div>`;
   const left = Math.max(0, k.end - Date.now());
   return `${phead('Phone down')}<div class="pbody tool run lockrun">${ring('lk', 1 - left / (k.min * 60000), mmss(left / 1000), 'hands off')}
     <h2 class="mh">Put it down.</h2>

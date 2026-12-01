@@ -95,7 +95,7 @@ function bridge(opt) {
     assert.match(shell.version, /^[0-9a-f]{10}$/);
     assert.equal(await page.evaluate(async () => (await navigator.serviceWorker.getRegistrations()).length), 0, 'the native app keeps no service worker');
     assert.equal(await page.locator('link[rel="manifest"]').count(), 0);
-    assert.equal(await page.evaluate(async () => { const b = await createImageBitmap(await (await fetch('assets/hero.webp')).blob()); return b.width > 100; }), true, 'the pictures are in the folder');
+    assert.equal(await page.evaluate(async () => { const i = new Image(); i.src = 'assets/hero.webp'; await i.decode(); return i.naturalWidth > 100; }), true, 'the pictures are in the folder');
     await page.evaluate(() => document.fonts.ready);
     assert.equal(await page.evaluate(() => document.fonts.check('900 20px Saira')), true, 'and so are the fonts');
     await page.click('[data-act="obSample"]');
@@ -104,6 +104,46 @@ function bridge(opt) {
     assert.deepEqual(outside, []);
     assert.deepEqual(site.missing, []);
     assert.deepEqual(errors, []);
+    await done();
+  });
+
+  await test('the page’s security policy lets in what the app uses, and no other script and no fetch', async () => {
+    const outside = [], { ctx, page, errors } = await start({ seed: null });
+    ctx.on('request', r => { if (!r.url().startsWith(site.origin) && !/^(data|blob|about):/.test(r.url())) outside.push(r.url()); });
+    const policy = await page.getAttribute('meta[http-equiv="Content-Security-Policy"]', 'content');
+    assert.match(policy, /^default-src 'none'; script-src 'sha256-[A-Za-z0-9+/=]{44}' 'sha256-[A-Za-z0-9+/=]{44}';/);
+    assert.match(policy, /connect-src 'none'/);
+    // What the app itself uses: its pictures and fonts, and a photo the player adds, which becomes a blob: and then a data: picture.
+    await page.waitForSelector('.ob-welcome');
+    await page.evaluate(() => document.fonts.ready);
+    assert.equal(await page.evaluate(() => document.fonts.check('900 20px Saira') && document.fonts.check('400 16px Figtree')), true, 'the fonts');
+    assert.equal(await page.evaluate(async () => {
+      const shown = async src => { const i = new Image(); i.src = src; await i.decode(); return i.naturalWidth; };
+      const c = document.createElement('canvas'); c.width = c.height = 8; c.getContext('2d').fillRect(0, 0, 8, 8);
+      const blob = await new Promise(done => c.toBlob(done, 'image/png'));
+      return [await shown('assets/hero.webp') > 100, await shown(URL.createObjectURL(blob)), await shown(c.toDataURL('image/jpeg', .8))].join(' ');
+    }), 'true 8 8', 'a picture of the app, a blob: photo and a data: photo');
+    await page.click('[data-act="obSample"]');
+    await page.waitForSelector('h1.day');
+    for (const tab of ['insight', 'journal', 'league', 'tools', 'home']) { await page.click(`[data-act="tab:${tab}"]`); await page.waitForTimeout(150); }
+    assert.deepEqual(errors, [], 'nothing the app uses is refused');
+    // What it keeps out: a script that got into the page, code in an attribute, and any fetch.
+    const kept = await page.evaluate(async () => {
+      window.__ran = [];
+      const s = document.createElement('script'); s.textContent = 'window.__ran.push("script")'; document.body.appendChild(s);
+      const d = document.createElement('div'); d.innerHTML = '<img src="assets/hero.webp" onload="window.__ran.push(\'attribute\')">'; document.body.appendChild(d);
+      await new Promise(done => setTimeout(done, 300));
+      const fetched = await fetch('https://example.com/').then(() => 'fetched', () => 'refused');
+      const own = await fetch('assets/hero.webp').then(() => 'fetched', () => 'refused');
+      return { ran: window.__ran, fetched, own };
+    });
+    assert.deepEqual(kept, { ran: [], fetched: 'refused', own: 'refused' });
+    assert.deepEqual(outside, []);
+    // Each refusal is written into the log by the shell (the browser writes its own lines about it as well).
+    await page.waitForTimeout(200);
+    const ours = errors.filter(t => /^The page's security policy refused /.test(t));
+    assert.deepEqual(Array.from(new Set(ours.map(t => t.split(':')[0].split(' ').pop()))).sort(), ['connect-src', 'script-src-attr', 'script-src-elem'], ours.join('\n'));
+    assert.deepEqual(errors.filter(t => !ours.includes(t) && !/Content Security Policy/.test(t)), []);
     await done();
   });
 

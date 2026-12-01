@@ -41,9 +41,18 @@ async function ask({ key, keyId, issuer, team, id, get }) {
   if (apps.status === 403) return fail('Apple knows the key but refuses the question. Often an agreement waits to be accepted in App Store Connect (Business) or on developer.apple.com, or the key has too small a role (it needs Admin). Apple says: ' + words(apps.body, hide));
   if (apps.status !== 200) return fail('App Store Connect answered ' + apps.status + ': ' + words(apps.body, hide));
   say('Apple takes the key.');
-  const found = (apps.body && apps.body.data || []).some(a => a && a.attributes && a.attributes.bundleId === id);
+  const found = (apps.body && apps.body.data || []).find(a => a && a.attributes && a.attributes.bundleId === id);
   if (!found) return fail('The key works, but App Store Connect has no app with the identifier ' + id + ' for this team. Make it there: Apps, the plus, New App, platform iOS, and choose this identifier as the Bundle ID.');
   say('The app exists in App Store Connect under ' + id + '.');
+
+  // The builds Apple already has, and whether each can still be tested. Each build of this job may take away the
+  // certificate the build before it was signed with (own-certificate.js), and Apple may then mark that build as
+  // no longer valid: this line shows it from one run to the next. Only build numbers and states are printed.
+  const builds = await read('/v1/builds?filter%5Bapp%5D=' + encodeURIComponent(found.id) + '&sort=-uploadedDate&limit=6&fields%5Bbuilds%5D=version,processingState,expired');
+  if (builds.status === 200) {
+    const list = (builds.body && builds.body.data || []).map(b => b && b.attributes || {}).map(b => String(b.version || '?').replace(/[^\w.]/g, '') + ' ' + String(b.processingState || '?').toLowerCase().replace(/[^a-z_]/g, '') + (b.expired ? ', expired' : ''));
+    say(list.length ? 'Builds in App Store Connect, newest first: ' + list.join('; ') + '.' : 'App Store Connect has no build of the app yet.');
+  } else warn('The question about the builds was answered with ' + builds.status + ' (' + words(builds.body, hide) + '). Going on.');
 
   const ids = await read('/v1/bundleIds?filter%5Bidentifier%5D=' + encodeURIComponent(id) + '&fields%5BbundleIds%5D=identifier,seedId&limit=200');
   if (ids.status === 200) {
