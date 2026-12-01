@@ -53,10 +53,15 @@ case "${1:-}" in
     need TEAM
     mkdir -p "$WORK"
     xcodebuild -version
+    # The packages are fetched first, with more than one try, and into a folder a build before this one in
+    # the same job may have filled already.
+    PACKAGES="${RUNNER_TEMP:-/tmp}/packages"
+    bash "$(dirname "$0")/resolve-packages.sh" "$PACKAGES"
     xcodebuild archive -quiet \
       -project "$PROJECT/App.xcodeproj" -scheme App -configuration Release \
       -destination 'generic/platform=iOS' \
       -archivePath "$WORK/App.xcarchive" -derivedDataPath "$WORK/derived" \
+      -clonedSourcePackagesDirPath "$PACKAGES" \
       DEVELOPMENT_TEAM="$TEAM" CODE_SIGN_STYLE=Automatic CODE_SIGN_IDENTITY=- AD_HOC_CODE_SIGNING_ALLOWED=YES \
       CURRENT_PROJECT_VERSION="$(date -u +%y%m%d%H%M)"
     INFO="$WORK/App.xcarchive/Info.plist"

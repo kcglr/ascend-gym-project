@@ -66,6 +66,10 @@ jobs:
         run: |
           xcodebuild -version
           echo "PHONE=$(node ascend66/native/ci/pick-simulator.js)" >> "$GITHUB_ENV"
+      # The plugins' packages and Capacitor's two frameworks are downloads. They are fetched on their own,
+      # with more than one try, into a folder both builds of this job use.
+      - name: Get the packages of the iPhone project
+        run: bash ascend66/native/ci/resolve-packages.sh "$RUNNER_TEMP/packages"
       - name: Build the app for the simulator
         working-directory: ascend66/native/ios/App
         run: >
@@ -73,6 +77,7 @@ jobs:
           -project App.xcodeproj -scheme App -configuration Debug
           -destination "platform=iOS Simulator,id=$PHONE"
           -derivedDataPath "$RUNNER_TEMP/derived"
+          -clonedSourcePackagesDirPath "$RUNNER_TEMP/packages"
           CODE_SIGNING_ALLOWED=NO
       - name: Open the app and take a picture of it
         run: bash ascend66/native/ci/open-ios.sh "$RUNNER_TEMP/derived/Build/Products/Debug-iphonesimulator/App.app" "$RUNNER_TEMP/shots" "$PHONE"
