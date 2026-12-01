@@ -64,14 +64,14 @@ const font = f => 'data:font/woff2;base64,' + fs.readFileSync(path.join(__dirnam
     await sheet.setContent(`<!doctype html><meta charset="utf-8"><style>
 @font-face { font-family: "Saira"; font-weight: 100 900; font-stretch: 50% 125%; src: url(${font('saira-latin.woff2')}) format("woff2"); }
 * { box-sizing: border-box; margin: 0; }
-body { width: 1320px; height: 2868px; overflow: hidden; background: radial-gradient(130% 34% at 50% -6%, rgba(255, 190, 46, .34), transparent 64%), radial-gradient(90% 30% at ${i % 2 ? 0 : 100}% 104%, rgba(255, 190, 46, .2), transparent 62%), #0a0a12; color: #eef0fa; }
+body { width: 1320px; height: 2868px; overflow: hidden; background: radial-gradient(130% 34% at 50% -6%, rgba(179, 188, 255, .3), transparent 64%), radial-gradient(90% 30% at ${i % 2 ? 0 : 100}% 104%, rgba(234, 182, 238, .16), transparent 62%), #0a0a12; color: #eef0fa; }
 .cap { height: 640px; padding: 150px 84px 0; display: grid; align-content: start; gap: 30px; }
-.eye { font: 700 34px/1 "Saira", sans-serif; font-stretch: 100%; letter-spacing: .2em; text-transform: uppercase; color: #ffcb52; }
+.eye { font: 700 34px/1 "Saira", sans-serif; font-stretch: 100%; letter-spacing: .2em; text-transform: uppercase; color: #c3caff; }
 h1 { font: 900 148px/.92 "Saira", sans-serif; font-stretch: 62%; text-transform: uppercase; letter-spacing: .005em; text-wrap: balance; }
-h1 b { color: #ffc640; text-shadow: 0 0 70px rgba(255, 190, 46, .55); }
+h1 b { background: linear-gradient(100deg, #9fe0ff, #b5b9ff 46%, #eab6ee); -webkit-background-clip: text; background-clip: text; -webkit-box-decoration-break: clone; box-decoration-break: clone; color: transparent; }   /* the app's --sheen */
 h1 i { font-style: normal; white-space: nowrap; }
-.frame { position: absolute; left: 105px; top: 640px; width: 1110px; height: 2412px; border-radius: 96px; overflow: hidden; border: 3px solid rgba(255, 215, 130, .4);
-  box-shadow: 0 0 0 12px #12121d, 0 0 0 14px rgba(255, 205, 110, .22), 0 0 170px rgba(255, 190, 46, .4), 0 60px 120px rgba(0, 0, 0, .7); background: #0a0a12; }
+.frame { position: absolute; left: 105px; top: 640px; width: 1110px; height: 2412px; border-radius: 96px; overflow: hidden; border: 3px solid rgba(213, 218, 255, .4);
+  box-shadow: 0 0 0 12px #12121d, 0 0 0 14px rgba(213, 218, 255, .22), 0 0 170px rgba(179, 188, 255, .36), 0 60px 120px rgba(0, 0, 0, .7); background: #0a0a12; }
 .frame img { display: block; width: 100%; }
 </style><div class="cap"><p class="eye">${c.eyebrow}</p><h1>${c.title}</h1></div><div class="frame"><img src="${b64(raw[c.screen])}"></div>`);
     await sheet.waitForTimeout(300);

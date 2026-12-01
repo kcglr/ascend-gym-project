@@ -62,7 +62,7 @@ TABS.home = () => {
     else if (ui.filter === 'done') body = empty('spark', 'Nothing ticked yet', live ? 'The first one is the hardest. Pick the easiest.' : 'No task was completed on this day.');
     else body = empty('ban', 'Nothing skipped', 'Good. Keep it that way.');
   }
-  return `<div class="home" data-key="home">
+  return `<div class="home" data-key="home">${panes(`
     ${S.sample ? `<button class="banner" data-act="newProgram" data-key="sample">${ic('eye')}<span><b>Sample journey.</b> None of this is yours yet.</span><em>Start my own ${ic('right')}</em></button>` : ''}
     ${S.settings.shift ? `<button class="banner" data-act="lab:0" data-key="labbar">${ic('hourglass')}<span><b>The clock is ${plural(Math.round(S.settings.shift / E.DAY), 'day')} ahead.</b> Going back undoes the skip.</span><em>Real time ${ic('right')}</em></button>` : ''}
     <header class="hd">
@@ -81,10 +81,10 @@ TABS.home = () => {
       ${strip(day, t)}
       <p class="say">${live ? '' : `<button class="backnow" data-act="day:0">${ic('undo')}Today</button>`}${sayLine(day, t, tasks.length, g.done.length)}</p>
     </header>
-    ${live ? rail(t) : ''}
+    ${live ? rail(t) : ''}`, `
     <div class="segs"><div class="seg-row">${seg('todo', 'To do')}${seg('done', 'Done')}${seg('skip', 'Skipped')}</div><button class="key sq cr" data-act="sheet:add" aria-label="Add a task">${ic('plus')}</button></div>
     <div class="list" data-key="list-${ui.filter}-${day}">${body}</div>
-    ${ui.filter === 'todo' && later.length ? `<div class="later">${lab('Opening soon')}${later.slice(0, 3).map(x => `<p>${ic('lock')}<span><b>Day ${x.start}</b> ${esc(E.title(x, x.start))}</span></p>`).join('')}</div>` : ''}
+    ${ui.filter === 'todo' && later.length ? `<div class="later">${lab('Opening soon')}${later.slice(0, 3).map(x => `<p>${ic('lock')}<span><b>Day ${x.start}</b> ${esc(E.title(x, x.start))}</span></p>`).join('')}</div>` : ''}`)}
   </div>`;
 };
 
@@ -92,14 +92,14 @@ function finishedView() {
   const c = E.counts(S, now()), r0 = E.ratings(S, 'day1'), r1 = E.ratings(S, 'now'), kl = E.klass(r1);
   let kept = 0, clear = 0; for (let d = 1; d <= S.program.len; d++) { if (E.kept(S, d)) kept++; if (S.days[d] && S.days[d].bonus) clear++; }
   const last = E.lastActive(S), quiet = last < S.program.len - 6;
-  return `<div class="home done66" data-key="home-done">
+  return `<div class="home done66" data-key="home-done">${panes(`
     ${quiet ? `<div class="finale">${cover('hero')}<i class="shade"></i><p class="pill">${ic('clock')} The 66 days are behind you</p><h1 class="poster"><em>${last}</em> / 66</h1><p class="lead">${esc(S.name)}, the run went on without you after Day ${last}. Everything you did is kept. A new program starts from where you are now.</p></div>`
       : `<div class="finale">${cover('hero')}<i class="shade"></i><p class="pill">${ic('crown')} Program complete</p><h1 class="poster"><em>66</em> / 66</h1><p class="lead">${esc(S.name)}, you made it to the end. This is your new baseline.</p></div>`}
-    <div class="facts"><div><b>${kept}</b><span>days kept</span></div><div><b>${clear}</b><span>boards cleared</span></div><div><b>${S.best}</b><span>best streak</span></div><div><b>${E.level(S.xp).n}</b><span>level</span></div></div>
+    <div class="facts"><div><b>${kept}</b><span>days kept</span></div><div><b>${clear}</b><span>boards cleared</span></div><div><b>${S.best}</b><span>best streak</span></div><div><b>${E.level(S.xp).n}</b><span>level</span></div></div>`, `
     <div class="panel">${lab('Day 1 to Day 66', 'Class: ' + kl.name)}${statRows(r1, r0)}</div>
     <button class="key or big" data-act="newProgram">Start a new program ${ic('right')}</button>
     <button class="key gh big" data-act="tab:journal">Read the journey</button>
-    <button class="key gh big" data-act="page:settings">Settings and backup</button>
+    <button class="key gh big" data-act="page:settings">Settings and backup</button>`)}
   </div>`;
 }
 
@@ -269,11 +269,24 @@ acts.eDay = (t, id, d) => { const tk = E.task(S, id), n = Number(d), days = tk.d
 acts.eDrop = (t, id) => { if (!t.classList.contains('sure')) { t.classList.add('sure'); t.innerHTML = ic('trash') + 'Tap again to remove it'; sfx.tap(); return; } E.removeTask(S, id, now()); sfx.skip(); commit(); closeSheet(); toast(`${ic('trash')} Removed from the program.`); };
 
 // ----- the streak sheet -----
+// The big flame grows with the streak: small on day 1 and at its fullest on day 66. Its size follows the logarithm of the streak,
+// so each of the first days adds the most. Each milestone lights another part of it: a white core and two side tongues at 7,
+// rising embers at 14, a halo and more embers at 33, a ring of light at 66. Drawn on the flame of the icons, in a box cut close
+// round it (x 3 to 21, y 0.5 to 18.5), so the number sits in the round body of the flame at 65% of the height.
+const FLAME_D = ICONS.flame.match(/ d="([^"]+)"/)[1];
+const FLAME_CORE = 'M12.3 8.2c.6 2 2.9 3.2 2.9 5.4a2.9 2.9 0 0 1-5.8 0c0-2.2 2.3-3.4 2.9-5.4z';
+const EMBERS = [[-.16, 0], [.15, .9], [-.04, 1.7], [.22, .45], [-.24, 1.3], [.07, 2.15], [-.12, .6], [.26, 1.95], [-.28, 2.5], [.02, 1.1]];
+function flameBig(n) {
+  const f = Math.min(1, Math.log(Math.max(1, n)) / Math.log(66)), tier = n >= 66 ? 4 : n >= 33 ? 3 : n >= 14 ? 2 : n >= 7 ? 1 : 0, embers = [0, 0, 4, 7, 10][tier];
+  const tongues = tier ? `<g transform="rotate(-22 9.8 17) translate(3.8 4.616) scale(.5 .72)"><path class="tg" d="${FLAME_D}"/></g><g transform="rotate(22 14.2 17) translate(20.2 4.616) scale(-.5 .72)"><path class="tg" d="${FLAME_D}"/></g>` : '';
+  return `<div class="flame-big${n ? ' lit t' + tier : ''}${n > 9 ? ' dd' : ''}" style="--sz:${Math.round(48 + 120 * f)}px"><svg class="fl" viewBox="3 .5 18 18" aria-hidden="true">${tongues}<path class="f" d="${FLAME_D}"/>${n ? `<path class="core" d="${FLAME_CORE}"/>` : ''}</svg>`
+    + (embers ? `<i class="embers">${EMBERS.slice(0, embers).map(([x, d]) => `<i style="--x:${x};--d:${d}s"></i>`).join('')}</i>` : '') + (n ? `<b>${n}</b>` : '') + '</div>';
+}
 SHEETS.streak = () => {
   const t = today(), n = E.streak(S, t), P = S.program, safe = E.kept(S, Math.min(t, P.len)) === true;
   let cells = '';
   for (let d = 1; d <= P.len; d++) { const k = d < t ? (S.days[d] && S.days[d].bonus ? 'c' : E.kept(S, d) ? 'k' : E.kept(S, d) === false ? 'm' : 'r') : d === t ? (safe ? 'k n' : 'n') : 'f'; cells += `<i class="${k}">${d}</i>`; }
-  return `<div class="sh-body streak"><div class="flame-big${n ? ' lit' : ''}">${ic('flame')}<b>${n}</b></div><h2 class="sh-h">${n ? plural(n, 'day') + ' in a row' : 'No streak yet'}</h2>
+  return `<div class="sh-body streak">${flameBig(n)}<h2 class="sh-h">${n ? plural(n, 'day') + ' in a row' : 'No streak yet'}</h2>
     <p class="sub">${safe ? 'Today is safe.' : t <= P.len ? 'Two tasks today keep it alive.' : ''} Your best so far is ${plural(S.best, 'day')}.</p>
     <div class="miles">${Object.keys(E.MILESTONES).map(m => `<div class="${S.best >= m ? 'got' : ''}"><b>${m}</b><span>+${E.MILESTONES[m]} XP</span></div>`).join('')}</div>
     <div class="cal">${cells}</div>
