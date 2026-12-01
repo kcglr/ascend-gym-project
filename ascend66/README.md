@@ -51,7 +51,7 @@ a bar while the clock is ahead, and "Back to real time" puts everything back.
 | `src/shell.html`, `src/artifact.html`, `src/body.html` | The two documents the page is built into, and the fixed layers both share. |
 | `src/pwa.js`, `src/sw.js`, `src/manifest.webmanifest` | The shell of the installable app (`window.AppShell`: versions, updates, installing), its service worker and its manifest. |
 | `assets/` | The 23 paintings as WebP (about 780 KB): 13 scenes, and the ten pictures on the cards of the day, two per stat. |
-| `art/` | `src/` holds the paintings as they were made, `process.py` turns them into `assets/`, `card-prompts.md` keeps the prompt and job id of each card picture, and `icons.js` draws the home-screen icons and the 13 iPhone launch pictures from the logo. |
+| `art/` | `src/` holds the paintings as they were made, `process.py` turns them into `assets/`, `card-prompts.md` keeps the prompt and job id of each card picture, `icon.md` says how the app icon was made (`src/icon.png`, recoloured by `icon-colour.py`), and `icons.js` scales that picture into the home-screen icons and sets it on the 13 iPhone launch pictures. |
 | `fonts/`, `icons/`, `splash/` | Saira, Figtree and JetBrains Mono (SIL Open Font License), the icons and the launch pictures. |
 | `build.js` | Builds `dist/site/66/` (the web app) and `dist/artifact66/` (the same page as a Claude Artifact). It stops if the script does not parse, if a picture, an icon or a file is missing or unused, or if a token of the look is set twice. |
 | `tests/engine.test.js` | 44 rule tests. |
@@ -114,5 +114,7 @@ All 23 paintings were generated for this app with the Higgsfield connector. The 
 first (model `z_image`, 1.95 credits in total). The ten pictures on the cards of the day, two per
 stat, were made on 1 Dec 2026 in the same look (model `z_image` again, 0.15 credits each);
 `art/card-prompts.md` holds their prompts and job ids. Every prompt describes a scene and a palette and never names a game, a
-show, an app or an artist. The logo, the icons, the shadows, the crests, the card backs and the
-achievement emblems are drawn as SVG in the code.
+show, an app or an artist. The app icon, two chevrons of black glass on a pearl tile, was generated
+the same day (model `gpt_image_2_6`, 1.25 credits) and recoloured by a script; `art/icon.md` holds
+its prompt, its job id and what it was compared with. The logo inside the app, the small icons,
+the shadows, the crests, the card backs and the achievement emblems are drawn as SVG in the code.
