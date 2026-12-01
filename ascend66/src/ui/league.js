@@ -5,14 +5,14 @@ const OATHS = ['Run 5 km without stopping', 'Read two books', 'Up before seven, 
 const frameOf = label => String(label || 'Bronze').split(' ')[0].toLowerCase();
 
 function oathView(b) {
-  return `<div class="league join" data-key="league-join">
-    <div class="lg-hero">${crest(E.tier(0), 'huge', true)}<p class="eyebrow">${b.name} season · ${leftText(b.left)} left</p><h1 class="poster">Take the <em>oath</em></h1><p class="lead">Name one thing you will have done by the last day of the month. It stands next to your name on the table.</p></div>
+  return `<div class="league join" data-key="league-join">${panes(`
+    <div class="lg-hero">${crest(E.tier(0), 'huge', true)}<p class="eyebrow">${b.name} season · ${leftText(b.left)} left</p><h1 class="poster">Take the <em>oath</em></h1><p class="lead">Name one thing you will have done by the last day of the month. It stands next to your name on the table.</p></div>`, `
     <input class="field big" id="oath" data-in="oath" data-enter="oathGo" maxlength="60" placeholder="Run 5 km without stopping" value="${esc(ui.oath || '')}" autocomplete="off" enterkeyhint="go">
     <div class="chips wrap">${OATHS.map((o, i) => `<button class="chip" data-act="oathPick:${i}">${o}</button>`).join('')}</div>
     <button class="key or big" data-act="oathGo"${(ui.oath || '').trim() ? '' : ' disabled'}>Enter the league ${ic('right')}</button>
     <div class="panel">${lab('Six leagues', 'XP earned this month')}<div class="ladder full">${D.LEAGUE.map(l => `<span class="${tierClass(l)}">${crest(l, 'sm', true)}<b>${l.name}</b><small>${fmt(l.min)}+</small></span>`).join('')}</div></div>
     <p class="why">${ic('info')}<span><b>This is a practice league.</b> The app has no accounts and no server, so the ${D.RIVALS.length} rivals on the table are simulated on this device. Friends are real: swap codes with them once you are in.</span></p>
-    ${S.seasons.length ? `<div class="panel">${lab('Earlier seasons')}${S.seasons.slice().reverse().map(s => `<div class="pastrow">${crest({ name: frameOf(s.tier) }, 'sm', true)}<span><b>${E.monthName(s.id)}</b><small>${esc(s.tier)} · ${fmt(s.xp)} XP</small></span></div>`).join('')}</div>` : ''}
+    ${S.seasons.length ? `<div class="panel">${lab('Earlier seasons')}${S.seasons.slice().reverse().map(s => `<div class="pastrow">${crest({ name: frameOf(s.tier) }, 'sm', true)}<span><b>${E.monthName(s.id)}</b><small>${esc(s.tier)} · ${fmt(s.xp)} XP</small></span></div>`).join('')}</div>` : ''}`)}
   </div>`;
 }
 function xpBars(b) {
@@ -38,18 +38,18 @@ function friendsView() {
       <div class="row"><button class="key cr" data-act="codeCopy">${ic('copy')}Copy</button><button class="key gh" data-act="codeShare">${ic('share')}Share</button></div>
       <p class="fine">Send it to a friend. It holds your day, streak, level and last few tasks, and nothing else. Send a new one whenever you want them to see where you are.</p></div>
     <div class="panel addf">${lab('Add a friend')}<div class="row"><input class="field" id="fcode" data-enter="friendAdd" placeholder="Paste their code" autocomplete="off" autocapitalize="off" spellcheck="false"><button class="key or" data-act="friendAdd">Add</button></div></div>
-    ${S.friends.length ? `<div class="board">${S.friends.slice().sort((a, b) => b.xp - a.xp).map(f => `<button class="brow frow" data-act="sheet:friend:${f.uid}" data-key="fr-${f.uid}">${avatar(f.name, '', frameOf(f.tier))}<span class="who"><b>${esc(f.name)}</b><small>Day ${f.day} · ${esc(f.tier)}${f.at ? ' · as of ' + dateText(f.at) : ''}</small></span><span class="xp"><b>${ic('flame')}${f.streak}</b><small>Lv ${f.level}</small></span>${ic('right', 'go')}</button>`).join('')}</div>` : empty('users', 'No friends here yet', 'Swap codes with someone who is on their own 66 days.')}`;
+    ${S.friends.length ? `<div class="board">${S.friends.slice().sort((a, b) => b.xp - a.xp).map(f => `<button class="brow frow" data-act="sheet:friend:${Number(f.uid)}" data-key="fr-${Number(f.uid)}">${avatar(f.name, '', frameOf(f.tier))}<span class="who"><b>${esc(f.name)}</b><small>Day ${Number(f.day)} · ${esc(f.tier)}${f.at ? ' · as of ' + dateText(f.at) : ''}</small></span><span class="xp"><b>${ic('flame')}${Number(f.streak)}</b><small>Lv ${Number(f.level)}</small></span>${ic('right', 'go')}</button>`).join('')}</div>` : empty('users', 'No friends here yet', 'Swap codes with someone who is on their own 66 days.')}`;
 }
 TABS.league = () => {
   const b = E.board(S, now());
   if (!b.joined) return oathView(b);
   const view = ui.lg === 'friends' ? 'friends' : 'table', tr = b.tier;
-  return `<div class="league" data-key="league">
+  return `<div class="league" data-key="league">${panes(`
     <header class="lg-top ${tierClass(tr)}">${crest(tr, 'big')}<div><p class="mono">${b.name} · ${leftText(b.left)} left</p><h1>${tr.label}</h1><p class="oath">${ic('flag')}<span>${esc(S.season.oath) || 'No oath'}</span></p></div><b class="rankbig">#${b.me.rank}<small>of ${b.rows.length}</small></b></header>
     <div class="panel lg-prog ${tierClass(tr)}"><div class="row"><b class="sx"><span data-roll="${b.me.xp}" data-keep>${fmt(b.me.xp)}</span> XP this season</b><span>${tr.next ? fmt(tr.next - b.me.xp) + ' to ' + tr.nextLabel : 'The top league'}</span></div>${meter(tr.pct, 'fat')}
-      <div class="ladder">${D.LEAGUE.map((l, i) => `<span class="${tierClass(l)}${i === tr.i ? ' on' : i < tr.i ? ' past' : ''}">${crest(l, 'sm', true)}<small>${l.name}</small></span>`).join('')}</div></div>
+      <div class="ladder">${D.LEAGUE.map((l, i) => `<span class="${tierClass(l)}${i === tr.i ? ' on' : i < tr.i ? ' past' : ''}">${crest(l, 'sm', true)}<small>${l.name}</small></span>`).join('')}</div></div>`, `
     <div class="seg2"><button class="${view === 'table' ? 'on' : ''}" data-act="lgView:table">The table</button><button class="${view === 'friends' ? 'on' : ''}" data-act="lgView:friends">Friends${S.friends.length ? ' · ' + S.friends.length : ''}</button></div>
-    ${view === 'table' ? tableView(b) : friendsView()}
+    ${view === 'table' ? tableView(b) : friendsView()}`)}
   </div>`;
 };
 ins.oath = t => { ui.oath = t.value; const b = $('[data-act="oathGo"]'); if (b) b.disabled = !t.value.trim(); };
@@ -70,7 +70,7 @@ acts.friendAdd = () => {
   const r = E.addFriend(S, f.value, now());
   if (!r.ok) { toast(`${ic('ban')} ${r.why}`, 'bad', 3200); sfx.bad(); return; }
   f.value = ''; if (f.blur) f.blur(); commit(); sfx.done(); buzz(14);
-  toast(`${ic('users')} <b>${esc(r.friend.name)}</b> ${r.fresh ? 'added' : 'updated'}: Day ${r.friend.day}, ${plural(r.friend.streak, 'day')} streak.`, 'good', 3200);
+  toast(`${ic('users')} <b>${esc(r.friend.name)}</b> ${r.fresh ? 'added' : 'updated'}: Day ${r.friend.day}, a ${r.friend.streak}-day streak.`, 'good', 3200);
 };
 SHEETS.friend = p => {
   const f = S.friends.find(x => String(x.uid) === String(p.a)); if (!f) return '';
@@ -81,5 +81,5 @@ SHEETS.friend = p => {
     <p class="fine">${f.sample ? 'A sample friend, so this screen has something to show.' : `This is a snapshot from ${f.at ? dateText(f.at) : 'the day they sent it'}. Ask for a new code to see where they are now.`}</p>
     <div class="row"><button class="key or" data-act="nudge:${f.uid}">${ic('send')}Nudge</button><button class="key gh danger" data-act="friendDrop:${f.uid}">${ic('trash')}Remove</button></div></div>`;
 };
-acts.nudge = (t, uid) => { const f = S.friends.find(x => String(x.uid) === String(uid)); if (f) shareText(`${f.name}, I am on Day ${Math.min(today(), E.LEN)} with a ${E.streak(S, today())} day streak. Your move.`); };
+acts.nudge = (t, uid) => { const f = S.friends.find(x => String(x.uid) === String(uid)); if (f) shareText(`${f.name}, I am on Day ${Math.min(today(), E.LEN)} with a ${E.streak(S, today())}-day streak. Your move.`); };
 acts.friendDrop = (t, uid) => { if (!sure(t, ic('trash') + 'Tap again')) return; S.friends = S.friends.filter(x => String(x.uid) !== String(uid)); commit(); closeSheet(); };

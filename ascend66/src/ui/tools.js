@@ -27,10 +27,19 @@ const TOOLS = [
   { id: 'fuel', name: 'Fuel log', art: 'meal', icon: 'bowl', sub: () => { const f = E.fuel(S, now()); return f.list.length ? f.protein + ' g protein today' : 'Protein and calories'; } },
 ];
 const running = id => (id === 'focus' ? tl.focus : id === 'calm' ? tl.calm : id === 'lock' ? tl.lock : id === 'lift' ? tl.lift : null);
-TABS.tools = () => `<div class="tools" data-key="tools">
+TABS.tools = () => `<div class="tools" data-key="tools">${panes(`
   <header class="thead"><h1>Tools</h1><p>Each one counts toward its task</p></header>
-  <div class="tgrid">${TOOLS.map((t, i) => `<button class="tcard${i === 0 ? ' wide' : ''}${running(t.id) ? ' live' : ''}" data-act="page:${t.id}" data-key="tc-${t.id}">${cover(t.art)}<i class="shade"></i>${running(t.id) ? `<em class="livechip">${ic('play')}<span id="lv-${t.id}">running</span></em>` : ''}<i class="tic">${ic(t.icon)}</i><b>${t.name}</b><small>${t.sub()}</small></button>`).join('')}</div>
+  <div class="tgrid">${TOOLS.map((t, i) => `<button class="tcard${i === 0 ? ' wide' : ''}${running(t.id) ? ' live' : ''}" data-act="page:${t.id}" data-key="tc-${t.id}">${cover(t.art)}<i class="shade"></i>${running(t.id) ? `<em class="livechip">${ic('play')}<span id="lv-${t.id}">running</span></em>` : ''}<i class="tic">${ic(t.icon)}</i><b>${t.name}</b><small>${t.sub()}</small></button>`).join('')}</div>`, toolsAside())}
 </div>`;
+// The right half of Tools on a wide screen, until a tool is opened there: which tools count toward today's tasks.
+function toolsAside() {
+  const t = liveDay(), feeds = TOOLS.map(x => [x, toolTask(x.id)]).filter(x => x[1]);
+  return `<div class="taside wideonly" data-key="taside">
+    <div class="thero tall">${cover('meditate')}<i class="shade"></i><p class="mono">Pick one on the left</p><h2>Seven small tools</h2></div>
+    ${feeds.length ? `<section class="panel">${lab('Counting toward today', plural(feeds.length, 'task'))}<div class="tfeeds">${feeds.map(([x, tk]) => `<button class="rowbtn" data-act="page:${x.id}">${ic(x.icon)}<span><b>${x.name}</b><small>Counts toward ${esc(E.title(tk, t))}</small></span>${ic('right')}</button>`).join('')}</div></section>`
+      : `<p class="why">${ic('info')}<span>None of today's tasks needs a tool. They are here whenever you want one, and what you do in them is kept.</span></p>`}
+  </div>`;
+}
 acts.tool = (t, kind, tid) => { closeSheet(); if (kind === 'counter') tl.count = null; openPage(kind, { tid }); };
 
 // ----- focus timer -----
@@ -44,7 +53,7 @@ PAGES.focus = () => {
     <p class="fine center">Phone face down, one thing open. A bell rings at the end.${mins ? ' You have focused for ' + E.span(mins) + ' today.' : ''}</p></div>`;
   const left = focusLeft(f);
   return `${phead('Focus timer')}<div class="pbody tool run">${ring('fo', 1 - left / (f.min * 60000), mmss(left / 1000), f.paused ? 'paused' : 'stay with it')}
-    <p class="sub center">${f.min} minute block. Leaving this page does not stop the clock.</p>
+    <p class="sub center">${f.min}-minute block. Leaving this page does not stop the clock.</p>
     <div class="row"><button class="key gh big" data-act="foPause">${f.paused ? ic('play') + 'Resume' : ic('pause') + 'Pause'}</button><button class="key gh big" data-act="foStop">${ic('x')}Stop</button></div></div>`;
 };
 acts.foPick = (t, m) => { ui.fmin = Number(m); sfx.tap(); render(); };

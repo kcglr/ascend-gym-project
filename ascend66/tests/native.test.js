@@ -272,7 +272,8 @@ function bridge(opt) {
   const A = 'LIBRARY/ascend66-save-a.json', B = 'LIBRARY/ascend66-save-b.json';
   const copies = async page => { const f = await page.evaluate(() => window.__files); const read = k => { try { const m = JSON.parse(f[k]); return Object.assign(m, { state: E.load(m.save) }); } catch (e) { return f[k] == null ? null : 'broken'; } }; return { a: read(A), b: read(B) }; };
   const written = async page => (await calls(page, 'Filesystem')).filter(c => c.method === 'writeFile' && c.options.directory === 'LIBRARY');
-  const copy = (n, state) => JSON.stringify({ n, save: JSON.stringify(state) });
+  // A copy as the app writes it: the save as loading it gives it back (the app only ever writes a save it has loaded).
+  const copy = (n, state) => JSON.stringify({ n, save: JSON.stringify(E.load(JSON.stringify(state))) });
   const named = name => { const S = save(); S.name = name; return S; };
   // Waits until the newer of the two copies holds a tick.
   const tickKept = page => page.waitForFunction(() => { const all = Object.keys(window.__files).filter(k => /ascend66-save/.test(k)).map(k => { try { return JSON.parse(window.__files[k]); } catch (e) { return null; } }).filter(Boolean).sort((x, y) => y.n - x.n); return !!all.length && JSON.parse(all[0].save).xp > 0; });

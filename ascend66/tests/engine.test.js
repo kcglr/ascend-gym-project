@@ -568,6 +568,142 @@ test('a save survives being written and read, and anything else is turned away',
   assert.deepEqual(up.friends, []);
 });
 
+// ---------- what must never break a player's trust ----------
+test('a program begun in the evening cannot lose its Day 1', () => {
+  for (const hour of [22.5, 25.5]) {                                     // 22:30, and 1:30 after midnight (still Day 1 until 4:00)
+    const S = E.fresh(7); E.begin(S, QUIZ, HABITS, { hard: true }, at(START, hour));
+    assert.equal(S.program.late, true, 'begun at ' + hour);
+    const ev = play(S, 2);
+    assert.ok(!types(ev).includes('missed') && !types(ev).includes('pass'), 'nothing is lost: ' + types(ev).join(', '));
+    assert.equal(E.kept(S, 1), null);
+    assert.equal(S.program.pass, 0, 'the Hard Mode pass is still there');
+    assert.equal(E.streak(S, 2), 1);
+  }
+  const S = E.fresh(7); E.begin(S, QUIZ, HABITS, {}, at(START, 21));
+  E.tasksOn(S, 1).slice(0, 2).forEach((t, i) => E.complete(S, t.id, at(START, 21.5 + i * .1)));
+  assert.equal(E.kept(S, 1), true, 'two tasks done that night still count');
+  play(S, 2);
+  assert.equal(E.streak(S, 2), 2);
+  assert.equal(start().program.late, false, 'a morning start is an ordinary Day 1');
+  const wakeDay = S => E.task(S, S.program.tasks.find(x => x.habit === 'wake').id).start || 1;
+  assert.equal(wakeDay(start({}, ['wake', 'pushups', 'run', 'cold'])), 1);
+  const night = E.fresh(7); E.begin(night, QUIZ, ['wake', 'pushups', 'run', 'cold'], {}, at(START, 23));
+  assert.ok(wakeDay(night) > 1, 'no "Wake up by" on a board opened at night');
+});
+test('an edit to a task applies from today and leaves the days before it alone', () => {
+  const S = start({ char: false });
+  for (let d = 1; d <= 20; d++) play(S, d, 2);
+  E.settle(S, on(S, 21, 5));
+  const daily = S.program.tasks.find(t => t.freq === 7 && (t.start || 1) === 1);
+  const plans = [], streak0 = E.streak(S, 21);
+  for (let d = 1; d <= 20; d++) plans.push(E.tasksOn(S, d).map(t => t.id));
+  E.editTask(S, daily.id, { freq: 3, days: [1, 3, 5], diff: 3 }, on(S, 21, 6));
+  for (let d = 1; d <= 20; d++) assert.deepEqual(E.tasksOn(S, d).map(t => t.id), plans[d - 1], 'Day ' + d + ' keeps its plan');
+  assert.equal(E.streak(S, 21), streak0);
+  assert.equal(E.task(S, daily.id).freq, 3);
+  assert.equal(E.tasksOn(S, 21).some(t => t.id === daily.id), [1, 3, 5].includes(E.weekdayOf(S, 21)), 'from today the new plan holds');
+  E.editTask(S, daily.id, { diff: 1 }, on(S, 21, 7));                    // a second edit on the same day keeps one record of the old plan
+  assert.equal(E.task(S, daily.id).was.length, 1);
+  const back = E.load(JSON.stringify(S));
+  assert.equal(E.streak(back, 21), streak0, 'and the old plans are saved');
+  const r0 = E.overall(E.ratings(S, 'now'));                             // making every task Hard cannot raise what was already earned
+  for (const x of S.program.tasks) E.editTask(S, x.id, { diff: 3 }, on(S, 21, 8));
+  assert.ok(E.overall(E.ratings(S, 'now')) <= r0);
+});
+test('the Raise idea has a ceiling and comes at most twice for a task', () => {
+  const S = start({ pace: 2, char: false }, ['water', 'pushups', 'run', 'read']);
+  let raised = 0;
+  for (let d = 1; d <= 66; d++) {
+    play(S, d);
+    for (const s of E.suggestions(S, d)) if (s.kind === 'raise') { E.takeSuggestion(S, s, on(S, d, 21)); raised++; assert.ok(!/^Raise [a-z]/.test(s.title), s.title); }
+  }
+  assert.ok(raised >= 1, 'a perfect player is offered a raise');
+  for (const t of S.program.tasks) {
+    assert.ok((t.ups || 0) <= 2, t.habit + ' raised ' + t.ups + ' times');
+    const h = E.H(t), cap = Math.max(Math.max.apply(null, h.to) * 1.2, D.HERO_TO[t.habit] || 0);
+    if (h.to) assert.ok(t.to <= cap + 1e-9, t.habit + ' went to ' + t.to);
+  }
+  assert.ok(S.program.tasks.find(t => t.habit === 'water').to <= 3.5);
+});
+test('a long absence ends the run quietly, without the Day achievements', () => {
+  for (const hard of [false, true]) {
+    const S = start({ char: false, hard });
+    for (let d = 1; d <= 3; d++) play(S, d);
+    const ev = E.settle(S, on(S, 100));
+    for (const id of ['d7', 'd14', 'd33', 'd50', 'd66']) assert.equal(S.ach[id], undefined, id + ' (Hard Mode ' + hard + ')');
+    if (!hard) {
+      assert.deepEqual(ev.filter(e => e.type === 'finished'), [{ type: 'finished', quiet: true }]);
+      assert.equal(E.lastActive(S), 3);
+      E.begin(S, QUIZ, HABITS, {}, on(S, 100, 10));
+      assert.equal(S.past[S.past.length - 1].day, 3, 'Earlier runs says Day 3, not Day 66');
+    } else assert.ok(types(ev).includes('reset') && !types(ev).includes('finished'), types(ev).join(', '));
+  }
+});
+test('a Hard Mode run that starts over after Day 66 gets its own finale later', () => {
+  const S = start({ char: false, hard: true });
+  for (let d = 1; d <= 60; d++) play(S, d, 2);
+  const ev = E.settle(S, on(S, 70));
+  assert.ok(types(ev).includes('reset'), types(ev).join(', '));
+  assert.ok(!types(ev).includes('finished'), 'no finale for a run that just started over');
+  assert.equal(S.program.finished, null);
+  assert.equal(S.past[S.past.length - 1].day, 60, 'the run ended where it was played, not on Day 66');
+  for (let d = 1; d <= 66; d++) play(S, d, 2);
+  const end = E.settle(S, on(S, 67)).filter(e => e.type === 'finished');
+  assert.deepEqual(end, [{ type: 'finished', quiet: false }]);
+});
+test('the journal of a run that ends is kept, with its own photos', () => {
+  const S = start({ char: false });
+  for (let d = 1; d <= 5; d++) { play(S, d); E.setMood(S, 1 + (d % 5), on(S, d, 21)); if (d !== 3) E.setNote(S, 'Day ' + d + ' went fine.', on(S, d, 21.5)); }
+  S.days[2].photo = 1;
+  const id = S.program.id;
+  E.restart(S, on(S, 6));
+  const run = S.past[S.past.length - 1];
+  assert.equal(run.id, id);
+  assert.equal(run.day, 6, 'a run the player ends reached the day it was ended on');
+  assert.notEqual(S.program.id, id, 'the new run keeps its photos apart');
+  assert.deepEqual(run.journal.map(j => j.d), [1, 2, 3, 4, 5]);
+  assert.equal(run.journal[0].note, 'Day 1 went fine.');
+  assert.equal(run.journal[2].note, '');
+  assert.equal(run.journal[1].photo, 1);
+  assert.ok(run.journal.every(j => j.mood > 0 && j.of > 0 && j.done === j.of && j.date === E.addDays(START, j.d - 1)));
+  assert.deepEqual(S.days, {});
+  const S2 = start({ char: false, hard: true });                         // a Hard Mode fall keeps it the same way
+  for (let d = 1; d <= 3; d++) { play(S2, d, d === 1 ? 2 : 0); E.setNote(S2, 'note ' + d, on(S2, d, 22)); }
+  E.settle(S2, on(S2, 4));                                               // Day 2 used the pass, Day 3 starts the run over
+  assert.equal(S2.past.length, 1);
+  assert.deepEqual(S2.past[0].journal.map(j => j.note), ['note 1', 'note 2', 'note 3']);
+  assert.deepEqual(E.load(JSON.stringify(S2)).past, JSON.parse(JSON.stringify(S2.past)), 'and saved');
+});
+test('a backup made by hand is cleaned field by field, or turned away', () => {
+  const S = start();
+  for (let d = 1; d <= 3; d++) play(S, d);
+  E.restart(S, on(S, 4));
+  const bad = JSON.parse(JSON.stringify(S)), tag = '<img src=x onerror=alert(1)>';
+  bad.xp = 'NaN'; bad.best = -5; bad.name = tag + 'x'.repeat(50);
+  bad.program.tasks[0].art = '"><b>'; bad.program.tasks[1].days = 'monday';
+  bad.past[0].why = tag; bad.past[0].day = tag; bad.past[0].journal = [{ d: 2, date: tag, note: tag }];
+  bad.friends = [{ name: tag, day: tag, streak: '9', level: {}, xp: 1, tier: tag, uid: tag, recent: 'x' }];
+  bad.days = { 1: { t: { [S.program.tasks[0].id]: { done: 'yes', v: 1e400 } }, mood: 99, note: 7 }, x: 'y' };
+  const text = JSON.stringify(bad).replace('"xp":"NaN"', '"xp":1e999'), s = E.load(text);
+  assert.ok(s && s.program, 'a damaged backup still opens');
+  assert.ok(Number.isFinite(s.xp) && s.xp >= 0 && s.xp <= 1e9, 'xp ' + s.xp);
+  assert.ok(s.best >= 0 && s.name.length <= 20);
+  for (const t of s.program.tasks) { assert.ok(/^[\w.:-]+$/.test(t.id), t.id); assert.ok(Array.isArray(t.days)); assert.ok(!t.art || /^[a-z0-9-]+$/.test(t.art), t.art); }
+  assert.ok(['new', 'hard', 'restart'].includes(s.past[0].why) && Number.isFinite(s.past[0].day));
+  assert.equal(s.past[0].journal[0].date, '');
+  for (const f of s.friends) { for (const k of ['day', 'streak', 'level', 'uid']) assert.ok(Number.isFinite(f[k]), k + ' ' + f[k]); assert.ok(Array.isArray(f.recent)); }
+  assert.ok(s.days[1].mood <= 5 && typeof s.days[1].note === 'string' && !('x' in s.days));
+  assert.doesNotThrow(() => { E.settle(s, on(s, 9)); E.level(s.xp); E.ratings(s, 'now'); E.counts(s, on(s, 9)); });
+  const raw = JSON.stringify(s).replace(/"note":"[^"]*"/g, '');           // markup may only survive inside a note, which is escaped on screen
+  assert.ok(!/<img|onerror|"><b>/.test(raw.replace(/"name":"[^"]*"/g, '').replace(/"tier":"[^"]*"/g, '')), 'no markup outside the text the screens escape');
+  const badId = JSON.parse(JSON.stringify(bad)); badId.program.tasks[0].id = tag;                // an id ends up inside markup: such a backup is turned away
+  for (const broken of [badId, Object.assign({}, bad, { program: Object.assign({}, bad.program, { start: tag }) })]) { const r = E.load(JSON.stringify(broken)); assert.ok(!r || !r.program); }
+});
+test('the sample comes back from a save exactly as it was', () => {
+  const S = E.sample(at('2026-11-20', 10));
+  assert.deepEqual(E.load(JSON.stringify(S)), JSON.parse(JSON.stringify(S)));
+});
+
 // ---------- insight ----------
 test('the numbers behind Insight add up', () => {
   const S = E.sample(at('2026-03-18', 10));

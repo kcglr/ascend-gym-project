@@ -4,14 +4,18 @@ MODALS.finale = () => `<div class="mbox clear"><p class="pill">${ic('crown')} Pr
 // What the days that passed left behind: said once, in one window, then the small things.
 function afterSettle(ev) {
   if (!ev || !ev.length) return;
-  if (ev.some(e => ['missed', 'escaped', 'reset', 'pass', 'seasonEnd', 'hardExit'].includes(e.type))) showModal('away', { ev, enter: () => { if (ev.some(e => e.type === 'reset')) { sfx.bad(); buzz([60, 60, 120]); } } });
-  if (ev.some(e => e.type === 'finished')) showModal('finale', { enter: () => { sfx.clear(); buzz([30, 40, 30, 40, 120]); fx.confetti(); fx.rise(90); } });
+  // The window opens only for a real loss or news. A shadow that got away on a kept day is one quiet line.
+  if (ev.some(e => ['missed', 'reset', 'pass', 'seasonEnd', 'hardExit'].includes(e.type))) showModal('away', { ev, enter: () => { if (ev.some(e => e.type === 'reset')) { sfx.bad(); buzz([60, 60, 120]); } } });
+  else { const gone = ev.filter(e => e.type === 'escaped'); if (gone.length) toast(`${ic('eye')} ${gone.length === 1 ? `<b>${esc(gone[0].foe.name)}</b> got away yesterday.` : `${gone.length} shadows got away.`}`, '', 2200); }
+  // A run that ran out while nobody played ends without a finale; the Today page says so instead.
+  if (ev.some(e => e.type === 'finished' && !e.quiet)) showModal('finale', { enter: () => { sfx.clear(); buzz([30, 40, 30, 40, 120]); fx.confetti(); fx.rise(90); } });
   celebrate(ev.filter(e => e.type === 'ach' || e.type === 'level'));
 }
 
 // Four times a second: the running tools, and the moment a new day begins (4:00) while the app is open.
 function tick() {
   toolsTick();
+  release(); pump();
   if (!S || !S.program || ui.ob) return;
   const t = E.today(S, now());
   if (!ui.seen) { ui.seen = t; return; }
