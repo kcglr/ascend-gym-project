@@ -59,7 +59,7 @@ function lineChart(you, plan) {
   const path = a => a.map((v, i) => (i ? 'L' : 'M') + x(i).toFixed(1) + ' ' + y(v).toFixed(1)).join('');
   const n = you.length, lx = x(Math.max(0, n - 1)), ly = y(you[n - 1] || 0);
   let weeks = ''; for (let d = 7; d < len; d += 7) weeks += `<path d="M${x(d - 1).toFixed(1)} ${T}V${H - B}"/>`;
-  return `<svg class="chart" viewBox="0 0 ${W} ${H}" role="img" aria-label="Tasks completed against the plan"><defs><linearGradient id="g-you" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffbe2e" stop-opacity=".45"/><stop offset="1" stop-color="#ffbe2e" stop-opacity="0"/></linearGradient></defs>
+  return `<svg class="chart" viewBox="0 0 ${W} ${H}" role="img" aria-label="Tasks completed against the plan"><defs><linearGradient id="g-you" x1="0" y1="0" x2="0" y2="1"><stop offset="0" style="stop-color:var(--or);stop-opacity:.45"/><stop offset="1" style="stop-color:var(--or);stop-opacity:0"/></linearGradient></defs>
     <g class="grid">${weeks}<path d="M${L} ${H - B}H${W - R}"/></g><path class="plan" d="${path(plan)}"/>
     ${n > 1 ? `<path class="area" d="${path(you)}L${lx.toFixed(1)} ${H - B}L${L} ${H - B}Z" fill="url(#g-you)"/><path class="you" d="${path(you)}"/>` : ''}
     <circle class="halo" cx="${lx.toFixed(1)}" cy="${ly.toFixed(1)}" r="9"/><circle class="dot" cx="${lx.toFixed(1)}" cy="${ly.toFixed(1)}" r="4"/>
@@ -86,16 +86,16 @@ TABS.insight = () => {
   const wd = ra.weekdays, known = wd.filter(v => v != null), hi = known.length ? Math.max.apply(null, known) : -1;
   const weak = D.STATS.slice().sort((a, b) => r[a.id] - r[b.id]).map(s => s.id), tips = D.TIPS.slice().sort((a, b) => weak.indexOf(a.stat) - weak.indexOf(b.stat)).slice(0, 4);
   let moods = ''; for (let d = Math.max(1, t - 13); d <= t; d++) { const m = S.days[d] && S.days[d].mood; moods += `<i class="${m ? 'm' + m : ''}"><b>${d}</b></i>`; }
-  return `<div class="insight" data-key="insight">
+  return `<div class="insight" data-key="insight">${panes(`
     <header class="thead"><h1>Insight</h1><p>Day ${t} of ${P.len}</p></header>
     <button class="classcard" data-act="page:rating">${cover(kl.art)}<i class="shade"></i><span class="mono">Your class</span><b>${kl.name}</b><em>${kl.line}</em><span class="ov"><b data-roll="${E.overall(r)}" data-keep>${E.overall(r)}</b><small>overall${E.overall(r) > E.overall(r0) ? ' · +' + (E.overall(r) - E.overall(r0)) : ''}</small></span></button>
-    ${sug.length ? `<section class="sugs" data-key="sugs">${lab('Suggested for you', sug.length > 1 ? sug.length + ' ideas' : '')}<div class="sugrow">${sug.map(s => `<div class="sug" data-key="sug-${s.id}">${s.kind === 'add' ? pic(D.HABITS[s.habit].art, '', .9) + '<i class="shade"></i>' : ''}<p class="mono">${s.kind === 'raise' ? 'Step up' : 'New habit'}</p><b>${esc(s.title)}</b><p>${esc(s.why)}</p><div class="row"><button class="key or" data-act="sugTake:${s.id}">${ic(s.kind === 'raise' ? 'trend' : 'plus')}${s.kind === 'raise' ? 'Raise it' : 'Add it'}</button><button class="key gh" data-act="sugSkip:${s.id}">Not now</button></div></div>`).join('')}</div></section>` : ''}
+    ${sug.length ? `<section class="sugs" data-key="sugs">${lab('Suggested for you', sug.length > 1 ? sug.length + ' ideas' : '')}<div class="sugrow">${sug.map(s => `<div class="sug" data-key="sug-${s.id}">${s.kind === 'add' ? pic(D.HABITS[s.habit].art, '', .9) + '<i class="shade"></i>' : ''}<p class="mono">${s.kind === 'raise' ? 'Step up' : 'New habit'}</p><b>${esc(s.title)}</b><p>${esc(s.why)}</p><div class="row"><button class="key or" data-act="sugTake:${s.id}">${ic(s.kind === 'raise' ? 'trend' : 'plus')}${s.kind === 'raise' ? 'Raise it' : 'Add it'}</button><button class="key gh" data-act="sugSkip:${s.id}">Not now</button></div></div>`).join('')}</div></section>` : ''}`, `
     <section class="panel">${lab('Tasks completed', `${did} of ${due}`)}${lineChart(se.you, plan)}<p class="legend"><i class="you"></i>You<i class="plan"></i>The plan${due ? `<b>${pct(did / due)}</b>` : ''}</p></section>
     <section class="panel">${lab('What the days say')}${an.length ? an.map(a => `<p class="aline">${ic(a[0])}<span>${a[1]}</span></p>`).join('') : `<p class="aline dim">${ic('hourglass')}<span>There is not enough to read yet. Come back after a few days.</span></p>`}</section>
     <section class="panel">${lab('By weekday', 'share of tasks done')}<div class="wbars">${[1, 2, 3, 4, 5, 6, 0].map(w => `<div class="${wd[w] == null ? 'na' : wd[w] === hi ? 'top' : ''}"><i style="--p:${(wd[w] || 0).toFixed(3)}"></i><b>${WD[w].charAt(0)}</b><small>${wd[w] == null ? '' : Math.round(wd[w] * 100)}</small></div>`).join('')}</div></section>
     ${sh.length ? `<section class="panel">${lab('Then and now')}${sh.map(x => `<div class="shift${x.good ? ' good' : ''}">${ic(x.icon)}<div><b>${esc(x.name)}</b><p><span>Before</span>${esc(x.before)}</p><p class="nowp"><span>Now</span>${esc(x.now)}</p></div>${ic(x.good ? 'trend' : 'hourglass', 'mark')}</div>`).join('')}</section>` : ''}
     <section class="panel">${lab('Mood', 'last two weeks')}<div class="moodrow">${moods}</div><p class="fine">Log it in the Journal tab. It takes one tap.</p></section>
-    <section class="tips">${lab('For your weakest side')}<div class="tiprow">${tips.map(x => `<div class="tip h-${STAT[x.stat].hue}"><p class="mono">${ic(STAT[x.stat].icon)}${STAT[x.stat].name}</p><b>${esc(x.title)}</b><p>${esc(x.text)}</p></div>`).join('')}</div></section>
+    <section class="tips">${lab('For your weakest side')}<div class="tiprow">${tips.map(x => `<div class="tip h-${STAT[x.stat].hue}"><p class="mono">${ic(STAT[x.stat].icon)}${STAT[x.stat].name}</p><b>${esc(x.title)}</b><p>${esc(x.text)}</p></div>`).join('')}</div></section>`)}
   </div>`;
 };
 const findSug = id => E.suggestions(S, Math.min(today(), S.program.len)).find(s => s.id === id);
@@ -120,7 +120,7 @@ TABS.journal = () => {
   const P = S.program, t = today(), live = t <= P.len, r = (live && S.days[t]) || {}, hasJ = live && E.tasksOn(S, t).some(x => x.habit === 'journal');
   let rows = '', notes = 0;
   for (let d = Math.min(t - 1, P.len); d >= 1; d--) { rows += jrow(d, t); if (S.days[d] && S.days[d].note && S.days[d].note.trim()) notes++; }
-  return `<div class="journal" data-key="journal">
+  return `<div class="journal" data-key="journal">${panes(`
     <header class="thead"><h1>Journal</h1><p>${live ? 'Day ' + t + '<br>' + dateText(E.dateOf(S, t)) : 'The whole road'}</p></header>
     ${live ? `<section class="panel jtoday" data-key="jtoday">
       ${lab('How was today?', r.mood ? '' : '+5 XP')}
@@ -130,9 +130,9 @@ TABS.journal = () => {
       ${hasJ ? `<p class="fine">${ic('feather')} Writing here ticks your Journal task.</p>` : ''}
       ${r.photo ? `<div class="jphoto"><img data-photo="${photoKey(t)}" alt="Photo of the day"><button class="key sq" data-act="jDrop" aria-label="Remove the photo">${ic('x')}</button></div>` : ''}
       <button class="key gh big" data-act="jPhoto">${ic('camera')}${r.photo ? 'Change the photo' : 'Add a photo of the day'}</button>
-    </section>` : ''}
+    </section>` : ''}`, `
     ${lab('The road so far', notes ? plural(notes, 'entry').replace('entrys', 'entries') : '')}
-    <div class="timeline">${rows || empty('feather', 'Nothing behind you yet', 'Tomorrow, today will be the first entry here.')}</div>
+    <div class="timeline">${rows || empty('feather', 'Nothing behind you yet', 'Tomorrow, today will be the first entry here.')}</div>`)}
   </div>`;
 };
 acts.mood = (t, m) => { if (today() > S.program.len) return; const ev = E.setMood(S, Number(m), now()); sfx.tap(); buzz(8); commit(); celebrate(ev); };
