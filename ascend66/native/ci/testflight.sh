@@ -48,6 +48,13 @@ case "${1:-}" in
     echo "Built $(/usr/libexec/PlistBuddy -c 'Print :ApplicationProperties:CFBundleIdentifier' "$INFO")," \
          "version $(/usr/libexec/PlistBuddy -c 'Print :ApplicationProperties:CFBundleShortVersionString' "$INFO")," \
          "build $(/usr/libexec/PlistBuddy -c 'Print :ApplicationProperties:CFBundleVersion' "$INFO")"
+    # What the store looks for inside the app: the privacy file, the icon, and the page with its pictures.
+    BUILT="$WORK/App.xcarchive/Products/Applications/App.app"
+    plutil -lint "$BUILT/PrivacyInfo.xcprivacy"
+    ls "$BUILT" | grep -q '^AppIcon' || { echo "::error::The built app carries no icon."; exit 1; }
+    [ -f "$BUILT/public/index.html" ] || { echo "::error::The built app does not carry its page."; exit 1; }
+    codesign -dv "$BUILT" 2>&1 | grep -E 'Identifier|Signature|TeamIdentifier' || true
+    du -sh "$BUILT" | awk '{ print "The app is " $1 " before Apple signs and packs it." }'
     ;;
 
   sign)

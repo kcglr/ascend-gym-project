@@ -10,7 +10,9 @@
 #   kept as well.
 #   The emulator runs Android 14, whose web view is of 2023, so this is also the oldest web view the app meets.
 #
-# After a merge to main that touches the app, and by hand with "Send this build to TestFlight" ticked:
+# After a merge to main that touches the app, by hand with "Send this build to TestFlight" ticked, and on a
+# pull request from this repository that carries the label "testflight" (for trying the sending itself before
+# anything is merged; while the label is on, every push to that pull request sends a build):
 #   - the iPhone app is built for real phones, signed by Apple with the team's own keys and sent to TestFlight.
 #   This job is skipped until the repository has what it needs. In Settings > Secrets and variables > Actions:
 #     variable APPLE_TEAM_ID          the ten characters of the Apple Developer team
@@ -23,6 +25,7 @@ name: Native app
 
 on:
   pull_request:
+    types: [opened, synchronize, reopened, labeled]
     paths: ['ascend66/**', 'build.js', '.github/workflows/native.yml']
   push:
     branches: [main]
@@ -73,6 +76,13 @@ jobs:
           CODE_SIGNING_ALLOWED=NO
       - name: Open the app and take a picture of it
         run: bash ascend66/native/ci/open-ios.sh "$RUNNER_TEMP/derived/Build/Products/Debug-iphonesimulator/App.app" "$RUNNER_TEMP/shots" "$PHONE"
+      # The same step the TestFlight job starts with, so a build for real phones that does not come together
+      # shows on the pull request and not only after a merge. Nothing is signed by Apple and nothing is sent:
+      # that needs the keys. Without the team's id in the repository a stand-in is used.
+      - name: Build the app for real phones, without sending it
+        env:
+          TEAM: ${{ vars.APPLE_TEAM_ID || 'A1B2C3D4E5' }}
+        run: bash ascend66/native/ci/testflight.sh archive
       - name: Keep the picture and the log
         if: always()
         uses: actions/upload-artifact@v6
@@ -139,7 +149,12 @@ jobs:
 
   testflight:
     name: iPhone app, sent to TestFlight
-    if: vars.APPLE_TEAM_ID != '' && (github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && inputs.testflight))
+    if: >-
+      vars.APPLE_TEAM_ID != '' && (
+        github.event_name == 'push' ||
+        (github.event_name == 'workflow_dispatch' && inputs.testflight) ||
+        (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository
+          && contains(github.event.pull_request.labels.*.name, 'testflight')))
     runs-on: macos-26
     timeout-minutes: 60
     env:
