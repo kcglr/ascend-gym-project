@@ -11,7 +11,7 @@ function sayLine(day, t, n, done) {
   if (done === 1 && n > 1) return 'One down. One more locks in the streak.';
   return `Streak is safe. ${n - done} to go for a clean board.`;
 }
-// The 66 days as a strip of ticks: orange for a cleared board, cream for a kept streak, red for a miss.
+// The 66 days as a strip of ticks: gold for a cleared board, white for a kept streak, red for a miss.
 function strip(day, t) {
   const P = S.program;
   let out = '';
@@ -273,23 +273,54 @@ SHEETS.streak = () => {
 };
 
 // ----- the card of the day -----
-function cardFace(c, big) {
-  const s = STAT[c.quote.s];
-  return `<div class="qcard r-${c.rarity.id} h-${s.hue}${big ? ' big' : ''}"><i class="glow"></i><p class="qtop"><span>${ic(s.icon)}${s.name}</span><em>${c.rarity.name}</em></p><blockquote>${esc(c.quote.text).replace(/ \/ /g, '<br>')}</blockquote><p class="qby"><b>${esc(c.quote.who)}</b><span>${esc(c.quote.book)}</span></p></div>`;
+// The pictures each suit of cards carries: two paintings per stat, made in the shape of a card with the subject in the upper
+// two thirds, where the quote does not sit. Cards take them in turn and every second pair shows them mirrored, so a suit
+// has four looks.
+const CARD_ART = { dis: [art('card-dis'), art('card-dis-2')], foc: [art('card-foc'), art('card-foc-2')], str: [art('card-str'), art('card-str-2')], con: [art('card-con'), art('card-con-2')], wis: [art('card-wis'), art('card-wis-2')] };
+const cardArt = q => `<i class="qart${q.id % 4 > 1 ? ' mir' : ''}" style="background-image:url(${CARD_ART[q.s][q.id % 2]})"></i>`;
+const gems = r => `<i class="gems" aria-hidden="true">${[0, 1, 2, 3].map(i => `<i${i <= r ? ' class="on"' : ''}></i>`).join('')}</i>`;
+// The back every card shares: the mark inside a ring of 66 ticks, one for each day.
+const CARD_BACK = (() => {
+  let ring = '';
+  for (let i = 0; i < 66; i++) { const a = (i * 360 / 66 - 90) * Math.PI / 180, c = Math.cos(a), q = Math.sin(a); ring += `M${(125 + c * 74).toFixed(1)} ${(175 + q * 74).toFixed(1)}L${(125 + c * 86).toFixed(1)} ${(175 + q * 86).toFixed(1)}`; }
+  return `<svg class="cback" viewBox="0 0 250 350" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><rect class="in" x="13" y="13" width="224" height="324" rx="13"/><path class="dia" d="M125 34l10 10-10 10-10-10zM125 296l10 10-10 10-10-10z"/><circle class="halo" cx="125" cy="175" r="58"/><path class="ring" d="${ring}"/><path class="chev" d="M97 176l28-28 28 28M97 204l28-28 28 28"/></svg>`;
+})();
+// One card, as it is drawn, kept and collected. `r` is the rarity it was drawn in (0 to 3).
+function cardFace(q, r, big) {
+  const s = STAT[q.s], ra = D.RARITY[r], n = q.text.length;
+  return `<div class="qcard r-${ra.id} h-${s.hue}${big ? ' big' : ''}${n > 120 ? ' xl' : n > 70 ? ' lg' : ''}"${big ? ' data-tilt' : ''}>${cardArt(q)}<i class="qveil"></i><i class="qfoil"></i><i class="qglare"></i>${r >= 2 ? '<i class="qspark"><i></i><i></i><i></i><i></i><i></i></i>' : ''}<i class="qframe"></i>
+    <p class="qtop"><span>${ic(s.icon)}${s.name}</span><em>${gems(r)}${ra.name}</em></p>
+    <div class="qtext"><blockquote>${esc(q.text).replace(/ \/ /g, '<br>')}</blockquote><p class="qby"><b>${esc(q.who)}</b><span>${esc(q.book)}</span><small>No. ${String(q.id + 1).padStart(2, '0')}</small></p></div></div>`;
 }
-MODALS.card = m => { const c = E.card(S, now(), false); return `<div class="mbox cardbox"><p class="pill">${ic('cards')} Card of the day</p><div class="flip${m.flip ? ' go' : ''}"><div class="back">${logo()}</div>${cardFace(c, true)}</div><p class="mtext small">One draw a day. A new card arrives at 4:00.</p><div class="row"><button class="key gh" data-act="shareCard">${ic('share')}Share</button><button class="key gh" data-act="deck">${ic('cards')}Collection</button></div><button class="key or big" data-act="closeModal">Keep it</button></div>`; };
+// The card of today, or with `m.q` one card out of the collection.
+MODALS.card = m => {
+  const own = m.q != null, c = own ? null : E.card(S, now(), false), q = own ? D.QUOTES[m.q] : c.quote, r = own ? (S.deck[m.q] || 1) - 1 : c.r;
+  return `<div class="mbox cardbox"><p class="pill">${ic('cards')} ${own ? 'From your collection' : 'Card of the day'}</p><div class="flip r-${D.RARITY[r].id}${m.flip ? ' go' : ''}"><i class="burst"></i><div class="back">${CARD_BACK}</div>${cardFace(q, r, true)}</div><p class="mtext small">${own ? 'Drag across the card to turn it in the light.' : 'One draw a day. A new card arrives at 4:00.'}</p><div class="row"><button class="key gh" data-act="shareCard${own ? ':' + m.q : ''}">${ic('share')}Share</button>${own ? '' : `<button class="key gh" data-act="deck">${ic('cards')}Collection</button>`}</div><button class="key or big" data-act="closeModal">${own ? 'Close' : 'Keep it'}</button></div>`;
+};
 acts.card = () => {
   const had = E.card(S, now(), false).drawn;
-  if (!had) { const ev = E.drawCard(S, now()); save(); render(); showModal('card', { flip: true, enter: () => { sfx.card(); buzz([10, 30, 10]); const c = E.card(S, now(), false); if (c.r >= 2) setTimeout(() => fx.confetti(), 500); } }); celebrate(ev, { quiet: true }); }
+  if (!had) { const ev = E.drawCard(S, now()); save(); render(); showModal('card', { flip: true, enter: () => { sfx.card(); buzz([10, 30, 10]); const c = E.card(S, now(), false); if (c.r >= 2) setTimeout(() => fx.confetti(), 700); } }); celebrate(ev, { quiet: true }); }
   else showModal('card', {});
 };
-acts.shareCard = () => { const c = E.card(S, now(), false); if (c.drawn) shareText(`“${c.quote.text.replace(/ \/ /g, ' ')}”\n${c.quote.who}, ${c.quote.book}`); };
+acts.cardOpen = (t, id) => { if (S.deck[id]) { sfx.tap(); showModal('card', { q: Number(id) }); } };
+acts.shareCard = (t, id) => { const q = id != null ? D.QUOTES[id] : (E.card(S, now(), false).quote); if (q) shareText(`“${q.text.replace(/ \/ /g, ' ')}”\n${q.who}, ${q.book}`); };
 acts.deck = () => { closeModal(); openPage('deck'); };
 PAGES.deck = () => {
   const have = Object.keys(S.deck).length;
-  return `${phead('Collection')}<div class="pbody"><p class="sub center">You have drawn <b>${have}</b> of ${D.QUOTES.length} cards. Every line is from a real book, with its author.</p>
-    ${D.STATS.map(s => `<div class="decksec h-${s.hue}">${lab(ic(s.icon) + ' ' + s.name, D.QUOTES.filter(q => q.s === s.id && S.deck[q.id]).length + ' / ' + D.QUOTES.filter(q => q.s === s.id).length)}<div class="deck">${D.QUOTES.filter(q => q.s === s.id).map(q => S.deck[q.id] ? `<button class="dcard r-${D.RARITY[S.deck[q.id] - 1].id}" data-act="fold:q${q.id}" data-key="dq-${q.id}"><b>${esc(q.who)}</b>${ui.open['q' + q.id] ? `<span>${esc(q.text).replace(/ \/ /g, ' ')}</span><em>${esc(q.book)}</em>` : `<span class="cut">${esc(q.text).replace(/ \/ /g, ' ')}</span>`}</button>` : `<div class="dcard no">${ic('lock')}</div>`).join('')}</div></div>`).join('')}</div>`;
+  const mini = q => { const r = S.deck[q.id]; return r ? `<button class="dcard r-${D.RARITY[r - 1].id}" data-act="cardOpen:${q.id}" data-key="dq-${q.id}" aria-label="${esc(q.who)}, ${D.RARITY[r - 1].name}">${cardArt(q)}<i class="qveil"></i><i class="qfoil"></i>${gems(r - 1)}<b>${esc(q.who)}</b></button>` : `<div class="dcard no" data-key="dq-${q.id}">${CARD_BACK}${ic('lock')}</div>`; };
+  return `${phead('Collection')}<div class="pbody"><p class="sub center">You have drawn <b>${have}</b> of ${D.QUOTES.length} cards. Every line is from a real book, with its author. Tap a card to hold it.</p>
+    ${D.STATS.map(s => { const all = D.QUOTES.filter(q => q.s === s.id); return `<div class="decksec h-${s.hue}">${lab(ic(s.icon) + ' ' + s.name, all.filter(q => S.deck[q.id]).length + ' / ' + all.length)}<div class="deck">${all.map(mini).join('')}</div></div>`; }).join('')}</div>`;
 };
+// A card that is held turns toward the finger, and its foil and glare follow.
+(() => {
+  let on = null;
+  const set = e => { const b = on.getBoundingClientRect(), x = clamp((e.clientX - b.left) / b.width, 0, 1), y = clamp((e.clientY - b.top) / b.height, 0, 1); on.style.setProperty('--mx', (x * 100).toFixed(1)); on.style.setProperty('--my', (y * 100).toFixed(1)); on.style.setProperty('--ry', ((x - .5) * 26).toFixed(2) + 'deg'); on.style.setProperty('--rx', ((.5 - y) * 20).toFixed(2) + 'deg'); };
+  const end = () => { if (!on) return; on.classList.remove('held'); for (const k of ['--mx', '--my', '--rx', '--ry']) on.style.removeProperty(k); on = null; };
+  document.addEventListener('pointerdown', e => { const c = e.target.closest && e.target.closest('.qcard[data-tilt]'); if (!c || calm.matches) return; on = c; c.classList.add('held'); set(e); }, { passive: true });
+  document.addEventListener('pointermove', e => { if (on) set(e); }, { passive: true });
+  document.addEventListener('pointerup', end, { passive: true });
+  document.addEventListener('pointercancel', end, { passive: true });
+})();
 
 // ----- the big moments -----
 MODALS.clear = m => `<div class="mbox clear">

@@ -6,11 +6,9 @@ light and climbs once a week to Day 66. Clearing quests earns XP, levels and a s
 sit a shadow to beat every day and a boss every week, a monthly league with an oath, friends by
 code, a card of the day, a journal, an insight screen, 50 achievements and seven small tools.
 
-It was built to see how close an app could get to [Life Reset](https://www.lifereset.com/), the
-app of this repository's owner and a friend, working only from its public site and a video about
-it. It follows that app's shape under a name of its own. Nothing of Life Reset's name, logo,
-pictures or text is used: the mark, the 13 paintings and every line of copy were made for this
-app.
+It started as a study of the 66-day habit apps already on the store and was then given a look of
+its own: its own colours and typefaces, beside its own mark, 23 paintings and copy, all made for
+this app. `store/README.md` holds the rules that keep it so.
 
 **Where it lives: https://kcglr.github.io/ascend-gym-project/66/** The main link of the site
 forwards here. The first app of this repository, Ascend: Daily Quest, was the top of the site
@@ -52,9 +50,9 @@ a bar while the clock is ahead, and "Back to real time" puts everything back.
 | `src/css/` | The look, in seven files joined in name order. |
 | `src/shell.html`, `src/artifact.html`, `src/body.html` | The two documents the page is built into, and the fixed layers both share. |
 | `src/pwa.js`, `src/sw.js`, `src/manifest.webmanifest` | The shell of the installable app (`window.AppShell`: versions, updates, installing), its service worker and its manifest. |
-| `assets/` | The 13 paintings as WebP (about 460 KB). |
-| `art/` | `src/` holds the paintings as they were made, `process.py` turns them into `assets/`, and `icons.js` draws the home-screen icons and the 13 iPhone launch pictures from the logo. |
-| `fonts/`, `icons/`, `splash/` | Archivo, Instrument Sans and JetBrains Mono (SIL Open Font License), the icons and the launch pictures. |
+| `assets/` | The 23 paintings as WebP (about 780 KB): 13 scenes, and the ten pictures on the cards of the day, two per stat. |
+| `art/` | `src/` holds the paintings as they were made, `process.py` turns them into `assets/`, `card-prompts.md` keeps the prompt and job id of each card picture, `icon.md` says how the app icon was made (`src/icon.png`, recoloured by `icon-colour.py`), and `icons.js` scales that picture into the home-screen icons and sets it on the 13 iPhone launch pictures. |
+| `fonts/`, `icons/`, `splash/` | Saira, Figtree and JetBrains Mono (SIL Open Font License), the icons and the launch pictures. |
 | `build.js` | Builds `dist/site/66/` (the web app) and `dist/artifact66/` (the same page as a Claude Artifact). It stops if the script does not parse, if a picture, an icon or a file is missing or unused, or if a token of the look is set twice. |
 | `tests/engine.test.js` | 44 rule tests. |
 | `tests/ui.test.js` | 20 checks that drive the page in a phone-sized browser with a fixed clock: the opening, the board, sheets, journal, league and friends, tools, a new day arriving, the Lab, backup and restore as a file and as text, Hard Mode, the last day, every screen at 390 and 320 px, and the Artifact form with and without the viewer's file save. `W=320 H=568 node ascend66/tests/ui.test.js` runs all of it on the smallest phone. |
@@ -89,8 +87,8 @@ need Playwright with Chromium.
 - **Drawing.** Every screen is described as HTML from the save and patched into the page by key
   and position, so what stays on screen stays the same element and keeps its scroll, focus and
   running transition. Buttons carry `data-act="name:argument"`, and one listener runs them.
-- **The look** is "ember": warm black, cream ink and one orange, with Archivo set very wide or very
-  narrow for display. Each stat has a hue, each league a colour. Glows are kept for what matters
+- **The look** is "first light": night indigo, cool white ink and one gold, with Saira set at its
+  regular width or very narrow for display. Each stat has a hue, each league a colour. Glows are kept for what matters
   now: the day, the primary button, a reward.
 - **Layout rules.** A column of blocks is a grid with `minmax(0, 1fr)`, so a long word or a wide
   button never widens the page. Class names are shared across all the files, so a short name that
@@ -112,7 +110,11 @@ need Playwright with Chromium.
 
 ## Art
 
-All 13 paintings were generated for this app with the Higgsfield connector (model `z_image`, 1.95
-credits in total). The prompts describe a scene and a palette and never name a game, a show, an
-app or an artist. The logo, the icons, the shadows, the crests and the achievement emblems are
-drawn as SVG in the code.
+All 23 paintings were generated for this app with the Higgsfield connector. The 13 scenes came
+first (model `z_image`, 1.95 credits in total). The ten pictures on the cards of the day, two per
+stat, were made on 1 Dec 2026 in the same look (model `z_image` again, 0.15 credits each);
+`art/card-prompts.md` holds their prompts and job ids. Every prompt describes a scene and a palette and never names a game, a
+show, an app or an artist. The app icon, two chevrons of black glass on a pearl tile, was generated
+the same day (model `gpt_image_2_6`, 1.25 credits) and recoloured by a script; `art/icon.md` holds
+its prompt, its job id and what it was compared with. The logo inside the app, the small icons,
+the shadows, the crests, the card backs and the achievement emblems are drawn as SVG in the code.

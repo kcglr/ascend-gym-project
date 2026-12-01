@@ -118,6 +118,7 @@ write('artifact66/index.html', artifact);
 write('site/66/index.html', page);
 write('site/66/sw.js', sw);
 for (const f of files) write('site/66/' + f.to, f.bytes);
+require('./legal.js')(write); // privacy.html and support.html, from the policy the app shows in Settings
 
 const kb = n => Math.round(n / 1024) + ' KB';
 const sum = pick => files.filter(f => pick(f.to)).reduce((n, f) => n + f.bytes.length, 0);

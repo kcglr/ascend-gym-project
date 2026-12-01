@@ -1,11 +1,11 @@
-The font files in this folder are subsets (Latin and Latin Extended) of three typefaces, taken from Google Fonts.
-They are redistributed unchanged under the licence below.
+The font files in this folder are subsets (Latin and Latin Extended) of three typefaces, as packaged by
+Fontsource (fontsource.org). They are redistributed unchanged under the licence below.
 
-Archivo (variable: width 62 to 125, weight 100 to 900)
-Copyright 2020 The Archivo Project Authors (https://github.com/Omnibus-Type/Archivo)
+Saira (variable: width 50 to 125, weight 100 to 900)
+Copyright 2020 The Saira Project Authors (https://github.com/Omnibus-Type/Saira)
 
-Instrument Sans (variable, weights 400 to 700)
-Copyright 2022 The Instrument Sans Project Authors (https://github.com/Instrument/instrument-sans)
+Figtree (variable, weights 300 to 900)
+Copyright 2022 The Figtree Project Authors (https://github.com/erikdkennedy/figtree)
 
 JetBrains Mono (variable, weights 400 to 700, Latin only)
 Copyright 2020 The JetBrains Mono Project Authors (https://github.com/JetBrains/JetBrainsMono)
