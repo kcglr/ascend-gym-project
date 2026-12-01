@@ -55,7 +55,6 @@
 .overall span { display: block; font: 800 15px/1.2 var(--disp); font-stretch: 100%; text-transform: uppercase; letter-spacing: .08em; }
 .overall em { display: inline-flex; align-items: center; gap: 4px; margin-top: 4px; font: 600 11.5px/1.2 var(--mono); color: var(--mut); }
 .overall em .ic { width: 10px; height: 10px; }
-.overall.hot > b { color: var(--or); text-shadow: 0 0 44px rgba(var(--org), .55); }
 .overall.hot em { color: var(--gr); }
 .stats { display: grid; gap: 11px; }
 .stat { display: grid; grid-template-columns: 34px 96px minmax(0, 1fr) 30px 38px; align-items: center; gap: 9px; }

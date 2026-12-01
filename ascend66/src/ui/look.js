@@ -38,7 +38,7 @@ function foeSvg(shape, cls) {
 }
 // What a foe looks like wherever it is shown: a boss wears the painted picture, a shadow is drawn.
 const foeArt = (f, cls) => (f.boss ? `<i class="foe-pic ${cls || ''}" style="background-image:url(${art('boss')})"></i>` : foeSvg(f.shape, cls));
-const DEFS = '<svg class="defs" width="0" height="0" aria-hidden="true"><defs><filter id="smoke" x="-20%" y="-20%" width="140%" height="140%"><feTurbulence type="fractalNoise" baseFrequency=".045" numOctaves="2" seed="7"/><feDisplacementMap in="SourceGraphic" scale="13"/></filter><radialGradient id="eyeglow"><stop offset="0" stop-color="#fff3d0"/><stop offset=".35" stop-color="#ff9a3a"/><stop offset="1" stop-color="#ff5a00" stop-opacity="0"/></radialGradient></defs></svg>';
+const DEFS = '<svg class="defs" width="0" height="0" aria-hidden="true"><defs><filter id="smoke" x="-20%" y="-20%" width="140%" height="140%"><feTurbulence type="fractalNoise" baseFrequency=".045" numOctaves="2" seed="7"/><feDisplacementMap in="SourceGraphic" scale="13"/></filter><linearGradient id="sheen" x1="0" y1="0" x2=".55" y2="1"><stop offset=".08" style="stop-color:var(--sh1)"/><stop offset=".5" style="stop-color:var(--sh2)"/><stop offset=".94" style="stop-color:var(--sh3)"/></linearGradient><radialGradient id="eyeglow"><stop offset="0" stop-color="#fff3d0"/><stop offset=".35" stop-color="#ff9a3a"/><stop offset="1" stop-color="#ff5a00" stop-opacity="0"/></radialGradient></defs></svg>';
 
 // A square with an initial, coloured from the name. The frame comes from the league.
 function avatar(name, cls, frame) {
@@ -61,15 +61,21 @@ function crest(t, cls, bare) {
   return `<svg class="crest ${tierClass(t)} ${cls || ''}" viewBox="0 0 40 40" aria-hidden="true"><path class="sh" d="M20 3l14 5v11c0 9-6 15-14 18C12 34 6 28 6 19V8z"/><path class="in" d="M20 8l9.500 3.400V19c0 6.200-4 10.600-9.500 12.800C14.500 29.600 10.500 25.200 10.500 19v-7.600z"/><path class="mk" d="M14.500 20.500l5.500-5.500 5.500 5.500M14.500 25l5.500-5.500 5.500 5.500" transform="translate(0 -3.500)"/>${pips}</svg>`;
 }
 
-// The tab bar.
+// A tab in two panes. On a phone they are no boxes at all (display: contents), so the blocks of both stand in one column in this
+// order; on a wide screen each pane is one half of the screen with its own scroll. Blocks only a wide screen shows are .wideonly.
+const panes = (a, b) => `<div class="pane pa" data-key="pa">${a}</div><div class="pane pb" data-key="pb">${b}</div>`;
+function toTop() { const how = { top: 0, behavior: calm.matches ? 'auto' : 'smooth' }; el.view.scrollTo(how); for (const p of $$('.tabview .pane')) p.scrollTo(how); }
+
+// The tab bar, which is a rail at the side on a wide screen.
 const NAV = [['insight', 'chart', 'Insight'], ['journal', 'feather', 'Journal'], ['home', 'logo', 'Today'], ['league', 'trophy', 'League'], ['tools', 'grid', 'Tools']];
 function navHtml() {
   const t = today(), dots = { journal: S.program && t <= S.program.len && !(S.days[t] && S.days[t].mood), league: !S.season, insight: S.program && E.suggestions(S, t).length > 0 && !S.program.hard };
   return `<div class="nav-in" data-key="nav-in" role="tablist">` + NAV.map(n => `<button class="nv${n[0] === 'home' ? ' mid' : ''}${ui.tab === n[0] ? ' on' : ''}" role="tab" aria-selected="${ui.tab === n[0]}" data-act="tab:${n[0]}" data-key="nv-${n[0]}">${n[0] === 'home' ? logo() : ic(n[1])}<span>${n[2]}</span>${dots[n[0]] ? '<i class="dot"></i>' : ''}</button>`).join('') + '</div>';
 }
 acts.tab = (t, id) => {
-  if (ui.tab === id) { el.view.scrollTo({ top: 0, behavior: calm.matches ? 'auto' : 'smooth' }); if (id === 'home' && ui.day) { ui.day = 0; render(); } return; }
-  ui.tab = id; ui.day = 0; ui.filter = 'todo'; sfx.tap(); render(); el.view.scrollTop = 0;
+  const open = wide.matches && ui.pages.length;                   // on a wide screen the pages beside the tab belong to it
+  if (ui.tab === id) { if (open) { ui.pages = []; sfx.tap(); render(); return; } toTop(); if (id === 'home' && ui.day) { ui.day = 0; render(); } return; }
+  ui.tab = id; ui.day = 0; ui.filter = 'todo'; if (open) ui.pages = []; sfx.tap(); render(); el.view.scrollTop = 0;
 };
 
 // ---------- what follows from a change: one place decides how loudly each thing is celebrated ----------

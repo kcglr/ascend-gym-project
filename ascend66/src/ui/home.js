@@ -62,7 +62,7 @@ TABS.home = () => {
     else if (ui.filter === 'done') body = empty('spark', 'Nothing ticked yet', live ? 'The first one is the hardest. Pick the easiest.' : 'No task was completed on this day.');
     else body = empty('ban', 'Nothing skipped', 'Good. Keep it that way.');
   }
-  return `<div class="home" data-key="home">
+  return `<div class="home" data-key="home">${panes(`
     ${S.sample ? `<button class="banner" data-act="newProgram" data-key="sample">${ic('eye')}<span><b>Sample journey.</b> None of this is yours yet.</span><em>Start my own ${ic('right')}</em></button>` : ''}
     ${S.settings.shift ? `<button class="banner" data-act="lab:0" data-key="labbar">${ic('hourglass')}<span><b>The clock is ${plural(Math.round(S.settings.shift / E.DAY), 'day')} ahead.</b> Going back undoes the skip.</span><em>Real time ${ic('right')}</em></button>` : ''}
     <header class="hd">
@@ -81,23 +81,23 @@ TABS.home = () => {
       ${strip(day, t)}
       <p class="say">${live ? '' : `<button class="backnow" data-act="day:0">${ic('undo')}Today</button>`}${sayLine(day, t, tasks.length, g.done.length)}</p>
     </header>
-    ${live ? rail(t) : ''}
+    ${live ? rail(t) : ''}`, `
     <div class="segs"><div class="seg-row">${seg('todo', 'To do')}${seg('done', 'Done')}${seg('skip', 'Skipped')}</div><button class="key sq cr" data-act="sheet:add" aria-label="Add a task">${ic('plus')}</button></div>
     <div class="list" data-key="list-${ui.filter}-${day}">${body}</div>
-    ${ui.filter === 'todo' && later.length ? `<div class="later">${lab('Opening soon')}${later.slice(0, 3).map(x => `<p>${ic('lock')}<span><b>Day ${x.start}</b> ${esc(E.title(x, x.start))}</span></p>`).join('')}</div>` : ''}
+    ${ui.filter === 'todo' && later.length ? `<div class="later">${lab('Opening soon')}${later.slice(0, 3).map(x => `<p>${ic('lock')}<span><b>Day ${x.start}</b> ${esc(E.title(x, x.start))}</span></p>`).join('')}</div>` : ''}`)}
   </div>`;
 };
 
 function finishedView() {
   const c = E.counts(S, now()), r0 = E.ratings(S, 'day1'), r1 = E.ratings(S, 'now'), kl = E.klass(r1);
   let kept = 0, clear = 0; for (let d = 1; d <= S.program.len; d++) { if (E.kept(S, d)) kept++; if (S.days[d] && S.days[d].bonus) clear++; }
-  return `<div class="home done66" data-key="home-done">
+  return `<div class="home done66" data-key="home-done">${panes(`
     <div class="finale">${cover('hero')}<i class="shade"></i><p class="pill">${ic('crown')} Program complete</p><h1 class="poster"><em>66</em> / 66</h1><p class="lead">${esc(S.name)}, you made it to the end. This is your new baseline.</p></div>
-    <div class="facts"><div><b>${kept}</b><span>days kept</span></div><div><b>${clear}</b><span>boards cleared</span></div><div><b>${S.best}</b><span>best streak</span></div><div><b>${E.level(S.xp).n}</b><span>level</span></div></div>
+    <div class="facts"><div><b>${kept}</b><span>days kept</span></div><div><b>${clear}</b><span>boards cleared</span></div><div><b>${S.best}</b><span>best streak</span></div><div><b>${E.level(S.xp).n}</b><span>level</span></div></div>`, `
     <div class="panel">${lab('Day 1 to Day 66', 'Class: ' + kl.name)}${statRows(r1, r0)}</div>
     <button class="key or big" data-act="newProgram">Start a new program ${ic('right')}</button>
     <button class="key gh big" data-act="tab:journal">Read the journey</button>
-    <button class="key gh big" data-act="page:settings">Settings and backup</button>
+    <button class="key gh big" data-act="page:settings">Settings and backup</button>`)}
   </div>`;
 }
 

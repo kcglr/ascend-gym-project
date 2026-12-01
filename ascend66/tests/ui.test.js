@@ -54,6 +54,8 @@ async function test(name, fn) {
     await page.clock.install({ time: NOW });
     page.on('pageerror', e => errors.push('page error: ' + e.message));
     page.on('console', m => { if (m.type() === 'error') errors.push(m.text()); });
+    // The safe areas of a phone: Chromium stands them in for env(safe-area-inset-*).
+    if (opt.insets) await (await ctx.newCDPSession(page)).send('Emulation.setSafeAreaInsetsOverride', { insets: opt.insets });
     if (opt.before) await opt.before(page);
     await page.goto(opt.url || URL66);
     await page.waitForSelector('html.ready');
@@ -85,13 +87,26 @@ async function test(name, fn) {
       // Ticks a task on the board and waits until its card has left the list.
       async tick(id) { await t.card(id).locator('.check').click(); await t.gone(`.list .task[data-id="${id}"]`); return t.modals(); },
       // Nothing on the screen may be wider than the screen.
-      wide: () => page.evaluate(() => ['html', '#view', '.page:last-child', '.sheet', '.modal'].map(s => [s, s === 'html' ? document.documentElement : document.querySelector(s)])
+      wide: () => page.evaluate(() => ['html', '#view', '.pa', '.pb', '.page:last-child', '.sheet', '.modal'].map(s => [s, s === 'html' ? document.documentElement : document.querySelector(s)])
         .filter(x => x[1] && x[1].scrollWidth > x[1].clientWidth + 1).map(x => x[0] + ' is ' + x[1].scrollWidth + ' wide in ' + x[1].clientWidth)),
+      // On the open iPhone Duo nothing that is tapped may rest on the fold, the middle of the screen. Rows that scroll sideways may cross it.
+      fold: () => page.evaluate(() => {
+        const f = innerWidth / 2, out = [];
+        for (const e of document.querySelectorAll('[data-act], button, a, input, textarea')) {
+          if (e.closest('.scrim, .sugrow, .tiprow')) continue;
+          const r = e.getBoundingClientRect();
+          if (!r.width || !r.height || r.bottom <= 0 || r.top >= innerHeight) continue;
+          if (r.left < f + 12 && r.right > f - 12) out.push((e.dataset.act || e.tagName.toLowerCase()) + ' spans ' + Math.round(r.left) + ' to ' + Math.round(r.right));
+        }
+        return out;
+      }),
     };
     if (opt.seed && !opt.raw) await t.modals();
     return t;
   }
   const clean = t => assert.deepEqual(t.errors, [], 'the page reported errors');
+  // The foldable iPhone Duo, closed (466 x 678) and open (890 x 626), with its island at the side, which makes the safe areas uneven.
+  const DUO = { closed: [466, 678, { top: 0, right: 36, bottom: 20, left: 0 }], open: [890, 626, { top: 24, right: 0, bottom: 20, left: 36 }] };
   // Answers the eleven questions, the same way every time, and says what was answered.
   async function answer(page) {
     const quiz = {};
@@ -552,10 +567,10 @@ async function test(name, fn) {
   });
 
   // The row at the top of Today is at its longest late in a Hard Mode run. It has to fit the smallest phones.
-  for (const width of [320, 360]) await test(`the top row holds a long streak, five-digit XP and the Hard Mode mark at ${width}px`, async () => {
+  for (const width of [320, 360, 890]) await test(`the top row holds a long streak, five-digit XP and the Hard Mode mark ${width > 700 ? 'in the left half of the open iPhone Duo' : 'at ' + width + 'px'}`, async () => {
     const seed = own(60, { hard: true });
     seed.xp = 23456;
-    const t = await start({ seed, width, height: 640 }), { page } = t;
+    const t = await start({ seed, width, height: width > 700 ? 626 : 640, insets: width > 700 ? DUO.open[2] : null }), { page } = t;
     assert.equal(await t.day(), 61);
     assert.equal(await t.streak(), 60);
     assert.equal(await page.locator('.chip.hard').count(), 1);
@@ -590,9 +605,9 @@ async function test(name, fn) {
   });
 
   // The sample journey, walked through every tab, page and sheet at two phone widths.
-  for (const width of [390, 320]) await test(`the sample journey opens every screen at ${width}px with nothing wider than the screen`, async () => {
-    const t = await start({ width, height: width === 320 ? 568 : 844 }), { page } = t, bad = [];
-    const look = async where => { for (const w of await t.wide()) bad.push(where + ': ' + w); };
+  for (const [width, height, insets, name] of [[390, 844], [320, 568], DUO.closed.concat('the closed iPhone Duo'), DUO.open.concat('the open iPhone Duo')]) await test(`the sample journey opens every screen ${name ? 'on ' + name : 'at ' + width + 'px'} with nothing wider than the screen${width > 700 ? ' and nothing to tap on the fold' : ''}`, async () => {
+    const t = await start({ width, height, insets }), { page } = t, bad = [];
+    const look = async where => { for (const w of await t.wide()) bad.push(where + ': ' + w); if (width > 700) for (const w of await t.fold()) bad.push(where + ', on the fold: ' + w); };
     await t.act('obSample');
     await page.waitForSelector('h1.day');
     assert.equal(await t.day(), 14);
@@ -618,6 +633,57 @@ async function test(name, fn) {
     await t.act('page:books'); await page.locator('.bcard').first().click(); await page.waitForSelector('.page.p-book'); await look('book'); await t.back(); await t.back();
     await t.act('tab:league'); await t.act('lgView:friends'); await look('friends');
     assert.deepEqual(bad, []);
+    clean(t);
+  });
+
+  await test('the open iPhone Duo has a rail and two halves, and opens pages, sheets and the big moments in the right half', async () => {
+    const [width, height, insets] = DUO.open, t = await start({ width, height, insets }), { page } = t, half = width / 2;
+    const box = sel => page.evaluate(s => { const n = document.querySelector(s); if (!n) return null; const r = n.getBoundingClientRect(); return { l: Math.round(r.left), r: Math.round(r.right), t: Math.round(r.top), b: Math.round(r.bottom), w: Math.round(r.width), h: Math.round(r.height) }; }, sel);
+    // The opening: the painting on the left half, the steps on the right.
+    const ob = await box('.ob-welcome');
+    assert.ok(ob.l >= half - 1 && ob.r <= width + 1, 'the poster stands in the right half: ' + JSON.stringify(ob));
+    assert.ok((await page.evaluate(() => getComputedStyle(document.querySelector('#backdrop'), '::before').backgroundImage)).includes('hero'), 'the painting is on the left half');
+    await t.act('obSample');
+    await page.waitForSelector('h1.day');
+    // The rail: the five tabs stand one above the other at the left edge, clear of the island.
+    const nav = await box('.nav-in'), ins = await box('[data-key="nv-insight"]'), tools = await box('[data-key="nv-tools"]');
+    assert.ok(nav.l >= insets.left && nav.r < 130 && nav.h > nav.w * 3, 'the tabs are a rail at the side: ' + JSON.stringify(nav));
+    assert.ok(tools.t > ins.b, 'Insight is above Tools');
+    // The two halves: the day on the left, the board on the right, each with its own scroll.
+    const pa = await box('.pa'), pb = await box('.pb');
+    assert.ok(pa.l >= nav.r && pa.r <= half + 1 && pb.l >= half - 1 && pb.r <= width + 1, 'the panes meet at the fold: ' + JSON.stringify([pa, pb]));
+    assert.ok((await box('h1.day')).r <= half, 'the day is in the left half');
+    assert.ok((await box('.list .task')).l >= half, 'the board is in the right half');
+    assert.equal(await page.evaluate(() => getComputedStyle(document.querySelector('.pb')).overflowY), 'auto', 'the right half scrolls on its own');
+    // A page opened from the left half takes the right half, and the next one takes its place; one opened inside it goes on top.
+    await t.act('page:settings'); await page.waitForSelector('.page.p-settings');
+    assert.ok((await box('.page.p-settings')).l >= half - 1, 'Settings opens in the right half');
+    assert.ok(await page.locator('.pa h1.day').isVisible(), 'the day stays in view beside it');
+    await t.act('page:rating'); await page.waitForSelector('.page.p-rating');
+    assert.deepEqual(await page.evaluate(() => Array.from(document.querySelectorAll('.page:not(.out)'), n => n.className.split(' ')[1])), ['p-rating'], 'the rating took the place of Settings');
+    await t.act('page:settings'); await page.waitForSelector('.page.p-settings'); await t.act('page:privacy'); await page.waitForSelector('.page.p-privacy');
+    assert.equal(await page.locator('.page:not(.out)').count(), 2, 'the policy opens on top of Settings');
+    // Another tab closes the pages that belonged to this one.
+    await t.act('tab:tools'); await page.waitForSelector('.tabview.t-tools');
+    await page.waitForFunction(() => !document.querySelector('.page'));
+    assert.ok(await page.locator('.taside').isVisible(), 'the right half of Tools says which tools count today');
+    await page.locator('.pa [data-act="page:focus"]').click(); await page.waitForSelector('.page.p-focus');
+    assert.ok((await box('.page.p-focus')).l >= half - 1, 'a tool opens beside the tools');
+    await t.act('tab:home'); await page.waitForFunction(() => !document.querySelector('.page'));
+    // A sheet and a big moment come up in the right half too.
+    await page.locator('.list .task .task-in').first().click({ position: { x: 60, y: 30 } });
+    await page.waitForSelector('.sheet.s-task');
+    assert.ok((await box('.sheet')).l >= half - 1, 'the sheet of a task rises in the right half');
+    await page.keyboard.press('Escape'); await t.gone('.sheet');
+    await t.act('card'); await page.waitForSelector('.modal .mbox');
+    assert.ok((await box('.modal .mbox')).l >= half, 'the card of the day comes up in the right half');
+    await t.modals();
+    // Folding it shut gives the phone layout back, with the tab bar at the bottom.
+    await page.setViewportSize({ width: DUO.closed[0], height: DUO.closed[1] });
+    await page.waitForFunction(() => getComputedStyle(document.querySelector('.pane')).display === 'contents');
+    const bar = await box('.nav-in');
+    assert.ok(bar.w > bar.h * 3 && bar.b > DUO.closed[1] - 120, 'the tab bar is back at the bottom: ' + JSON.stringify(bar));
+    assert.deepEqual(await t.wide(), []);
     clean(t);
   });
 

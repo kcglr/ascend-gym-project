@@ -47,7 +47,7 @@ a bar while the clock is ahead, and "Back to real time" puts everything back.
 | `src/data.js` | What the app knows (`D66`): the questions, 21 habits, classes, bosses and shadows, gear, 50 quotes from old books with their authors, achievements, league tiers and rivals, sessions, workouts, book summaries, foods. |
 | `src/engine.js` | Every rule (`E66`). Pure logic: no DOM and no storage. A function that changes the save takes the moment it happens and returns a list of events (`done`, `clear`, `kill`, `level`, `ach`, `missed`, `reset` ...), which is what the page celebrates. |
 | `src/ui/` | The page, as eight files that the build joins into one script in this order: `core` (drawing, sound, the registries), `look` (shared pieces), `onboard`, `home`, `pages`, `league`, `tools`, `main`. They share one scope, so a name can only be declared once; the build checks that. |
-| `src/css/` | The look, in seven files joined in name order. |
+| `src/css/` | The look, in eight files joined in name order. The last, `70-wide.css`, is the open iPhone Duo. |
 | `src/shell.html`, `src/artifact.html`, `src/body.html` | The two documents the page is built into, and the fixed layers both share. |
 | `src/pwa.js`, `src/sw.js`, `src/manifest.webmanifest` | The shell of the installable app (`window.AppShell`: versions, updates, installing), its service worker and its manifest. |
 | `assets/` | The 23 paintings as WebP (about 780 KB): 13 scenes, and the ten pictures on the cards of the day, two per stat. |
@@ -55,7 +55,7 @@ a bar while the clock is ahead, and "Back to real time" puts everything back.
 | `fonts/`, `icons/`, `splash/` | Saira, Figtree and JetBrains Mono (SIL Open Font License), the icons and the launch pictures. |
 | `build.js` | Builds `dist/site/66/` (the web app) and `dist/artifact66/` (the same page as a Claude Artifact). It stops if the script does not parse, if a picture, an icon or a file is missing or unused, or if a token of the look is set twice. |
 | `tests/engine.test.js` | 44 rule tests. |
-| `tests/ui.test.js` | 20 checks that drive the page in a phone-sized browser with a fixed clock: the opening, the board, sheets, journal, league and friends, tools, a new day arriving, the Lab, backup and restore as a file and as text, Hard Mode, the last day, every screen at 390 and 320 px, and the Artifact form with and without the viewer's file save. `W=320 H=568 node ascend66/tests/ui.test.js` runs all of it on the smallest phone. |
+| `tests/ui.test.js` | 20 checks that drive the page in a phone-sized browser with a fixed clock: the opening, the board, sheets, journal, league and friends, tools, a new day arriving, the Lab, backup and restore as a file and as text, Hard Mode, the last day, every screen at 390 and 320 px and on the iPhone Duo closed and open (with its island at the side, and nothing to tap on the fold), the rail and the two halves of the open Duo, and the Artifact form with and without the viewer's file save. `W=320 H=568 node ascend66/tests/ui.test.js` runs all of it on the smallest phone. |
 | `tests/pwa.test.js` | 8 checks of the installable app and of the top of the site: install tags and manifest, the offline copy, a new version arriving in use and at launch, the main link forwarding here, and a phone that kept the first app being moved over (both apps kept, the first app left open, this app opened directly) with the first app's worker and copy cleared and both saves kept. |
 | `tests/gallery.js` | Saves a picture of every screen for looking at the design. |
 
@@ -87,9 +87,26 @@ need Playwright with Chromium.
 - **Drawing.** Every screen is described as HTML from the save and patched into the page by key
   and position, so what stays on screen stays the same element and keeps its scroll, focus and
   running transition. Buttons carry `data-act="name:argument"`, and one listener runs them.
-- **The look** is "first light": night indigo, cool white ink and one gold, with Saira set at its
-  regular width or very narrow for display. Each stat has a hue, each league a colour. Glows are kept for what matters
-  now: the day, the primary button, a reward.
+- **The look** is "first light": night indigo and cool white ink, with Saira set at its regular width or
+  very narrow for display. Two colours come from the app icon, two black glass chevrons on a pearl tile:
+  pearl for everything that is pressed or picked (the main button, switches, the tab you are on; the logo
+  inside the app is the icon itself), and mother-of-pearl for everything earned or lit (XP, the streak,
+  levels, a cleared day). The big moments shimmer from sky blue through lavender to pink (`--sheen`), the
+  small marks are periwinkle (`--or`). These are a handful of tokens at the top of `src/css/00-base.css`,
+  where the two other colours that were considered are written down too. Gold stays only where it is the
+  name of the thing: the Gold and Ascendant leagues, mythic cards, the top three ranks. Each stat has a hue,
+  each league a colour. Glows are kept for what matters now: the day, the primary button, a reward.
+- **The iPhone Duo.** Closed (466 x 678 points) it is a phone. Open (890 x 626) the screen is two halves with
+  the fold between them: on the left a rail with the five tabs and the main pane of the tab (the day, your
+  class, today's entry, your league, the tools), on the right the rest of the tab (the board, the charts, the
+  road so far, the table). Pages, sheets and the big moments open in the right half, as a detail opens beside
+  its list; a page opened from the left half takes the place of the one there, and another tab closes them.
+  Each half scrolls on its own, and nothing that is tapped comes within 16 points of the fold. The tabs mark
+  their two halves with `panes()` (in `src/ui/look.js`); on a phone the panes are `display: contents`, so the
+  blocks stand in one column in the same order. Any screen at least 700 wide and 560 tall gets the two
+  halves (`wide` in `src/ui/core.js`, the media query in `70-wide.css`). The island sits at the side of both
+  screens, so every edge takes its own safe area. The installed app fills the open screen only once it is
+  built with the iOS 27.1 SDK; until then iOS shows it there at phone size.
 - **Layout rules.** A column of blocks is a grid with `minmax(0, 1fr)`, so a long word or a wide
   button never widens the page. Class names are shared across all the files, so a short name that
   also means a state (`.xp`, `.foe`) is scoped to its parent. The browser tests fail if anything

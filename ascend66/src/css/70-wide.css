@@ -1,0 +1,82 @@
+/* ---------- the open iPhone Duo (890 x 626 points), and any screen at least 700 wide and 560 tall ----------
+   The screen is two halves with the fold between them, and nothing that is tapped rests on the fold.
+   Left half: a rail with the five tabs, then the main pane of the tab (the day, the class, today's entry, the league, the tools).
+   Right half: the rest of the tab (the board, the charts, the road so far, the table), and the pages, sheets and big moments,
+   which open over it as a detail opens beside its list. Each pane scrolls on its own.
+   The same query is `wide` in ui/core.js. A phone, the closed Duo and the Duo in Split View (445 wide) keep the phone layout. */
+@media (min-width: 700px) and (min-height: 560px) {
+  :root {
+    --rl: max(10px, calc(var(--sal) + 4px));                          /* the rail's distance from the left edge, clear of a side island */
+    --rw: 66px; --rail: calc(var(--rl) + var(--rw));                  /* the rail's width, and where the left pane begins */
+    --fold: 16px;                                                     /* what is tapped stays this far from the fold, on both sides */
+  }
+
+  /* ----- the two halves ----- */
+  #view { overflow: hidden; }
+  #app { flex: 1 1 0; min-height: 0; max-width: none; height: 100%; padding: 0 0 0 var(--rail); }
+  .tabview { height: 100%; }
+  .tabview > div { height: 100%; grid-template-columns: minmax(0, 1fr) 50vw; grid-template-rows: 100%; gap: 0; }
+  .pane { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; align-content: start; min-height: 0; overflow: hidden auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; scrollbar-width: none; }
+  .pane::-webkit-scrollbar { display: none; }
+  .pa { padding: calc(var(--sat) + 16px) var(--fold) calc(var(--sab) + 26px) 18px; }
+  .pb { position: relative; padding: calc(var(--sat) + 16px) var(--edge-r) calc(var(--sab) + 26px) var(--fold); }
+  .done66 .pane { gap: 14px; }
+  #backdrop { background: radial-gradient(60% 46% at 25% -8%, rgba(var(--org), .15), transparent 62%), radial-gradient(60% 40% at 80% -6%, rgba(var(--acg), .08), transparent 60%), radial-gradient(70% 44% at 100% 108%, rgba(124, 92, 255, .11), transparent 60%), var(--bg); }
+  #backdrop::before { content: ""; position: absolute; top: 0; bottom: 0; left: 50%; width: 1px; background: linear-gradient(rgba(232, 235, 252, 0), rgba(232, 235, 252, .1) 18%, rgba(232, 235, 252, .1) 82%, rgba(232, 235, 252, 0)); }
+
+  /* ----- the rail: the floating tab bar of the phone, stood on its end ----- */
+  #nav { top: 0; right: auto; bottom: 0; width: var(--rail); display: grid; align-items: center; padding: calc(var(--sat) + 12px) 0 calc(var(--sab) + 12px) var(--rl); }
+  .typing #nav { transform: none; }
+  .nav-in { width: var(--rw); height: auto; max-width: none; margin: 0; grid-template-columns: minmax(0, 1fr); padding: 8px 0; border-radius: 22px; }
+  .nv { min-height: 64px; }
+  .nv.mid { align-content: center; min-height: 82px; }
+  .nv.mid .logo { width: 44px; height: 44px; margin: 0; box-shadow: 0 3px 0 #000; }
+  .nv.mid.on .logo { box-shadow: 0 3px 0 #7d7f92, 0 0 26px rgba(var(--acg), .5); }
+  .dot { top: 10px; }
+  .nv.mid .dot { top: 12px; left: calc(50% + 15px); }
+
+  /* ----- the left pane is narrower than a phone: the parts of the narrowest phones, kept to it ----- */
+  .pa .hd .chips { gap: 6px; }
+  .pa .hd .chip { gap: 4px; padding: 0 8px; font-size: 13px; }
+  .pa .hd .chip .ic { width: 15px; height: 15px; }
+  .pa .hd .chips .key.sq { width: 38px; min-height: 38px; }
+  .pa .chip.hard span { display: none; }
+  .pa .day { font-size: 48px; }
+  .pa .thead h1 { font-size: 40px; }
+  .pa .tgrid { gap: 8px; }
+  .pa .tcard { min-height: 138px; }
+  .pa .tcard b { font-size: 18px; }
+  .pa .tcard.wide { min-height: 160px; }
+  .pa .tcard.wide b { font-size: 25px; }
+  .pa .rail { grid-template-columns: minmax(0, 1fr); }                /* the shadow and the card of the day, one above the other */
+  .pa .lg-top { grid-template-columns: auto minmax(0, 1fr); row-gap: 10px; padding: 16px; }
+  .pa .lg-top > div { grid-column: 1 / -1; grid-row: 2; }
+  .pa .lg-top .rankbig { grid-column: 2; grid-row: 1; align-self: start; }
+
+  /* ----- the right half: pages, sheets, the big moments and the toasts open here ----- */
+  .page { left: 50%; right: 0; max-width: none; margin: 0; border-left: 1px solid var(--line); box-shadow: -24px 0 60px rgba(0, 0, 0, .5); --edge-l: var(--fold); }
+  .sheet { left: 50%; right: 0; max-width: none; margin: 0; max-height: calc(100% - var(--sat) - 18px); }
+  .sheet .sh-art, .sheet .sh-body { padding-left: max(var(--fold), 18px); }
+  .modal { padding-left: calc(50vw + var(--fold)); padding-right: max(var(--fold), var(--sar)); }
+  #toasts { left: 50%; padding-left: var(--fold); }
+
+  /* ----- a tool's half, before a tool is opened ----- */
+  .taside { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; align-content: start; }
+  .taside .thero.tall { min-height: 260px; }
+  .tfeeds { display: grid; gap: 8px; }
+
+  /* ----- the opening: the painting on the left half, the steps on the right ----- */
+  .flow #view { left: 50%; }
+  .flow #backdrop::before { left: 0; width: 50%; background: linear-gradient(90deg, rgba(10, 10, 18, 0) 62%, rgba(10, 10, 18, .75)), linear-gradient(180deg, rgba(10, 10, 18, .45), rgba(10, 10, 18, 0) 26%, rgba(10, 10, 18, 0) 66%, rgba(10, 10, 18, .7)), url(assets/hero.webp) 58% 30% / cover no-repeat, var(--bg); }
+  .flow #backdrop { background: radial-gradient(60% 50% at 75% -10%, rgba(var(--org), .14), transparent 62%), radial-gradient(50% 40% at 100% 108%, rgba(124, 92, 255, .12), transparent 60%), var(--bg); }
+  .ob-welcome { justify-content: center; }
+  .ob-welcome .ob-art, .ob-welcome .ob-shade { display: none; }
+  .ob-welcome .ob-copy { padding-top: calc(var(--sat) + 76px); padding-left: var(--fold); background: none; }
+  .ob-welcome .ob-brand { left: var(--fold); }
+  .ob-top { padding-left: var(--fold); }
+  .ob-body, .ob-foot { padding-left: max(20px, var(--fold)); }
+}
+/* Blocks that are only drawn for a wide screen. */
+@media not all and (min-width: 700px) and (min-height: 560px) {
+  .wideonly { display: none !important; }
+}

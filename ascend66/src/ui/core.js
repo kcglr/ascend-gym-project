@@ -9,6 +9,9 @@ const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const fmt = n => Math.round(n).toLocaleString('en-US');
 const plural = (n, w) => n + ' ' + w + (n === 1 ? '' : 's');
 const calm = window.matchMedia ? matchMedia('(prefers-reduced-motion: reduce)') : { matches: false };
+// The open iPhone Duo, or any screen at least 700 points wide and 560 tall: two halves. On the left the side rail and the main pane
+// of the tab, on the right the rest of the tab, with pages, sheets and the big moments opening over it. Same query as 70-wide.css.
+const wide = window.matchMedia ? matchMedia('(min-width: 700px) and (min-height: 560px)') : { matches: false };
 const el = { app: $('#app'), view: $('#view'), nav: $('#nav'), pages: $('#pages'), layer: $('#layer'), toasts: $('#toasts'), fx: $('#fx') };
 const art = name => 'assets/' + name + '.webp';
 const tok = name => getComputedStyle(root).getPropertyValue(name).trim();   // a colour of the look, as the styles set it
@@ -340,7 +343,16 @@ async function closeModal() {
   render(); pump();
 }
 acts.closeSheet = closeSheet; acts.closeModal = closeModal; acts.back = closePage;
-acts.page = (t, id, a) => openPage(id, a ? { a } : null);
+// On a wide screen a page opened from the tab takes the place of the page in the right half, as a list and its detail do;
+// opened from inside a page it goes on top, as on a phone.
+acts.page = (t, id, a) => {
+  if (wide.matches && !t.closest('.page')) {
+    const top = ui.pages[ui.pages.length - 1];
+    if (top && !top.out && top.id === id && top.a === a) return;
+    ui.pages = [];
+  }
+  openPage(id, a ? { a } : null);
+};
 acts.sheet = (t, id, a) => openSheet(id, a ? { a } : null);
 acts.fold = (t, k) => { ui.open[k] = !ui.open[k]; sfx.tap(); render(); };
 
