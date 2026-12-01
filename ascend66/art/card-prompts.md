@@ -1,44 +1,41 @@
 # The pictures on the cards of the day
 
-Ten pictures, two per stat, generated on 1 Dec 2026 with the Higgsfield connector: model
-`gpt_image_2_6`, 2:3, 2k, quality high, 2 credits each. The first one (Discipline, the stairway) was
-made from text alone; the other nine took it as a reference for the style and the character's design,
-with the line "Use the reference picture only for its art style, rendering, level of detail and the
-character's design. Make a new picture with a different scene." in front. Each was trimmed from the
-top to 5:7 and saved at 1000 x 1400 in `src/`; `process.py` writes the 800 x 1120 WebP the app shows.
+Ten pictures, two per stat, generated on 1 Dec 2026 with the Higgsfield connector: model `z_image`,
+3:4, 0.15 credits each. They are everyday scenes in the look of the app's first paintings, a quiet
+slice of life, lit and framed with more drama. Each was trimmed at the sides to 5:7 and saved at
+1000 x 1400 in `src/`; `process.py` writes the 800 x 1120 WebP the app shows.
 
 No prompt names a game, a show, an app or an artist, and the character is described, never named.
+Several pictures were made of every scene and the best one kept. An earlier set in a glossy,
+effect-heavy style (model `gpt_image_2_6`) was dropped the same day because it read as machine-made.
 
 ## What every prompt shares
 
-> Original anime key art for a collectible card, highly detailed, cel-shaded character with a richly
-> painted background, dramatic cinematic lighting, strong rim light, volumetric light rays, glowing
-> particles drifting in the air, deep night-indigo shadows, high contrast, epic scale. An original
-> character, not based on any existing character: a lean young man of about twenty with short messy
-> dark hair, wearing a black hooded jacket with thin gold trim, dark trousers and dark trainers.
+> Anime film still, modern Japanese animation. A quiet everyday moment shot like the opening of an
+> action series: dramatic low camera angle, strong backlight from one low light source, the figure
+> partly in silhouette with a thin rim of coloured light, deep black shadows, soft haze in the air,
+> wind in hair and clothes. Clean sharp linework, simple cel shading, soft gradients in the sky, fine
+> film grain, muted colours.
 >
-> Scene: (below)
+> A lean young man of about twenty with messy black hair falling over sharp narrow eyes and a calm,
+> intense expression, wearing a black hooded jacket with thin orange-gold trim, (the scene, below).
 >
-> Colour: dominated by (the stat's colours), with one small touch of warm gold.
->
-> Composition: vertical 2:3 portrait. The figure and the light sit in the upper two thirds. The lower
-> third fades into dark, calm shadow with little detail. Plain picture only: no text, no letters, no
-> numbers, no logo, no watermark, no border, no frame, no card layout.
+> (The stat's colours) palette. The bottom third of the picture is dark, empty foreground shadow. No
+> text, no brand marks, no logos, no watermark.
 
-In the two Strength pictures he wears a dark sleeveless training shirt with the jacket tied around his
-waist.
+In the two Strength pictures he wears a black sleeveless hooded top with the same trim.
 
 ## The scenes
 
 | File | Colours | Scene | Job |
 | --- | --- | --- | --- |
-| `card-dis` | deep blue, electric blue | He climbs an immense stone stairway alone before dawn, mid-stride, seen from behind and from low down. A huge pale sun breaks the horizon at the top. Lines of blue energy run along the steps and trail from his footsteps. A sleeping city under a sea of clouds far below. | `d6d30d7b-0caa-4480-8f0c-fbfce829deba` |
-| `card-dis-2` | deep blue, electric blue | He runs at full speed along an empty coastal road in the blue hour, seen from the front at a low angle, in the rain. Each footstep throws up a ring of blue light. A row of street lamps to the horizon, waves breaking on the sea wall. | `db3ab120-31e8-4419-a8b4-b7ad3fe172dd` |
-| `card-foc` | cyan, teal | He stands still in profile at full draw with a bow of cyan light, one arrow of light aimed at a single far star. A night storm, rain frozen into streaks, only he and the line of the arrow sharp. | `e981c266-2fc9-4cb8-b604-4ddb42ca8d11` |
-| `card-foc-2` | cyan, teal | He sits cross-legged, eyes closed, on a single rock in a raging black sea. Waves rise like walls, but the water around him lies flat as glass. A thin pillar of cyan light falls on him and rings of light spread over the water. | `fef0e64b-3035-44d0-8e29-d6ca40eac929` |
-| `card-str` | deep red, ember red | He drives himself up from a cracked rooftop in a push-up, low three-quarter front view. The concrete splits and glows under his hands, a red aura of heat on his shoulders, embers rising, an enormous red sun behind a dark skyline. | `cd86db0c-64ae-4bab-afbf-3f22dbaa2b08` |
-| `card-str-2` | deep red, ember red | He hangs at the top of a pull-up on a steel beam of an unfinished tower, seen from behind and below. A huge red sun rises between the girders, sparks rain down, the city lies in haze far beneath. | `a0350748-1f60-47f8-95fb-5d339b250e27` |
-| `card-con` | emerald green, dark teal | He stands at the edge of a high rooftop with his back to us, hands in his pockets, facing a wall of storm clouds in which towering, faceless shadow giants lean toward him. An emerald aurora tears the clouds open above him. | `679403d0-d07b-43d3-9173-fcc3a943e08d` |
-| `card-con-2` | emerald green, dark teal | He walks straight toward us down an empty bridge at night, head up, a slight calm smile. A blinding green light rises behind him and throws his shadow forward; faceless shadow figures of smoke draw back and dissolve as he passes. | `17981edd-fc21-47c9-be01-fedf6b5ab700` |
-| `card-wis` | violet, deep purple | He sits on a floating stone step in a vast round library tower, an open book in his hands, violet light pouring from its pages. Loose pages and glowing books spiral upward and turn into stars and constellations under the dome. | `b40320e6-bc76-4882-9457-348dea0e940e` |
-| `card-wis-2` | violet, deep purple | He sits at the foot of an enormous ancient tree on a hilltop at night, seen from behind, looking up. The branches hold thousands of violet lights, a spiral galaxy turns above, glowing leaves drift down and one rests on his hand. | `5c4f69b0-7ea1-4d86-a3b9-4129228c56dd` |
+| `card-dis` | deep blue, one warm light | He kneels on an empty street before dawn and pulls the laces of his plain black running shoes tight, looking down the road ahead. A street lamp glows behind his head, his breath shows in the cold. | `3e095c36-e21b-459e-aaca-1456453a5332` |
+| `card-dis-2` | deep blue, one warm glow | He runs alone along a river embankment at dawn, straight toward the viewer. The rising sun sits low directly behind him, his long shadow reaches forward, a bridge and a sleeping city far behind. | `235bf4ef-1c21-484d-9e72-a0ed8f547969` |
+| `card-foc` | teal, cyan | He sits at a desk by a window late at night, headphones around his neck, pen over an open notebook. A desk lamp lights one side of his face, rain streaks the window, steam rises from a mug. | `0bcc2a3c-b828-4ce8-86ad-da3d6c1c1dd2` |
+| `card-foc-2` | teal, dark cyan | He stands in an old wooden archery hall at dusk with a tall wooden bow at full draw, perfectly still. Trees in silhouette outside, one leaf falling past the arrowhead. | `7d7f1676-b15e-454a-b765-0cd0f72fb7cc` |
+| `card-str` | deep red, crimson | He does push-ups on a concrete rooftop at sunset, seen from the front at ground level: face and shoulders close, both palms flat, eyes fierce, sweat falling. A huge red sun low behind him, a water tower in silhouette. | `3058d0b7-587a-4019-b89d-01229f72e349` |
+| `card-str-2` | deep red, crimson | He hangs from a steel bar in a small neighbourhood park at sunset, seen from behind and from low down. The red sun sits low in front of him between power lines and rooftops. | `1a5afe14-63ad-48a6-8387-1a9f8ae56b50` |
+| `card-con` | emerald green, dark teal | He walks straight toward the viewer across a wide city crossing at night, head up, one hand in his pocket. Everyone else is a dark, blurred silhouette walking the other way. A green signal light behind him. | `fa7bf9e6-f63e-4194-b06a-c92f0b7184e5` |
+| `card-con-2` | emerald green, dark teal | He stands on a school rooftop at dusk with his back to the viewer, hands in his pockets, facing a towering storm cloud lit green by lightning. Wind pulls at his jacket. He does not step back. | `62ada0eb-ee05-4b77-bf0c-f8a6fc835f3b` |
+| `card-wis` | violet, deep purple | He sits by the window of a nearly empty evening train reading a small paperback, one leg crossed. Violet twilight pours through the window, the city outside in silhouette. | `98e66bc4-0cfe-4177-8bee-16df9228c650` |
+| `card-wis-2` | violet, deep purple | He sits on the floor between tall shelves of an old library at dusk with an open book in one hand. A tall window pours violet evening light down the aisle, one small warm lamp. | `dd4015f6-aa23-4fb3-a83d-6ef75bb95dbb` |
