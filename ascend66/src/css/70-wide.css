@@ -15,8 +15,9 @@
 
   /* ----- the two halves ----- */
   #view { overflow: hidden; }
-  #app { flex: 1 1 0; min-height: 0; max-width: none; height: 100%; padding: 0 0 0 var(--rail); }
-  .tabview { height: 100%; }
+  #app { flex: 1 1 0; min-height: 0; max-width: none; height: 100%; padding: 0 0 0 var(--rail); overflow: clip; }   /* the view never scrolls here, not even while a tab slides in */
+  .tabview { height: 100%; grid-template-rows: minmax(0, 1fr); }     /* without a row of its own the tab grew to its content and the
+                                                                       halves could not scroll: the view clipped them instead */
   .tabview > div { height: 100%; grid-template-columns: minmax(0, 1fr) 50vw; grid-template-rows: 100%; gap: 0; }
   .pane { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; align-content: start; min-height: 0; overflow: hidden auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; scrollbar-width: none; }
   .pane::-webkit-scrollbar { display: none; }
@@ -67,7 +68,8 @@
   .tfeeds { display: grid; gap: 8px; }
 
   /* ----- the opening: the painting on the left half, the steps on the right ----- */
-  .flow #view { left: 50%; }
+  .flow #view { left: 50%; overflow: hidden auto; }                  /* the steps scroll as on a phone, in the right half */
+  .flow #app { flex: 1 0 auto; height: auto; }
   .flow #backdrop::before { left: 0; width: 50%; background: linear-gradient(90deg, rgba(10, 10, 18, 0) 62%, rgba(10, 10, 18, .75)), linear-gradient(180deg, rgba(10, 10, 18, .45), rgba(10, 10, 18, 0) 26%, rgba(10, 10, 18, 0) 66%, rgba(10, 10, 18, .7)), url(assets/hero.webp) 58% 30% / cover no-repeat, var(--bg); }
   .flow #backdrop { background: radial-gradient(60% 50% at 75% -10%, rgba(var(--org), .14), transparent 62%), radial-gradient(50% 40% at 100% 108%, rgba(124, 92, 255, .12), transparent 60%), var(--bg); }
   .looking #backdrop::before { background: linear-gradient(90deg, rgba(10, 10, 18, 0) 62%, rgba(10, 10, 18, .75)), linear-gradient(180deg, rgba(10, 10, 18, .45), rgba(10, 10, 18, 0) 26%, rgba(10, 10, 18, 0) 66%, rgba(10, 10, 18, .7)), url(assets/keepsake.webp) 50% 24% / cover no-repeat, var(--bg); }
