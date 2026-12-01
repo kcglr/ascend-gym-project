@@ -397,12 +397,15 @@ if (vv) { vv.addEventListener('resize', pin); vv.addEventListener('scroll', pin)
 // Folding and unfolding the iPhone Duo is a resize of the running app, and the layout changes between the one column and the
 // two halves. The place the column was scrolled to means nothing in the halves (kept, it slid the left half out of sight and
 // left the screen black), so the view starts at the top, and the screen dissolves into the new layout over the backdrop.
+// The class goes when the view's dissolve has really ended: a slow first frame of the new layout must not cut it short.
 let refoldT = 0;
+function refolded(e) { if (e && (e.target !== el.view || e.animationName !== 'refold')) return; clearTimeout(refoldT); root.classList.remove('refold'); }
+el.view.addEventListener('animationend', refolded);
 function refold() {
   el.view.scrollTop = 0;
   if (calm.matches) return;
   root.classList.remove('refold'); void root.offsetWidth; root.classList.add('refold');
-  clearTimeout(refoldT); refoldT = setTimeout(() => root.classList.remove('refold'), 560);
+  clearTimeout(refoldT); refoldT = setTimeout(refolded, 1500);      // and in case the view never plays it
 }
 if (wide.addEventListener) wide.addEventListener('change', refold); else if (wide.addListener) wide.addListener(refold);
 window.addEventListener('resize', pin);

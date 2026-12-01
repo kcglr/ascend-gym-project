@@ -831,9 +831,19 @@ async function test(name, fn) {
     await t.act('tab:insight'); await page.waitForSelector('.tabview.t-insight');
     await page.evaluate(() => { document.getElementById('view').scrollTop = 900; });
     assert.ok(await page.evaluate(() => document.getElementById('view').scrollTop) > 400, 'the closed screen is scrolled down');
+    // The class that plays the dissolve comes with the media query's change event, which can land a frame after the new layout
+    // is computed, and it goes half a second later: rather than catch it, count the times it starts.
+    await page.evaluate(() => {
+      let had = false; window.refolds = 0;
+      new MutationObserver(() => { const has = document.documentElement.classList.contains('refold'); if (has && !had) window.refolds++; had = has; })
+        .observe(document.documentElement, { attributes: true, attributeFilter: ['class'] });
+      document.getElementById('view').addEventListener('animationstart', e => { if (e.animationName === 'refold') window.refoldPlayed = true; });
+    });
     await page.setViewportSize({ width: DUO.open[0], height: DUO.open[1] });
     await page.waitForFunction(() => getComputedStyle(document.querySelector('.pane')).display !== 'contents');
-    assert.ok(await page.evaluate(() => document.documentElement.classList.contains('refold')), 'the new layout dissolves in');
+    await page.waitForFunction(() => window.refolds > 0 && window.refoldPlayed, null, { timeout: 3000 }).catch(() => {});
+    const dissolve = await page.evaluate(() => ({ starts: window.refolds, played: !!window.refoldPlayed, calm: matchMedia('(prefers-reduced-motion: reduce)').matches }));
+    assert.ok(dissolve.starts === 1 && dissolve.played, 'the new layout dissolves in, once: ' + JSON.stringify(dissolve));
     await page.waitForFunction(() => !document.documentElement.classList.contains('refold'));
     const open = await page.evaluate(() => {
       const r = s => document.querySelector(s).getBoundingClientRect();
