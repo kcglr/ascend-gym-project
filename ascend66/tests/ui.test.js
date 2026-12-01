@@ -781,7 +781,16 @@ async function test(name, fn) {
     assert.ok(pa.l >= nav.r && pa.r <= half + 1 && pb.l >= half - 1 && pb.r <= width + 1, 'the panes meet at the fold: ' + JSON.stringify([pa, pb]));
     assert.ok((await box('h1.day')).r <= half, 'the day is in the left half');
     assert.ok((await box('.list .task')).l >= half, 'the board is in the right half');
-    assert.equal(await page.evaluate(() => getComputedStyle(document.querySelector('.pb')).overflowY), 'auto', 'the right half scrolls on its own');
+    const scroll = await page.evaluate(() => {
+      const v = document.getElementById('view'), a = document.querySelector('.pa'), b = document.querySelector('.pb');
+      b.scrollTop = 200;
+      const out = { view: v.scrollHeight - v.clientHeight, a: a.clientHeight, b: b.clientHeight, bTop: b.scrollTop, aTop: a.scrollTop };
+      b.scrollTop = 0;
+      return out;
+    });
+    assert.ok(scroll.view <= 1, 'nothing hides below the screen, out of reach of both halves: ' + JSON.stringify(scroll));
+    assert.ok(scroll.a <= height && scroll.b <= height, 'each half is as tall as the screen: ' + JSON.stringify(scroll));
+    assert.ok(scroll.bTop > 150 && scroll.aTop === 0, 'the right half scrolls on its own: ' + JSON.stringify(scroll));
     // A page opened from the left half takes the right half, and the next one takes its place; one opened inside it goes on top.
     await t.act('page:settings'); await page.waitForSelector('.page.p-settings');
     assert.ok((await box('.page.p-settings')).l >= half - 1, 'Settings opens in the right half');
@@ -810,6 +819,34 @@ async function test(name, fn) {
     await page.waitForFunction(() => getComputedStyle(document.querySelector('.pane')).display === 'contents');
     const bar = await box('.nav-in');
     assert.ok(bar.w > bar.h * 3 && bar.b > DUO.closed[1] - 120, 'the tab bar is back at the bottom: ' + JSON.stringify(bar));
+    assert.deepEqual(await t.wide(), []);
+    clean(t);
+  });
+
+  // Unfolding is a resize of the running app. The place the closed screen was scrolled to must not slide the halves out of sight
+  // (that left the screen black on kadir's Duo), and the new layout dissolves in over the backdrop.
+  await test('unfolding the iPhone Duo after scrolling the closed screen shows both halves from the top, and folding it back too', async () => {
+    const t = await start({ width: DUO.closed[0], height: DUO.closed[1], insets: DUO.closed[2] }), { page } = t;
+    await t.act('obSample'); await page.waitForSelector('h1.day');
+    await t.act('tab:insight'); await page.waitForSelector('.tabview.t-insight');
+    await page.evaluate(() => { document.getElementById('view').scrollTop = 900; });
+    assert.ok(await page.evaluate(() => document.getElementById('view').scrollTop) > 400, 'the closed screen is scrolled down');
+    await page.setViewportSize({ width: DUO.open[0], height: DUO.open[1] });
+    await page.waitForFunction(() => getComputedStyle(document.querySelector('.pane')).display !== 'contents');
+    assert.ok(await page.evaluate(() => document.documentElement.classList.contains('refold')), 'the new layout dissolves in');
+    await page.waitForFunction(() => !document.documentElement.classList.contains('refold'));
+    const open = await page.evaluate(() => {
+      const r = s => document.querySelector(s).getBoundingClientRect();
+      return { view: document.getElementById('view').scrollTop, app: r('#app').top, head: r('.pa .thead').top, panel: r('.pb > *').top, h: innerHeight };
+    });
+    assert.ok(open.view === 0 && open.app === 0, 'the view starts at the top: ' + JSON.stringify(open));
+    assert.ok(open.head >= 0 && open.head < 120 && open.panel >= 0 && open.panel < 120, 'both halves show their first block: ' + JSON.stringify(open));
+    await page.evaluate(() => { document.querySelector('.pb').scrollTop = 500; });
+    await page.setViewportSize({ width: DUO.closed[0], height: DUO.closed[1] });
+    await page.waitForFunction(() => getComputedStyle(document.querySelector('.pane')).display === 'contents');
+    await page.waitForFunction(() => !document.documentElement.classList.contains('refold'));
+    const shut = await page.evaluate(() => ({ view: document.getElementById('view').scrollTop, head: document.querySelector('.thead').getBoundingClientRect().top }));
+    assert.ok(shut.view === 0 && shut.head >= 0 && shut.head < 120, 'folded shut, the column starts at the top: ' + JSON.stringify(shut));
     assert.deepEqual(await t.wide(), []);
     clean(t);
   });
