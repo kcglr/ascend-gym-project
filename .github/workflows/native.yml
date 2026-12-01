@@ -188,6 +188,8 @@ jobs:
         run: bash ascend66/native/ci/testflight.sh archive
       - name: Let Apple sign it
         run: bash ascend66/native/ci/testflight.sh sign
+      - name: Check the signature the way App Store Connect will
+        run: bash ascend66/native/ci/testflight.sh check
       - name: Send it to TestFlight
         run: bash ascend66/native/ci/testflight.sh send
       - name: Remove the key

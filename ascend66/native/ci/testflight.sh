@@ -5,6 +5,7 @@
 #   testflight.sh ask       asks Apple whether it takes the key, and whether the app exists under its identifier
 #   testflight.sh archive   builds the app for real phones, with a build number made of the date and time
 #   testflight.sh sign      lets Apple sign it with the certificate it keeps for the team, and makes the .ipa
+#   testflight.sh check     looks at the signature Apple put on it, the way App Store Connect will
 #   testflight.sh send      sends the .ipa to App Store Connect, where it shows up in TestFlight
 #   testflight.sh forget    removes the key again
 # The app is built without a certificate on the machine and signed only in the "sign" step, so a run leaves
@@ -112,6 +113,15 @@ PLIST
     ls -l "$WORK/out"
     ;;
 
+  check)
+    IPA="$(find "$WORK/out" -maxdepth 1 -name '*.ipa' | head -1)"
+    if [ -z "$IPA" ]; then echo "::error::The signing step left no .ipa file to look at."; exit 1; fi
+    rm -rf "$WORK/look"; mkdir -p "$WORK/look"
+    unzip -q "$IPA" -d "$WORK/look"
+    BUILT="$(find "$WORK/look/Payload" -maxdepth 1 -name '*.app' | head -1)"
+    node "$(dirname "$0")/check-signature.js" "$BUILT" "$WORK/out/DistributionSummary.plist"
+    ;;
+
   send)
     need KEY_ID ISSUER_ID
     IPA="$(find "$WORK/out" -maxdepth 1 -name '*.ipa' | head -1)"
@@ -125,5 +135,5 @@ PLIST
     ;;
 
   *)
-    echo "Use: testflight.sh key | archive | sign | send | forget"; exit 2 ;;
+    echo "Use: testflight.sh key | ask | archive | sign | check | send | forget"; exit 2 ;;
 esac
