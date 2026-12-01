@@ -59,8 +59,17 @@ function requirement(bytes) {
   const start = bytes.indexOf('designated => ');
   if (start < 0) return { line: '', cn: null };
   const end = bytes.indexOf('\n', start), line = bytes.subarray(start, end < 0 ? bytes.length : end);
-  const m = /subject\.CN\]\s*=\s*"/.exec(line.toString('latin1'));
-  return { line: line.toString('utf8'), cn: m ? quoted(line, m.index + m[0].length) : null };
+  const text = line.toString('latin1');
+  // A name in plain letters is printed between quotes, one with other letters as a row of hex digits.
+  const m = /subject\.CN\]\s*=\s*"/.exec(text), x = /subject\.CN\]\s*=\s*0x([0-9a-fA-F]+)/.exec(text);
+  return { line: nameless(line.toString('utf8')), cn: m ? quoted(line, m.index + m[0].length) : x ? Buffer.from(x[1], 'hex').toString('utf8') : null };
+}
+// The requirement with every name taken out, in whatever way it is written: this is the only form of it that
+// may be printed.
+function nameless(line) {
+  return line
+    .replace(/(subject\.[A-Z]+\]\s*=\s*)(?:"(?:[^"\\]|\\.)*"|0x[0-9a-fA-F]+|[^\s]+)/g, (all, lead) => lead + '(hidden)')
+    .replace(/0x[0-9a-fA-F]{8,}/g, '(hidden)');
 }
 function required(app) {
   const r = spawnSync('codesign', ['-d', '-r-', app]);
@@ -86,7 +95,7 @@ function look(app, team) {
       say(req.cn === cert.cn ? '  both are the same bytes.' : req.cn.normalize('NFC') === cert.cn.normalize('NFC')
         ? '  THE SAME NAME IN DIFFERENT BYTES: the signature asks for a spelling the certificate does not have.'
         : '  the two names differ.');
-    } else say('  the requirement does not name the certificate: ' + (req.line ? shown(req.line).replace(/"[^"]*[^\x20-\x7e][^"]*"/g, '"(name)"') : '(no requirement found)'));
+    } else say('  the requirement does not name the certificate: ' + (req.line ? shown(req.line) : '(no requirement found)'));
   }
   const v = run('codesign', ['--verify', '--strict', '-vv', app]);
   for (const line of v.text.trim().split('\n').filter(Boolean)) say('  ' + shown(line));
@@ -122,4 +131,4 @@ if (require.main === module) {
   }
   console.log('The signature satisfies its own requirement.');
 }
-module.exports = { spelling, parts, told, requirement, summary };
+module.exports = { spelling, parts, told, requirement, summary, nameless };
