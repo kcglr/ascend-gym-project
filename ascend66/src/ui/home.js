@@ -91,8 +91,10 @@ TABS.home = () => {
 function finishedView() {
   const c = E.counts(S, now()), r0 = E.ratings(S, 'day1'), r1 = E.ratings(S, 'now'), kl = E.klass(r1);
   let kept = 0, clear = 0; for (let d = 1; d <= S.program.len; d++) { if (E.kept(S, d)) kept++; if (S.days[d] && S.days[d].bonus) clear++; }
+  const last = E.lastActive(S), quiet = last < S.program.len - 6;
   return `<div class="home done66" data-key="home-done">
-    <div class="finale">${cover('hero')}<i class="shade"></i><p class="pill">${ic('crown')} Program complete</p><h1 class="poster"><em>66</em> / 66</h1><p class="lead">${esc(S.name)}, you made it to the end. This is your new baseline.</p></div>
+    ${quiet ? `<div class="finale">${cover('hero')}<i class="shade"></i><p class="pill">${ic('clock')} The 66 days are behind you</p><h1 class="poster"><em>${last}</em> / 66</h1><p class="lead">${esc(S.name)}, the run went on without you after Day ${last}. Everything you did is kept. A new program starts from where you are now.</p></div>`
+      : `<div class="finale">${cover('hero')}<i class="shade"></i><p class="pill">${ic('crown')} Program complete</p><h1 class="poster"><em>66</em> / 66</h1><p class="lead">${esc(S.name)}, you made it to the end. This is your new baseline.</p></div>`}
     <div class="facts"><div><b>${kept}</b><span>days kept</span></div><div><b>${clear}</b><span>boards cleared</span></div><div><b>${S.best}</b><span>best streak</span></div><div><b>${E.level(S.xp).n}</b><span>level</span></div></div>
     <div class="panel">${lab('Day 1 to Day 66', 'Class: ' + kl.name)}${statRows(r1, r0)}</div>
     <button class="key or big" data-act="newProgram">Start a new program ${ic('right')}</button>
@@ -127,12 +129,18 @@ async function finishTask(id, from) {
   const chip = $('#xpchip'); if (chip) { chip.classList.remove('pop'); void chip.offsetWidth; chip.classList.add('pop'); }
   celebrate(ev, { quiet: true });
 }
+// A tick plays for about half a second. A second tap on the same task inside that time is the same tick, not an undo.
+const ticking = new Set();
 acts.tick = async (t, id) => {
   if (!isToday()) { toast(`${ic('lock')} Only today can be changed.`, '', 1800); return; }
-  const e = E.entry(S, today(), id);
-  if (e && e.done) { E.undo(S, id, now()); sfx.undo(); buzz(8); const c = cardOf(id); save(); if (c && ui.filter === 'done') await collapse(c); render(); return; }
-  if (ui.sheet && ui.sheet.id === 'task') closeSheet();
-  await finishTask(id, t.classList.contains('check') ? t : null);
+  if (ticking.has(id)) return;
+  ticking.add(id);
+  try {
+    const e = E.entry(S, today(), id);
+    if (e && e.done) { E.undo(S, id, now()); sfx.undo(); buzz(8); const c = cardOf(id); save(); if (c && ui.filter === 'done') await collapse(c); render(); return; }
+    if (ui.sheet && ui.sheet.id === 'task') await closeSheet();
+    await finishTask(id, t.classList.contains('check') ? t : null);
+  } finally { ticking.delete(id); }
 };
 acts.skip = async (t, id) => {
   if (!isToday()) return;
@@ -256,8 +264,8 @@ SHEETS.edit = p => {
     <button class="key gh big danger" data-act="eDrop:${tk.id}">${ic('trash')}Remove from the program</button>
     <button class="key cr big" data-act="closeSheet">Done</button></div>`;
 };
-acts.eSet = (t, id, k, v) => { E.editTask(S, id, { [k]: Number(v) }); sfx.tap(); commit(); };
-acts.eDay = (t, id, d) => { const tk = E.task(S, id), n = Number(d), days = tk.days.includes(n) ? tk.days.filter(x => x !== n) : tk.days.concat(n); if (!days.length) return; E.editTask(S, id, { days }); sfx.tap(); commit(); };
+acts.eSet = (t, id, k, v) => { E.editTask(S, id, { [k]: Number(v) }, now()); sfx.tap(); commit(); };
+acts.eDay = (t, id, d) => { const tk = E.task(S, id), n = Number(d), days = tk.days.includes(n) ? tk.days.filter(x => x !== n) : tk.days.concat(n); if (!days.length) return; E.editTask(S, id, { days }, now()); sfx.tap(); commit(); };
 acts.eDrop = (t, id) => { if (!t.classList.contains('sure')) { t.classList.add('sure'); t.innerHTML = ic('trash') + 'Tap again to remove it'; sfx.tap(); return; } E.removeTask(S, id, now()); sfx.skip(); commit(); closeSheet(); toast(`${ic('trash')} Removed from the program.`); };
 
 // ----- the streak sheet -----
@@ -335,6 +343,8 @@ MODALS.clear = m => `<div class="mbox clear">
 MODALS.level = m => `<div class="mbox levelup"><p class="pill">${ic('bolt')} Level up</p><div class="lvring"><i></i><b>${m.n}</b></div><h2 class="mh">Level ${m.n}</h2><p class="mtext">${fmt(E.level(S.xp).need - E.level(S.xp).into)} XP to the next one.</p><button class="key or big" data-act="closeModal">Keep going</button></div>`;
 MODALS.kill = m => { const k = m.kill; return `<div class="mbox killbox"><p class="pill">${ic(k.foe.boss ? 'skull' : 'sword')} ${k.foe.boss ? 'Boss defeated' : 'Shadow defeated'}</p><div class="slain">${foeArt(k.foe, 'big')}<i class="slash"></i></div><h2 class="mh">${esc(k.foe.name)}</h2><p class="mtext">${esc(k.foe.line)} Not today. <b>+${k.xp} XP</b></p>${k.gear ? `<div class="loot t${k.gear.tier}">${ic('gift')}<span><small>${D.TIERS[k.gear.tier]} ${D.SLOTS.find(s => s.id === k.gear.slot).name.toLowerCase()}</small><b>${esc(k.gear.name)}</b><em>+${k.gear.n} ${STAT[k.gear.stat].name}</em></span></div>` : ''}<button class="key or big" data-act="closeModal">Take it</button></div>`; };
 MODALS.ach = m => `<div class="mbox achbox t${m.a.tier}"><p class="pill">${ic('trophy')} New achievement${m.of > 1 ? ` · ${m.i + 1} of ${m.of}` : ''}</p><h2 class="mh">${esc(m.a.name)}</h2><div class="achcard">${achArt(m.a, true)}</div><div class="achwhy"><p>${ic('star')}<span>${esc(m.a.desc)}</span></p><small>${D.TIERS[m.a.tier]} · unlocked on ${longDate(S.ach[m.a.id] || E.dayKey(now()))}</small></div><button class="key cr big" data-act="closeModal">Got it</button></div>`;
+// The closing line when nothing was lost: the streak is still there.
+const stands = t => { const n = E.streak(S, t); return n > 0 ? `Your ${n}-day streak stands. Two tasks keep it.` : 'Two tasks today start a streak.'; };
 // What happened on the days the app was not opened.
 MODALS.away = m => {
   const ev = m.ev, missed = ev.filter(e => e.type === 'missed'), esc_ = ev.filter(e => e.type === 'escaped'), reset = ev.find(e => e.type === 'reset'), pass = ev.find(e => e.type === 'pass'), exit = ev.find(e => e.type === 'hardExit'), season = ev.find(e => e.type === 'seasonEnd');
@@ -342,9 +352,9 @@ MODALS.away = m => {
     ${reset ? `<p class="line bad">${ic('skull')}<span>Hard Mode: Day ${reset.day} did not reach two tasks and your pass was already used. The run starts again today. Your XP and level stay.</span></p>` : ''}
     ${pass && !reset ? `<p class="line">${ic('shield')}<span>Hard Mode: Day ${pass.day} fell short. Your one pass is now used.</span></p>` : ''}
     ${!reset ? missed.slice(-4).map(e => `<p class="line">${ic('x')}<span>Day ${e.day}: ${e.done} of ${e.of} done. The streak did not survive it.</span></p>`).join('') : ''}
-    ${!reset && esc_.length ? `<p class="line">${ic('eye')}<span>${esc_.length === 1 ? `<b>${esc(esc_[0].foe.name)}</b> got away.` : `${esc_.length} shadows got away.`} They will be back.</span></p>` : ''}
+    ${!reset && esc_.length ? `<p class="line">${ic('eye')}<span>${esc_.length === 1 ? `<b>${esc(esc_[0].foe.name)}</b> got away.` : `${esc_.length} shadows got away.`}</span></p>` : ''}
     ${season ? `<p class="line up">${ic('trophy')}<span>${E.monthName(season.id)} closed. You finished in <b>${esc(season.tier)}</b> with ${fmt(season.xp)} XP. A new season is open.</span></p>` : ''}
-    <p class="mtext small">${reset ? 'This is what you signed up for. Go again.' : 'Today is a clean board. Two tasks start a new streak.'}</p>
+    <p class="mtext small">${reset ? 'This is what you signed up for. Go again.' : missed.length ? 'Today is a clean board. Two tasks today start a new streak.' : stands(today())}</p>
     ${exit ? `<button class="key gh big" data-act="leaveHard">Leave Hard Mode</button>` : ''}
     <button class="key or big" data-act="closeModal">${reset ? 'Start Day 1' : 'Back to it'}</button></div>`;
 };

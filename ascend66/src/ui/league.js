@@ -38,7 +38,7 @@ function friendsView() {
       <div class="row"><button class="key cr" data-act="codeCopy">${ic('copy')}Copy</button><button class="key gh" data-act="codeShare">${ic('share')}Share</button></div>
       <p class="fine">Send it to a friend. It holds your day, streak, level and last few tasks, and nothing else. Send a new one whenever you want them to see where you are.</p></div>
     <div class="panel addf">${lab('Add a friend')}<div class="row"><input class="field" id="fcode" data-enter="friendAdd" placeholder="Paste their code" autocomplete="off" autocapitalize="off" spellcheck="false"><button class="key or" data-act="friendAdd">Add</button></div></div>
-    ${S.friends.length ? `<div class="board">${S.friends.slice().sort((a, b) => b.xp - a.xp).map(f => `<button class="brow frow" data-act="sheet:friend:${f.uid}" data-key="fr-${f.uid}">${avatar(f.name, '', frameOf(f.tier))}<span class="who"><b>${esc(f.name)}</b><small>Day ${f.day} · ${esc(f.tier)}${f.at ? ' · as of ' + dateText(f.at) : ''}</small></span><span class="xp"><b>${ic('flame')}${f.streak}</b><small>Lv ${f.level}</small></span>${ic('right', 'go')}</button>`).join('')}</div>` : empty('users', 'No friends here yet', 'Swap codes with someone who is on their own 66 days.')}`;
+    ${S.friends.length ? `<div class="board">${S.friends.slice().sort((a, b) => b.xp - a.xp).map(f => `<button class="brow frow" data-act="sheet:friend:${Number(f.uid)}" data-key="fr-${Number(f.uid)}">${avatar(f.name, '', frameOf(f.tier))}<span class="who"><b>${esc(f.name)}</b><small>Day ${Number(f.day)} · ${esc(f.tier)}${f.at ? ' · as of ' + dateText(f.at) : ''}</small></span><span class="xp"><b>${ic('flame')}${Number(f.streak)}</b><small>Lv ${Number(f.level)}</small></span>${ic('right', 'go')}</button>`).join('')}</div>` : empty('users', 'No friends here yet', 'Swap codes with someone who is on their own 66 days.')}`;
 }
 TABS.league = () => {
   const b = E.board(S, now());
@@ -70,7 +70,7 @@ acts.friendAdd = () => {
   const r = E.addFriend(S, f.value, now());
   if (!r.ok) { toast(`${ic('ban')} ${r.why}`, 'bad', 3200); sfx.bad(); return; }
   f.value = ''; if (f.blur) f.blur(); commit(); sfx.done(); buzz(14);
-  toast(`${ic('users')} <b>${esc(r.friend.name)}</b> ${r.fresh ? 'added' : 'updated'}: Day ${r.friend.day}, ${plural(r.friend.streak, 'day')} streak.`, 'good', 3200);
+  toast(`${ic('users')} <b>${esc(r.friend.name)}</b> ${r.fresh ? 'added' : 'updated'}: Day ${r.friend.day}, a ${r.friend.streak}-day streak.`, 'good', 3200);
 };
 SHEETS.friend = p => {
   const f = S.friends.find(x => String(x.uid) === String(p.a)); if (!f) return '';
@@ -81,5 +81,5 @@ SHEETS.friend = p => {
     <p class="fine">${f.sample ? 'A sample friend, so this screen has something to show.' : `This is a snapshot from ${f.at ? dateText(f.at) : 'the day they sent it'}. Ask for a new code to see where they are now.`}</p>
     <div class="row"><button class="key or" data-act="nudge:${f.uid}">${ic('send')}Nudge</button><button class="key gh danger" data-act="friendDrop:${f.uid}">${ic('trash')}Remove</button></div></div>`;
 };
-acts.nudge = (t, uid) => { const f = S.friends.find(x => String(x.uid) === String(uid)); if (f) shareText(`${f.name}, I am on Day ${Math.min(today(), E.LEN)} with a ${E.streak(S, today())} day streak. Your move.`); };
+acts.nudge = (t, uid) => { const f = S.friends.find(x => String(x.uid) === String(uid)); if (f) shareText(`${f.name}, I am on Day ${Math.min(today(), E.LEN)} with a ${E.streak(S, today())}-day streak. Your move.`); };
 acts.friendDrop = (t, uid) => { if (!sure(t, ic('trash') + 'Tap again')) return; S.friends = S.friends.filter(x => String(x.uid) !== String(uid)); commit(); closeSheet(); };

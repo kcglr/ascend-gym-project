@@ -68,11 +68,10 @@ function lineChart(you, plan) {
 function analysis(ra) {
   const out = [];
   if (ra.total < 6) return out;
-  const WDN = ['Sundays', 'Mondays', 'Tuesdays', 'Wednesdays', 'Thursdays', 'Fridays', 'Saturdays'], wd = ra.weekdays.map((v, i) => [v, i]).filter(x => x[0] != null);
-  out.push(['check', `You have finished <b>${ra.done} of ${ra.total}</b> tasks so far. That is ${pct(ra.done / ra.total)}.`]);
+  const WDN = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'], wd = ra.weekdays.map((v, i) => [v, i]).filter(x => x[0] != null);
   if (wd.length >= 4) {
     const hi = wd.reduce((a, b) => (b[0] > a[0] ? b : a)), lo = wd.reduce((a, b) => (b[0] < a[0] ? b : a));
-    if (hi[0] - lo[0] >= .1) { out.push(['trend', `<b>${WDN[hi[1]]}</b> are your strongest day (${pct(hi[0])}).`]); out.push(['calendar', `<b>${WDN[lo[1]]}</b> are where it slips (${pct(lo[0])}). Put the easy tasks first on that day.`]); }
+    if (hi[0] - lo[0] >= .1) { out.push(['trend', `<b>${WDN[hi[1]]}</b> is your strongest day (${pct(hi[0])}).`]); out.push(['calendar', `<b>${WDN[lo[1]]}</b> is where it slips (${pct(lo[0])}). Put the easy ones first that day.`]); }
   }
   if (ra.best) out.push(['star', `Your most reliable habit is <b>${esc(E.H(ra.best.t).name)}</b>, done ${pct(ra.best.rate)} of the time.`]);
   if (ra.worst && ra.best && ra.worst.rate < ra.best.rate - .1) out.push(['target', `<b>${esc(E.H(ra.worst.t).name)}</b> is the one that gets away (${pct(ra.worst.rate)}). Make it smaller, or do it first.`]);
@@ -82,7 +81,8 @@ function analysis(ra) {
 TABS.insight = () => {
   const P = S.program, t = Math.min(today(), P.len), r = E.ratings(S, 'now'), r0 = E.ratings(S, 'day1'), kl = E.klass(r);
   const se = E.series(S, t), plan = E.series(S, P.len).plan, ra = E.rates(S, today()), sug = E.suggestions(S, t), sh = E.shifts(S, t), an = analysis(ra);
-  const did = se.you[se.you.length - 1] || 0, due = se.plan[se.plan.length - 1] || 0;
+  // The count stops at yesterday: today is still being played, so its open tasks are not misses yet.
+  const upto = today() > P.len ? 'all 66 days' : 'up to yesterday', did = ra.done, due = ra.total;
   const wd = ra.weekdays, known = wd.filter(v => v != null), hi = known.length ? Math.max.apply(null, known) : -1;
   const weak = D.STATS.slice().sort((a, b) => r[a.id] - r[b.id]).map(s => s.id), tips = D.TIPS.slice().sort((a, b) => weak.indexOf(a.stat) - weak.indexOf(b.stat)).slice(0, 4);
   let moods = ''; for (let d = Math.max(1, t - 13); d <= t; d++) { const m = S.days[d] && S.days[d].mood; moods += `<i class="${m ? 'm' + m : ''}"><b>${d}</b></i>`; }
@@ -90,7 +90,7 @@ TABS.insight = () => {
     <header class="thead"><h1>Insight</h1><p>Day ${t} of ${P.len}</p></header>
     <button class="classcard" data-act="page:rating">${cover(kl.art)}<i class="shade"></i><span class="mono">Your class</span><b>${kl.name}</b><em>${kl.line}</em><span class="ov"><b data-roll="${E.overall(r)}" data-keep>${E.overall(r)}</b><small>overall${E.overall(r) > E.overall(r0) ? ' · +' + (E.overall(r) - E.overall(r0)) : ''}</small></span></button>
     ${sug.length ? `<section class="sugs" data-key="sugs">${lab('Suggested for you', sug.length > 1 ? sug.length + ' ideas' : '')}<div class="sugrow">${sug.map(s => `<div class="sug" data-key="sug-${s.id}">${s.kind === 'add' ? pic(D.HABITS[s.habit].art, '', .9) + '<i class="shade"></i>' : ''}<p class="mono">${s.kind === 'raise' ? 'Step up' : 'New habit'}</p><b>${esc(s.title)}</b><p>${esc(s.why)}</p><div class="row"><button class="key or" data-act="sugTake:${s.id}">${ic(s.kind === 'raise' ? 'trend' : 'plus')}${s.kind === 'raise' ? 'Raise it' : 'Add it'}</button><button class="key gh" data-act="sugSkip:${s.id}">Not now</button></div></div>`).join('')}</div></section>` : ''}
-    <section class="panel">${lab('Tasks completed', `${did} of ${due}`)}${lineChart(se.you, plan)}<p class="legend"><i class="you"></i>You<i class="plan"></i>The plan${due ? `<b>${pct(did / due)}</b>` : ''}</p></section>
+    <section class="panel">${lab('Tasks completed', due ? `${did} of ${due} · ${upto}` : '')}${lineChart(se.you, plan)}<p class="legend"><i class="you"></i>You<i class="plan"></i>The plan${due ? `<b>${pct(did / due)}</b>` : ''}</p></section>
     <section class="panel">${lab('What the days say')}${an.length ? an.map(a => `<p class="aline">${ic(a[0])}<span>${a[1]}</span></p>`).join('') : `<p class="aline dim">${ic('hourglass')}<span>There is not enough to read yet. Come back after a few days.</span></p>`}</section>
     <section class="panel">${lab('By weekday', 'share of tasks done')}<div class="wbars">${[1, 2, 3, 4, 5, 6, 0].map(w => `<div class="${wd[w] == null ? 'na' : wd[w] === hi ? 'top' : ''}"><i style="--p:${(wd[w] || 0).toFixed(3)}"></i><b>${WD[w].charAt(0)}</b><small>${wd[w] == null ? '' : Math.round(wd[w] * 100)}</small></div>`).join('')}</div></section>
     ${sh.length ? `<section class="panel">${lab('Then and now')}${sh.map(x => `<div class="shift${x.good ? ' good' : ''}">${ic(x.icon)}<div><b>${esc(x.name)}</b><p><span>Before</span>${esc(x.before)}</p><p class="nowp"><span>Now</span>${esc(x.now)}</p></div>${ic(x.good ? 'trend' : 'hourglass', 'mark')}</div>`).join('')}</section>` : ''}
@@ -112,13 +112,25 @@ function jrow(d, t) {
     <button class="jhead" data-act="fold:j${d}" aria-expanded="${open}"><b class="jday">${d}</b><span class="jmeta"><b>${dateText(E.dateOf(S, d))}</b><small>${ts.length ? `${done} of ${ts.length} done${r.bonus ? ' · board cleared' : k ? ' · streak kept' : ' · streak broken'}` : 'Rest day'}</small></span>${r.mood ? face(r.mood) : ''}${ic('down', 'chev')}</button>
     ${dots ? `<div class="jdots">${dots}</div>` : ''}
     ${r.note && r.note.trim() ? `<p class="jnote">${esc(r.note)}</p>` : ''}
-    ${r.photo ? (t - d <= 7 || open ? `<img class="jimg" data-photo="${photoKey(d)}" alt="Photo from day ${d}">` : `<p class="jhas">${ic('camera')}A photo is kept for this day</p>`) : ''}
+    ${r.photo ? (t - d <= 7 || open ? `<img class="jimg" data-photo="${photoKey(d)}" alt="Photo from Day ${d}">` : `<p class="jhas">${ic('camera')}A photo is kept for this day</p>`) : ''}
     ${tasks}
   </article>`;
+}
+// Earlier runs keep their journal. Each run folds open to its days, newest first; its photos keep the run's own id.
+const runSpan = x => (x.start && x.end ? `${longDate(x.start)} to ${longDate(x.end)}` : 'An earlier run');
+function pastRun(x, i) {
+  const k = 'r' + i, open = !!ui.open[k];
+  const days = open ? x.journal.slice().reverse().map(j => `<article class="jrow" data-key="pj-${i}-${j.d}">
+    <div class="jhead"><b class="jday">${j.d}</b><span class="jmeta"><b>${j.date ? dateText(j.date) : 'Day ' + j.d}</b><small>${j.of ? `${j.done} of ${j.of} done` : 'Rest day'}</small></span>${j.mood ? face(j.mood) : ''}</div>
+    ${j.note ? `<p class="jnote">${esc(j.note)}</p>` : ''}
+    ${j.photo ? `<img class="jimg" data-photo="${x.id}:${j.d}" alt="Photo from Day ${j.d}">` : ''}
+  </article>`).join('') : '';
+  return `<div class="jrun${open ? ' open' : ''}" data-key="jrun-${i}"><button class="rowbtn" data-act="fold:${k}" aria-expanded="${open}">${ic('flag')}<span><b>${runSpan(x)}</b><small>Reached Day ${x.day || 1} · ${plural(x.journal.length, 'entry').replace('entrys', 'entries')}</small></span>${ic('down', 'chev')}</button>${days}</div>`;
 }
 TABS.journal = () => {
   const P = S.program, t = today(), live = t <= P.len, r = (live && S.days[t]) || {}, hasJ = live && E.tasksOn(S, t).some(x => x.habit === 'journal');
   let rows = '', notes = 0;
+  const runs = S.past.map((x, i) => (x.journal && x.journal.length ? i : -1)).filter(i => i >= 0).reverse();
   for (let d = Math.min(t - 1, P.len); d >= 1; d--) { rows += jrow(d, t); if (S.days[d] && S.days[d].note && S.days[d].note.trim()) notes++; }
   return `<div class="journal" data-key="journal">
     <header class="thead"><h1>Journal</h1><p>${live ? 'Day ' + t + '<br>' + dateText(E.dateOf(S, t)) : 'The whole road'}</p></header>
@@ -133,6 +145,7 @@ TABS.journal = () => {
     </section>` : ''}
     ${lab('The road so far', notes ? plural(notes, 'entry').replace('entrys', 'entries') : '')}
     <div class="timeline">${rows || empty('feather', 'Nothing behind you yet', 'Tomorrow, today will be the first entry here.')}</div>
+    ${runs.length ? `${lab('Earlier runs', plural(runs.length, 'run'))}<div class="timeline runs">${runs.map(i => pastRun(S.past[i], i)).join('')}</div>` : ''}
   </div>`;
 };
 acts.mood = (t, m) => { if (today() > S.program.len) return; const ev = E.setMood(S, Number(m), now()); sfx.tap(); buzz(8); commit(); celebrate(ev); };
@@ -144,7 +157,7 @@ function flushNote() {
   const v = noteV; noteV = null;
   if (!S || !S.program || today() > S.program.len) return;
   const ev = E.setNote(S, v, now()); commit();
-  if (ev.some(e => e.type === 'done')) { toast(`${ic('feather')} Journal task ticked.`, 'good'); sfx.done(); }
+  if (ev.some(e => e.type === 'done')) ev.push({ type: 'noteTick' });
   celebrate(ev);
 }
 ins.note = t => { noteV = t.value; clearTimeout(noteT); noteT = setTimeout(flushNote, 600); };
@@ -167,7 +180,7 @@ PAGES.hero = () => {
   let week = ''; for (let d = Math.max(1, t - 6); d <= t; d++) { const x = E.foe(S, d), won = !!(S.days[d] && S.days[d].won); week += `<div class="wk${won ? ' won' : d === t ? ' now' : ' lost'}${x.boss ? ' boss' : ''}">${x.boss ? ic('skull') : foeSvg(x.shape, 'mini')}<b>${d}</b><small>${won ? 'Fell' : d === t ? 'Today' : 'Got away'}</small></div>`; }
   return `${phead('Character Mode')}<div class="pbody">
     <div class="arena${f.boss ? ' boss' : ''}${b.won ? ' won' : ''}">${f.boss ? cover('boss') + '<i class="shade"></i>' : foeSvg(f.shape, 'big')}
-      <p class="pill">${ic(f.boss ? 'skull' : 'eye')} ${f.boss ? 'Boss of week ' + Math.ceil(t / 7) : 'Shadow of day ' + t}</p><h2>${esc(f.name)}</h2><p class="mtext">${esc(f.line)}</p>
+      <p class="pill">${ic(f.boss ? 'skull' : 'eye')} ${f.boss ? 'Boss of week ' + Math.ceil(t / 7) : 'Shadow of Day ' + t}</p><h2>${esc(f.name)}</h2><p class="mtext">${esc(f.line)}</p>
       ${b.won ? `<p class="felled">${ic('check')}Defeated</p>` : `<div class="hpbar">${meter(b.hp / 100, 'fat')}<span><b>${b.hp}</b> HP</span></div>`}
       <p class="fine">${f.boss ? 'A boss looks at the whole week. It falls when 70% of the last seven days of work is done, and the last hit has to land today.' : 'It falls when three quarters of today’s work is done. Harder tasks hit harder.'}</p>
     </div>
@@ -187,7 +200,7 @@ acts.setChar = () => { S.program.char = !S.program.char; sfx.tap(); commit(); to
 PAGES.settings = () => {
   const P = S.program, t = today(), set = S.settings, sh = Shell, L = E.level(S.xp), edit = E.canEdit(S), files = !!(sh || filer);
   const tog = (k, name, sub, on) => `<button class="rowbtn tog${on ? ' on' : ''}" data-act="set:${k}" aria-pressed="${!!on}"><span><b>${name}</b><small>${sub}</small></span><i class="sw"><i></i></i></button>`;
-  const WHY = { new: 'replaced by a new program', hard: 'reset by Hard Mode', restart: 'restarted' };
+  const WHY = { new: 'replaced by a new program', hard: 'reset by Hard Mode', restart: 'restarted' }, before = beforeRestore();
   const install = !sh ? '' : sh.standalone ? `<div class="rowbtn static">${ic('check')}<span><b>Installed</b><small>You opened this from your home screen.</small></span></div>`
     : sh.canInstall ? `<button class="rowbtn" data-act="appInstall">${ic('download')}<span><b>Install the app</b><small>Puts Ascend 66 on your home screen, full screen.</small></span>${ic('right')}</button>`
     : sh.ios ? `<div class="rowbtn static">${ic('share')}<span><b>Add it to your home screen</b><small>In Safari, tap Share, then “Add to Home Screen”. It opens full screen and keeps its data longer.</small></span></div>`
@@ -207,7 +220,7 @@ PAGES.settings = () => {
       <button class="key gh big danger" data-act="restartRun">${ic('refresh')}Restart from Day 1</button>
       <button class="key gh big" data-act="newProgram">${ic('repeat')}Retake the questions</button>
     </section>
-    ${S.past.length ? `<section>${lab('Earlier runs')}${S.past.slice().reverse().map(x => `<div class="rowbtn static">${ic('flag')}<span><b>${longDate(x.start)} to ${longDate(x.end)}</b><small>Reached Day ${x.day} · ${plural(x.tasks, 'task')} · best streak ${x.best}${x.hard ? ' · Hard Mode' : ''} · ${WHY[x.why] || x.why}</small></span></div>`).join('')}</section>` : ''}
+    ${S.past.length ? `<section>${lab('Earlier runs')}${S.past.slice().reverse().map(x => `<div class="rowbtn static">${ic('flag')}<span><b>${runSpan(x)}</b><small>Reached Day ${Number(x.day) || 1} · ${plural(Number(x.tasks) || 0, 'task')} · best streak ${Number(x.best) || 0}${x.hard ? ' · Hard Mode' : ''} · ${esc(WHY[x.why] || String(x.why))}</small></span></div>`).join('')}</section>` : ''}
     <section>${lab('Sound and feel')}
       ${tog('sound', 'Sound', 'Ticks, chimes and the bell.', set.sound)}
       ${tog('haptic', 'Vibration', 'A short buzz on the phones that allow it.', set.haptic)}
@@ -218,6 +231,7 @@ PAGES.settings = () => {
       ${files ? `<button class="rowbtn" data-act="backupSave">${ic('download')}<span><b>Save a backup file</b><small>Everything except the journal photos.</small></span>${ic('right')}</button>` : ''}
       <button class="rowbtn" data-act="backupCopy">${ic('copy')}<span><b>${files ? 'Copy the backup as text' : 'Copy a backup'}</b><small>${files ? 'For when a file cannot be saved.' : 'Everything except the journal photos, as text to keep in a note.'}</small></span>${ic('right')}</button>
       <button class="rowbtn" data-act="restore">${ic('upload')}<span><b>Restore a backup</b><small>From a file or from the text. Replaces what is on this device.</small></span>${ic('right')}</button>
+      ${before ? `<button class="rowbtn" data-act="unrestore">${ic('undo')}<span><b>Bring back what was here before the restore</b><small>${esc(before.name)}, Day ${runDay(before, Date.now())}, level ${E.level(before.xp).n}.</small></span>${ic('right')}</button>` : ''}
       <p class="fine">There are no accounts. Your progress lives in this browser on this device, so a backup is the only copy that survives a lost phone.${sh ? '' : ' This is the preview page: take a backup before you clear this browser or move to another one.'}${set.shift ? ' While the Lab’s clock is ahead, a backup holds your progress as it really is.' : ''}</p>
     </section>
     ${sh ? `<section>${lab('App', 'version ' + sh.version)}
@@ -284,7 +298,7 @@ acts.lab = (t, k) => {
 };
 acts.wipe = async t => {
   if (!sure(t, ic('trash') + 'Tap again to erase everything')) return;
-  try { localStorage.removeItem(KEY); } catch (e) {}
+  try { localStorage.removeItem(KEY); localStorage.removeItem(BEFORE); } catch (e) {}
   labSave.drop();
   await photos.wipe();
   S = null; ui.pages = []; ui.sheet = null; ui.tab = 'home'; ui.day = 0; ui.seen = 0; ui.ob = obNew(); el.view.scrollTop = 0; render();

@@ -21,8 +21,7 @@
 .ob-copy .lead { color: #c6c9de; max-width: 34ch; }
 .ob-copy .key.big { margin-top: 6px; }
 .ob-copy .link { justify-self: center; padding: 4px; }
-.ob-top { position: sticky; top: 0; z-index: 3; display: grid; grid-template-columns: 42px 1fr auto; align-items: center; gap: 12px; padding: calc(var(--sat) + 10px) var(--edge-r) 12px var(--edge-l); background: linear-gradient(var(--bg) 74%, rgba(10, 10, 18, 0)); }
-.ob-top .mono { min-width: 38px; text-align: right; }
+.ob-top { position: sticky; top: 0; z-index: 3; display: grid; grid-template-columns: 42px 1fr; align-items: center; gap: 12px; padding: calc(var(--sat) + 10px) var(--edge-r) 12px var(--edge-l); background: linear-gradient(var(--bg) 74%, rgba(10, 10, 18, 0)); }
 .ob-body { flex: 1 0 auto; display: grid; grid-template-columns: minmax(0, 1fr); align-content: start; gap: 14px; padding: 12px max(20px, var(--sar)) 22px max(20px, var(--sal)); }
 .ob-body.mid { align-content: center; justify-items: center; text-align: center; }
 .ob-foot { position: sticky; bottom: 0; z-index: 3; display: grid; gap: 8px; padding: 30px max(20px, var(--sar)) calc(var(--sab) + 16px) max(20px, var(--sal)); background: linear-gradient(rgba(10, 10, 18, 0), var(--bg) 22px); transform: translateY(calc(0px - var(--kb, 0px))); transition: transform .2s var(--out); }

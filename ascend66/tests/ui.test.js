@@ -407,6 +407,106 @@ async function test(name, fn) {
     clean(t);
   });
 
+  await test('a kept day opens no window in the morning, even when its shadow got away', async () => {
+    const seed = own(2), ids = E.tasksOn(seed, 3).map(x => x.id);
+    E.settle(seed, NOW);
+    for (const id of ids.slice(0, 2)) E.complete(seed, id, NOW - 36e5);  // two of today's tasks: the streak holds, the shadow does not fall
+    const twin = E.load(JSON.stringify(seed)), ev = E.settle(twin, NOW + 18 * 36e5).map(e => e.type);
+    assert.ok(ev.includes('escaped') && !ev.includes('missed'), 'the case under test: ' + ev.join(', '));
+    const t = await start({ seed }), { page } = t;
+    await page.clock.fastForward(18 * 36e5);
+    await page.waitForFunction(() => Array.from(document.querySelectorAll('.toast'), n => n.textContent).some(s => /got away yesterday/.test(s)));
+    assert.equal(await page.locator('.modal').count(), 0, 'no "while you were away" window');
+    assert.equal(await t.day(), 4);
+    assert.equal(await t.streak(), 3);
+    clean(t);
+  });
+
+  await test('a second tap on a tick while it still plays counts once', async () => {
+    const seed = own(2), t = await start({ seed }), { page } = t;
+    const id = await page.getAttribute('.list .task.todo', 'data-id'), xp = await t.xp();
+    await page.evaluate(id => { const b = document.querySelector(`.list .task[data-id="${id}"] .check`); b.click(); setTimeout(() => b.click(), 150); }, id);
+    await t.gone(`.list .task[data-id="${id}"]`);
+    await t.modals();
+    const s = await t.saved();
+    assert.ok(s.days[3].t[id].done > 0, 'the task is still done');
+    assert.equal(s.xp - xp, (await t.xp()) - xp);
+    assert.ok(s.xp > xp);
+    clean(t);
+  });
+
+  await test('rewards earned while typing in the journal wait until the field is left', async () => {
+    const seed = own(1), t = await start({ seed }), { page } = t;
+    await t.act('tab:journal');
+    await page.fill('#jnote', 'Slept well, and the water was easy.');
+    await page.waitForFunction(k => { const s = JSON.parse(localStorage.getItem(k)); return !!(s.days[2] && s.days[2].noted); }, KEY);
+    await page.waitForTimeout(300);
+    const said = () => page.evaluate(() => Array.from(document.querySelectorAll('.toast:not(.out)'), n => n.textContent).join(' | '));
+    assert.doesNotMatch(await said(), /XP|ticked/, 'nothing pops up while the keyboard is up');
+    assert.equal(await page.locator('.modal').count(), 0);
+    await page.locator('#jnote').evaluate(n => n.blur());
+    await page.waitForFunction(() => Array.from(document.querySelectorAll('.toast'), n => n.textContent).some(s => /XP|ticked/.test(s)));
+    await t.modals();
+    clean(t);
+  });
+
+  await test('a restore over real progress asks first, and what was there can be brought back', async () => {
+    const seed = own(3), t = await start({ seed }), { page } = t;
+    const mine = await t.saved(), other = own(9);
+    other.name = 'Ren';
+    await t.act('page:settings');
+    assert.equal(await page.locator('.page [data-act="unrestore"]').count(), 0);
+    await t.act('restore');
+    await page.waitForSelector('.sheet.s-restore');
+    await page.fill('#bk-text', JSON.stringify(E.backup(other, NOW)));
+    await t.act('restorePaste');
+    await page.waitForSelector('.modal .mbox.replace');
+    const ask = await page.textContent('.modal .mbox');
+    assert.match(ask, /Day 4, level \d+/);
+    assert.match(ask, /Ren, Day 10, level \d+/);
+    assert.match(ask, /18 Mar 2026/);
+    assert.deepEqual(await t.wide(), []);
+    await page.locator('.modal [data-act="closeModal"]').click();
+    await t.gone('.modal');
+    assert.deepEqual(await t.saved(), mine, 'Cancel changes nothing');
+    await t.act('restorePaste');
+    await page.locator('.modal [data-act="restoreYes"]').click();
+    await page.waitForSelector('h1.day');
+    await t.gone('.sheet');
+    await t.modals();
+    assert.equal(await t.day(), 10);
+    assert.equal((await t.saved()).name, 'Ren');
+    await t.act('page:settings');
+    const row = page.locator('.page [data-act="unrestore"]');
+    assert.match(await row.textContent(), /Mika, Day 4/);
+    await row.click();
+    await row.click();
+    await page.waitForFunction(() => !document.querySelector('.page'));
+    await t.modals();
+    assert.equal(await t.day(), 4);
+    assert.deepEqual(await t.saved(), mine, 'what was here before is back as it was');
+    await t.act('page:settings');
+    assert.match(await page.locator('.page [data-act="unrestore"]').textContent(), /Ren, Day 10/, 'and the restored one can be had again');
+    await erase(t);
+    assert.equal(await page.evaluate(k => localStorage.getItem(k + '.before-restore'), KEY), null, 'erasing everything erases the copy too');
+    clean(t);
+  });
+
+  await test('the journal of an earlier run stays readable after a restart', async () => {
+    const seed = own(3), t0 = NOW - 3 * DAY;
+    for (const d of [1, 2]) E.setNote(seed, 'Run one, day ' + d + '.', t0 + (d - 1) * DAY + 9 * 36e5);
+    E.restart(seed, NOW - 36e5);
+    const t = await start({ seed }), { page } = t;
+    assert.equal(await t.day(), 1);
+    await t.act('tab:journal');
+    assert.equal(await page.locator('.jrun').count(), 1);
+    await page.locator('.jrun .rowbtn').click();
+    assert.equal(await page.locator('.runs .jrow').count(), 2);
+    assert.match(await page.textContent('.runs'), /Run one, day 1\./);
+    assert.deepEqual(await t.wide(), []);
+    clean(t);
+  });
+
   await test('the Lab skips a day ahead, and going back puts the save back as it was', async () => {
     const seed = own(2), t = await start({ seed }), { page } = t;
     const before = await t.saved();

@@ -7,7 +7,7 @@ const OB_STEPS = ['name', 'quiz', 'scan', 'rating', 'pick', 'modes'];
 // The bar at the top of every step after the poster: a way back and how far along this is.
 function obTop(o) {
   const at = o.step === 'name' ? 0 : o.step === 'quiz' ? 1 + o.q : o.step === 'scan' || o.step === 'rating' ? QN + 1 : o.step === 'pick' ? QN + 2 : QN + 3;
-  return `<header class="ob-top"><button class="key sq" data-act="obBack" aria-label="Back">${ic('back')}</button>${meter(at / (QN + 3), 'thin')}<span class="mono">${Math.min(at + 1, QN + 4)}/${QN + 4}</span></header>`;
+  return `<header class="ob-top"><button class="key sq" data-act="obBack" aria-label="Back">${ic('back')}</button>${meter(at / (QN + 3), 'thin')}</header>`;
 }
 // The program the answers point at, built on the side so the rating screen can show where it leads.
 function obDraft(o) {
@@ -167,17 +167,47 @@ acts.obSample = () => {
 };
 // Starts the questions again for a new program (from Settings, or from the banner on the sample).
 acts.newProgram = () => { closeSheet(); ui.pages = []; ui.ob = obNew(S.sample ? 'welcome' : 'quiz'); if (!S.sample) ui.ob.askName = false; el.view.scrollTop = 0; render(); };
-// A backup, from a file or pasted as text: read, checked, and put in place of the current save (which is kept aside once).
-function applyBackup(raw) {
-  const s = E.load(String(raw == null ? '' : raw).trim());
-  if (!s || !s.program) { toast(`${ic('ban')} That is not an Ascend 66 backup.`, 'bad', 3600); sfx.bad(); return false; }
-  const was = realSave();
-  try { if (was && was.program && !was.sample) localStorage.setItem(KEY + '.before-restore', JSON.stringify(was)); } catch (e) {}
+// A backup, from a file or pasted as text: read, checked, and put in place of the current save (which is kept aside, and
+// Settings offers it back). When real progress is on this device, the player is asked first.
+const BEFORE = KEY + '.before-restore';
+const runDay = (s, at) => clamp(E.today(s, at), 1, s.program.len);
+function applyBackup(raw, sure) {
+  const text = String(raw == null ? '' : raw).trim(), s = E.load(text);
+  if (!s || !s.program) { toast(`${ic('ban')} That is not an Ascend 66 backup, or it is damaged.`, 'bad', 3600); sfx.bad(); return false; }
+  const was = realSave(), real = was && was.program && !was.sample;
+  if (real && !sure) {
+    let at = null; try { const o = JSON.parse(text); if (o && typeof o.exportedAt === 'string' && /^\d{4}-\d{2}-\d{2}/.test(o.exportedAt)) at = o.exportedAt.slice(0, 10); } catch (e) {}
+    const t = Date.now() + (s.settings.shift || 0);
+    showModal('replace', { raw: text, was: { day: runDay(was, Date.now() + (was.settings.shift || 0)), level: E.level(was.xp).n }, now: { name: s.name, day: runDay(s, t), level: E.level(s.xp).n, at } });
+    return false;
+  }
+  try { if (real) localStorage.setItem(BEFORE, JSON.stringify(was)); } catch (e) {}
   S = s; labSave.drop(); ui.ob = null; ui.pages = []; ui.sheet = null; ui.tab = 'home'; ui.day = 0;
   const ev = E.settle(S, now()); ui.seen = E.today(S, now()); commit(); afterSettle(ev);
-  toast(`${ic('check')} Backup restored: ${esc(S.name)}, Day ${Math.min(today(), E.LEN)}.`, 'good', 3600);
+  toast(`${ic('check')} Backup restored: ${esc(S.name)}, Day ${Math.min(today(), E.LEN)}.${real ? ' Settings can bring back what was here.' : ''}`, 'good', 4200);
   return true;
 }
+MODALS.replace = m => `<div class="mbox replace">
+  <p class="pill">${ic('upload')} Restore a backup</p>
+  <h2 class="mh">Replace your progress?</h2>
+  <p class="line">${ic('flag')}<span>On this phone now: <b>Day ${m.was.day}, level ${m.was.level}</b>.</span></p>
+  <p class="line up">${ic('download')}<span>The backup${m.now.at ? ' from ' + esc(longDate(m.now.at)) : ''}: <b>${esc(m.now.name)}, Day ${m.now.day}, level ${m.now.level}</b>.</span></p>
+  <p class="mtext small">What is here now is kept aside. Settings can bring it back.</p>
+  <button class="key or big" data-act="restoreYes">Replace</button>
+  <button class="key gh big" data-act="closeModal">Cancel</button>
+</div>`;
+acts.restoreYes = () => { const m = ui.modal; if (!m || m.id !== 'replace') return; closeModal(); applyBackup(m.raw, true); };
+// Puts back the save that a restore replaced, and keeps the restored one aside in its place, so this can be undone too.
+const beforeRestore = () => { try { const raw = localStorage.getItem(BEFORE), s = raw ? E.load(raw) : null; return s && s.program ? s : null; } catch (e) { return null; } };
+acts.unrestore = t => {
+  const s = beforeRestore(); if (!s) { try { localStorage.removeItem(BEFORE); } catch (e) {} render(); return; }
+  if (!sure(t, `${ic('undo')}<span><b>Tap again to bring it back</b><small>What is here now is kept aside in its place.</small></span>`)) return;
+  const was = realSave();
+  try { localStorage.setItem(BEFORE, JSON.stringify(was)); } catch (e) {}
+  S = s; labSave.drop(); ui.pages = []; ui.sheet = null; ui.tab = 'home'; ui.day = 0;
+  const ev = E.settle(S, now()); ui.seen = E.today(S, now()); commit(); afterSettle(ev);
+  toast(`${ic('undo')} Back to ${esc(S.name)}, Day ${Math.min(today(), E.LEN)}.`, 'good', 3600);
+};
 SHEETS.restore = p => `<div class="sh-body bk">
   <h2 class="sh-h">Restore a backup</h2>
   <p class="mtext">${S && S.program && !S.sample ? 'It takes the place of what is on this device now.' : 'Pick up where a backup left off.'} A backup is a file, or the same thing copied as text.</p>
@@ -210,6 +240,6 @@ MODALS.start = () => `<div class="mbox start">
   <p class="pill">${ic('flag')} The program has started</p>
   <h2 class="stamp">Day 1</h2>
   <p class="mtext">Today is light on purpose: ${Math.min(3, E.tasksOn(S, 1).length)} quests. One more opens each day until the whole program is in play.</p>
-  <ul class="rules"><li>${ic('flame')}<span><b>Two tasks</b> a day keep your streak alive.</span></li><li>${ic('trend')}<span>Goals step up <b>once a week</b>, all the way to Day 66.</span></li><li>${ic('clock')}<span>A new day starts at <b>4:00</b>.</span></li></ul>
+  <ul class="rules"><li>${ic('flame')}<span><b>Two tasks</b> a day keep your streak alive.</span></li>${S.program.late ? `<li>${ic('moon')}<span>Starting in the evening? <b>Tonight counts</b> if you do two, and cannot be missed if you don't.</span></li>` : ''}<li>${ic('trend')}<span>Goals step up <b>once a week</b>, all the way to Day 66.</span></li><li>${ic('clock')}<span>A new day starts at <b>4:00</b>.</span></li></ul>
   <button class="key or big" data-act="closeModal">Let’s go</button>
 </div>`;

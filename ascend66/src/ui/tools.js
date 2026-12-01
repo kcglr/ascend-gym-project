@@ -44,7 +44,7 @@ PAGES.focus = () => {
     <p class="fine center">Phone face down, one thing open. A bell rings at the end.${mins ? ' You have focused for ' + E.span(mins) + ' today.' : ''}</p></div>`;
   const left = focusLeft(f);
   return `${phead('Focus timer')}<div class="pbody tool run">${ring('fo', 1 - left / (f.min * 60000), mmss(left / 1000), f.paused ? 'paused' : 'stay with it')}
-    <p class="sub center">${f.min} minute block. Leaving this page does not stop the clock.</p>
+    <p class="sub center">${f.min}-minute block. Leaving this page does not stop the clock.</p>
     <div class="row"><button class="key gh big" data-act="foPause">${f.paused ? ic('play') + 'Resume' : ic('pause') + 'Pause'}</button><button class="key gh big" data-act="foStop">${ic('x')}Stop</button></div></div>`;
 };
 acts.foPick = (t, m) => { ui.fmin = Number(m); sfx.tap(); render(); };
