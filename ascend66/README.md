@@ -64,7 +64,7 @@ a bar while the clock is ahead, and "Back to real time" puts everything back.
 | `tests/engine.test.js` | 44 rule tests. |
 | `tests/ui.test.js` | 20 checks that drive the page in a phone-sized browser with a fixed clock: the opening, the board, sheets, journal, league and friends, tools, a new day arriving, the Lab, backup and restore as a file and as text, Hard Mode, the last day, every screen at 390 and 320 px, and the Artifact form with and without the viewer's file save. `W=320 H=568 node ascend66/tests/ui.test.js` runs all of it on the smallest phone. |
 | `tests/pwa.test.js` | 8 checks of the installable app and of the top of the site: install tags and manifest, the offline copy, a new version arriving in use and at launch, the main link forwarding here, and a phone that kept the first app being moved over (both apps kept, the first app left open, this app opened directly) with the first app's worker and copy cleared and both saves kept. |
-| `tests/native.test.js` | 7 checks of the page as the native app carries it, with a stand-in for the native side that writes down every call: it runs from its own folder with no worker and nothing fetched from outside, a tick becomes a native haptic on an iPhone and keeps its length on Android, a backup file goes to the share sheet, a closed sheet is not an error, a build without the plugins still works, and the app says once in the log that it is up. |
+| `tests/native.test.js` | 11 checks of the page as the native app carries it, with a stand-in for the native side that writes down every call and keeps files: it runs from its own folder with no worker and nothing fetched from outside, a tick becomes a native haptic on an iPhone and keeps its length on Android, a backup file goes to the share sheet, a closed sheet is not an error, a build without the plugins still works, every save is also written into the app's own files and not more often than needed, the save comes back from there when the phone has cleared web storage, a phone that does not answer does not keep the app from opening, erasing everything erases the copy too, and the app says once in the log that it is up. |
 | `tests/gallery.js` | Saves a picture of every screen for looking at the design. |
 
 ## Build and test
@@ -87,7 +87,7 @@ on GitHub.
 ## The native app
 
 `native/` wraps the page in a real app with [Capacitor](https://capacitorjs.com/) 8. The app
-carries `dist/native66/` inside it: one page, its 13 pictures and its fonts. Nothing is loaded
+carries `dist/native66/` inside it: one page, its 23 pictures and its fonts. Nothing is loaded
 from the web, so it opens without a connection from the first start, and a new version is a new
 build of the app.
 
