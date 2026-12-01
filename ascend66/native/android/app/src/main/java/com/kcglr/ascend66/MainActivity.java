@@ -1,4 +1,4 @@
-package io.github.kcglr.ascend66;
+package com.kcglr.ascend66;
 
 import com.getcapacitor.BridgeActivity;
 

@@ -2,6 +2,6 @@
 <resources>
     <string name="app_name">Ascend 66</string>
     <string name="title_activity_main">Ascend 66</string>
-    <string name="package_name">io.github.kcglr.ascend66</string>
-    <string name="custom_url_scheme">io.github.kcglr.ascend66</string>
+    <string name="package_name">com.kcglr.ascend66</string>
+    <string name="custom_url_scheme">com.kcglr.ascend66</string>
 </resources>

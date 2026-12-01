@@ -110,11 +110,11 @@ build of the app.
   nobody, collects nothing, and reads file dates inside its own folder (the file plugin does).
   `Info.plist` says the app uses no encryption of its own, and why it asks for the camera and
   the photos.
-- **Name and identifier.** `capacitor.config.json` says `Ascend 66` and `io.github.kcglr.ascend66`.
-  The identifier is a placeholder until the owner names the one of their developer account; it is
-  also in `ios/App/App.xcodeproj/project.pbxproj` and `android/app/build.gradle`. It has to be
-  final before anyone keeps real progress in the app, because a phone treats another identifier
-  as another app.
+- **Name and identifier.** `capacitor.config.json` says `Ascend 66` and `com.kcglr.ascend66`, the
+  identifier of the owner's Apple developer account. It is also in
+  `ios/App/App.xcodeproj/project.pbxproj`, in `android/app/build.gradle` and in the folder of
+  `MainActivity.java`. It stays as it is: a phone treats another identifier as another app, so
+  progress kept under this one would not follow.
 - **Versions.** The app is version 0.1.0 (`MARKETING_VERSION` in the Xcode project, `versionName`
   in `android/app/build.gradle`). A TestFlight build gets the date and time as its build number.
 - **Icons and launch screens** inside `native/` are drawn by `node ascend66/art/icons.js native`.
