@@ -634,6 +634,8 @@ test('a long absence ends the run quietly, without the Day achievements', () => 
     if (!hard) {
       assert.deepEqual(ev.filter(e => e.type === 'finished'), [{ type: 'finished', quiet: true }]);
       assert.equal(E.lastActive(S), 3);
+      E.begin(S, QUIZ, HABITS, {}, on(S, 100, 10));
+      assert.equal(S.past[S.past.length - 1].day, 3, 'Earlier runs says Day 3, not Day 66');
     } else assert.ok(types(ev).includes('reset') && !types(ev).includes('finished'), types(ev).join(', '));
   }
 });
@@ -657,6 +659,7 @@ test('the journal of a run that ends is kept, with its own photos', () => {
   E.restart(S, on(S, 6));
   const run = S.past[S.past.length - 1];
   assert.equal(run.id, id);
+  assert.equal(run.day, 6, 'a run the player ends reached the day it was ended on');
   assert.notEqual(S.program.id, id, 'the new run keeps its photos apart');
   assert.deepEqual(run.journal.map(j => j.d), [1, 2, 3, 4, 5]);
   assert.equal(run.journal[0].note, 'Day 1 went fine.');

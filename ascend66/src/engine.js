@@ -472,7 +472,9 @@ const E66 = (() => {
   // and photos of its days. Photos stay under the run's own id, so the next run starts with a new one.
   function archive(S, now, why) {
     const P = S.program; if (!P) return;
-    const c = counts(S, now), day = Math.max(1, Math.min(lastActive(S), P.len)), journal = [];
+    // How far the run got: the day the player is on when they end it themselves, or the last day they did something when
+    // the run ended without them (a Hard Mode fall found on return, or a run whose 66 days ran out).
+    const t = today(S, now), c = counts(S, now), day = t <= P.len && why !== 'hard' ? Math.max(1, t) : Math.max(1, Math.min(lastActive(S), P.len)), journal = [];
     for (let d = 1; d <= P.len; d++) {
       const r = S.days[d]; if (!r) continue;
       const note = r.note && r.note.trim() ? r.note : '';
