@@ -79,18 +79,24 @@ acts.tab = (t, id) => {
 };
 
 // ---------- what follows from a change: one place decides how loudly each thing is celebrated ----------
+// Rewards earned while the player is typing (a journal note) wait until the keyboard is put away, then play together.
+let held = [];
+function release() { if (!held.length || isField(document.activeElement)) return; const ev = held; held = []; celebrate(ev); }
 function celebrate(ev, opt) {
   opt = opt || {};
+  if (isField(document.activeElement)) { held = held.concat(ev); return; }
   const get = t => ev.filter(e => e.type === t), one = t => get(t)[0];
   const clear = one('clear'), kill = one('kill'), level = one('level'), streak = one('streak'), mile = one('milestone');
   for (const e of get('fed')) { const t = E.task(S, e.id); if (t) toast(`${ic('check')} Counted toward <b>${esc(E.title(t, today()))}</b>`, 'good'); }
-  for (const e of get('bonus')) if (!opt.quiet) toast(`${ic('spark')} +${e.xp} XP`, 'xp', 1600);
+  const bonus = get('bonus').reduce((n, e) => n + e.xp, 0);
+  if (one('noteTick')) { sfx.done(); toast(`${ic('feather')} Journal task ticked.${bonus ? ` +${bonus} XP` : ''}`, 'good'); }
+  else if (bonus && !opt.quiet) toast(`${ic('spark')} +${bonus} XP`, 'xp', 1600);
   for (const e of get('penalty')) toast(`${ic('ban')} Hard Mode: -${e.xp} XP for skipping`, 'bad');
   if (clear) showModal('clear', { xp: S.xpLog[E.dayKey(now())] || 0, streak: E.streak(S, today()), level: level ? level.n : 0, kill, mile, enter: () => { sfx.clear(); buzz([20, 40, 20, 40, 60]); fx.rise(90); } });
   else {
     if (kill) { if (kill.foe.boss || kill.gear) showModal('kill', { kill, enter: () => { sfx.hit(); buzz([30, 30, 80]); fx.confetti([tok('--or'), tok('--cream'), tok('--orhi')]); } }); else { toast(`${ic('sword')} <b>${esc(kill.foe.name)}</b> falls. +${kill.xp} XP`, 'kill', 3000); sfx.hit(); } }
     if (level) showModal('level', { n: level.n, enter: () => { sfx.level(); buzz([20, 30, 60]); fx.rise(70); } });
-    if (mile) toast(`${ic('flame')} ${mile.n} day streak. +${mile.xp} XP`, 'xp', 3200);
+    if (mile) toast(`${ic('flame')} ${mile.n}-day streak. +${mile.xp} XP`, 'xp', 3200);
     else if (streak && streak.n > 1) toast(`${ic('flame')} Streak safe: <b>${streak.n} days</b>`, 'fire', 2600);
   }
   const ach = get('ach');

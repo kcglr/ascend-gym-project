@@ -64,7 +64,84 @@ const E66 = (() => {
       if (s[k] == null) s[k] = f[k];
       else if (f[k] && typeof f[k] === 'object' && !Array.isArray(f[k])) for (const j of Object.keys(f[k])) if (s[k][j] == null) s[k][j] = f[k][j];
     }
-    if (s.program && !Array.isArray(s.program.tasks)) return null;
+    return clean(s);
+  }
+  // A save from disk or from a backup is rebuilt field by field, each of its own type and size, so a damaged or hand-made
+  // file can neither break the rules nor put markup on a screen. Answers null when its program cannot be used.
+  const isObj = v => !!v && typeof v === 'object' && !Array.isArray(v);
+  const fnum = (v, lo, hi, d) => { v = typeof v === 'boolean' ? NaN : Number(v); return v === v && isFinite(v) ? clamp(v, lo, hi) : d; };
+  const fint = (v, lo, hi, d) => { const n = fnum(v, lo, hi, d); return n === d ? d : Math.round(n); };
+  const fstr = (v, n) => (typeof v === 'string' ? v : v == null ? '' : String(v)).slice(0, n);
+  const fid = v => (typeof v === 'string' && /^[\w.:-]{1,48}$/.test(v) ? v : null);       // ids end up inside markup: letters, digits, _ . : - only
+  const fdate = v => (typeof v === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(v) ? v : null);
+  const flist = (v, fn) => (Array.isArray(v) ? v : []).filter(isObj).map(fn).filter(Boolean);
+  const fmap = (v, key, fn) => { const out = {}; if (isObj(v)) for (const k of Object.keys(v)) { const kk = key(k); if (kk != null) { const x = fn(v[k], kk); if (x != null) out[kk] = x; } } return out; };
+  const TS = 9e15;
+  function cleanTask(t) {
+    const id = fid(t.id); if (!id) return null;
+    const o = { id, habit: D.HABITS[t.habit] ? t.habit : null, diff: fint(t.diff, 1, 3, 2), freq: fint(t.freq, 1, 7, 7) };
+    o.days = Array.isArray(t.days) ? t.days.map(d => fint(d, 0, 6, 0)).filter((d, i, a) => a.indexOf(d) === i) : FREQ_DAYS[o.freq].slice();
+    o.start = fint(t.start, 1, LEN, 1);
+    if (t.end != null) o.end = fint(t.end, 0, LEN, 0);
+    if (t.from != null) { o.from = fnum(t.from, 0, 1e6, 0); o.to = fnum(t.to, 0, 1e6, o.from); }
+    if (t.title != null) o.title = fstr(t.title, 40);
+    if (!o.habit) {
+      o.name = fstr(t.name || t.title || 'My task', 40); o.kind = t.kind === 'count' ? 'count' : 'check';
+      o.stat = fmap(t.stat, k => (D.STATS.some(s => s.id === k) ? k : null), v => fnum(v, 0, 1, null));
+      if (!Object.keys(o.stat).length) o.stat = { dis: 1 };
+      o.art = /^[a-z0-9-]{1,24}$/.test(t.art) ? t.art : 'desk'; o.icon = /^[a-z0-9-]{1,24}$/.test(t.icon) ? t.icon : 'spark';
+      o.why = fstr(t.why, 200);
+      if (o.kind === 'count') { o.unit = fstr(t.unit || 'times', 8); o.round = fnum(t.round, .001, 1e4, 1); o.step = fnum(t.step, .001, 1e5, 1); if (o.from == null) o.from = o.to = 1; }
+    }
+    if (Array.isArray(t.was)) o.was = flist(t.was, w => ({ until: fint(w.until, 0, LEN, 0), freq: fint(w.freq, 1, 7, 7), days: Array.isArray(w.days) ? w.days.map(d => fint(d, 0, 6, 0)) : FREQ_DAYS[7].slice(), diff: fint(w.diff, 1, 3, 2), from: w.from == null ? undefined : fnum(w.from, 0, 1e6, 0), to: w.to == null ? undefined : fnum(w.to, 0, 1e6, 0) })).sort((a, b) => a.until - b.until);
+    if (t.ups != null) o.ups = fint(t.ups, 0, 10, 0);
+    return o;
+  }
+  function clean(s) {
+    s.name = fstr(s.name, 20); s.seed = fint(s.seed, 1, 2147483647, 1); s.xp = fint(s.xp, 0, 1e9, 0); s.best = fint(s.best, 0, 1e4, 0); s.sample = !!s.sample;
+    s.xpLog = fmap(s.xpLog, fdate, v => fint(v, 0, 1e6, 0));
+    s.quiz = isObj(s.quiz) ? fmap(s.quiz, k => (D.QUIZ.some(q => q.id === k) ? k : null), v => fint(v, 0, 4, 1)) : null;
+    s.base = isObj(s.base) ? fmap(s.base, k => (D.STATS.some(x => x.id === k) ? k : null), v => fint(v, 0, 99, 30)) : null;
+    if (s.program != null) {
+      const P = s.program;
+      if (!isObj(P) || !Array.isArray(P.tasks) || !fdate(P.start)) return null;
+      const tasks = P.tasks.filter(isObj).map(cleanTask);
+      if (tasks.some(x => !x)) return null;
+      s.program = { id: fid(P.id) || 'p0', start: P.start, late: !!P.late, len: LEN, hard: !!P.hard, char: P.char !== false, tasks,
+        settled: fint(P.settled, 0, LEN, 0), pass: fint(P.pass, 0, LEN, 0), fails: fint(P.fails, 0, 1e4, 0), resets: fint(P.resets, 0, 1e4, 0),
+        marks: fmap(P.marks, k => (MILESTONES[k] ? k : null), () => 1), finished: fdate(P.finished), n: fint(P.n, 0, 1e4, 0) };
+    }
+    s.days = fmap(s.days, k => (/^\d+$/.test(k) && k >= 1 && k <= LEN ? String(Number(k)) : null), r => {
+      if (!isObj(r)) return null;
+      const o = { t: fmap(r.t, fid, e => { if (!isObj(e)) return null; const x = { v: fnum(e.v, 0, 1e6, 0), done: fint(e.done, 0, TS, 0), skip: fint(e.skip, 0, TS, 0), xp: fint(e.xp, 0, 1e3, 0) }; if (e.pen != null) x.pen = fint(e.pen, 0, 1e3, 0); return x; }) };
+      for (const f of ['bonus', 'won', 'mood', 'noted', 'closed', 'photo']) if (r[f] != null) o[f] = fint(r[f], 0, f === 'mood' ? 5 : TS, 0);
+      if (r.note != null) o.note = fstr(r.note, 2000);
+      return o;
+    });
+    const L = isObj(s.life) ? s.life : {};
+    s.life = { tasks: fint(L.tasks, 0, 1e7, 0), perfect: fint(L.perfect, 0, 1e7, 0), journal: fint(L.journal, 0, 1e7, 0), mood: fint(L.mood, 0, 1e7, 0), habit: fmap(L.habit, k => (D.HABITS[k] ? k : null), v => fint(v, 0, 1e7, 0)), day: fint(L.day, 0, LEN, 0) };
+    s.ach = fmap(s.ach, k => (D.ACH.some(a => a.id === k) ? k : null), fdate);
+    s.seen = isObj(s.seen) ? s.seen : {};
+    s.cards = fmap(s.cards, fdate, c => (isObj(c) ? { q: fint(c.q, 0, D.QUOTES.length - 1, 0), r: fint(c.r, 0, D.RARITY.length - 1, 0) } : null));
+    s.deck = fmap(s.deck, k => (/^\d+$/.test(k) && k < D.QUOTES.length ? k : null), v => fint(v, 1, D.RARITY.length, 1));
+    const month = v => (typeof v === 'string' && /^\d{4}-\d{2}$/.test(v) ? v : null);
+    s.season = isObj(s.season) && month(s.season.id) ? { id: s.season.id, oath: fstr(s.season.oath, 60), joined: fdate(s.season.joined) || s.season.id + '-01' } : null;
+    s.seasons = flist(s.seasons, x => (month(x.id) ? { id: x.id, xp: fint(x.xp, 0, 1e9, 0), tier: fstr(x.tier, 20), oath: fstr(x.oath, 60) } : null));
+    s.friends = flist(s.friends, f => ({ name: fstr(f.name, 20), day: fint(f.day, 0, 1e4, 0), streak: fint(f.streak, 0, 1e4, 0), level: fint(f.level, 0, 1e4, 0), xp: fint(f.xp, 0, 1e9, 0), tier: fstr(f.tier || 'Bronze III', 20), oath: fstr(f.oath, 60), todayDone: fint(f.todayDone, 0, 100, 0),
+      recent: (Array.isArray(f.recent) ? f.recent : []).slice(0, 5).filter(Array.isArray).map(r => [fstr(r[0], 48), fint(r[1], 0, 1e4, 0), fint(r[2], 0, 1e4, 0)]), at: fdate(f.at) || '', uid: fint(f.uid, 0, 2147483647, 0), added: fdate(f.added) || '', ...(f.sample ? { sample: true } : {}) }));
+    const h = isObj(s.hero) ? s.hero : {}, gear = (Array.isArray(h.gear) ? h.gear : []).filter((g, i, a) => D.GEAR.some(x => x.id === g) && a.indexOf(g) === i);
+    s.hero = { gear, on: fmap(h.on, k => (D.SLOTS.some(x => x.id === k) ? k : null), g => (gear.includes(g) ? g : null)), kills: fint(h.kills, 0, 1e6, 0), bosses: fint(h.bosses, 0, 1e6, 0) };
+    const T = isObj(s.tools) ? s.tools : {}, log = x => { const o = { at: fint(x.at, 0, TS, 0), min: fnum(x.min, 0, 1e4, 0) }; if (x.id != null) o.id = fid(x.id) || 'box'; return o; };
+    s.tools = { focus: flist(T.focus, log), calm: flist(T.calm, log), lock: flist(T.lock, log),
+      lifts: flist(T.lifts, x => ({ at: fint(x.at, 0, TS, 0), name: fstr(x.name, 40), min: fnum(x.min, 0, 1e4, 0), sets: fint(x.sets, 0, 1e4, 0), vol: fint(x.vol, 0, 1e9, 0), moves: (Array.isArray(x.moves) ? x.moves : []).filter(Array.isArray).map(m => [fstr(m[0], 40), fint(m[1], 0, 1e3, 0)]) })),
+      books: fmap(T.books, fid, fdate), fuel: fmap(T.fuel, fdate, l => (Array.isArray(l) ? l.filter(isObj).map(f => ({ n: fstr(f.n, 40), k: fint(f.k, 0, 1e5, 0), p: fint(f.p, 0, 1e4, 0) })) : null)),
+      cap: fmap(T.cap, fdate, c => fmap(c, fid, v => fint(v, 0, 1e3, 0))) };
+    s.past = flist(s.past, x => ({ id: fid(x.id) || 'p0', start: fdate(x.start) || '', end: fdate(x.end) || '', why: ['new', 'hard', 'restart'].includes(x.why) ? x.why : 'new', day: fint(x.day, 0, LEN, 0),
+      tasks: fint(x.tasks, 0, 1e6, 0), perfect: fint(x.perfect, 0, 1e6, 0), best: fint(x.best, 0, 1e4, 0), hard: !!x.hard, habits: fint(x.habits, 0, 100, 0),
+      journal: flist(x.journal, j => ({ d: fint(j.d, 1, LEN, 1), date: fdate(j.date) || '', note: fstr(j.note, 2000), mood: fint(j.mood, 0, 5, 0), photo: j.photo ? 1 : 0, done: fint(j.done, 0, 100, 0), of: fint(j.of, 0, 100, 0) })) }));
+    s.dismissed = fmap(s.dismissed, fid, () => 1);
+    const st = isObj(s.settings) ? s.settings : {};
+    s.settings = { sound: st.sound !== false, haptic: st.haptic !== false, voice: st.voice !== false, shift: fnum(st.shift, -1e12, 1e12, 0) };
     return s;
   }
   function backup(S, now) {
@@ -106,15 +183,19 @@ const E66 = (() => {
     return t;
   }
   // Day 1 is light on purpose: the three easiest tasks, then one more opens each day.
-  function ramp(tasks) {
-    const order = tasks.map((t, i) => [t, i]).sort((a, b) => a[0].diff - b[0].diff || a[1] - b[1]);
+  // Day 1 holds the three easiest tasks, and one more opens each day. A run begun in the evening keeps "Wake up by" for a later day.
+  function ramp(tasks, late) {
+    const later = t => (late && t.habit === 'wake' ? 1 : 0);
+    const order = tasks.map((t, i) => [t, i]).sort((a, b) => later(a[0]) - later(b[0]) || a[0].diff - b[0].diff || a[1] - b[1]);
     order.forEach((o, i) => { o[0].start = Math.min(5, 1 + Math.max(0, i - 2)); });
     return tasks;
   }
+  // A run begun from five in the evening on has only a few hours of Day 1 left, so that day can be kept but never missed.
+  const lateStart = now => { const h = new Date(now).getHours(); return h >= 17 || h < 4; };
   function buildProgram(quiz, habits, opt, now) {
     opt = opt || {};
-    const tasks = ramp(habits.filter(h => D.HABITS[h]).map(h => makeTask(h, quiz, quiz.pace, opt.hero)));
-    return { id: 'p' + now.toString(36), start: dayKey(now), len: LEN, hard: !!opt.hard, char: opt.char !== false, tasks, settled: 0, pass: 0, fails: 0, resets: 0, marks: {}, finished: null, n: 0 };
+    const tasks = ramp(habits.filter(h => D.HABITS[h]).map(h => makeTask(h, quiz, quiz.pace, opt.hero)), lateStart(now));
+    return { id: 'p' + now.toString(36), start: dayKey(now), late: lateStart(now), len: LEN, hard: !!opt.hard, char: opt.char !== false, tasks, settled: 0, pass: 0, fails: 0, resets: 0, marks: {}, finished: null, n: 0 };
   }
   function begin(S, quiz, habits, opt, now) {
     S.quiz = quiz; S.base = baseRating(quiz);
@@ -127,17 +208,20 @@ const E66 = (() => {
   const today = (S, now) => (S.program ? diffDays(dayKey(now), S.program.start) + 1 : 0);
   const dateOf = (S, day) => addDays(S.program.start, day - 1);
   const weekdayOf = (S, day) => noon(dateOf(S, day)).getDay();
+  // A task's plan on a given day. An edit applies from the day it is made, so the days before keep the plan they had.
+  const sched = (t, day) => { if (t.was) for (const w of t.was) if (day <= w.until) return w; return t; };
   function tasksOn(S, day) {
     const P = S.program;
     if (!P || day < 1 || day > P.len) return [];
     const wd = weekdayOf(S, day);
-    return P.tasks.filter(t => day >= (t.start || 1) && (!t.end || day <= t.end) && (t.freq >= 7 || t.days.includes(wd)));
+    return P.tasks.filter(t => { const s = sched(t, day); return day >= (t.start || 1) && (!t.end || day <= t.end) && (s.freq >= 7 || s.days.includes(wd)); });
   }
   // What a task asks for on a given day. It steps up once a week and reaches its goal in the last week.
   function target(t, day) {
-    if (t.from == null) return null;
+    const s = sched(t, day);
+    if (s.from == null) return null;
     const p = Math.min(1, Math.floor((Math.max(1, day) - 1) / 7) / 9);
-    return snap(t.from + (t.to - t.from) * p, H(t).round || 1);
+    return snap(s.from + (s.to - s.from) * p, H(t).round || 1);
   }
   function title(t, day) {
     if (t.title) return t.title;
@@ -161,8 +245,13 @@ const E66 = (() => {
   }
   const doneCount = (S, day) => tasksOn(S, day).filter(t => { const e = entry(S, day, t.id); return e && e.done; }).length;
   function allDone(S, day) { const ts = tasksOn(S, day); return ts.length > 0 && ts.every(t => { const e = entry(S, day, t.id); return e && e.done; }); }
-  // A day keeps the streak when two tasks are done (or the only one, on a day that has just one).
-  function kept(S, day) { const n = tasksOn(S, day).length; return n ? doneCount(S, day) >= Math.min(2, n) : null; }
+  // A day keeps the streak when two tasks are done (or the only one, on a day that has just one). The first day of a run
+  // begun in the evening is kept by two tasks, and otherwise left out: it neither breaks the streak nor costs the pass.
+  function kept(S, day) {
+    const n = tasksOn(S, day).length; if (!n) return null;
+    const ok = doneCount(S, day) >= Math.min(2, n);
+    return !ok && day === 1 && S.program.late ? null : ok;
+  }
   // Today only counts once it is safe; until then the streak of the days before it still stands.
   function streak(S, day) {
     let n = 0;
@@ -273,9 +362,9 @@ const E66 = (() => {
     if (!P) return out;
     for (let d = 1; d <= P.len; d++) for (const t of tasksOn(S, d)) {
       if (onlyDone) { const e = entry(S, d, t.id); if (!e || !e.done) continue; }
-      const st = H(t).stat || { dis: 1 };
-      for (const k of Object.keys(st)) out[k] += t.diff * st[k];
-      out.dis += t.diff * .1; out.con += t.diff * .1;            // every kept promise builds a little of both
+      const st = H(t).stat || { dis: 1 }, diff = sched(t, d).diff;
+      for (const k of Object.keys(st)) out[k] += diff * st[k];
+      out.dis += diff * .1; out.con += diff * .1;                // every kept promise builds a little of both
     }
     return out;
   }
@@ -315,7 +404,7 @@ const E66 = (() => {
       if (r.note && r.note.trim()) c.journal++;
       if (r.mood) c.mood++;
     }
-    c.day = Math.max(S.life.day, S.program ? clamp(today(S, now), 0, S.program.len) : 0);
+    c.day = Math.max(S.life.day, S.program ? Math.min(lastActive(S), S.program.len) : 0);
     c.streak = S.best; c.level = level(S.xp).n;
     c.focus = S.tools.focus.length; c.calm = S.tools.calm.length; c.lift = S.tools.lifts.length; c.books = Object.keys(S.tools.books).length;
     c.kills = S.hero.kills + S.hero.bosses; c.bosses = S.hero.bosses; c.cards = Object.keys(S.deck).length;
@@ -338,7 +427,7 @@ const E66 = (() => {
   };
   function ratio(S, from, to) {
     let got = 0, all = 0;
-    for (let d = Math.max(1, from); d <= to; d++) for (const t of tasksOn(S, d)) { all += t.diff; const e = entry(S, d, t.id); if (e && e.done) got += t.diff; }
+    for (let d = Math.max(1, from); d <= to; d++) for (const t of tasksOn(S, d)) { const w = sched(t, d).diff; all += w; const e = entry(S, d, t.id); if (e && e.done) got += w; }
     return all ? got / all : 0;
   }
   // The shadow of the day falls when three quarters of the day's work is done. A boss looks at the whole week, and
@@ -373,17 +462,38 @@ const E66 = (() => {
   function equip(S, id) { const g = D.GEAR.find(x => x.id === id); if (g && S.hero.gear.includes(id)) S.hero.on[g.slot] = id; }
 
   // ----- days that passed while the app was closed -----
+  // The last day of this run on which the player did something: a task, a mood or a note.
+  function lastActive(S) {
+    let n = 0;
+    for (const k of Object.keys(S.days)) { const r = S.days[k], d = Number(k); if (d > n && ((r.mood || (r.note && r.note.trim())) || Object.keys(r.t || {}).some(id => r.t[id].done))) n = d; }
+    return n;
+  }
+  // A run that ends (a new program, a restart, a Hard Mode fall) is kept in S.past, with its journal: the notes, moods
+  // and photos of its days. Photos stay under the run's own id, so the next run starts with a new one.
   function archive(S, now, why) {
     const P = S.program; if (!P) return;
-    const c = counts(S, now), day = clamp(today(S, now), 1, P.len);
-    S.past.push({ id: P.id, start: P.start, end: dayKey(now), why, day, tasks: c.tasks - S.life.tasks, perfect: c.perfect - S.life.perfect, best: S.best, hard: P.hard, habits: P.tasks.filter(t => !t.end).length });
+    // How far the run got: the day the player is on when they end it themselves, or the last day they did something when
+    // the run ended without them (a Hard Mode fall found on return, or a run whose 66 days ran out).
+    const t = today(S, now), c = counts(S, now), day = t <= P.len && why !== 'hard' ? Math.max(1, t) : Math.max(1, Math.min(lastActive(S), P.len)), journal = [];
+    for (let d = 1; d <= P.len; d++) {
+      const r = S.days[d]; if (!r) continue;
+      const note = r.note && r.note.trim() ? r.note : '';
+      if (note || r.mood || r.photo) journal.push({ d, date: dateOf(S, d), note, mood: r.mood || 0, photo: r.photo ? 1 : 0, done: doneCount(S, d), of: tasksOn(S, d).length });
+    }
+    S.past.push({ id: P.id, start: P.start, end: dayKey(now), why, day, tasks: c.tasks - S.life.tasks, perfect: c.perfect - S.life.perfect, best: S.best, hard: P.hard, habits: P.tasks.filter(t => !t.end).length, journal });
     S.life = { tasks: c.tasks, perfect: c.perfect, journal: c.journal, mood: c.mood, habit: c.habit, day: Math.max(S.life.day, day) };
+  }
+  // A run that starts again keeps its tasks, but the plans of its old days and its raises belong to the old run.
+  function newRun(S, now) {
+    const P = S.program;
+    S.days = {}; P.id = 'p' + now.toString(36); P.start = dayKey(now); P.late = lateStart(now); P.settled = 0; P.pass = 0; P.marks = {}; P.finished = null;
+    for (const t of P.tasks) { delete t.was; delete t.ups; }
   }
   // Hard Mode: a day that did not keep the streak costs the one pass, and after that the run starts over at Day 1.
   function hardReset(S, now, ev, day) {
     const P = S.program;
     archive(S, now, 'hard');
-    S.days = {}; P.start = dayKey(now); P.settled = 0; P.pass = 0; P.marks = {}; P.resets++; P.finished = null;
+    newRun(S, now); P.resets++;
     ev.push({ type: 'reset', day });
     if (P.fails >= 2) ev.push({ type: 'hardExit' });
   }
@@ -391,6 +501,7 @@ const E66 = (() => {
     const ev = [], P = S.program;
     if (!P) return ev;
     const t = today(S, now), L0 = level(S.xp).n;
+    let reset = false;
     for (let d = P.settled + 1; d <= Math.min(t - 1, P.len); d++) {
       const r = rec(S, d), k = kept(S, d), n = tasksOn(S, d).length;
       r.closed = 1; P.settled = d;
@@ -400,11 +511,12 @@ const E66 = (() => {
         if (P.hard) {
           P.fails++;
           if (!P.pass) { P.pass = d; ev.push({ type: 'pass', day: d }); }
-          else { hardReset(S, now, ev, d); break; }
+          else { hardReset(S, now, ev, d); reset = true; break; }
         }
       } else if (k === true) P.fails = 0;
     }
-    if (t > P.len && !P.finished) { P.finished = dayKey(now); ev.push({ type: 'finished' }); }
+    // The run is over once its 66 days are behind it. If the last week of it went unplayed, it ends quietly: no finale.
+    if (!reset && t > P.len && !P.finished) { P.finished = dayKey(now); ev.push({ type: 'finished', quiet: lastActive(S) < P.len - 6 }); }
     if (S.season && S.season.id !== seasonId(now)) {
       const old = S.season, xp = seasonXp(S, old.id, old.joined);
       S.seasons.push({ id: old.id, xp, tier: tier(xp).label, oath: old.oath });
@@ -419,9 +531,9 @@ const E66 = (() => {
   function restart(S, now) {
     const P = S.program; if (!P) return;
     archive(S, now, 'restart');
-    S.days = {}; P.start = dayKey(now); P.settled = 0; P.pass = 0; P.fails = 0; P.marks = {}; P.finished = null; P.n++;
+    newRun(S, now); P.fails = 0; P.n++;
     for (const t of P.tasks.slice()) if (t.end) P.tasks.splice(P.tasks.indexOf(t), 1);
-    ramp(P.tasks);
+    ramp(P.tasks, P.late);
   }
 
   // ----- changing the program (not in Hard Mode) -----
@@ -459,8 +571,13 @@ const E66 = (() => {
     if (Object.keys(S.days).some(d => S.days[d].t[id])) t.end = day - 1; else P.tasks.splice(P.tasks.indexOf(t), 1);
     syncClear(S, day);
   }
-  function editTask(S, id, ch) {
+  function editTask(S, id, ch, now) {
     const t = task(S, id); if (!t || !canEdit(S)) return;
+    const day = now == null ? 1 : clamp(today(S, now), 1, S.program.len);
+    if ((ch.freq || ch.days || ch.diff || ch.to != null) && day > (t.start || 1)) {   // keep the plan the days before today had
+      const was = t.was || (t.was = []), last = was[was.length - 1];
+      if (!last || last.until < day - 1) was.push({ until: day - 1, freq: t.freq, days: t.days.slice(), diff: t.diff, from: t.from, to: t.to });
+    }
     if (ch.freq) { t.freq = clamp(ch.freq, 1, 7); t.days = FREQ_DAYS[t.freq].slice(); }
     if (ch.days) { t.days = ch.days.slice().sort(); t.freq = t.days.length; }
     if (ch.diff) t.diff = clamp(ch.diff, 1, 3);
@@ -638,15 +755,25 @@ const E66 = (() => {
     for (const s of D.SUGGEST) if (!S.dismissed[s.id] && (!s.need.length || s.need.some(has)) && !s.lack.some(has)) out.push({ kind: 'add', id: s.id, habit: s.habit, title: s.title, why: s.why });
     for (const t of P.tasks) {                                    // a task that has been easy for a week can go up a step
       if (t.end || t.from == null || !t.habit || H(t).kind !== 'count' || S.dismissed['up-' + t.id + '-' + Math.floor(day / 7)]) continue;
-      const w = week(S, t.id, day - 1).filter(x => x.on);
-      if (w.length >= 3 && w.every(x => x.done) && day > 7 && day < P.len - 7) out.push({ kind: 'raise', id: 'up-' + t.id + '-' + Math.floor(day / 7), task: t.id, title: 'Raise ' + H(t).name.toLowerCase(), why: 'You have not missed it in a week. The goal moves from ' + num(t.to) + ' to ' + num(snap(t.to * 1.2, H(t).round)) + ' ' + H(t).unit + '.', to: snap(t.to * 1.2, H(t).round) });
+      const w = week(S, t.id, day - 1).filter(x => x.on), to = raiseTo(t);
+      // Only near the top of the climb (this week's ask is at least 80% of the goal), at most twice a run, and never past the ceiling.
+      if (to && (t.ups || 0) < 2 && target(t, day) >= .8 * t.to && w.length >= 3 && w.every(x => x.done) && day > 7 && day < P.len - 7) {
+        const f = TITLES[t.habit];
+        out.push({ kind: 'raise', id: 'up-' + t.id + '-' + Math.floor(day / 7), task: t.id, title: f ? f(to) : 'Raise the goal', why: 'You have not missed it in a week. The Day 66 goal moves from ' + num(t.to) + ' to ' + num(to) + ' ' + H(t).unit + '.', to });
+      }
     }
     return out.slice(0, 5);
+  }
+  // A raise adds a tenth to the goal, up to a ceiling: the highest goal the questions can give, at the most intense pace.
+  function raiseTo(t) {
+    const h = H(t), round = h.round || 1, cap = Math.max(snap(Math.max.apply(null, h.to) * 1.2, round), D.HERO_TO[t.habit] || 0);
+    if (t.to >= cap) return 0;
+    return Math.min(cap, Math.max(t.to + round, snap(t.to * 1.1, round)));
   }
   function takeSuggestion(S, s, now) {
     S.dismissed[s.id] = 1;
     if (s.kind === 'add') return addTask(S, s.habit, now);
-    if (s.kind === 'raise') { editTask(S, s.task, { to: s.to }); return task(S, s.task); }
+    if (s.kind === 'raise') { const t = task(S, s.task); if (!t) return null; editTask(S, s.task, { to: s.to }, now); t.ups = (t.ups || 0) + 1; return t; }
     return null;
   }
 
@@ -684,7 +811,7 @@ const E66 = (() => {
 
   return { LEN, DAY, XP, CLEAR, DIFF, FREQ_DAYS, MILESTONES, D, dayKey, addDays, diffDays, dayStart, noon, rnd, hash, clock, span, num, fresh, load, backup, baseRating, suggest, makeTask, buildProgram, begin, task, today, dateOf, weekdayOf, tasksOn, target, title,
     progressText, freqText, H, entry, status, doneCount, allDone, kept, streak, taskStreak, level, need, complete, setAmount, addAmount, undo, skip, unskip, setMood, setNote, ratings, overall, klass, counts, achievements,
-    foe, battle, power, equip, gearBonus, settle, leaveHard, restart, canEdit, addTask, removeTask, editTask, seasonId, monthName, seasonXp, tier, joinSeason, board, myCode, readCode, addFriend, card, drawCard,
+    foe, battle, power, equip, gearBonus, settle, lastActive, leaveHard, restart, canEdit, addTask, removeTask, editTask, seasonId, monthName, seasonXp, tier, joinSeason, board, myCode, readCode, addFriend, card, drawCard,
     logFocus, logCalm, logLock, logLift, finishBook, logFood, dropFood, fuel, series, shifts, week, rates, suggestions, takeSuggestion, sample };
 })();
 if (typeof module !== 'undefined') module.exports = E66;

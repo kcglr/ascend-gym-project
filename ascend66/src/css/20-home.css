@@ -79,6 +79,7 @@
 .check .ic { width: 24px; height: 24px; stroke-width: 3; }
 button.check:active { transform: scale(.86); }
 .task.done .check { background: var(--cream); color: var(--oncr); box-shadow: 0 3px 0 var(--creamd); }
+.task.hit { pointer-events: none; }
 .task.hit .check { background: var(--or); border-color: var(--orhi); color: var(--onor); box-shadow: 0 0 24px rgba(var(--org), .8); animation: checkpop .45s var(--spring); }
 .task.hit .task-in { border-color: var(--or); box-shadow: 0 0 32px rgba(var(--org), .35); }
 .check.back { border-color: var(--line2); color: var(--mut); }

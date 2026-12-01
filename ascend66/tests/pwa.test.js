@@ -88,6 +88,16 @@ async function test(name, fn) {
   const retired = page => until(page, 'the first app’s worker and copy to go', async base => (await navigator.serviceWorker.getRegistrations()).every(r => new URL(r.scope).pathname !== base) && (await caches.keys()).every(k => !k.startsWith('ascend:')), BASE);
   // The page is served by this app's own worker (not by the first app's, whose scope also covers this folder).
   const ours = page => page.waitForFunction(() => { const c = navigator.serviceWorker.controller; return !!c && c.scriptURL.endsWith('/66/sw.js') && window.AppShell.offline; }, null, { timeout: 20000 });
+  // A tick plays for most of a second and can end in a window (the first task done is an achievement). Waits for it, and
+  // closes whatever it opened, so the next tap does not land on that window.
+  async function calm(page) {
+    await page.waitForFunction(() => !document.querySelector('.list .task.hit'));
+    for (let quiet = 0; quiet < 3;) {
+      const close = page.locator('.modal:not(.out) [data-act="closeModal"]');
+      if (await close.count()) { quiet = 0; await close.last().click(); await page.waitForFunction(() => !document.querySelector('.modal.out')); }
+      else { quiet++; await page.waitForTimeout(200); }
+    }
+  }
   const copies = page => page.evaluate(() => caches.keys());
   const workers = page => page.evaluate(async () => (await navigator.serviceWorker.getRegistrations()).map(r => new URL(r.scope).pathname).sort());
   const saved = (page, key) => page.evaluate(k => localStorage.getItem(k), key || KEY);
@@ -290,6 +300,7 @@ async function test(name, fn) {
     await ours(page);
     await page.click('.list .task .check');                                 // the app is in use: a version that arrives now waits to be asked
     await page.waitForFunction(k => JSON.parse(localStorage.getItem(k)).xp > 0, KEY);
+    await calm(page);                                                        // the first tick ends in an achievement window, which would cover Settings
     const before = await saved(page);
     site.setRoot(deploy('f00dfeed01'));
     await page.click('[data-act="page:settings"]');

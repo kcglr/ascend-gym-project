@@ -335,7 +335,8 @@ async function closeSheet() {
 }
 let modalN = 0;
 function showModal(id, p) { ui.queue.push(Object.assign({ id, n: ++modalN }, p || {})); pump(); }
-function pump() { if (!ui.modal && ui.queue.length) { ui.modal = ui.queue.shift(); render(); if (ui.modal.enter) ui.modal.enter(); } }
+// A window waits while the player is typing; the clock in main.js lets it in once the field is left.
+function pump() { if (!ui.modal && ui.queue.length && !isField(document.activeElement)) { ui.modal = ui.queue.shift(); render(); if (ui.modal.enter) ui.modal.enter(); } }
 async function closeModal() {
   const m = ui.modal; if (!m || m.out) return;
   m.out = true; render(); await wait(220);
