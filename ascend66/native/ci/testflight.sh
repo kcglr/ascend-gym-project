@@ -13,6 +13,10 @@ set -euo pipefail
 PROJECT="$(cd "$(dirname "$0")/../ios/App" && pwd)"
 WORK="${RUNNER_TEMP:-/tmp}/testflight"
 KEYS="$HOME/.appstoreconnect/private_keys"
+# A space or a line end that came along when a value was pasted is taken off.
+for name in TEAM KEY_ID ISSUER_ID; do
+  if [ -n "${!name:-}" ]; then printf -v "$name" '%s' "$(printf '%s' "${!name}" | tr -d '[:space:]')"; fi
+done
 
 need() {
   for name in "$@"; do
@@ -26,12 +30,17 @@ need() {
 case "${1:-}" in
   key)
     need TEAM KEY_ID ISSUER_ID PRIVATE_KEY
-    case "$PRIVATE_KEY" in
-      *"BEGIN PRIVATE KEY"*) ;;
-      *) echo "::error::APPSTORE_PRIVATE_KEY is not the text of a .p8 file: the line BEGIN PRIVATE KEY is not in it."; exit 1 ;;
-    esac
+    # The three ids have fixed shapes. One that looks different is said here, without the value, and the run
+    # goes on: Apple's answer decides.
+    odd() { echo "::warning::$1 does not look like $2. If Apple refuses the key further down, look at this value first."; }
+    TEN='^[A-Z0-9]{10}$'; GROUPS5='^[0-9a-fA-F]{8}(-[0-9a-fA-F]{4}){3}-[0-9a-fA-F]{12}$'
+    [[ "$TEAM" =~ $TEN ]] || odd APPLE_TEAM_ID "a team id (ten capital letters and digits, it has ${#TEAM} characters)"
+    [[ "$KEY_ID" =~ $TEN ]] || odd APPSTORE_KEY_ID "a key id (ten capital letters and digits, it has ${#KEY_ID} characters)"
+    [[ "$ISSUER_ID" =~ $GROUPS5 ]] || odd APPSTORE_ISSUER_ID "an issuer id (36 characters in five groups, it has ${#ISSUER_ID} characters)"
     mkdir -p "$KEYS"
-    (umask 077; printf '%s\n' "$PRIVATE_KEY" > "$KEYS/AuthKey_$KEY_ID.p8")
+    # p8.js checks that the secret is a key and writes it as the file Apple's tools want. It never prints the key.
+    if ! (umask 077; node "$(dirname "$0")/p8.js" > "$KEYS/AuthKey_$KEY_ID.p8"); then rm -f "$KEYS/AuthKey_$KEY_ID.p8"; exit 1; fi
+    echo "The key is in place."
     ;;
 
   archive)
