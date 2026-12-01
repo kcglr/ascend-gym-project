@@ -2,6 +2,7 @@
 # The steps that send the iPhone app to TestFlight, for the build on GitHub (.github/workflows/native.yml,
 # which also says what the repository has to hold for this). One step per call:
 #   testflight.sh key       writes the App Store Connect key to the place Apple's tools look in
+#   testflight.sh ask       asks Apple whether it takes the key, and whether the app exists under its identifier
 #   testflight.sh archive   builds the app for real phones, with a build number made of the date and time
 #   testflight.sh sign      lets Apple sign it with the certificate it keeps for the team, and makes the .ipa
 #   testflight.sh send      sends the .ipa to App Store Connect, where it shows up in TestFlight
@@ -43,6 +44,11 @@ case "${1:-}" in
     echo "The key is in place."
     ;;
 
+  ask)
+    need TEAM KEY_ID ISSUER_ID
+    node "$(dirname "$0")/ask-apple.js"
+    ;;
+
   archive)
     need TEAM
     mkdir -p "$WORK"
@@ -82,10 +88,22 @@ case "${1:-}" in
 </dict>
 </plist>
 PLIST
-    xcodebuild -exportArchive \
+    # Xcode says little when the signing fails ("No Account for Team") and keeps the reasons in a folder of
+    # notes. On a failure its short notes are shown, with the ids and anything like a pass taken out.
+    shown() { sed -E -e "s/$TEAM/(team)/g" -e "s/$KEY_ID/(key id)/g" -e "s/$ISSUER_ID/(issuer id)/g" -e 's/eyJ[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+/(pass)/g' -e 's/(Bearer|Authorization:?) +[^ ]+/\1 (hidden)/g' | cut -c1-600; }
+    if ! xcodebuild -exportArchive \
       -archivePath "$WORK/App.xcarchive" -exportOptionsPlist "$WORK/export.plist" -exportPath "$WORK/out" \
       -allowProvisioningUpdates \
-      -authenticationKeyPath "$KEYS/AuthKey_$KEY_ID.p8" -authenticationKeyID "$KEY_ID" -authenticationKeyIssuerID "$ISSUER_ID"
+      -authenticationKeyPath "$KEYS/AuthKey_$KEY_ID.p8" -authenticationKeyID "$KEY_ID" -authenticationKeyIssuerID "$ISSUER_ID" \
+      > "$WORK/export.log" 2>&1; then
+      shown < "$WORK/export.log"
+      NOTES="$(sed -n 's/.*Created bundle at path "\(.*\.xcdistributionlogs\)".*/\1/p' "$WORK/export.log" | head -1)"
+      # Only the short notes: the long ones can name the people of the team, and this log can be read by anyone.
+      if [ -n "$NOTES" ] && [ -s "$NOTES/IDEDistribution.critical.log" ]; then echo "--- Xcode's short notes (the last 40 lines) ---"; tail -40 "$NOTES/IDEDistribution.critical.log" | shown; fi
+      echo "::error::Apple did not sign the app. The lines above say why."
+      exit 1
+    fi
+    shown < "$WORK/export.log"
     ls -l "$WORK/out"
     ;;
 

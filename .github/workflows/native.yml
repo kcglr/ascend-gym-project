@@ -172,6 +172,8 @@ jobs:
         env:
           PRIVATE_KEY: ${{ secrets.APPSTORE_PRIVATE_KEY }}
         run: bash ascend66/native/ci/testflight.sh key
+      - name: Ask Apple whether it takes the key and knows the app
+        run: bash ascend66/native/ci/testflight.sh ask
       - name: Build the page
         run: node build.js
       - name: Put the page and the plugins into the iPhone project
