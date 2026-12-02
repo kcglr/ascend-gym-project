@@ -4,6 +4,9 @@ const obNew = step => ({ step: step || 'welcome', q: 0, quiz: {}, name: (S && !S
 const OB = {};
 function obView() { const o = ui.ob || (ui.ob = obNew()); return OB[o.step](o); }
 const OB_STEPS = ['name', 'quiz', 'scan', 'rating', 'pick', 'modes'];
+// The painting beside the opening on a wide screen: each question shows what it asks about, the rest show the poster.
+const QUIZ_ART = { wake: 't-wake', water: 't-water', move: 't-run', sleep: 't-sleep', phone: 't-screen', read: 't-read', focus: 't-deepwork', grit: 't-journal', self: 't-meditate', pace: 't-workout' };
+const obArt = o => (o.step === 'quiz' && QUIZ_ART[D.QUIZ[o.q].id]) || (o.step === 'pick' ? 't-walk' : 'hero');
 // The bar at the top of every step after the poster: a way back and how far along this is.
 function obTop(o) {
   const at = o.step === 'name' ? 0 : o.step === 'quiz' ? 1 + o.q : o.step === 'scan' || o.step === 'rating' ? QN + 1 : o.step === 'pick' ? QN + 2 : QN + 3;

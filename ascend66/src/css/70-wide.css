@@ -71,7 +71,8 @@
   /* ----- the opening: the painting on the left half, the steps on the right ----- */
   .flow #view { left: 50%; overflow: hidden auto; }                  /* the steps scroll as on a phone, in the right half */
   .flow #app { flex: 1 0 auto; height: auto; }
-  .flow #backdrop::before { left: 0; width: 50%; background: linear-gradient(90deg, rgba(10, 10, 18, 0) 62%, rgba(10, 10, 18, .75)), linear-gradient(180deg, rgba(10, 10, 18, .45), rgba(10, 10, 18, 0) 26%, rgba(10, 10, 18, 0) 66%, rgba(10, 10, 18, .7)), url(assets/hero.webp) 58% 30% / cover no-repeat, var(--bg); }
+  .flow #backdrop::before { left: 0; width: 50%; background: linear-gradient(90deg, rgba(10, 10, 18, 0) 62%, rgba(10, 10, 18, .75)), linear-gradient(180deg, rgba(10, 10, 18, .45), rgba(10, 10, 18, 0) 26%, rgba(10, 10, 18, 0) 66%, rgba(10, 10, 18, .7)), var(--obart, url(assets/hero.webp)) var(--obpos, 58% 30%) / cover no-repeat, var(--bg); transition: background .5s var(--out); }
+  /* Each question of the opening shows the painting of what it asks about (obArt in onboard.js). */
   .flow #backdrop { background: radial-gradient(60% 50% at 75% -10%, rgba(var(--org), .14), transparent 62%), radial-gradient(50% 40% at 100% 108%, rgba(124, 92, 255, .12), transparent 60%), var(--bg); }
   .looking #backdrop::before { background: linear-gradient(90deg, rgba(10, 10, 18, 0) 62%, rgba(10, 10, 18, .75)), linear-gradient(180deg, rgba(10, 10, 18, .45), rgba(10, 10, 18, 0) 26%, rgba(10, 10, 18, 0) 66%, rgba(10, 10, 18, .7)), url(assets/keepsake.webp) 50% 24% / cover no-repeat, var(--bg); }
   .ob-top.clear { position: sticky; }
