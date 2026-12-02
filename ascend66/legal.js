@@ -14,7 +14,7 @@ const shell = (title, lead, body) => `<!doctype html>
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>${esc(title)} · Ascend 66</title>
+<title>${esc(title)} · Better by Day</title>
 <meta name="description" content="${esc(lead)}">
 <meta name="color-scheme" content="dark">
 <meta name="theme-color" content="#0a0a12">
@@ -43,11 +43,11 @@ footer a { color: inherit; }
 </head>
 <body>
 <main>
-<header><a href="./"><img src="icons/icon-192.png" alt="" width="30" height="30"><span>Ascend <b>66</b></span></a></header>
+<header><a href="./"><img src="icons/icon-192.png" alt="" width="30" height="30"><span>Better by <b>Day</b></span></a></header>
 <h1>${esc(title)}</h1>
 <p class="lead">${esc(lead)}</p>
 ${body}
-<footer><a href="./">Ascend 66</a> · <a href="privacy.html">Privacy</a> · <a href="support.html">Help and contact</a></footer>
+<footer><a href="./">Better by Day</a> · <a href="privacy.html">Privacy</a> · <a href="support.html">Help and contact</a></footer>
 </main>
 </body>
 </html>
@@ -62,14 +62,14 @@ const HELP = [
   ['What does Hard Mode do, and can I leave it?', ['In Hard Mode a missed day sends the run back to Day 1, with one pass. The program cannot be edited and a skipped task costs XP. It cannot be switched off during a run. Restart from Day 1 or retake the questions in Settings to begin a run without it.']],
   ['Who are the people on the league table?', ['They are simulated on your device, and the app says so on the table. With no accounts there is nobody real to rank against. Friends are real: you swap codes with them yourself.']],
   ['How do I delete everything?', ['Settings, Start over, Erase everything. Deleting the app does the same.']],
-  ['Is this medical advice?', ['No. Ascend 66 is a habit tracker. Talk to a doctor before you start a new exercise plan, cold exposure or a change of diet.']],
+  ['Is this medical advice?', ['No. Better by Day is a habit tracker. Talk to a doctor before you start a new exercise plan, cold exposure or a change of diet.']],
 ];
 
 module.exports = write => {
   const contact = `<section><h2>Contact</h2><p>Questions, problems and requests go to <a href="${esc(L.contactUrl)}">${esc(L.contactName)}</a>. Say what phone you use and which version the app shows in Settings. Please do not post anything private there: the list is public.</p></section>`;
-  write('site/66/privacy.html', shell('Privacy policy', 'Ascend 66 keeps what you enter on your device. It has no accounts, no server, no advertising and no tracking.',
+  write('site/66/privacy.html', shell('Privacy policy', 'Better by Day keeps what you enter on your device. It has no accounts, no server, no advertising and no tracking.',
     `<p class="date">Last updated ${esc(L.updated)}</p>\n` + sections(L.privacy) + '\n' + contact));
-  write('site/66/support.html', shell('Help and contact', 'Answers to the usual questions about Ascend 66, and where to write when something is not working.',
+  write('site/66/support.html', shell('Help and contact', 'Answers to the usual questions about Better by Day, and where to write when something is not working.',
     sections(HELP) + '\n' + contact));
   return ['privacy.html', 'support.html'];
 };
