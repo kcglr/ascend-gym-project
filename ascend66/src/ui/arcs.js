@@ -125,14 +125,17 @@ async function keepPicture(k) {
   }
   y += 70; g.strokeStyle = 'rgba(240,192,83,.4)'; g.lineWidth = 2; g.beginPath(); g.moveTo(70, y - 44); g.lineTo(W - 70, y - 44); g.stroke();
   g.font = '600 30px "JetBrains Mono", monospace'; g.textAlign = 'left'; g.fillStyle = gold; g.fillText(`OVERALL ${overallOf(k.r0)} → ${overallOf(k.r1)}`, 70, y);
-  g.textAlign = 'right'; g.fillText(`${k.hold ? 'HOLD · ' : ''}ARC ${k.arc} · ASCEND 66`, W - 70, y);
+  g.textAlign = 'right'; g.fillText(`${k.hold ? 'HOLD · ' : ''}ARC ${k.arc}${appName() ? ' · ' + appName().toUpperCase() : ''}`, W - 70, y);
   return new Promise(res => c.toBlob(b => res(b), 'image/png'));
 }
+// The app's name as the page's head gives it, so the keepsake follows a rename of the app without its own copy.
+const appName = () => ((document.querySelector('meta[name="application-name"]') || {}).content || document.title || '').trim();
 async function keepGive(k, share) {
   const blob = await keepPicture(k); if (!blob) { toast('Could not make the picture.', 'bad'); return; }
-  const name = 'ascend66-arc' + k.arc + '.png', file = typeof File === 'function' ? new File([blob], name, { type: 'image/png' }) : null;
-  try { if (file && navigator.canShare && navigator.canShare({ files: [file] })) { await navigator.share({ files: [file], title: 'Ascend 66', text: share ? `${k.kept} of 66 days kept. Arc ${k.arc} of Ascend 66.` : undefined }); return; } } catch (e) { if (e && e.name === 'AbortError') return; }
-  if (share) { shareText(`${k.kept} of 66 days kept. Arc ${k.arc} of Ascend 66.`); return; }
+  const app = appName(), line = `${k.kept} of 66 days kept. Arc ${k.arc}${app ? ' of ' + app : ''}.`;
+  const name = (app.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'keepsake') + '-arc' + k.arc + '.png', file = typeof File === 'function' ? new File([blob], name, { type: 'image/png' }) : null;
+  try { if (file && navigator.canShare && navigator.canShare({ files: [file] })) { await navigator.share({ files: [file], title: app || undefined, text: share ? line : undefined }); return; } } catch (e) { if (e && e.name === 'AbortError') return; }
+  if (share) { shareText(line); return; }
   try { const a = document.createElement('a'), url = URL.createObjectURL(blob); a.href = url; a.download = name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 5000); toast(`${ic('download')} Saved as a picture.`, 'good'); }
   catch (e) { toast('This view cannot save pictures. Try the app on your phone.', 'bad'); }
 }
