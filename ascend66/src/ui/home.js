@@ -47,22 +47,24 @@ function tstreak(n, lit, best) {
   if (n < 2) return '';
   return `<span class="tst${lit ? ' lit' : ''}${n >= 33 ? ' r33' : n >= 7 ? ' r7' : ''}" aria-label="Streak: ${n} in a row${best ? ', a new best' : ''}">${ic('flame')}<b>${n}</b>${best ? ic('star') : ''}</span>`;
 }
-// One line under the title, in this order: the task's streak, the amount so far, what it pays, and how often it comes when
-// that is not every day. A day that is over says how it ended.
+// The card of one task: its painting across the whole card, a light down the left edge in the colour of the stat it builds,
+// and a row of small pills under the title, in this order: the stat, the task's run, the amount so far, what it pays (and how
+// often it comes when that is not every day). A day that is over says how it ended. The check fills from the bottom as an
+// amount is logged and turns to first light when the task is done.
 function taskCard(x, day, t) {
   const tk = x.t, s = x.s, id = tk.id, live = day === t, d = Math.min(day, t), st = E.taskStreak(S, id, d), e = E.entry(S, d, id), prog = E.progressText(tk, day, s.v);
-  const state = s.st === 'done' ? 'Done' : s.st === 'skip' ? 'Skipped' : day < t ? 'Missed' : '';
-  return `<article class="task ${s.st}${live ? '' : ' ro'}${day < t && s.st === 'todo' ? ' miss' : ''}${live && ui.settling.has(id) && s.st === 'done' ? ' hit' : ''}" data-key="task-${id}" data-id="${id}">
+  const state = s.st === 'done' ? 'Done' : s.st === 'skip' ? 'Skipped' : day < t ? 'Missed' : '', sk = STAT[topStat(E.H(tk).stat)] || STAT.dis, run = tstreak(st, s.st === 'done', !!(e && e.nb));
+  const pct = s.st === 'done' ? 1 : clamp(s.pct || 0, 0, 1);
+  return `<article class="task ${s.st}${live ? '' : ' ro'}${day < t && s.st === 'todo' ? ' miss' : ''}${live && ui.settling.has(id) && s.st === 'done' ? ' hit' : ''}" data-key="task-${id}" data-id="${id}" style="--sc:${STAR_HUE[sk.hue]}">
     ${live && s.st === 'todo' ? `<div class="task-acts"><button class="ta d" data-act="tick:${id}" tabindex="-1">${ic('check')}Done</button><button class="ta s" data-act="skip:${id}" tabindex="-1">${ic('ban')}Skip</button></div>` : ''}
     <div class="task-in" data-act="task:${id}"${live && s.st === 'todo' ? ' data-swipe' : ''} role="button" tabindex="0">
-      ${pic(taskArt(tk))}<i class="shade"></i><i class="sheen" aria-hidden="true"></i>
+      ${pic(taskArt(tk))}<i class="shade"></i><i class="sheen" aria-hidden="true"></i><i class="edge" aria-hidden="true"></i>
       <div class="task-txt">
         <h3>${esc(E.title(tk, day))}</h3>
-        <p class="meta">${tstreak(st, s.st === 'done', !!(e && e.nb))}${prog ? `<span class="pg">${prog}</span>` : ''}${day >= t ? `<span class="xpv">+${E.XP[tk.diff]} XP</span>` : ''}${tk.freq < 7 ? `<span>${E.freqText(tk)}</span>` : ''}${state && !live ? `<span class="pg">${state}</span>` : ''}</p>
+        <p class="meta"><span class="tp st">${ic(sk.icon)}${sk.name}</span>${run ? `<span class="tp fl">${run}</span>` : ''}${prog ? `<span class="tp pg">${prog}</span>` : ''}${day >= t ? `<span class="tp xpv">+${E.XP[tk.diff]} XP${tk.freq < 7 ? ' · ' + E.freqText(tk) : ''}</span>` : tk.freq < 7 ? `<span class="tp xpv">${E.freqText(tk)}</span>` : ''}${state && !live ? `<span class="tp pg">${state}</span>` : ''}</p>
       </div>
-      ${live ? (s.st === 'skip' ? `<button class="check back" data-act="unskip:${id}" aria-label="Put back">${ic('undo')}</button>` : `<button class="check" data-act="tick:${id}" aria-label="${s.st === 'done' ? 'Undo' : 'Complete'}" aria-pressed="${s.st === 'done'}">${ic('check')}</button>`)
+      ${live ? (s.st === 'skip' ? `<button class="check back" data-act="unskip:${id}" aria-label="Put back">${ic('undo')}</button>` : `<button class="check" data-act="tick:${id}" aria-label="${s.st === 'done' ? 'Undo' : 'Done'}: ${esc(E.title(tk, day))}" aria-pressed="${s.st === 'done'}" style="--p:${pct.toFixed(4)}"><i class="fill" aria-hidden="true"></i>${ic('check')}</button>`)
         : `<span class="check ro">${ic(day > t ? 'lock' : s.st === 'done' ? 'check' : s.st === 'skip' ? 'ban' : 'x')}</span>`}
-      <i class="bar"><i style="--p:${s.pct.toFixed(4)}"></i></i>
     </div>
   </article>`;
 }
@@ -72,6 +74,33 @@ function rail(t) {
   const foe = b ? `<button class="tile foe${b.won ? ' won' : ''}${b.foe.boss ? ' boss' : ''}" data-act="page:hero" data-key="tile-foe">${foeArt(b.foe, 'mini')}<span><small>${b.foe.boss ? `Boss<i> of week ${Math.ceil(t / 7)}</i>` : '<i>Today’s </i>shadow'}</small><b>${esc(b.foe.name)}</b>${b.won ? `<em>${ic('check')}Defeated</em>` : `<span class="hp">${meter(b.hp / 100)}<i>${b.hp} HP</i></span>`}</span></button>` : '';
   const card = `<button class="tile card${c.drawn ? ' drawn r-' + c.rarity.id : ''}" data-act="card" data-key="tile-card"><i class="cardback">${c.drawn ? ic(STAT[c.quote.s].icon) : ic('cards')}</i><span><small>Card<i> of the day</i></small><b>${c.drawn ? esc(c.rarity.name) + ' · ' + STAT[c.quote.s].name : 'Tap to draw'}</b><em class="q"><span>${c.drawn ? esc(c.quote.who) : 'Some are rare<i>.</i>'}</span></em></span></button>`;
   return `<div class="rail${b ? '' : ' one'}">${foe}${card}</div>`;
+}
+
+// Who the player is today, beside the day: the level in a ring that fills toward the next one (XP lands here), and the five
+// stats as a small star. Both open the rating.
+function levelRow() {
+  const L = E.level(S.xp), p = clamp(L.into / L.need, 0, 1), r = 19, c = 2 * Math.PI * r;
+  return `<button class="lvl-row" data-act="page:rating" id="xpchip" data-wait aria-label="Level ${L.n}. ${fmt(L.need - L.into)} XP to level ${L.n + 1}. ${fmt(S.xp)} XP in all.">
+    <span class="lv-ring"><svg viewBox="0 0 44 44" aria-hidden="true"><circle class="tr" cx="22" cy="22" r="${r}"/><circle class="pr" cx="22" cy="22" r="${r}" style="stroke-dasharray:${(c * p).toFixed(1)} ${c.toFixed(1)}"/></svg><b data-roll="${L.n}" data-keep>${L.n}</b></span>
+    <span class="lv-t"><b>Level ${L.n}</b><small><span class="xpt" data-roll="${S.xp}" data-keep>${fmt(S.xp)}</span> XP · ${fmt(L.need - L.into)} to level ${L.n + 1}</small></span></button>`;
+}
+// The five stats as points on a star, each in its colour. The shape is drawn from a small floor (15%) so a new player's star
+// is still a star; the rings behind it are quarters of the way to 99.
+const STAR_HUE = { bl: 'var(--bl)', cy: 'var(--cy)', rd: 'var(--st-rd)', gr: 'var(--gr)', pu: 'var(--st-pu)' };
+function statStar(r) {
+  const c = 75, R = 54, pt = (i, v) => { const a = -Math.PI / 2 + i * 2 * Math.PI / 5; return [c + R * v * Math.cos(a), c + R * v * Math.sin(a)]; };
+  const at = v => .15 + .85 * clamp(v / 99, 0, 1), poly = f => D.STATS.map((s, i) => pt(i, f(s)).map(n => n.toFixed(1)).join(',')).join(' ');
+  let rings = '', axes = '', dots = '', labels = '';
+  for (const k of [.25, .5, .75, 1]) rings += `<polygon class="g" points="${poly(() => k)}"/>`;
+  D.STATS.forEach((s, i) => {
+    const [x, y] = pt(i, 1), [dx, dy] = pt(i, at(r[s.id])), [lx, ly] = pt(i, 1.3);
+    axes += `<line class="ax" x1="${c}" y1="${c}" x2="${x.toFixed(1)}" y2="${y.toFixed(1)}"/>`;
+    dots += `<circle cx="${dx.toFixed(1)}" cy="${dy.toFixed(1)}" r="3.4" style="fill:${STAR_HUE[s.hue]};color:${STAR_HUE[s.hue]}"/>`;
+    labels += `<text x="${lx.toFixed(1)}" y="${(ly + 3).toFixed(1)}" style="fill:${STAR_HUE[s.hue]}">${s.name.slice(0, 3).toUpperCase()}</text>`;
+  });
+  const said = D.STATS.map(s => `${s.name} ${r[s.id]}`).join(', ');
+  return `<button class="star" data-act="page:rating" aria-label="Your five stats, out of 99: ${said}"><svg viewBox="-6 -6 162 162" aria-hidden="true"><defs><linearGradient id="star-f" x1="0" y1="0" x2="1" y2="1"><stop offset="0" style="stop-color:var(--sh1);stop-opacity:.42"/><stop offset=".5" style="stop-color:var(--sh2);stop-opacity:.3"/><stop offset="1" style="stop-color:var(--sh3);stop-opacity:.38"/></linearGradient><linearGradient id="star-l" x1="0" y1="0" x2="1" y2="1"><stop offset="0" style="stop-color:var(--sh1)"/><stop offset=".5" style="stop-color:var(--sh2)"/><stop offset="1" style="stop-color:var(--sh3)"/></linearGradient></defs>
+    <g class="grid">${rings}${axes}</g><polygon class="shape" points="${poly(s => at(r[s.id]))}"/><g class="dots">${dots}</g><g class="labs">${labels}</g></svg></button>`;
 }
 
 TABS.home = () => {
@@ -97,14 +126,17 @@ TABS.home = () => {
       <div class="chips">
         <button class="chip fire${streak ? ' lit' : ''}" data-act="sheet:streak" aria-label="Streak">${ic('flame')}<b data-roll="${streak}" data-delay="200" data-keep>${streak}</b></button>
         <button class="chip" data-act="page:ach" aria-label="Achievements">${ic('trophy')}<b data-roll="${ach}" data-keep>${ach}</b></button>
-        <button class="chip" data-act="page:rating" aria-label="Rating" id="xpchip" data-wait>${ic('spark')}<b data-roll="${S.xp}" data-keep>${fmt(S.xp)}</b></button>
         ${P.hard ? `<span class="chip hard" role="img" aria-label="Hard Mode">${ic('skull')}<span>Hard</span></span>` : ''}
         <i class="sp"></i>
+        <div class="arrows"><button class="key sq" data-act="day:-1" aria-label="Previous day"${day <= 1 ? ' disabled' : ''}>${ic('left')}</button><button class="key sq" data-act="day:1" aria-label="Next day"${day >= P.len ? ' disabled' : ''}>${ic('right')}</button></div>
         <button class="key sq" data-act="page:settings" aria-label="Settings">${ic('gear')}</button>
       </div>
-      <div class="dayrow">
-        <h1 class="day"><span>Day</span> <b data-roll="${dayNo(P, day)}" data-keep>${dayNo(P, day)}</b> ${dayTag(P)}</h1>
-        <div class="arrows"><button class="key sq" data-act="day:-1" aria-label="Previous day"${day <= 1 ? ' disabled' : ''}>${ic('left')}</button><button class="key sq" data-act="day:1" aria-label="Next day"${day >= P.len ? ' disabled' : ''}>${ic('right')}</button></div>
+      <div class="me">
+        <div class="me-l">
+          <h1 class="day"><span>Day</span> <b data-roll="${dayNo(P, day)}" data-keep>${dayNo(P, day)}</b> ${dayTag(P)}</h1>
+          ${levelRow()}
+        </div>
+        ${statStar(E.ratings(S, 'now'))}
       </div>
       ${strip(day, t)}
       <p class="say">${live ? '' : `<button class="backnow" data-act="day:0">${ic('undo')}Today</button>`}${sayLine(day, t, tasks.length, tasks.filter(x => x.s.st === 'done').length)}</p>

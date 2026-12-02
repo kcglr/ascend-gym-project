@@ -69,7 +69,7 @@ async function test(name, fn) {
       ctx, page, errors,
       act: a => page.locator(`[data-act="${a}"]`).first().click(),
       saved: () => page.evaluate(k => JSON.parse(localStorage.getItem(k)), KEY),
-      day: () => num('h1.day b'), xp: () => num('#xpchip b'), streak: () => num('.chip.fire b'),
+      day: () => num('h1.day b'), xp: () => num('#xpchip .xpt'), streak: () => num('.chip.fire b'),
       count: async k => Number(await page.textContent(`[data-key="seg-${k}"] b`)),
       card: id => page.locator(`.list .task[data-id="${id}"]`),
       gone: sel => page.waitForFunction(s => !document.querySelector(s), sel),
