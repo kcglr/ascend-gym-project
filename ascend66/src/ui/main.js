@@ -30,14 +30,23 @@ function tick() {
   afterSettle(ev);
 }
 
-S = readSave();
 document.body.insertAdjacentHTML('beforeend', DEFS);
-if (S && S.program) {
-  const ev = E.settle(S, now());
-  ui.seen = E.today(S, now()) + (E.paused(S, now()) ? 'p' : '');
-  save(); render(); afterSettle(ev);
-} else { ui.ob = obNew(); render(); }
-root.classList.add('ready');
+function begin() {
+  S = readSave();
+  if (S && S.program) {
+    const ev = E.settle(S, now());
+    ui.seen = E.today(S, now()) + (E.paused(S, now()) ? 'p' : '');
+    save(); render(); afterSettle(ev);
+  } else { ui.ob = obNew(); render(); }
+  root.classList.add('ready');
+}
+// A phone may clear the storage of the web view inside the native app, and then the save would be gone. The app
+// keeps a second copy in its own files (native.js). When web storage comes up empty there, that copy is asked for
+// first and put back, and the first screen waits the moment that takes.
+let stored = false;
+try { stored = !!localStorage.getItem(KEY); } catch (e) {}
+if (!stored && Shell && Shell.kept) Shell.kept().then(text => { if (text && E.load(text)) { localStorage.setItem(KEY, text); console.log('Ascend 66 took its save back from the app\'s own files'); } }).catch(() => {}).then(begin);
+else begin();
 setInterval(tick, 250);
 document.addEventListener('visibilitychange', () => { if (document.hidden) { flushNote(); if (S && S.program) save(); } else { tick(); heal(); } });
 window.addEventListener('pagehide', () => { flushNote(); if (S && S.program) save(); });

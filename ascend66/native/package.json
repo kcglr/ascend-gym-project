@@ -1,0 +1,22 @@
+{
+  "name": "ascend66-native",
+  "version": "0.1.0",
+  "private": true,
+  "description": "The native shell of Ascend 66 for iPhone and Android: the app's own page, bundled, inside a Capacitor app.",
+  "scripts": {
+    "sync": "cap sync"
+  },
+  "dependencies": {
+    "@capacitor/android": "8.6.3",
+    "@capacitor/cli": "8.6.3",
+    "@capacitor/core": "8.6.3",
+    "@capacitor/filesystem": "8.1.6",
+    "@capacitor/haptics": "8.0.2",
+    "@capacitor/ios": "8.6.3",
+    "@capacitor/share": "8.0.3"
+  },
+  "devDependencies": {
+    "jpeg-js": "0.4.4",
+    "pngjs": "7.0.0"
+  }
+}

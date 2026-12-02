@@ -1,0 +1,330 @@
+# Builds Ascend 66 as a native app (ascend66/native): the same page, inside an iPhone app and an Android app.
+#
+# On a pull request that touches the app, and by hand:
+#   - the iPhone app is built for the simulator and opened there,
+#   - the Android app is built and opened in an emulator.
+#   Each must write the line "Ascend 66 is up" with its three plugins (see ascend66/src/native.js). Each is
+#   then started a second time with a copy of a save in its own folder, and must take that save back and open
+#   on its journey. Each leaves a picture of both starts and its log among the files of the run. A small copy
+#   of each picture is also written into the log. The Android test build (an .apk that installs on a phone) is
+#   kept as well.
+#   The emulator runs Android 14, whose web view is of 2023, so this is also the oldest web view the app meets.
+#
+# After a merge to main that touches the app, by hand with "Send this build to TestFlight" ticked, and on a
+# pull request from this repository that carries the label "testflight" (for trying the sending itself before
+# anything is merged; while the label is on, every push to that pull request sends a build):
+#   - the iPhone app is built for real phones, signed by Apple with the team's own keys and sent to TestFlight.
+#   This job is skipped until the repository has what it needs. In Settings > Secrets and variables > Actions:
+#     variable APPLE_TEAM_ID          the ten characters of the Apple Developer team
+#     secret   APPSTORE_KEY_ID        the id of an App Store Connect API key with the Admin role
+#     secret   APPSTORE_ISSUER_ID     the issuer id shown above the list of keys
+#     secret   APPSTORE_PRIVATE_KEY   the whole text of the key's .p8 file
+#   The app must exist in App Store Connect under the identifier in ascend66/native/capacitor.config.json.
+#   No certificate or profile is stored anywhere: Apple signs with the certificate it keeps for the team.
+name: Native app
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, labeled]
+    paths: ['ascend66/**', 'build.js', '.github/workflows/native.yml']
+  push:
+    branches: [main]
+    paths: ['ascend66/**', 'build.js', '.github/workflows/native.yml']
+  workflow_dispatch:
+    inputs:
+      testflight:
+        description: Send this build to TestFlight
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: native-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  iphone:
+    name: iPhone app, built and opened in a simulator
+    if: github.event_name != 'push'
+    # An Intel Mac, with the same Xcode (26.6) and the same iPhone 17 simulator as macos-26, which GitHub had too
+    # few of on 2026-12-01: this job was dropped there again and again. From April 2027 Apple takes only builds
+    # made with Xcode 27, and both iPhone jobs move to an image that has it (xcode-27, Apple silicon only).
+    runs-on: macos-26-intel
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          fetch-depth: 0 # the build takes the date of the app's last change from the history
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 22
+      - name: Build the page
+        run: node build.js
+      - name: Put the page and the plugins into the iPhone project
+        working-directory: ascend66/native
+        run: npm ci && npx cap sync ios
+      - name: Choose a simulator
+        run: |
+          xcodebuild -version
+          echo "PHONE=$(node ascend66/native/ci/pick-simulator.js)" >> "$GITHUB_ENV"
+      # The plugins' packages and Capacitor's two frameworks are downloads. They are fetched on their own,
+      # with more than one try, into a folder both builds of this job use.
+      - name: Get the packages of the iPhone project
+        run: bash ascend66/native/ci/resolve-packages.sh "$RUNNER_TEMP/packages"
+      - name: Build the app for the simulator
+        working-directory: ascend66/native/ios/App
+        run: >
+          xcodebuild build -quiet
+          -project App.xcodeproj -scheme App -configuration Debug
+          -destination "platform=iOS Simulator,id=$PHONE"
+          -derivedDataPath "$RUNNER_TEMP/derived"
+          -clonedSourcePackagesDirPath "$RUNNER_TEMP/packages"
+          CODE_SIGNING_ALLOWED=NO
+      - name: Open the app and take a picture of it
+        run: bash ascend66/native/ci/open-ios.sh "$RUNNER_TEMP/derived/Build/Products/Debug-iphonesimulator/App.app" "$RUNNER_TEMP/shots" "$PHONE"
+      # The same step the TestFlight job starts with, so a build for real phones that does not come together
+      # shows on the pull request and not only after a merge. Nothing is signed by Apple and nothing is sent:
+      # that needs the keys. Without the team's id in the repository a stand-in is used.
+      - name: Build the app for real phones, without sending it
+        env:
+          TEAM: ${{ vars.APPLE_TEAM_ID || 'A1B2C3D4E5' }}
+        run: bash ascend66/native/ci/testflight.sh archive
+      - name: Keep the picture and the log
+        if: always()
+        uses: actions/upload-artifact@v6
+        with:
+          name: iphone-first-screen
+          path: ${{ runner.temp }}/shots
+          if-no-files-found: ignore
+
+  android:
+    name: Android app, built and opened in an emulator
+    if: github.event_name != 'push'
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 22
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: 21
+      - name: Build the page
+        run: node build.js
+      - name: Put the page and the plugins into the Android project
+        working-directory: ascend66/native
+        run: npm ci && npx cap sync android
+      - name: Build the test app
+        working-directory: ascend66/native/android
+        run: ./gradlew assembleDebug --no-daemon
+      - name: Keep the test app
+        uses: actions/upload-artifact@v6
+        with:
+          name: android-test-app
+          path: ascend66/native/android/app/build/outputs/apk/debug/app-debug.apk
+      - name: Let the emulator use the machine's own processor
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - name: Open the app in an emulator and take a picture of it
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          # The plain Android image: on the one with Google's services, those services stopped answering in
+          # the slow emulator and took the app down with them.
+          target: default
+          arch: x86_64
+          profile: Nexus 4
+          disable-animations: false
+          # The graphics mode matters: with the runner's usual one, swiftshader_indirect, the emulator itself
+          # stops as soon as the app's web view draws (tried on Android 14 and 15, large and small screens).
+          emulator-options: -no-window -gpu swangle_indirect -no-snapshot -noaudio -no-boot-anim
+          script: bash ascend66/native/ci/open-android.sh ascend66/native/android/app/build/outputs/apk/debug/app-debug.apk "$RUNNER_TEMP/shots"
+      - name: Keep the picture and the log
+        if: always()
+        uses: actions/upload-artifact@v6
+        with:
+          name: android-first-screen
+          path: ${{ runner.temp }}/shots
+          if-no-files-found: ignore
+
+  # What TestFlight has for the app, asked of App Store Connect: for when a tester cannot install a build. It sends
+  # nothing, and it changes one thing in the account only when it is missing: the app's identifier is registered,
+  # so that App Store Connect offers it when the app is made there. So it runs on every pull request from this
+  # repository and by hand. It prints build numbers, states and counts, and no name, address or id.
+  testflight-report:
+    name: What TestFlight has, asked of App Store Connect
+    if: >-
+      vars.APPLE_TEAM_ID != '' && (github.event_name == 'workflow_dispatch' ||
+        (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository))
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      TEAM: ${{ vars.APPLE_TEAM_ID }}
+      KEY_ID: ${{ secrets.APPSTORE_KEY_ID }}
+      ISSUER_ID: ${{ secrets.APPSTORE_ISSUER_ID }}
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 22
+      - name: Put the key where Apple's tools look for it
+        env:
+          PRIVATE_KEY: ${{ secrets.APPSTORE_PRIVATE_KEY }}
+        run: bash ascend66/native/ci/testflight.sh key
+      - name: Register the app's identifier with Apple, if it is not yet
+        run: bash ascend66/native/ci/testflight.sh register
+      - name: Ask Apple what TestFlight has
+        run: bash ascend66/native/ci/testflight.sh report
+      - name: Remove the key
+        if: always()
+        run: bash ascend66/native/ci/testflight.sh forget
+
+  testflight:
+    name: iPhone app, sent to TestFlight
+    if: >-
+      vars.APPLE_TEAM_ID != '' && (
+        github.event_name == 'push' ||
+        (github.event_name == 'workflow_dispatch' && inputs.testflight) ||
+        (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository
+          && contains(github.event.pull_request.labels.*.name, 'testflight')))
+    # GitHub's Xcode 27 Mac (Apple silicon, in preview since July 2026). Only an app built with the iOS 27.1 SDK
+    # or later fills the screens of the iPhone Duo: one built with Xcode 26 is shown there in a phone-sized
+    # window with a black strip at the right (2 Dec 2026, on the owner's Duo). Apple takes builds made with
+    # Xcode 27.1 since 5 Oct 2026, and from April 2027 only builds made with Xcode 27.
+    runs-on: xcode-27
+    timeout-minutes: 60
+    env:
+      TEAM: ${{ vars.APPLE_TEAM_ID }}
+      KEY_ID: ${{ secrets.APPSTORE_KEY_ID }}
+      ISSUER_ID: ${{ secrets.APPSTORE_ISSUER_ID }}
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 22
+      - name: Put the key where Apple's tools look for it
+        env:
+          PRIVATE_KEY: ${{ secrets.APPSTORE_PRIVATE_KEY }}
+        run: bash ascend66/native/ci/testflight.sh key
+      - name: Ask Apple whether it takes the key and knows the app
+        run: bash ascend66/native/ci/testflight.sh ask
+      - name: Build the page
+        run: node build.js
+      - name: Put the page and the plugins into the iPhone project
+        working-directory: ascend66/native
+        run: npm ci && npx cap sync ios
+      - name: Use Xcode 27.1 or newer
+        run: bash ascend66/native/ci/testflight.sh xcode
+      - name: Build the app for real phones
+        run: bash ascend66/native/ci/testflight.sh archive
+      - name: Let Apple sign it
+        run: bash ascend66/native/ci/testflight.sh sign
+      - name: Check the signature the way App Store Connect will
+        run: bash ascend66/native/ci/testflight.sh check
+      # Apple's cloud signing writes a team name with letters outside plain English into the signature in other
+      # bytes than the certificate has, and App Store Connect refuses that. Only then: a certificate is made for
+      # this build, the app is signed with it here, and the check is made again. own-certificate.js says what
+      # this leaves in the developer account and how the next build takes it away.
+      # Because it changes something in the developer account, it is off until the owner switches it on: with
+      # the repository variable BUILD_CERTIFICATE set to "allowed", or for one pull request with the label
+      # "build-certificate". Without that, this step stops the job and says so.
+      - name: Sign it again with a certificate made for this build, when Apple's signing got the name wrong
+        if: env.RESIGN == 'yes'
+        env:
+          ALLOWED: ${{ (vars.BUILD_CERTIFICATE == 'allowed' || (github.event_name == 'pull_request' && contains(github.event.pull_request.labels.*.name, 'build-certificate'))) && 'yes' || 'no' }}
+        run: bash ascend66/native/ci/testflight.sh own
+      - name: Send it to TestFlight
+        run: bash ascend66/native/ci/testflight.sh send
+      # A new app has no testers: the account's users are put into an internal group that gets every build, and
+      # Apple invites them. Nothing changes when the group and the users are there already.
+      - name: Make sure the account's users can test it
+        run: bash ascend66/native/ci/testflight.sh testers
+      - name: Remove the key
+        if: always()
+        run: bash ascend66/native/ci/testflight.sh forget
+
+  # The iPhone app signed for the iPhones registered in the developer account (Ad Hoc): for when TestFlight cannot
+  # deliver a build. On a pull request from this repository with the label "install-link". It makes a certificate
+  # and an Ad Hoc profile in the account (own-certificate.js), so it needs the same switch as the TestFlight job's
+  # own signing. The .ipa carries the iPhone's id and the owner's name, so it is kept among the run's files only
+  # sealed with the delivery key (ci/seal.js), for one day; the holder of the key opens it and hands it on, and
+  # it is put onto the iPhone from a Mac (Apple Configurator).
+  adhoc:
+    name: iPhone app for the registered iPhones, sealed
+    if: >-
+      vars.APPLE_TEAM_ID != '' && github.event_name == 'pull_request'
+        && github.event.pull_request.head.repo.full_name == github.repository
+        && contains(github.event.pull_request.labels.*.name, 'install-link')
+    # The same Mac as the TestFlight job, for the same reason: the iOS 27.1 SDK, so the app fills the iPhone Duo.
+    runs-on: xcode-27
+    permissions:
+      contents: write # only for the draft release the sealed app is put on, at the end
+    timeout-minutes: 60
+    env:
+      TEAM: ${{ vars.APPLE_TEAM_ID }}
+      KEY_ID: ${{ secrets.APPSTORE_KEY_ID }}
+      ISSUER_ID: ${{ secrets.APPSTORE_ISSUER_ID }}
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 22
+      - name: Put the key where Apple's tools look for it
+        env:
+          PRIVATE_KEY: ${{ secrets.APPSTORE_PRIVATE_KEY }}
+        run: bash ascend66/native/ci/testflight.sh key
+      - name: Ask Apple whether it takes the key and knows the app
+        run: bash ascend66/native/ci/testflight.sh ask
+      - name: Build the page
+        run: node build.js
+      - name: Put the page and the plugins into the iPhone project
+        working-directory: ascend66/native
+        run: npm ci && npx cap sync ios
+      - name: Use Xcode 27.1 or newer
+        run: bash ascend66/native/ci/testflight.sh xcode
+      - name: Build the app for real phones
+        run: bash ascend66/native/ci/testflight.sh archive
+      - name: Sign it for the registered iPhones, with a certificate made for this build
+        env:
+          KIND: adhoc
+          ALLOWED: ${{ (vars.BUILD_CERTIFICATE == 'allowed' || contains(github.event.pull_request.labels.*.name, 'build-certificate')) && 'yes' || 'no' }}
+        run: bash ascend66/native/ci/testflight.sh own
+      - name: Seal it with the delivery key
+        run: bash ascend66/native/ci/testflight.sh seal
+      - name: Keep the sealed app among the run's files for one day
+        uses: actions/upload-artifact@v6
+        with:
+          name: better-by-day-sealed
+          path: ${{ runner.temp }}/testflight/sealed
+          retention-days: 1
+          if-no-files-found: error
+      # A run's files are fetched from storage hosts that change from run to run, which the session that delivers
+      # the app may not reach. So the sealed file also goes onto a draft release: a draft is seen only by those
+      # who can push to the repository, and its files come from GitHub's own release host. The drafts stay
+      # until the owner deletes them on the Releases page. Without this step the run's files above still hold the app.
+      - name: Put the sealed app on a draft release too, for whoever delivers it
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+          HEAD: ${{ github.event.pull_request.head.sha }}
+        run: |
+          f="$(ls "$RUNNER_TEMP"/testflight/sealed/*.sealed | head -1)"
+          b="$(basename "$f" .ipa.sealed)"
+          gh release create "copy-${b#BetterByDay-}" "$f" --draft --target "$HEAD" --repo "$GITHUB_REPOSITORY" \
+            --title "Sealed iPhone copy ${b#BetterByDay-}" --notes "Sealed for the delivery key; deleted once delivered."
+          echo "Put on a draft release: copy-${b#BetterByDay-}."
+      - name: Remove the key
+        if: always()
+        run: bash ascend66/native/ci/testflight.sh forget

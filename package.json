@@ -2,16 +2,18 @@
   "name": "ascend-daily-quest",
   "version": "0.2.0",
   "private": true,
-  "description": "Ascend 66, a 66-day habit program, as an installable web app. The retired first app, Ascend: Daily Quest, is still built for the tests that move a phone over from it.",
+  "description": "Ascend 66, a 66-day habit program, as an installable web app and as a native app for iPhone and Android. The retired first app, Ascend: Daily Quest, is still built for the tests that move a phone over from it.",
   "scripts": {
     "build": "node build.js",
     "test": "node tests/engine.test.js && node ascend66/tests/engine.test.js",
     "test:ui": "node build.js && node tests/ui.test.js",
     "test:pwa": "node build.js && node tests/pwa.test.js",
-    "test:66": "node ascend66/tests/engine.test.js && node build.js && node ascend66/tests/ui.test.js && node ascend66/tests/pwa.test.js",
-    "test:all": "node tests/engine.test.js && node ascend66/tests/engine.test.js && node build.js && node tests/ui.test.js && node tests/pwa.test.js && node ascend66/tests/ui.test.js && node ascend66/tests/pwa.test.js",
+    "test:66": "node ascend66/tests/engine.test.js && node build.js && node ascend66/tests/ui.test.js && node ascend66/tests/pwa.test.js && node ascend66/tests/native.test.js",
+    "test:all": "node tests/engine.test.js && node ascend66/tests/engine.test.js && node build.js && node tests/ui.test.js && node tests/pwa.test.js && node ascend66/tests/ui.test.js && node ascend66/tests/pwa.test.js && node ascend66/tests/native.test.js",
+    "native:sync": "node build.js && cd ascend66/native && npm ci && npx cap sync",
     "icons": "python3 art/app_icons.py",
     "icons:66": "node ascend66/art/icons.js",
+    "icons:native": "node ascend66/art/icons.js native",
     "gallery:66": "node build.js && node ascend66/tests/gallery.js"
   }
 }

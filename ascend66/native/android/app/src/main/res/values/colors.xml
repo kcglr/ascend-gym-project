@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- The app's own night, the background colour of the page. -->
+    <color name="appBlack">#0A0A12</color>
+</resources>

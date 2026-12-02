@@ -21,6 +21,10 @@ forwards here. The first app of this repository, Ascend: Daily Quest, was the to
 until 30 Nov 2026 and is retired; a phone that kept it is moved over (see `moved/` and the main
 README). This address stays as it is, because it is the one the app is installed from.
 
+**It is also a native app for iPhone and Android** (`native/`, see [The native app](#the-native-app)):
+the same page, carried inside the app, with the phone's own haptics and share sheet. It is built
+on GitHub and is not in a store yet.
+
 ## What is in it
 
 | Part | What it does |
@@ -40,8 +44,9 @@ README). This address stays as it is, because it is the one the app is installed
 
 **What it does not do, and says so on its screens.** There is no server and there are no accounts,
 so the 39 rivals on the league table are simulated on the device, and friends reach each other
-with a code that holds a snapshot of where they stand. A web app cannot block other apps: Phone
-Down keeps the screen awake and ends the session if you leave. The fuel log is typed, not read
+with a code that holds a snapshot of where they stand. A web app cannot block other apps, and
+the first native build does not do it yet: Phone Down keeps the screen awake where it can and ends
+the session if you leave. The fuel log is typed, not read
 from a photo. There are no notifications, no widgets and no paywall.
 
 **The Lab** (Settings) moves the app's clock ahead one day at a time, to see what tomorrow asks or
@@ -58,13 +63,16 @@ a bar while the clock is ahead, and "Back to real time" puts everything back.
 | `src/css/` | The look, in nine files joined in name order. The last, `70-wide.css`, is the open iPhone Duo. |
 | `src/shell.html`, `src/artifact.html`, `src/body.html` | The two documents the page is built into, and the fixed layers both share. |
 | `src/pwa.js`, `src/sw.js`, `src/manifest.webmanifest` | The shell of the installable app (`window.AppShell`: versions, updates, installing), its service worker and its manifest. |
+| `src/native.html`, `src/native.js` | The document and the shell of the native app. This `window.AppShell` has no worker, no manifest and no updates to fetch; it gives the page the phone's haptics and the share sheet, through the bridge the native app puts into the page. |
+| `native/` | The native project (Capacitor 8): `ios/` for Xcode, `android/` for Gradle, `capacitor.config.json` with the app's name and identifier, `package.json` with the exact versions of the bridge and its three plugins, and `ci/` with the scripts the build on GitHub runs. |
 | `assets/` | The 53 paintings as WebP: 13 scenes, the keepsake painting, the ten pictures on the cards of the day, two per stat, and the 29 task paintings (`t-*`), one for each of the 21 habits and eight more a player can give a task of their own. |
-| `art/` | `src/` holds the paintings as they were made, `process.py` turns them into `assets/`, `card-prompts.md` keeps the prompt and job id of each card picture and of the keepsake, `task-prompts.md` those of the task paintings, `icon.md` says how the app icon was made (`src/icon.png`, recoloured by `icon-colour.py`), and `icons.js` scales that picture into the home-screen icons and sets it on the 13 iPhone launch pictures. |
+| `art/` | `src/` holds the paintings as they were made, `process.py` turns them into `assets/`, `card-prompts.md` keeps the prompt and job id of each card picture and of the keepsake, `task-prompts.md` those of the task paintings, `icon.md` says how the app icon was made (`src/icon.png`, recoloured by `icon-colour.py`), and `icons.js` scales that picture into the home-screen icons and sets it on the 13 iPhone launch pictures, and with `native` into the icons (light and dark) and launch pictures inside the native project. |
 | `fonts/`, `icons/`, `splash/` | Saira, Figtree and JetBrains Mono (SIL Open Font License), the icons and the launch pictures. |
-| `build.js` | Builds `dist/site/66/` (the web app) and `dist/artifact66/` (the same page as a Claude Artifact). It stops if the script does not parse, if a picture, an icon or a file is missing or unused, or if a token of the look is set twice. |
+| `build.js` | Builds `dist/site/66/` (the web app), `dist/artifact66/` (the same page as a Claude Artifact) and `dist/native66/` (the folder the native app carries). It stops if the script does not parse, if a picture, an icon or a file is missing or unused, or if a token of the look is set twice. |
 | `tests/engine.test.js` | 76 rule tests. |
 | `tests/ui.test.js` | 37 checks that drive the page in a phone-sized browser with a fixed clock: the opening, the board, sheets, journal, league and friends, tools, a new day arriving, the Lab, backup and restore as a file and as text, Hard Mode, graduating on Day 66 and the Hold or Climb that follows, a pause, a mended day, a return after days away, every screen at 390 and 320 px and on the iPhone Duo closed and open (with its island at the side, and nothing to tap on the fold), the rail and the two halves of the open Duo, and the Artifact form with and without the viewer's file save. `W=320 H=568 node ascend66/tests/ui.test.js` runs all of it on the smallest phone. |
 | `tests/pwa.test.js` | 8 checks of the installable app and of the top of the site: install tags and manifest, the offline copy, a new version arriving in use and at launch, the main link forwarding here, and a phone that kept the first app being moved over (both apps kept, the first app left open, this app opened directly) with the first app's worker and copy cleared and both saves kept. |
+| `tests/native.test.js` | 12 checks of the page as the native app carries it, with a stand-in for the native side that writes down every call and keeps files: it runs from its own folder with no worker and nothing fetched from outside, its security policy lets in what the app uses and no other script and no fetch, a tick becomes a native haptic on an iPhone and keeps its length on Android, a backup file goes to the share sheet, a closed sheet is not an error, a build without the plugins still works, every save is also written into the app's own files and not more often than needed, the save comes back from there when the phone has cleared web storage, a phone that does not answer does not keep the app from opening, erasing everything erases the copy too, and the app says once in the log that it is up. |
 | `tests/gallery.js` | Saves a picture of every screen for looking at the design. |
 
 ## Build and test
@@ -75,12 +83,100 @@ node ascend66/build.js                 # only this one
 node ascend66/tests/engine.test.js     # the rules
 node ascend66/tests/ui.test.js         # the page in a browser (after a build)
 node ascend66/tests/pwa.test.js        # the installable app in a browser (after a build)
+node ascend66/tests/native.test.js     # the page as the native app carries it (after a build)
 node ascend66/tests/gallery.js [folder] [width] [height] [scale]
-node ascend66/art/icons.js [icons|splash]
+node ascend66/art/icons.js [icons|splash|native]
 ```
 
 The build and the rule tests need only Node. The browser tests, the gallery and the icon script
-need Playwright with Chromium.
+need Playwright with Chromium. The native app needs `npm ci` in `native/` (Node 22) and is built
+on GitHub.
+
+## The native app
+
+`native/` wraps the page in a real app with [Capacitor](https://capacitorjs.com/) 8. The app
+carries `dist/native66/` inside it: one page, its 23 pictures and its fonts. Nothing is loaded
+from the web, so it opens without a connection from the first start, and a new version is a new
+build of the app.
+
+- **What the page gets from the phone.** `src/native.js` is the shell in the place `pwa.js` has on
+  the web. Vibration goes to the phone's haptics (an iPhone gives a web page none), and a backup
+  file is written to the app's cache and handed to the share sheet (Save to Files, AirDrop, Mail).
+  The calls go through the bridge's own `nativePromise`, so the page carries no library for it,
+  and a plugin a build does not have is simply not used.
+- **Where progress is kept.** In the web view's storage, as on the web, and a second time in the
+  app's own folder. A phone may clear the storage of a web view; the app's folder it leaves alone.
+  Every save is written there a moment later (at once when the app leaves the screen), into two
+  files in turn, `ascend66-save-a.json` and `ascend66-save-b.json`, each with a number that only
+  goes up, so a write the phone stops in the middle of never costs the copy before it. When web storage
+  comes up empty at the start, the newer whole copy is put back before the first screen is drawn,
+  and the app says `Ascend 66 took its save back from the app's own files` in the log. "Erase
+  everything" removes the copies too. Journal photos are not copied: they stay in web storage only.
+- **What the page lets in.** `src/native.html` carries a security policy that the build fills in:
+  only the page's own two scripts run (named by a hash of their text), code in an attribute does
+  not, nothing may be fetched from anywhere, and pictures and fonts come only from the app's own
+  folder, with photos the player adds as `data:` and `blob:` pictures. Whatever it refuses, the
+  shell writes into the log as an error (`The page's security policy refused ...`), so the
+  simulator job fails on it.
+- **What it does not do yet.** Reminders, widgets, blocking other apps, Apple Health and purchases
+  are not in it. Progress moves between the web app and the native app with a backup.
+- **What Apple's upload looks at.** `ios/App/App/PrivacyInfo.xcprivacy` says that the app tracks
+  nobody, collects nothing, and reads file dates inside its own folder (the file plugin does).
+  `Info.plist` says the app uses no encryption of its own, and why it asks for the camera and
+  the photos.
+- **Name and identifier.** `capacitor.config.json` says `Better by Day` and `com.kcglr.betterbyday`,
+  the identifier of the app in the owner's Apple developer account. The identifier is also in
+  `ios/App/App.xcodeproj/project.pbxproj` and in `android/app/build.gradle` (`applicationId`; the
+  Java package stays `com.kcglr.ascend66`). The first three TestFlight builds were `Ascend 66` under
+  `com.kcglr.ascend66`; on 2026-12-02 the owner started afresh with a new app record under the new
+  name, so the app moved to this identifier. It stays now: a phone treats another identifier as
+  another app, so progress kept under this one would not follow.
+- **Versions.** The app is version 0.1.0 (`MARKETING_VERSION` in the Xcode project, `versionName`
+  in `android/app/build.gradle`). A TestFlight build gets the date and time as its build number.
+- **Icons and launch screens** inside `native/` are drawn by `node ascend66/art/icons.js native`.
+
+**Building it.** `.github/workflows/native.yml` does it on GitHub, because it needs Xcode on a
+Mac and the Android SDK:
+
+| Job | When | What it does |
+| --- | --- | --- |
+| iPhone app, built and opened in a simulator | a pull request that touches the app, or by hand | Builds for the simulator, checks that the app carries its privacy file, starts the app and waits for its line `Ascend 66 is up: version ..., ios, with Haptics, Filesystem, Share`. Then it puts a copy of a save into the app's own folder (`ci/make-copy.js`), starts the app again, and the app must say that it took the save back and write its own copy. Keeps a picture of each start and the logs. |
+| Android app, built and opened in an emulator | the same | Builds the test app (`app-debug.apk`, kept with the run and installable on a phone), starts it in an emulator with plain Android 14 and waits for the same line. Then it asks the page itself, through the web view's debugging port, whether the opening screen is laid out, visible, in its fonts and being drawn (`ci/look-android.js`). The second start, with a copy of a save in the app's folder, must open on the board of that journey, which the page is asked about as well. At the end the app must still be in front. Keeps a picture of each start and the log. |
+| iPhone app, sent to TestFlight | a merge to main that touches the app, by hand, or a pull request from this repository with the label `testflight` | Builds for real phones, lets Apple sign it and sends it to App Store Connect. Skipped until the repository holds the team id and an App Store Connect key; the top of the workflow file lists the four values. No certificate or profile is stored: the signing is Apple's own for the team. Its first step checks the key (`ci/p8.js`): a key that was pasted without its first and last line, or on one line, is put back into the form of the file, and a value that is no key is refused with a line that says what it looks like and never shows it. Its second step asks App Store Connect (`ci/ask-apple.js`, reading only) whether Apple takes the key, whether the app exists under the identifier, and whether the identifier is the team's, because Xcode's own word for any of these being wrong is "No Account for Team". It also lists the last builds Apple has, with their state (valid, processing, invalid, expired). After Apple has signed the app, the signature is tested the way App Store Connect tests it (`ci/check-signature.js`). Apple's cloud signing writes a team name with letters outside plain English into the signature in other bytes than the certificate has, and App Store Connect refuses that with error 90035. For that case the job can make a certificate and a profile for the one build (`ci/own-certificate.js`), sign with them on the machine and test again. That leaves one certificate and one profile named `Better by Day build ...` in the developer account, which the next build takes away before it makes its own (and those named `Ascend 66 build ...`, from before the new name), all but the newest Ad Hoc one. A build that fails between making them and being sent takes them away again itself. Apple may mark a build whose certificate was taken away as no longer valid, which the list of builds in the next run shows; so nothing should be pushed while a build waits in App Review. After sending, the job makes sure the app has an internal tester group that gets every build, with the account's users in it (`ci/ask-apple.js testers`); a new app has none. Because it changes something in the developer account, it is off until the owner switches it on: the repository variable `BUILD_CERTIFICATE` set to `allowed`, or the label `build-certificate` on one pull request. While it is off, the job stops there and says so. |
+
+**Xcode 27.1 for the phone builds.** The two jobs that build for real phones (TestFlight, and the copy for
+the registered iPhones) run on GitHub's Xcode 27 Mac (`xcode-27`, Apple silicon) and pick the newest Xcode
+from 27.1 on (`testflight.sh xcode`). Only an app built with the iOS 27.1 SDK or later fills the screens of
+the iPhone Duo: the first copy on the owner's Duo, built with Xcode 26.6, sat in a phone-sized window with
+a black strip at the right. Apple also takes only builds made with Xcode 27 from April 2027 (warning 90725).
+The simulator job stays on an Intel Mac with Xcode 26.6 (`macos-26-intel`), which GitHub had more of on
+2026-12-01, when its Apple silicon Macs dropped jobs again and again.
+
+**The copy for the registered iPhones.** While TestFlight's invitations do not reach the owner, a pull request
+from this repository with the label `install-link` also builds the app signed for every iPhone registered in
+the developer account (Ad Hoc). The `.ipa` carries the iPhone's id and the owner's name, so it is kept among
+the run's files for one day, and on a draft release that only those who can push see (the owner deletes old ones), only sealed (`ci/seal.js`:
+AES-256-GCM, its key wrapped with RSA-OAEP for the public `ci/delivery-key.pem`); whoever holds the private key
+opens it and hands the app to the owner, who puts it
+onto the iPhone from a Mac with Apple Configurator. Each such build makes its own certificate and profile
+(`Better by Day build ... ad hoc`); an Ad Hoc app stops opening once its certificate is taken away, so the
+next build keeps the newest earlier one and takes away only those before it. The copy on the phone works
+until its profile runs out, a year after it was made.
+
+Both jobs also write a small copy of their picture into their log, between `BEGIN PICTURE` and
+`END PICTURE` (`ci/show-picture.js`), for anyone who can read a log but not fetch the files of a
+run. Two settings of the emulator are there for a reason and are explained in the workflow file:
+the graphics mode `swangle_indirect` (with the usual one the emulator stops when the web view
+draws) and the image without Google's services (with them the app was closed when those services
+stopped answering).
+
+On a Mac with Xcode, or a computer with Android Studio:
+
+```
+npm run native:sync                    # builds the page and puts it, and the plugins, into both projects
+cd ascend66/native
+npx cap open ios                       # or: npx cap open android
+```
 
 ## How it is made
 
@@ -116,8 +212,8 @@ need Playwright with Chromium.
   their two halves with `panes()` (in `src/ui/look.js`); on a phone the panes are `display: contents`, so the
   blocks stand in one column in the same order. Any screen at least 700 wide and 460 tall gets the two
   halves (`wide` in `src/ui/core.js`, the media query in `70-wide.css`). The island sits at the side of both
-  screens, so every edge takes its own safe area. The installed app fills the open screen only once it is
-  built with the iOS 27.1 SDK; until then iOS shows it there at phone size.
+  screens, so every edge takes its own safe area. The installed app is built with the iOS 27.1 SDK, without
+  which iOS shows it in a phone-sized window on both screens.
 - **Layout rules.** A column of blocks is a grid with `minmax(0, 1fr)`, so a long word or a wide
   button never widens the page. Class names are shared across all the files, so a short name that
   also means a state (`.xp`, `.foe`) is scoped to its parent. The browser tests fail if anything
