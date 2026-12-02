@@ -1081,7 +1081,7 @@ const E66 = (() => {
   }
   function addFriend(S, code, now) {
     const f = readCode(code);
-    if (!f) return { ok: false, why: 'That does not look like an Ascend 66 code.' };
+    if (!f) return { ok: false, why: 'That does not look like a friend code from Better by Day.' };
     if (f.uid === S.seed) return { ok: false, why: 'That is your own code.' };
     const i = S.friends.findIndex(x => x.uid === f.uid);
     f.added = i >= 0 ? S.friends[i].added : dayKey(now);

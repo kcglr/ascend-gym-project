@@ -202,7 +202,7 @@ PAGES.settings = () => {
   const tog = (k, name, sub, on) => `<button class="rowbtn tog${on ? ' on' : ''}" data-act="set:${k}" aria-pressed="${!!on}"><span><b>${name}</b><small>${sub}</small></span><i class="sw"><i></i></i></button>`;
   const WHY = { new: 'replaced by a new program', hard: 'reset by Hard Mode', restart: 'restarted', done: 'completed' }, before = beforeRestore();
   const install = !sh ? '' : sh.standalone ? `<div class="rowbtn static">${ic('check')}<span><b>Installed</b><small>You opened this from your home screen.</small></span></div>`
-    : sh.canInstall ? `<button class="rowbtn" data-act="appInstall">${ic('download')}<span><b>Install the app</b><small>Puts Ascend 66 on your home screen, full screen.</small></span>${ic('right')}</button>`
+    : sh.canInstall ? `<button class="rowbtn" data-act="appInstall">${ic('download')}<span><b>Install the app</b><small>Puts Better by Day on your home screen, full screen.</small></span>${ic('right')}</button>`
     : sh.ios ? `<div class="rowbtn static">${ic('share')}<span><b>Add it to your home screen</b><small>In Safari, tap Share, then “Add to Home Screen”. It opens full screen and keeps its data longer.</small></span></div>`
     : `<div class="rowbtn static">${ic('download')}<span><b>Install from the browser menu</b><small>Look for “Install app” or “Add to Home screen”.</small></span></div>`;
   return `${phead('Settings')}<div class="pbody settings">
@@ -251,7 +251,7 @@ PAGES.settings = () => {
       <button class="rowbtn" data-act="page:credits">${ic('feather')}<span><b>Credits and licences</b><small>Where the pictures, words and fonts come from.</small></span>${ic('right')}</button>
       <a class="rowbtn" href="${D.LEGAL.supportUrl}" target="_blank" rel="noopener">${ic('heart')}<span><b>Help and contact</b><small>Opens the support page in your browser.</small></span>${ic('right')}</a>
     </section>
-    <p class="fine center">Ascend 66. The pictures and words were made for this app.<br>Not medical advice. Check with a doctor before a new exercise plan.</p>
+    <p class="fine center">Better by Day. The pictures and words were made for this app; the quotes are from public-domain books.<br>Not medical advice. Check with a doctor before a new exercise plan.</p>
   </div>`;
 };
 // The small print, from the same text the site's pages are written from (D.LEGAL).
@@ -273,7 +273,7 @@ acts.restartRun = t => {
 };
 // The backup as a file where one can be saved, and always as text: copied, or shown to be copied by hand.
 acts.backupSave = async () => {
-  const name = 'ascend66-' + E.dayKey(Date.now()) + '.json', viewer = !!filer, how = await saveFile(name, backupText());
+  const name = 'better-by-day-' + E.dayKey(Date.now()) + '.json', viewer = !!filer, how = await saveFile(name, backupText());
   if (how === 'saved') toast(`${ic('download')} ${viewer ? 'Backup file handed over. Keep it somewhere safe.' : 'Saved as ' + name}`, 'good', 3600);
   else if (how === 'wait') toast(`${ic('clock')} One moment, then try again.`, '', 2600);
   else if (how === 'failed') toast(`${ic('ban')} A file could not be saved here. Copy it as text instead.`, 'bad', 3600);

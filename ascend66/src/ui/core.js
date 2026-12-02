@@ -582,7 +582,7 @@ async function copyText(text, said) {
   return ok;
 }
 async function shareText(text, title) {
-  try { if (navigator.share) { await navigator.share({ title: title || 'Ascend 66', text }); return true; } } catch (e) { if (e && e.name === 'AbortError') return false; }
+  try { if (navigator.share) { await navigator.share({ title: title || 'Better by Day', text }); return true; } } catch (e) { if (e && e.name === 'AbortError') return false; }
   return copyText(text);
 }
 // A page inside a Claude Artifact cannot start a download. There the viewer hands the file over for the page:
