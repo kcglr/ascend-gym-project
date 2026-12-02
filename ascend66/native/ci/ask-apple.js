@@ -152,7 +152,19 @@ async function report({ key, keyId, issuer, team, id, get }) {
     for (const t of (testersOfApp.data || [])) { const k = word(t.attributes && t.attributes.state) + ' by ' + word(t.attributes && t.attributes.inviteType); count[k] = (count[k] || 0) + 1; }
     say('The app has ' + (testersOfApp.data || []).length + ' tester(s) in all' + (Object.keys(count).length ? ': ' + Object.entries(count).map(([k, v]) => v + ' ' + k).join(', ') : '') + '.');
     for (const t of (testersOfApp.data || [])) hide.push(t.id);
+    // Where the invitation goes, without the address: only whether it is the sign-in of a user of App Store Connect,
+    // and the provider when it is a common one (a domain of one's own could carry a name, so it is not printed).
+    const users = await all('/v1/users?fields%5Busers%5D=username&limit=100', 'the users of App Store Connect');
+    const signIns = new Set(((users && users.data) || []).map(u => String(u.attributes && u.attributes.username || '').trim().toLowerCase()).filter(Boolean));
+    const common = ['gmail.com', 'googlemail.com', 'icloud.com', 'me.com', 'mac.com', 'outlook.com', 'hotmail.com', 'live.com', 'msn.com', 'yahoo.com', 'privaterelay.appleid.com', 'proton.me', 'protonmail.com', 'yandex.com', 'aol.com'];
     for (const t of (testersOfApp.data || []).slice(0, 3)) {
+      const one = await all('/v1/betaTesters/' + encodeURIComponent(t.id) + '?fields%5BbetaTesters%5D=email,inviteType,state', 'the address of a tester');
+      const mail = String(one && one.data && one.data.attributes && one.data.attributes.email || '').trim().toLowerCase();
+      if (one) {
+        const domain = mail.split('@')[1] || '';
+        say('  a tester (' + word(t.attributes && t.attributes.state) + '): invitations go to ' + (mail ? 'an address at ' + (common.includes(domain) ? domain : 'a domain of its own') : 'no address')
+          + (users ? ', which ' + (signIns.has(mail) ? 'is' : 'is NOT') + ' the sign-in of a user of App Store Connect (' + signIns.size + ' user(s))' : '') + '.');
+      }
       const own = await all('/v1/betaTesters/' + encodeURIComponent(t.id) + '/relationships/builds?limit=50', 'the builds of a tester');
       const apps = await all('/v1/betaTesters/' + encodeURIComponent(t.id) + '/relationships/apps?limit=50', 'the apps of a tester');
       const groupsOf = await all('/v1/betaTesters/' + encodeURIComponent(t.id) + '/relationships/betaGroups?limit=50', 'the groups of a tester');
