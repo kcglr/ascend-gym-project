@@ -244,6 +244,7 @@ async function test(name, fn) {
     let s = await t.saved();
     assert.ok(s.days[1].t[water.id].done > 0 && s.days[1].t[water.id].v >= goal, 'reaching the goal finishes the task');
     await t.gone('.sheet');                                                // it closes by itself
+    await t.gone(`.list .task[data-id="${water.id}"]`);                    // and the card folds away once it has settled
     await t.modals();
     assert.equal(await t.count('done'), 1);
     assert.equal(await t.xp(), E.XP[water.diff]);

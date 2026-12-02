@@ -349,7 +349,7 @@ acts.setPic = (t, id, a) => { if (!E.setPic(S, id, a)) return; sfx.tap(); buzz('
 // down while it flies, and the card waits on the board, done, and folds away once the sheet is gone.
 acts.add = (t, id, by) => {
   const e = E.entry(S, today(), id), was = e ? e.v : 0, ev = E.setAmount(S, id, Math.max(0, was + Number(by)), now()), done = ev.find(x => x.type === 'done');
-  sfx.count(); buzz('step'); setTimeout(save, 0);
+  sfx.count(); buzz('step'); save();
   if (done && ui.filter === 'todo' && cardOf(id)) ui.settling.set(id, now());
   render();
   const r = $('.sheet .readout strong'); swell(r, 1.1, 160);
