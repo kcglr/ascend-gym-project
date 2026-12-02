@@ -56,10 +56,16 @@ const mmss = s => { s = Math.max(0, Math.ceil(s)); return Math.floor(s / 60) + '
 const tierClass = t => 'lg-' + t.name.toLowerCase();
 
 // The crest of a league: a shield whose colours come from the league, with one pip per division left to climb.
+// The league badges: ink paintings, one per league (art/badges.md). Division pips sit under the badge.
+const BADGE = { bronze: art('lg-bronze'), silver: art('lg-silver'), gold: art('lg-gold'), platinum: art('lg-platinum'), diamond: art('lg-diamond'), ascendant: art('lg-ascendant') };
 function crest(t, cls, bare) {
-  const pips = bare ? '' : t.div ? [1, 2, 3].map(i => `<circle cx="${10 + i * 5.500}" cy="27.500" r="1.500" class="${i > 3 - t.div ? 'on' : ''}"/>`).join('') : '<path class="on" d="M12 27.500l8-3 8 3"/>';
-  return `<svg class="crest ${tierClass(t)} ${cls || ''}" viewBox="0 0 40 40" aria-hidden="true"><path class="sh" d="M20 3l14 5v11c0 9-6 15-14 18C12 34 6 28 6 19V8z"/><path class="in" d="M20 8l9.500 3.400V19c0 6.200-4 10.600-9.500 12.800C14.500 29.600 10.500 25.200 10.500 19v-7.600z"/><path class="mk" d="M14.500 20.500l5.500-5.500 5.500 5.500M14.500 25l5.500-5.500 5.500 5.500" transform="translate(0 -3.500)"/>${pips}</svg>`;
+  const pips = bare || !t.div ? '' : `<i class="pips">${[1, 2, 3].map(i => `<i class="${i > 3 - t.div ? 'on' : ''}"></i>`).join('')}</i>`;
+  return `<span class="crest badge ${tierClass(t)} ${cls || ''}" aria-hidden="true"><img src="${BADGE[t.name.toLowerCase()] || BADGE.bronze}" alt="" draggable="false">${pips}</span>`;
 }
+// The lifetime rank, E to S (a preview: for now it follows the level only; the Rank Trial comes with the rank itself).
+const RANKS = [['E', 0, art('rank-e')], ['D', 10, art('rank-d')], ['C', 25, art('rank-c')], ['B', 40, art('rank-b')], ['A', 58, art('rank-a')], ['S', 75, art('rank-s')]];
+const rankOf = lv => { let i = 0; RANKS.forEach((r, k) => { if (lv >= r[1]) i = k; }); return i; };
+const rankBadge = (i, cls) => `<img class="rankb ${cls || ''}" src="${RANKS[i][2]}" alt="Rank ${RANKS[i][0]}" draggable="false">`;
 
 // A tab in two panes. On a phone they are no boxes at all (display: contents), so the blocks of both stand in one column in this
 // order; on a wide screen each pane is one half of the screen with its own scroll. Blocks only a wide screen shows are .wideonly.
