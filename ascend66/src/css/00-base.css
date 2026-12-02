@@ -3,8 +3,10 @@
    The tokens --or, --or2, --ord and --cream keep their short names from the first look: --or is the colour of what is earned,
    --cream the light ink of the pale buttons. ---------- */
 :root {
+  /* --bgr, --inkr and --vio are the background, the ink and the violet glow as r, g, b, for the shades laid over paintings and lines. */
+  --bgr: 10, 10, 18; --inkr: 232, 235, 252; --vio: 124, 92, 255;
   --bg: #0a0a12; --p1: #13131e; --p2: #1a1a29; --p3: #252638;
-  --ink: #eef0fa; --mut: #9c9fb6; --dim: #666a85; --line: rgba(232, 235, 252, .12); --line2: rgba(232, 235, 252, .26);
+  --ink: #eef0fa; --mut: #9c9fb6; --dim: #666a85; --line: rgba(var(--inkr), .12); --line2: rgba(var(--inkr), .26);
   /* What is earned or lit (XP, the streak, levels, a cleared day) is mother-of-pearl: the big moments shimmer through --sh1, --sh2
      and --sh3 (--sheen), the small marks are periwinkle (--or). These lines are the whole of it. The two other colours that were shown:
      Moonlight   --or #a8d2ff; --or2 #d0e6ff; --orhi #eef6ff; --ord #3d6898; --onor #06121e; --org 168, 210, 255; --or2g 208, 230, 255;
@@ -51,10 +53,10 @@ ul { list-style: none; padding: 0; }
 
 /* ----- the frame: one fixed scrolling view, a tab bar under it, pages and sheets over it ----- */
 #backdrop { position: fixed; inset: 0; z-index: 0; pointer-events: none;
-  background: radial-gradient(120% 46% at 50% -8%, rgba(var(--org), .17), transparent 62%), radial-gradient(90% 44% at 100% 108%, rgba(124, 92, 255, .11), transparent 60%), var(--bg); }
+  background: radial-gradient(120% 46% at 50% -8%, rgba(var(--org), .17), transparent 62%), radial-gradient(90% 44% at 100% 108%, rgba(var(--vio), .11), transparent 60%), var(--bg); }
 #backdrop::after { content: ""; position: absolute; inset: 0; opacity: .5; mix-blend-mode: overlay;
   background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1  0 0 0 0 1  0 0 0 0 1  0 0 0 .5 0'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)' opacity='.35'/%3E%3C/svg%3E"); }
-#statusbar { position: fixed; z-index: 9; left: 0; right: 0; top: 0; height: var(--sat); background: rgba(10, 10, 18, .9); pointer-events: none; }
+#statusbar { position: fixed; z-index: 9; left: 0; right: 0; top: 0; height: var(--sat); background: rgba(var(--bgr), .9); pointer-events: none; }
 .flow #statusbar { display: none; }
 #view { position: fixed; z-index: 1; left: 0; right: 0; top: var(--vv-top, 0px); bottom: calc(0px - var(--vv-gap, 0px)); display: flex; flex-direction: column;
   overflow: hidden auto; overscroll-behavior-y: contain; -webkit-overflow-scrolling: touch; scrollbar-width: none; }
@@ -99,7 +101,7 @@ ul { list-style: none; padding: 0; }
 #pages::before { content: ""; position: fixed; inset: 0; z-index: 9; background: #000; opacity: 0; pointer-events: none; transition: opacity var(--t-enter) var(--push); }
 .swiping #pages::before { transition: none; }
 .covered #pages.has::before { opacity: var(--pdim, .35); }
-.phead { position: sticky; top: 0; z-index: 4; display: grid; grid-template-columns: 42px 1fr minmax(42px, auto); align-items: center; gap: 10px; padding: calc(var(--sat) + 10px) var(--edge-r) 12px var(--edge-l); background: linear-gradient(var(--bg) 72%, rgba(10, 10, 18, 0)); }
+.phead { position: sticky; top: 0; z-index: 4; display: grid; grid-template-columns: 42px 1fr minmax(42px, auto); align-items: center; gap: 10px; padding: calc(var(--sat) + 10px) var(--edge-r) 12px var(--edge-l); background: linear-gradient(var(--bg) 72%, rgba(var(--bgr), 0)); }
 .phead h1 { font: 800 17px/1 var(--disp); font-stretch: 100%; text-transform: uppercase; letter-spacing: .05em; text-align: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .phead > i.sq { width: 42px; }
 .pbody { position: relative; display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; align-content: start; padding: 4px var(--edge-r) calc(var(--sab) + 36px) var(--edge-l); }
@@ -114,7 +116,7 @@ ul { list-style: none; padding: 0; }
 .scrim { opacity: var(--so, 1); }
 .sheet.out { animation: sheetout .24s var(--io) both; }
 .grab { position: absolute; z-index: 5; top: 0; left: 22%; right: 22%; height: 44px; cursor: pointer; touch-action: none; }
-.grab::after { content: ""; position: absolute; top: 9px; left: 50%; margin-left: -20px; width: 40px; height: 4px; border-radius: 9px; background: rgba(232, 235, 252, .45); }
+.grab::after { content: ""; position: absolute; top: 9px; left: 50%; margin-left: -20px; width: 40px; height: 4px; border-radius: 9px; background: rgba(var(--inkr), .45); }
 
 .modal { position: fixed; inset: 0; z-index: 50; display: grid; place-items: center; overflow: auto; padding: calc(var(--sat) + 20px) max(20px, var(--sar)) calc(var(--sab) + 20px) max(20px, var(--sal)); background: rgba(5, 5, 10, .86); -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); animation: fade .25s both; }
 .modal.out { animation: fadeout .22s both; }
@@ -158,7 +160,7 @@ ul { list-style: none; padding: 0; }
 .key.or:active:not(:disabled) { transform: translateY(4px); box-shadow: 0 0 0 var(--ks), 0 4px 14px rgba(var(--acg), .3); }
 .key.cr { --ks: var(--creamd); background: var(--cream); color: var(--oncr); border-color: #fff; }
 .key.gh { background: transparent; box-shadow: none; }
-.key.gh:active:not(:disabled) { transform: scale(.97); background: rgba(232, 235, 252, .07); box-shadow: none; }
+.key.gh:active:not(:disabled) { transform: scale(.97); background: rgba(var(--inkr), .07); box-shadow: none; }
 .key.sq { width: 42px; min-height: 42px; padding: 0; }
 .key.big { width: 100%; min-height: 54px; padding: 8px 14px; font-size: 15.5px; line-height: 1.15; border-radius: 15px; white-space: normal; text-align: center; }
 .key.danger { color: #ff8a80; border-color: rgba(240, 70, 58, .45); }
@@ -234,7 +236,7 @@ button.chip:active { transform: scale(.94); }
 .bars i { width: 3px; border-radius: 1px; background: var(--dim); opacity: .4; }
 .bars i:nth-child(1) { height: 5px; } .bars i:nth-child(2) { height: 8px; } .bars i:nth-child(3) { height: 11px; }
 .bars.b1 i:nth-child(1), .bars.b2 i:nth-child(-n+2), .bars.b3 i { background: var(--ink); opacity: 1; }
-.meter { display: block; flex: 1; min-width: 0; height: 8px; border-radius: 99px; background: rgba(232, 235, 252, .1); overflow: hidden; }
+.meter { display: block; flex: 1; min-width: 0; height: 8px; border-radius: 99px; background: rgba(var(--inkr), .1); overflow: hidden; }
 .meter i { display: block; height: 100%; width: 100%; border-radius: inherit; background: var(--hue); box-shadow: 0 0 12px color-mix(in srgb, var(--hue) 60%, transparent); transform: translateX(calc((var(--p) - 1) * 100%)); transition: transform .8s var(--out); }
 .meter.thin { height: 4px; }
 .meter.fat { height: 12px; }
@@ -341,7 +343,7 @@ svg.foe.big { width: 170px; height: 170px; }
 /* ----- a wide but short window (a phone on its side, a small browser window): the phone column, centred, with the hero behind it.
    Taller wide screens, the open iPhone Duo among them, have two halves instead (70-wide.css). ----- */
 @media (min-width: 720px) and (max-height: 459px) {
-  #backdrop { background: linear-gradient(rgba(10, 10, 18, .86), rgba(10, 10, 18, .93)), url(assets/hero.webp) 50% 30% / cover no-repeat, var(--bg); }
+  #backdrop { background: linear-gradient(rgba(var(--bgr), .86), rgba(var(--bgr), .93)), url(assets/hero.webp) 50% 30% / cover no-repeat, var(--bg); }
   #backdrop::before { content: ""; position: absolute; top: 0; bottom: 0; left: 50%; width: calc(var(--col) + 2px); margin-left: calc(var(--col) / -2 - 1px); background: var(--bg); border: solid var(--line2); border-width: 0 1px; box-shadow: 0 0 120px rgba(0, 0, 0, .8); }
   #backdrop::after { display: none; }
   #toasts { top: 16px; }

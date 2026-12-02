@@ -38,7 +38,7 @@
 /* XP by day: one bar a day, today lit, the league's average drawn across */
 .xbars { position: relative; display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 4px; height: 128px; }
 .xbars > div { position: relative; }
-.xbars i { position: absolute; left: 50%; bottom: 18px; width: min(100%, 15px); height: max(3px, calc(var(--p) * (100% - 18px))); margin-left: calc(min(100%, 15px) / -2); border-radius: 4px 4px 2px 2px; background: rgba(232, 235, 252, .22); transition: height .7s var(--out); }
+.xbars i { position: absolute; left: 50%; bottom: 18px; width: min(100%, 15px); height: max(3px, calc(var(--p) * (100% - 18px))); margin-left: calc(min(100%, 15px) / -2); border-radius: 4px 4px 2px 2px; background: rgba(var(--inkr), .22); transition: height .7s var(--out); }
 .xbars .over i { background: var(--cream); }
 .xbars .now i { background: linear-gradient(var(--or2), var(--or)); box-shadow: 0 0 14px rgba(var(--org), .65); }
 .xbars b { position: absolute; left: 0; right: 0; bottom: 0; text-align: center; font: 600 9px/1 var(--mono); color: var(--dim); }

@@ -11,7 +11,7 @@
 .strip.seven i { height: 11px; border-radius: 3px; }
 .strip.seven i.n, .strip.seven i.v { height: 16px; }
 .cal .p { background: none; box-shadow: inset 0 0 0 1.5px var(--rd); color: #ff8a80; }
-.cal .z { background: repeating-linear-gradient(135deg, rgba(232, 235, 252, .16) 0 3px, transparent 3px 6px); color: var(--mut); }
+.cal .z { background: repeating-linear-gradient(135deg, rgba(var(--inkr), .16) 0 3px, transparent 3px 6px); color: var(--mut); }
 .legend i.z { background: repeating-linear-gradient(90deg, var(--creamd) 0 3px, transparent 3px 5px); }
 .say .mend { display: inline-flex; flex: none; align-items: center; gap: 5px; padding: 4px 8px; border-radius: 99px; border: 1px solid rgba(240, 70, 58, .5); background: rgba(240, 70, 58, .1); font: 700 11px/1 var(--mono); color: #ffb0a8; }
 .say .mend .ic { width: 13px; height: 13px; }
@@ -29,7 +29,7 @@
 .mode.arcm .sw { top: 13px; right: 13px; }
 .raise { display: inline-block; margin-top: 2px; padding: 3px 8px; border-radius: 8px; background: rgba(240, 192, 83, .14); color: #ffe2a0; font-weight: 700; }
 .arccard > .link, .look-next .link { justify-self: center; padding: 4px; }
-.kpill { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 12px; padding: 8px 12px 8px 8px; border-radius: 14px; background: rgba(10, 10, 18, .5); border: 1px solid var(--line); text-align: left; }
+.kpill { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 12px; padding: 8px 12px 8px 8px; border-radius: 14px; background: rgba(var(--bgr), .5); border: 1px solid var(--line); text-align: left; }
 .kpill b { display: block; font: 800 15px/1.1 var(--disp); text-transform: uppercase; letter-spacing: .02em; }
 .kpill small { display: block; margin-top: 3px; font-size: 12px; color: var(--mut); }
 .kpill > .ic { color: var(--dim); }
@@ -51,7 +51,7 @@
 /* ----- the pause ----- */
 .pausebox { position: relative; display: grid; justify-items: start; gap: 8px; padding: 22px 18px 18px; min-height: 230px; align-content: end; border-radius: 20px; overflow: hidden; isolation: isolate; border: 1px solid var(--line2); }
 .pausebox .pic { z-index: -2; opacity: .75; }
-.pausebox .shade { z-index: -1; background: linear-gradient(180deg, rgba(10, 10, 18, .15), rgba(10, 10, 18, .93) 70%); }
+.pausebox .shade { z-index: -1; background: linear-gradient(180deg, rgba(var(--bgr), .15), rgba(var(--bgr), .93) 70%); }
 .pausebox h3 { font: 900 38px/1 var(--disp); font-stretch: 66%; text-transform: uppercase; }
 .pausebox p:not(.pill) { color: #c6c9de; }
 .pausebox .pill { justify-self: start; }
@@ -59,7 +59,7 @@
 
 /* ----- the keepsake: a Mythic card that says 66 / 66, the name, then the stats ----- */
 .kcard { --clear: 26%; }
-.kcard .qveil { background: linear-gradient(180deg, rgba(10, 10, 18, .45), rgba(10, 10, 18, 0) 14%, rgba(10, 10, 18, 0) 26%, rgba(10, 10, 18, .82) 50%, rgba(10, 10, 18, .97)); }
+.kcard .qveil { background: linear-gradient(180deg, rgba(var(--bgr), .45), rgba(var(--bgr), 0) 14%, rgba(var(--bgr), 0) 26%, rgba(var(--bgr), .82) 50%, rgba(var(--bgr), .97)); }
 .ktext { align-self: end; display: grid; gap: 1.2cqw; padding: 0 6cqw 5.4cqw; }
 .kn { font: 900 17cqw/.86 var(--disp); font-stretch: 66%; text-transform: uppercase; }
 .kn em { background: var(--sheen); -webkit-background-clip: text; background-clip: text; color: transparent; }
@@ -87,7 +87,7 @@
 .facts.three { grid-template-columns: repeat(3, 1fr); }
 .lktot { position: relative; display: grid; align-content: end; gap: 4px; min-height: 220px; padding: 18px; border-radius: 20px; overflow: hidden; isolation: isolate; border: 1px solid var(--line2); }
 .lktot .pic { z-index: -2; }
-.lktot .shade { z-index: -1; background: linear-gradient(180deg, rgba(10, 10, 18, 0) 20%, rgba(10, 10, 18, .92) 86%); }
+.lktot .shade { z-index: -1; background: linear-gradient(180deg, rgba(var(--bgr), 0) 20%, rgba(var(--bgr), .92) 86%); }
 .lktot b { font: 900 clamp(44px, 14vw, 64px)/.9 var(--disp); font-stretch: 66%; text-transform: uppercase; }
 .lktot span { font: 700 11px/1 var(--mono); letter-spacing: .1em; text-transform: uppercase; color: var(--or2); }
 .lkrows { display: grid; gap: 6px; }
