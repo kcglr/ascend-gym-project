@@ -71,8 +71,10 @@ async function ask({ key, keyId, issuer, team, id, get }) {
 async function report({ key, keyId, issuer, team, id, get }) {
   const lines = [], say = t => lines.push(['say', t]), warn = t => lines.push(['warn', t]);
   const first = await ask({ key, keyId, issuer, team, id, get });
-  lines.push(...first.lines);
-  if (!first.ok) return { ok: false, lines };
+  // A missing app is said as a warning: the job stays green while the app waits to be made in App Store Connect.
+  const missing = ([kind, text]) => kind === 'fail' && /has no app with the identifier/.test(text);
+  lines.push(...first.lines.map(l => missing(l) ? ['warn', l[1]] : l));
+  if (!first.ok) return { ok: first.lines.filter(([kind]) => kind === 'fail').every(missing), lines };
   const hide = [keyId, issuer, team];
   const read = async query => {
     try { return await get(APPLE + query, { Authorization: 'Bearer ' + pass(key, keyId, issuer) }); }
@@ -116,7 +118,7 @@ async function report({ key, keyId, issuer, team, id, get }) {
   // The tester groups. Numbered in Apple's order: their names are not printed.
   const groups = await all('/v1/betaGroups?filter%5Bapp%5D=' + encodeURIComponent(app.id) + '&fields%5BbetaGroups%5D=isInternalGroup,hasAccessToAllBuilds,publicLinkEnabled&limit=50', 'the tester groups');
   const gl = (groups && groups.data) || [];
-  if (groups) say(gl.length ? 'The app has ' + gl.length + ' tester group' + (gl.length === 1 ? '' : 's') + ':' : 'The app has no tester group yet, so no one can install a build. In App Store Connect: Ascend 66, TestFlight, the plus beside Internal Testing.');
+  if (groups) say(gl.length ? 'The app has ' + gl.length + ' tester group' + (gl.length === 1 ? '' : 's') + ':' : 'The app has no tester group yet, so no one can install a build. In App Store Connect: the app, TestFlight, the plus beside Internal Testing.');
   let n = 0;
   for (const g of gl) hide.push(g.id);
   for (const g of gl) {
@@ -187,9 +189,74 @@ async function report({ key, keyId, issuer, team, id, get }) {
   if (certs) say('The account has ' + (certs.data || []).length + ' distribution certificate(s), good until ' + ((certs.data || []).map(c => when(c.attributes && c.attributes.expirationDate).slice(0, 10)).join(', ') || '-') + '.');
   const profiles = await all('/v1/profiles?filter%5BprofileType%5D=IOS_APP_STORE&fields%5Bprofiles%5D=name,profileState,expirationDate&limit=200', 'the profiles');
   if (profiles) {
-    const ours = (profiles.data || []).filter(p => p && p.attributes && String(p.attributes.name || '').startsWith('Ascend 66 build '));
+    const ours = (profiles.data || []).filter(p => p && p.attributes && ['Better by Day build ', 'Ascend 66 build '].some(start => String(p.attributes.name || '').startsWith(start)));
     say('The account has ' + (profiles.data || []).length + ' App Store profile(s), ' + ours.length + ' of them made by a build of this job' + (ours.length ? ' (' + ours.map(p => word(p.attributes.profileState)).join(', ') + ')' : '') + '.');
   }
+  return { ok: true, lines };
+}
+
+// Two steps that change the account, each only when something is missing, and each said in the log:
+//   register  registers the app's identifier (capacitor.config.json appId) in the developer account, so that
+//             App Store Connect offers it when the app is made there. Nothing is done when it is there already.
+//   testers   gives the app an internal tester group that gets every build, when it has none, and puts the users
+//             of the App Store Connect account into it, when they are not in it. Apple then invites them by e-mail.
+// They print counts and Apple's state words only: no address, name or id.
+async function change({ key, keyId, issuer, team, id, send, mode }) {
+  const lines = [], say = t => lines.push(['say', t]), warn = t => lines.push(['warn', t]), fail = t => (lines.push(['fail', t]), { ok: false, lines });
+  const hide = [keyId, issuer, team];
+  const call = async (method, query, body) => {
+    try { return await send(method, APPLE + query, { Authorization: 'Bearer ' + pass(key, keyId, issuer), 'Content-Type': 'application/json' }, body ? JSON.stringify(body) : undefined); }
+    catch (e) { return { status: 0, body: null, why: String(e && e.message || e) }; }
+  };
+  const said = r => r.status + ' (' + (r.status === 0 ? r.why : words(r.body, hide)) + ')';
+  const ids = await call('GET', '/v1/bundleIds?filter%5Bidentifier%5D=' + encodeURIComponent(id) + '&fields%5BbundleIds%5D=identifier&limit=200');
+  if (ids.status !== 200) return fail('Apple did not answer the question about the identifier: ' + said(ids));
+  const mine = (ids.body && ids.body.data || []).find(b => b && b.attributes && b.attributes.identifier === id);
+
+  if (mode === 'register') {
+    if (mine) { say('The identifier ' + id + ' is registered in the developer account.'); return { ok: true, lines }; }
+    const made = await call('POST', '/v1/bundleIds', { data: { type: 'bundleIds', attributes: { identifier: id, name: 'Better by Day', platform: 'IOS' } } });
+    if (made.status !== 201) return fail('Apple did not register the identifier ' + id + ': ' + said(made));
+    say('Registered the identifier ' + id + ' in the developer account. App Store Connect now offers it as the Bundle ID of a new app.');
+    return { ok: true, lines };
+  }
+
+  // testers
+  const apps = await call('GET', '/v1/apps?filter%5BbundleId%5D=' + encodeURIComponent(id) + '&fields%5Bapps%5D=bundleId&limit=200');
+  const app = apps.status === 200 && (apps.body && apps.body.data || []).find(a => a && a.attributes && a.attributes.bundleId === id);
+  if (!app) return fail('App Store Connect has no app with the identifier ' + id + ', so no tester group could be made: ' + said(apps));
+  hide.push(app.id);
+  const groups = await call('GET', '/v1/betaGroups?filter%5Bapp%5D=' + encodeURIComponent(app.id) + '&fields%5BbetaGroups%5D=isInternalGroup,hasAccessToAllBuilds&limit=50');
+  if (groups.status !== 200) return fail('Apple did not answer the question about the tester groups: ' + said(groups));
+  let group = (groups.body.data || []).find(g => g.attributes && g.attributes.isInternalGroup);
+  if (!group) {
+    const made = await call('POST', '/v1/betaGroups', { data: { type: 'betaGroups', attributes: { name: 'Testers', isInternalGroup: true, hasAccessToAllBuilds: true }, relationships: { app: { data: { type: 'apps', id: app.id } } } } });
+    if (made.status !== 201) return fail('Apple did not make an internal tester group: ' + said(made) + '. Make it in App Store Connect: the app, TestFlight, the plus beside Internal Testing, and add yourself.');
+    group = made.body.data;
+    say('Made an internal tester group, "Testers", that gets every build by itself.');
+  } else say('The app has an internal tester group' + (group.attributes.hasAccessToAllBuilds ? ' that gets every build by itself.' : '. It does not get every build by itself: builds are added to it by hand.'));
+  hide.push(group.id);
+  const users = await call('GET', '/v1/users?fields%5Busers%5D=username,firstName,lastName&limit=100');
+  if (users.status !== 200) return fail('Apple did not answer the question about the users: ' + said(users));
+  const inGroup = await call('GET', '/v1/betaGroups/' + encodeURIComponent(group.id) + '/betaTesters?fields%5BbetaTesters%5D=email,state&limit=200');
+  const there = new Set(((inGroup.body && inGroup.body.data) || []).map(t => String(t.attributes && t.attributes.email || '').trim().toLowerCase()));
+  let added = 0, already = 0;
+  for (const u of users.body.data || []) {
+    const a = u.attributes || {}, mail = String(a.username || '').trim().toLowerCase();
+    if (!mail.includes('@')) continue;
+    if (there.has(mail)) { already++; continue; }
+    hide.push(u.id, mail, a.firstName, a.lastName);
+    let r = await call('POST', '/v1/betaTesters', { data: { type: 'betaTesters', attributes: { email: mail, firstName: a.firstName || undefined, lastName: a.lastName || undefined }, relationships: { betaGroups: { data: [{ type: 'betaGroups', id: group.id }] } } } });
+    if (r.status === 409) {
+      // Apple knows this tester already, from this team: put that tester into the group.
+      const known = await call('GET', '/v1/betaTesters?filter%5Bemail%5D=' + encodeURIComponent(mail) + '&fields%5BbetaTesters%5D=email&limit=10');
+      const t = known.status === 200 && (known.body.data || [])[0];
+      if (t) { hide.push(t.id); r = await call('POST', '/v1/betaGroups/' + encodeURIComponent(group.id) + '/relationships/betaTesters', { data: [{ type: 'betaTesters', id: t.id }] }); }
+    }
+    if (r.status >= 200 && r.status < 300) added++;
+    else warn('A user of the account could not be put into the tester group: ' + said(r) + '. Add them in App Store Connect: the app, TestFlight, the group, the plus beside Testers.');
+  }
+  say([added ? 'Put ' + added + ' user(s) of the account into the tester group; Apple invites them by e-mail.' : '', already ? already + ' user(s) were in it already.' : ''].filter(Boolean).join(' ') || 'No user of the account could be put into the group.');
   return { ok: true, lines };
 }
 
@@ -199,10 +266,13 @@ async function main() {
   const key = fs.readFileSync(path.join(process.env.HOME, '.appstoreconnect', 'private_keys', 'AuthKey_' + keyId + '.p8'), 'utf8');
   const id = require('../capacitor.config.json').appId;
   const get = async (url, headers) => { const r = await fetch(url, { headers, signal: AbortSignal.timeout(30000) }); let body = null; try { body = await r.json(); } catch (e) {} return { status: r.status, body }; };
-  const { ok, lines } = await (process.argv[2] === 'report' ? report : ask)({ key, keyId, issuer, team, id, get });
+  const send = async (method, url, headers, body) => { const r = await fetch(url, { method, headers, body, signal: AbortSignal.timeout(30000) }); let answer = null; try { answer = await r.json(); } catch (e) {} return { status: r.status, body: answer }; };
+  const mode = process.argv[2] || 'ask';
+  const { ok, lines } = await (mode === 'register' || mode === 'testers' ? change({ key, keyId, issuer, team, id, send, mode })
+    : (mode === 'report' ? report : ask)({ key, keyId, issuer, team, id, get }));
   for (const [kind, text] of lines) console.log(kind === 'say' ? text : (kind === 'warn' ? '::warning::' : '::error::') + text);
   process.exit(ok ? 0 : 1);
 }
 
 if (require.main === module) main().catch(e => { console.error('::error::Asking Apple failed: ' + (e && e.message || e)); process.exit(1); });
-module.exports = { pass, ask, report, words };
+module.exports = { pass, ask, report, change, words };

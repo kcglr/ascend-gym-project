@@ -155,8 +155,9 @@ jobs:
           path: ${{ runner.temp }}/shots
           if-no-files-found: ignore
 
-  # What TestFlight has for the app, asked of App Store Connect: for when a tester cannot install a build. It only
-  # reads, sends nothing and changes nothing in the account, so it runs on every pull request from this
+  # What TestFlight has for the app, asked of App Store Connect: for when a tester cannot install a build. It sends
+  # nothing, and it changes one thing in the account only when it is missing: the app's identifier is registered,
+  # so that App Store Connect offers it when the app is made there. So it runs on every pull request from this
   # repository and by hand. It prints build numbers, states and counts, and no name, address or id.
   testflight-report:
     name: What TestFlight has, asked of App Store Connect
@@ -178,6 +179,8 @@ jobs:
         env:
           PRIVATE_KEY: ${{ secrets.APPSTORE_PRIVATE_KEY }}
         run: bash ascend66/native/ci/testflight.sh key
+      - name: Register the app's identifier with Apple, if it is not yet
+        run: bash ascend66/native/ci/testflight.sh register
       - name: Ask Apple what TestFlight has
         run: bash ascend66/native/ci/testflight.sh report
       - name: Remove the key
@@ -241,6 +244,10 @@ jobs:
         run: bash ascend66/native/ci/testflight.sh own
       - name: Send it to TestFlight
         run: bash ascend66/native/ci/testflight.sh send
+      # A new app has no testers: the account's users are put into an internal group that gets every build, and
+      # Apple invites them. Nothing changes when the group and the users are there already.
+      - name: Make sure the account's users can test it
+        run: bash ascend66/native/ci/testflight.sh testers
       - name: Remove the key
         if: always()
         run: bash ascend66/native/ci/testflight.sh forget

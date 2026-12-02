@@ -7,7 +7,7 @@
 	<key>CFBundleDevelopmentRegion</key>
 	<string>en</string>
 	<key>CFBundleDisplayName</key>
-        <string>Ascend 66</string>
+        <string>Better by Day</string>
 	<key>CFBundleExecutable</key>
 	<string>$(EXECUTABLE_NAME)</string>
 	<key>CFBundleIdentifier</key>
@@ -60,9 +60,9 @@
 	<key>ITSAppUsesNonExemptEncryption</key>
 	<false/>
 	<key>NSCameraUsageDescription</key>
-	<string>Ascend 66 uses the camera when you take a photo for your journal.</string>
+	<string>Better by Day uses the camera when you take a photo for your journal.</string>
 	<key>NSPhotoLibraryUsageDescription</key>
-	<string>Ascend 66 opens your photos when you choose one for your journal.</string>
+	<string>Better by Day opens your photos when you choose one for your journal.</string>
 	<key>UIViewControllerBasedStatusBarAppearance</key>
 	<true/>
 </dict>

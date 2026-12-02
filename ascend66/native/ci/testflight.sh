@@ -3,6 +3,8 @@
 # which also says what the repository has to hold for this). One step per call:
 #   testflight.sh key       writes the App Store Connect key to the place Apple's tools look in
 #   testflight.sh ask       asks Apple whether it takes the key, and whether the app exists under its identifier
+#   testflight.sh register  registers the app's identifier in the developer account, when it is not there yet
+#   testflight.sh testers   gives the app an internal tester group, when it has none, with the account's users in it
 #   testflight.sh report    asks Apple what TestFlight has: the builds and their states, the tester groups and
 #                           the builds in each, and what the account holds for signing. It only reads
 #   testflight.sh archive   builds the app for real phones, with a build number made of the date and time
@@ -72,9 +74,9 @@ case "${1:-}" in
     node "$HERE/ask-apple.js"
     ;;
 
-  report)
+  report|register|testers)
     need TEAM KEY_ID ISSUER_ID
-    node "$HERE/ask-apple.js" report
+    node "$HERE/ask-apple.js" "$1"
     ;;
 
   archive)
@@ -167,7 +169,7 @@ PLIST
     SSL=/usr/bin/openssl # the Mac's own: the keychain can read the .p12 it writes, which is not so for every newer one
     rm -rf "$OWN"; (umask 077; mkdir -p "$OWN")
     # A new private key, which never leaves this machine, and the request for a certificate to go with it.
-    if ! (umask 077; "$SSL" req -new -newkey rsa:2048 -nodes -keyout "$OWN/own.key" -out "$OWN/own.csr" -subj "/CN=Ascend 66 build/C=US" > "$OWN/req.log" 2>&1); then
+    if ! (umask 077; "$SSL" req -new -newkey rsa:2048 -nodes -keyout "$OWN/own.key" -out "$OWN/own.csr" -subj "/CN=Better by Day build/C=US" > "$OWN/req.log" 2>&1); then
       tail -5 "$OWN/req.log"; echo "::error::The request for a certificate could not be made."; exit 1
     fi
     node "$HERE/own-certificate.js" make "$OWN"
@@ -178,7 +180,7 @@ PLIST
     # Key and certificate go into a keychain of this build's own, which "forget" deletes.
     PW="$(uuidgen)"
     "$SSL" x509 -inform DER -in "$OWN/own.cer" -out "$OWN/own.pem"
-    (umask 077; "$SSL" pkcs12 -export -inkey "$OWN/own.key" -in "$OWN/own.pem" -out "$OWN/own.p12" -passout "pass:$PW" -name "Ascend 66 build")
+    (umask 077; "$SSL" pkcs12 -export -inkey "$OWN/own.key" -in "$OWN/own.pem" -out "$OWN/own.p12" -passout "pass:$PW" -name "Better by Day build")
     security delete-keychain "$KEYCHAIN" > /dev/null 2>&1 || true
     security create-keychain -p "$PW" "$KEYCHAIN"
     security set-keychain-settings -lut 3600 "$KEYCHAIN"
@@ -244,5 +246,5 @@ PLIST
     ;;
 
   *)
-    echo "Use: testflight.sh key | ask | report | archive | sign | check | own | send | forget"; exit 2 ;;
+    echo "Use: testflight.sh key | ask | register | testers | report | archive | sign | check | own | send | forget"; exit 2 ;;
 esac

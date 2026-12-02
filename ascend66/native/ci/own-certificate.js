@@ -23,7 +23,9 @@ const fs = require('fs'), path = require('path');
 const { pass, words } = require('./ask-apple.js');
 
 const APPLE = 'https://api.appstoreconnect.apple.com';
-const PREFIX = 'Ascend 66 build ';
+const PREFIX = 'Better by Day build ';
+// The beginning the builds of the app's first name gave their profiles (until 2026-12-02): taken away the same way.
+const EARLIER = ['Ascend 66 build '];
 
 function talker({ key, keyId, issuer, send }) {
   const hide = [keyId, issuer];
@@ -37,7 +39,7 @@ function talker({ key, keyId, issuer, send }) {
 // Takes away what earlier builds left: the profiles named by this script and the certificates they were for.
 async function sweep(apple, say) {
   const list = await apple('GET', '/v1/profiles?filter%5BprofileType%5D=IOS_APP_STORE&fields%5Bprofiles%5D=name&limit=200');
-  const old = (list && list.data || []).filter(p => p && p.attributes && String(p.attributes.name || '').startsWith(PREFIX));
+  const old = (list && list.data || []).filter(p => p && p.attributes && [PREFIX, ...EARLIER].some(start => String(p.attributes.name || '').startsWith(start)));
   let gone = 0;
   for (const profile of old) {
     let certs = [];

@@ -1,7 +1,7 @@
 <?xml version='1.0' encoding='utf-8'?>
 <resources>
-    <string name="app_name">Ascend 66</string>
-    <string name="title_activity_main">Ascend 66</string>
-    <string name="package_name">com.kcglr.ascend66</string>
-    <string name="custom_url_scheme">com.kcglr.ascend66</string>
+    <string name="app_name">Better by Day</string>
+    <string name="title_activity_main">Better by Day</string>
+    <string name="package_name">com.kcglr.betterbyday</string>
+    <string name="custom_url_scheme">com.kcglr.betterbyday</string>
 </resources>

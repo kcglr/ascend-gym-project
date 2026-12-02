@@ -1,6 +1,6 @@
 {
-  "appId": "com.kcglr.ascend66",
-  "appName": "Ascend 66",
+  "appId": "com.kcglr.betterbyday",
+  "appName": "Better by Day",
   "webDir": "../../dist/native66",
   "backgroundColor": "#0a0a12",
   "plugins": {
