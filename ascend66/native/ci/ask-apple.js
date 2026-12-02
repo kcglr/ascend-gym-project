@@ -156,8 +156,10 @@ async function report({ key, keyId, issuer, team, id, get }) {
     for (const t of (testersOfApp.data || [])) hide.push(t.id);
     // Where the invitation goes, without the address: only whether it is the sign-in of a user of App Store Connect,
     // and the provider when it is a common one (a domain of one's own could carry a name, so it is not printed).
-    const users = await all('/v1/users?fields%5Busers%5D=username&limit=100', 'the users of App Store Connect');
+    const users = await all('/v1/users?fields%5Busers%5D=username,roles,allAppsVisible&limit=100', 'the users of App Store Connect');
     const signIns = new Set(((users && users.data) || []).map(u => String(u.attributes && u.attributes.username || '').trim().toLowerCase()).filter(Boolean));
+    const holder = new Set(((users && users.data) || []).filter(u => ((u.attributes && u.attributes.roles) || []).includes('ACCOUNT_HOLDER')).map(u => String(u.attributes.username || '').trim().toLowerCase()));
+    if (users) say('App Store Connect has ' + signIns.size + ' user(s): ' + ((users.data || []).map(u => (((u.attributes && u.attributes.roles) || []).includes('ACCOUNT_HOLDER') ? 'the account holder' : 'another user') + ' (' + (u.attributes && u.attributes.allAppsVisible ? 'all apps' : 'some apps') + ')').join(', ') || 'none') + '.');
     const common = ['gmail.com', 'googlemail.com', 'icloud.com', 'me.com', 'mac.com', 'outlook.com', 'hotmail.com', 'live.com', 'msn.com', 'yahoo.com', 'privaterelay.appleid.com', 'proton.me', 'protonmail.com', 'yandex.com', 'aol.com'];
     for (const t of (testersOfApp.data || []).slice(0, 3)) {
       const one = await all('/v1/betaTesters/' + encodeURIComponent(t.id) + '?fields%5BbetaTesters%5D=email,inviteType,state', 'the address of a tester');
@@ -165,7 +167,7 @@ async function report({ key, keyId, issuer, team, id, get }) {
       if (one) {
         const domain = mail.split('@')[1] || '';
         say('  a tester (' + word(t.attributes && t.attributes.state) + '): invitations go to ' + (mail ? 'an address at ' + (common.includes(domain) ? domain : 'a domain of its own') : 'no address')
-          + (users ? ', which ' + (signIns.has(mail) ? 'is' : 'is NOT') + ' the sign-in of a user of App Store Connect (' + signIns.size + ' user(s))' : '') + '.');
+          + (users ? ', which ' + (holder.has(mail) ? 'is the sign-in of the account holder' : signIns.has(mail) ? 'is the sign-in of another user of App Store Connect' : 'is NOT the sign-in of a user of App Store Connect') : '') + '.');
       }
       const own = await all('/v1/betaTesters/' + encodeURIComponent(t.id) + '/relationships/builds?limit=50', 'the builds of a tester');
       const apps = await all('/v1/betaTesters/' + encodeURIComponent(t.id) + '/relationships/apps?limit=50', 'the apps of a tester');
