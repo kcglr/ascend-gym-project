@@ -1,20 +1,27 @@
-/* ---------- Ascend 66: the first-light look. Night indigo, cool white ink, the pearl of the icon for everything pressed or picked,
-   and mother-of-pearl for everything earned or lit. Dark by design.
+/* ---------- Better by Day: the Dawn look. A warm plum dusk for the ground, warm white ink, and the colours of first light
+   (apricot, peach and a touch of lilac) for everything earned, lit or pressed. Dark, so the paintings and glows carry, but
+   warm and hopeful rather than cold night (kadir's pick on 2 Dec 2026, after he found the night and pearl look "really depressing").
    The tokens --or, --or2, --ord and --cream keep their short names from the first look: --or is the colour of what is earned,
    --cream the light ink of the pale buttons. ---------- */
 :root {
-  --bg: #0a0a12; --p1: #13131e; --p2: #1a1a29; --p3: #252638;
-  --ink: #eef0fa; --mut: #9c9fb6; --dim: #666a85; --line: rgba(232, 235, 252, .12); --line2: rgba(232, 235, 252, .26);
-  /* What is earned or lit (XP, the streak, levels, a cleared day) is mother-of-pearl: the big moments shimmer through --sh1, --sh2
-     and --sh3 (--sheen), the small marks are periwinkle (--or). These lines are the whole of it. The two other colours that were shown:
-     Moonlight   --or #a8d2ff; --or2 #d0e6ff; --orhi #eef6ff; --ord #3d6898; --onor #06121e; --org 168, 210, 255; --or2g 208, 230, 255;
-     Champagne   --or #ead5a6; --or2 #f6e9cb; --orhi #fff8e6; --ord #8b7547; --onor #1b1508; --org 234, 213, 166; --or2g 246, 233, 203;
-     and for either one, --sh1, --sh2 and --sh3 all take the value of --or. Gold stays only where it is the name of the thing:
-     the Gold and Ascendant leagues, mythic cards and tier-four achievements, the top three ranks (--go). */
-  --or: #b3bcff; --or2: #d5daff; --orhi: #f1f3ff; --ord: #48539a; --onor: #0b0f24; --org: 179, 188, 255; --or2g: 213, 218, 255;
-  --sh1: #9fe0ff; --sh2: #b5b9ff; --sh3: #eab6ee; --sheen: linear-gradient(100deg, var(--sh1), var(--sh2) 46%, var(--sh3));
-  --cream: #eef0fa; --creamd: #8689a6; --oncr: #10101a; --emb: 255, 150, 60;
-  --ac: #eef0fa; --ac2: #fff; --acd: #8689a6; --onac: #10101a; --achi: #fff; --acg: 214, 222, 255; --ack: #10101a;
+  /* --bgr, --inkr, --vio, --p1r, --p3r and --scr are the background, the ink, the rose glow, two panels and the scrim as r, g, b,
+     for the shades laid over paintings and lines. */
+  --bgr: 27, 20, 34; --inkr: 255, 240, 230; --vio: 255, 120, 160; --p1r: 37, 28, 46; --p3r: 61, 48, 73; --scr: 14, 9, 18;
+  --bg: #1b1422; --p1: #251c2e; --p2: #2f2539; --p3: #3d3049;
+  --ink: #fff4ec; --mut: #c8b5bd; --dim: #8f7c89; --line: rgba(var(--inkr), .12); --line2: rgba(var(--inkr), .26);
+  /* What is earned or lit (XP, the streak, levels, a cleared day) is first light: the big moments shimmer through --sh1, --sh2
+     and --sh3 (--sheen, sunrise gold to coral to lilac), the small marks are apricot (--or). The night look these replace was
+     --bg #0a0a12, panels #13131e, #1a1a29, #252638, ink #eef0fa, --or #b3bcff and a sheen of #9fe0ff, #b5b9ff, #eab6ee.
+     Gold stays only where it is the name of the thing: the Gold and Ascendant leagues, mythic cards and tier-four achievements,
+     the top three ranks (--go). */
+  --or: #ffb08a; --or2: #ffd0b0; --orhi: #fff1e6; --ord: #a85a3c; --onor: #2a1208; --org: 255, 168, 130; --or2g: 255, 208, 176;
+  --sh1: #ffd27a; --sh2: #ff9a8b; --sh3: #d39bff; --sheen: linear-gradient(100deg, var(--sh1), var(--sh2) 46%, var(--sh3));
+  --cream: #fff4ec; --creamd: #a8908f; --oncr: #22131a; --emb: 255, 150, 60;
+  /* The paintings are stored in grey (art/process.py) and take their colour from the theme: --tint is laid over each one
+     in the "color" blend, so it keeps the painting's light and gives it this hue. Its alpha is how strongly. */
+  --tint: linear-gradient(165deg, rgba(255, 207, 143, .72), rgba(255, 159, 140, .72) 52%, rgba(184, 140, 240, .72));
+  /* Controls (what is pressed or picked) are warm white; the main button is a sunrise (.key.or). */
+  --ac: #fff4ec; --ac2: #fff; --acd: #b8664a; --onac: #2a1208; --achi: #fff; --acg: 255, 196, 170; --ack: #22131a;
   --bl: #3d8bff; --rd: #f0463a; --gr: #5fd38a; --go: #f0c053; --pu: #a98bff; --cy: #56d3e6;
   --disp: "Saira", "Arial Narrow", system-ui, sans-serif;
   --body: "Figtree", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
@@ -22,7 +29,12 @@
   --col: 480px; --navh: 62px; --sat: env(safe-area-inset-top, 0px); --sab: env(safe-area-inset-bottom, 0px);
   --sal: env(safe-area-inset-left, 0px); --sar: env(safe-area-inset-right, 0px); --edge-l: max(16px, var(--sal)); --edge-r: max(16px, var(--sar)); /* the side gutter also clears a system bar at the phone's side */
   --out: cubic-bezier(.2, .8, .2, 1); --spring: cubic-bezier(.34, 1.56, .64, 1); --io: cubic-bezier(.4, 0, .2, 1);
-  --hue: var(--or); --tc: #a9acc4; --rc: #a9acc4;
+  /* One scale of motion. Press for a touch, fast for small changes, base for most, enter for what arrives, reward for what
+     is earned. --out brings things in, --exit takes them away, --spring is for parts under 60 px, --spring-soft for cards
+     and windows (a big surface that overshoots by half looks loose). */
+  --t-press: 90ms; --t-fast: 160ms; --t-base: 280ms; --t-enter: 380ms; --t-reward: 520ms;
+  --exit: cubic-bezier(.4, 0, 1, 1); --spring-soft: cubic-bezier(.3, 1.25, .5, 1); --push: cubic-bezier(.2, .9, .3, 1);
+  --hue: var(--or); --tc: #c8b5bd; --rc: #c8b5bd;
   color-scheme: dark;
 }
 * { box-sizing: border-box; margin: 0; -webkit-tap-highlight-color: transparent; }
@@ -46,10 +58,10 @@ ul { list-style: none; padding: 0; }
 
 /* ----- the frame: one fixed scrolling view, a tab bar under it, pages and sheets over it ----- */
 #backdrop { position: fixed; inset: 0; z-index: 0; pointer-events: none;
-  background: radial-gradient(120% 46% at 50% -8%, rgba(var(--org), .17), transparent 62%), radial-gradient(90% 44% at 100% 108%, rgba(124, 92, 255, .11), transparent 60%), var(--bg); }
+  background: radial-gradient(120% 46% at 50% -8%, rgba(var(--org), .17), transparent 62%), radial-gradient(90% 44% at 100% 108%, rgba(var(--vio), .11), transparent 60%), var(--bg); }
 #backdrop::after { content: ""; position: absolute; inset: 0; opacity: .5; mix-blend-mode: overlay;
   background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1  0 0 0 0 1  0 0 0 0 1  0 0 0 .5 0'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)' opacity='.35'/%3E%3C/svg%3E"); }
-#statusbar { position: fixed; z-index: 9; left: 0; right: 0; top: 0; height: var(--sat); background: rgba(10, 10, 18, .9); pointer-events: none; }
+#statusbar { position: fixed; z-index: 9; left: 0; right: 0; top: 0; height: var(--sat); background: rgba(var(--bgr), .9); pointer-events: none; }
 .flow #statusbar { display: none; }
 #view { position: fixed; z-index: 1; left: 0; right: 0; top: var(--vv-top, 0px); bottom: calc(0px - var(--vv-gap, 0px)); display: flex; flex-direction: column;
   overflow: hidden auto; overscroll-behavior-y: contain; -webkit-overflow-scrolling: touch; scrollbar-width: none; }
@@ -57,14 +69,14 @@ ul { list-style: none; padding: 0; }
 #app { flex: 1 0 auto; display: flex; flex-direction: column; width: 100%; max-width: var(--col); margin: 0 auto; padding: calc(var(--sat) + 14px) var(--edge-r) calc(var(--navh) + var(--sab) + 30px) var(--edge-l); }
 .flow #app { padding: 0; }
 /* Every column of blocks is exactly as wide as the screen allows: a long word or a wide button never widens the page. */
-.tabview { display: grid; grid-template-columns: minmax(0, 1fr); animation: tabin .38s var(--out) both; }
+.tabview { display: grid; grid-template-columns: minmax(0, 1fr); animation: fade .18s var(--out) both; }
 .tabview > div { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; align-content: start; }
 .pane { display: contents; }                                       /* the two halves of a tab on a wide screen (70-wide.css); on a phone, one column */
 
 #nav { position: fixed; z-index: 5; left: 0; right: 0; bottom: calc(0px - var(--vv-gap, 0px)); padding: 0 max(10px, var(--sar)) calc(8px + var(--sab)) max(10px, var(--sal)); pointer-events: none; transition: transform .3s var(--out); }
 .typing #nav { transform: translateY(calc(100% + 12px)); }
 .nav-in { pointer-events: auto; max-width: calc(var(--col) - 20px); margin: 0 auto; height: var(--navh); display: grid; grid-template-columns: repeat(5, 1fr); align-items: stretch;
-  background: rgba(19, 19, 30, .84); -webkit-backdrop-filter: blur(18px) saturate(1.4); backdrop-filter: blur(18px) saturate(1.4); border: 1px solid var(--line2); border-radius: 22px;
+  background: rgba(var(--p1r), .84); -webkit-backdrop-filter: blur(18px) saturate(1.4); backdrop-filter: blur(18px) saturate(1.4); border: 1px solid var(--line2); border-radius: 22px;
   box-shadow: 0 12px 34px rgba(0, 0, 0, .6), inset 0 1px 0 rgba(255, 255, 255, .06); }
 .nv { position: relative; display: grid; justify-items: center; align-content: center; gap: 5px; color: var(--dim); font: 600 9.5px/1 var(--mono); letter-spacing: .07em; text-transform: uppercase; transition: color .2s; }
 .nv .ic { width: 22px; height: 22px; transition: transform .35s var(--spring), color .2s; }
@@ -87,29 +99,36 @@ ul { list-style: none; padding: 0; }
 .refold #view, .refold #nav { animation: refold .48s var(--out) both; }
 .refold .page { animation: pagein .36s var(--out) both, refoldlayer .48s var(--out) both; }
 .refold .sheet { animation: sheetin .4s var(--out) both, refoldlayer .48s var(--out) both; }
-.page { position: fixed; top: 0; bottom: 0; left: 0; right: 0; margin: 0 auto; max-width: var(--col); background: var(--bg); overflow: hidden auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; scrollbar-width: none; animation: pagein .36s var(--out) both; }
+.page { position: fixed; top: 0; bottom: 0; left: 0; right: 0; margin: 0 auto; max-width: var(--col); background: var(--bg); overflow: hidden auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; scrollbar-width: none; box-shadow: -12px 0 30px rgba(0, 0, 0, .5); animation: pagein var(--t-enter) var(--push) both; }
+#pages > .page:last-child { translate: var(--px, 0px) 0; transition: translate var(--pt, 0ms) cubic-bezier(.25, .9, .3, 1); }
 .page::before { content: ""; position: absolute; left: 0; right: 0; top: 0; height: 300px; pointer-events: none; background: radial-gradient(110% 100% at 50% -30%, rgba(var(--org), .13), transparent 70%); }
-.page.out { animation: pageout .24s var(--io) both; }
-.phead { position: sticky; top: 0; z-index: 4; display: grid; grid-template-columns: 42px 1fr minmax(42px, auto); align-items: center; gap: 10px; padding: calc(var(--sat) + 10px) var(--edge-r) 12px var(--edge-l); background: linear-gradient(var(--bg) 72%, rgba(10, 10, 18, 0)); }
+.page.out { animation: pageout .3s var(--io) both; }
+#pages::before { content: ""; position: fixed; inset: 0; z-index: 9; background: #000; opacity: 0; pointer-events: none; transition: opacity var(--t-enter) var(--push); }
+.swiping #pages::before { transition: none; }
+.covered #pages.has::before { opacity: var(--pdim, .35); }
+.phead { position: sticky; top: 0; z-index: 4; display: grid; grid-template-columns: 42px 1fr minmax(42px, auto); align-items: center; gap: 10px; padding: calc(var(--sat) + 10px) var(--edge-r) 12px var(--edge-l); background: linear-gradient(var(--bg) 72%, rgba(var(--bgr), 0)); }
 .phead h1 { font: 800 17px/1 var(--disp); font-stretch: 100%; text-transform: uppercase; letter-spacing: .05em; text-align: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .phead > i.sq { width: 42px; }
 .pbody { position: relative; display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; align-content: start; padding: 4px var(--edge-r) calc(var(--sab) + 36px) var(--edge-l); }
 .pbody > section, .settings section { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; }
 
-.scrim { position: fixed; inset: 0; z-index: 40; background: rgba(5, 5, 10, .66); -webkit-backdrop-filter: blur(3px); backdrop-filter: blur(3px); animation: fade .25s both; }
+.scrim { position: fixed; inset: 0; z-index: 40; background: rgba(var(--scr), .66); -webkit-backdrop-filter: blur(3px); backdrop-filter: blur(3px); animation: fade .25s backwards; }
 .scrim.out { animation: fadeout .24s both; }
 .sheet { position: fixed; z-index: 41; left: 0; right: 0; bottom: calc(0px - var(--vv-gap, 0px)); margin: 0 auto; max-width: var(--col); max-height: calc(100% - var(--sat) - 26px); overflow: hidden auto; overscroll-behavior: contain; scrollbar-width: none;
-  background: var(--p1); border: 1px solid var(--line2); border-bottom: 0; border-radius: 26px 26px 0 0; box-shadow: 0 -20px 60px rgba(0, 0, 0, .6); padding-bottom: calc(var(--sab) + var(--kb, 0px)); animation: sheetin .4s var(--out) both; }
+  background: var(--p1); border: 1px solid var(--line2); border-bottom: 0; border-radius: 26px 26px 0 0; box-shadow: 0 -20px 60px rgba(0, 0, 0, .6); padding-bottom: calc(var(--sab) + var(--kb, 0px)); translate: 0 var(--sy, 0px); animation: sheetin .4s var(--out) both; }
+.sheet.drag { transition: none; }
+.sheet.back { transition: translate .28s var(--out); }
+.scrim { opacity: var(--so, 1); }
 .sheet.out { animation: sheetout .24s var(--io) both; }
-.grab { position: absolute; z-index: 5; top: 0; left: 50%; width: 80px; height: 26px; margin-left: -40px; cursor: pointer; }
-.grab::after { content: ""; position: absolute; top: 9px; left: 20px; width: 40px; height: 4px; border-radius: 9px; background: rgba(232, 235, 252, .45); }
+.grab { position: absolute; z-index: 5; top: 0; left: 22%; right: 22%; height: 44px; cursor: pointer; touch-action: none; }
+.grab::after { content: ""; position: absolute; top: 9px; left: 50%; margin-left: -20px; width: 40px; height: 4px; border-radius: 9px; background: rgba(var(--inkr), .45); }
 
-.modal { position: fixed; inset: 0; z-index: 50; display: grid; place-items: center; overflow: auto; padding: calc(var(--sat) + 20px) max(20px, var(--sar)) calc(var(--sab) + 20px) max(20px, var(--sal)); background: rgba(5, 5, 10, .86); -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); animation: fade .25s both; }
+.modal { position: fixed; inset: 0; z-index: 50; display: grid; place-items: center; overflow: auto; padding: calc(var(--sat) + 20px) max(20px, var(--sar)) calc(var(--sab) + 20px) max(20px, var(--sal)); background: rgba(var(--scr), .86); -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); animation: fade .25s both; }
 .modal.out { animation: fadeout .22s both; }
 .modal.out .mbox { animation: boxout .2s var(--io) both; }
 
 #toasts { position: fixed; z-index: 60; left: 0; right: 0; top: calc(var(--sat) + 10px); display: grid; justify-items: center; gap: 8px; padding: 0 max(14px, var(--sar)) 0 max(14px, var(--sal)); pointer-events: none; }
-.toast { pointer-events: auto; display: flex; align-items: center; gap: 9px; max-width: min(100%, 440px); padding: 11px 15px; border-radius: 14px; background: rgba(34, 35, 54, .97); border: 1px solid var(--line2); box-shadow: 0 12px 30px rgba(0, 0, 0, .55); font-size: 14px; line-height: 1.35; animation: toastin .42s var(--spring) both; }
+.toast { pointer-events: auto; display: flex; align-items: center; gap: 9px; max-width: min(100%, 440px); padding: 11px 15px; border-radius: 14px; background: rgba(var(--p3r), .97); border: 1px solid var(--line2); box-shadow: 0 12px 30px rgba(0, 0, 0, .55); font-size: 14px; line-height: 1.35; animation: toastin .42s var(--spring) both; }
 .toast.out { animation: toastout .3s var(--io) both; }
 .toast .ic { flex: none; width: 18px; height: 18px; color: var(--mut); }
 .toast.good .ic { color: var(--gr); }
@@ -119,6 +138,15 @@ ul { list-style: none; padding: 0; }
 .toast.xp .ic, .toast.fire .ic, .toast.kill .ic { color: var(--or); }
 .toast .link { padding: 2px 0 2px 6px; color: var(--ac2); }
 .float { position: fixed; z-index: 65; transform: translate(-50%, 0); font: 900 19px/1 var(--disp); color: var(--or2); white-space: nowrap; text-shadow: 0 2px 10px rgba(0, 0, 0, .9), 0 0 14px rgba(var(--org), .7); pointer-events: none; animation: floatup 1.05s var(--out) both; }
+/* XP on its way to the chip (mote in core.js): a word that shrinks to a glowing dot as it flies. */
+.mote { position: fixed; z-index: 66; width: 0; height: 0; pointer-events: none; }
+.mote-in { position: absolute; left: 0; top: 0; display: grid; place-items: center; }
+.mote-in b { font: 900 19px/1 var(--disp); color: var(--or2); white-space: nowrap; text-shadow: 0 2px 10px rgba(0, 0, 0, .9), 0 0 14px rgba(var(--org), .7); }
+.mote-in i { position: absolute; width: 10px; height: 10px; border-radius: 50%; background: var(--orhi); box-shadow: 0 0 12px 4px rgba(var(--org), .8); }
+.xppill { position: fixed; z-index: 64; left: 50%; top: calc(var(--sat) + 10px); transform: translateX(-50%); display: flex; align-items: center; gap: 6px; padding: 8px 13px; border-radius: 99px; background: rgba(var(--p3r), .97); border: 1px solid rgba(var(--org), .55); box-shadow: 0 10px 26px rgba(0, 0, 0, .5); font: 800 14px/1 var(--disp); color: var(--or2); pointer-events: none; }
+.xppill .ic { width: 15px; height: 15px; color: var(--or); }
+.xppill span { font: 600 10.5px/1 var(--mono); color: var(--mut); }
+.float.mark { font-size: 15px; color: var(--ink); text-shadow: 0 2px 10px rgba(0, 0, 0, .9), 0 0 12px rgba(var(--or2g), .6); }
 #fx { position: fixed; inset: 0; z-index: 70; width: 100%; height: 100%; pointer-events: none; }
 .defs { position: absolute; width: 0; height: 0; overflow: hidden; }
 
@@ -133,11 +161,11 @@ ul { list-style: none; padding: 0; }
 .key:active:not(:disabled) { transform: translateY(3px); box-shadow: 0 0 0 var(--ks); }
 .key:disabled { opacity: .36; }
 .key .ic { width: 18px; height: 18px; }
-.key.or { --ks: var(--acd); color: var(--onac); border-color: var(--achi); background: linear-gradient(rgba(255, 255, 255, .96), rgba(255, 255, 255, 0) 62%), linear-gradient(100deg, #e9ecfb, #e4dcf5 36%, #d5e3fa 70%, #e8e6f8); box-shadow: 0 4px 0 var(--ks), 0 10px 30px rgba(var(--acg), .3); }
+.key.or { --ks: var(--acd); color: var(--onac); border-color: transparent; background: linear-gradient(rgba(255, 255, 255, .5), rgba(255, 255, 255, 0) 60%), linear-gradient(100deg, #ffd48a, #ffad8c 45%, #f7a3c4); box-shadow: 0 4px 0 var(--ks), 0 10px 30px rgba(var(--acg), .3); }
 .key.or:active:not(:disabled) { transform: translateY(4px); box-shadow: 0 0 0 var(--ks), 0 4px 14px rgba(var(--acg), .3); }
 .key.cr { --ks: var(--creamd); background: var(--cream); color: var(--oncr); border-color: #fff; }
 .key.gh { background: transparent; box-shadow: none; }
-.key.gh:active:not(:disabled) { transform: scale(.97); background: rgba(232, 235, 252, .07); box-shadow: none; }
+.key.gh:active:not(:disabled) { transform: scale(.97); background: rgba(var(--inkr), .07); box-shadow: none; }
 .key.sq { width: 42px; min-height: 42px; padding: 0; }
 .key.big { width: 100%; min-height: 54px; padding: 8px 14px; font-size: 15.5px; line-height: 1.15; border-radius: 15px; white-space: normal; text-align: center; }
 .key.danger { color: #ff8a80; border-color: rgba(240, 70, 58, .45); }
@@ -206,15 +234,16 @@ button.chip:active { transform: scale(.94); }
 .fl.two label { display: grid; gap: 8px; }
 .fl.three { grid-template-columns: minmax(0, 1.5fr) minmax(0, .9fr) minmax(0, 1.2fr) auto; gap: 6px; }
 .fl.three .field { padding: 0 9px; }
-.pic { position: absolute; inset: 0; background-repeat: no-repeat; }
+.pic { position: absolute; inset: 0; background-repeat: no-repeat; isolation: isolate; }
+.pic::after, .ob-art::after { content: ""; position: absolute; inset: 0; background: var(--tint); mix-blend-mode: color; pointer-events: none; }
 .pic.cover { background-size: cover; }
 .shade { position: absolute; inset: 0; pointer-events: none; }
 .bars { display: inline-flex; align-items: flex-end; gap: 2px; height: 11px; }
 .bars i { width: 3px; border-radius: 1px; background: var(--dim); opacity: .4; }
 .bars i:nth-child(1) { height: 5px; } .bars i:nth-child(2) { height: 8px; } .bars i:nth-child(3) { height: 11px; }
 .bars.b1 i:nth-child(1), .bars.b2 i:nth-child(-n+2), .bars.b3 i { background: var(--ink); opacity: 1; }
-.meter { display: block; flex: 1; min-width: 0; height: 8px; border-radius: 99px; background: rgba(232, 235, 252, .1); overflow: hidden; }
-.meter i { display: block; height: 100%; width: calc(var(--p) * 100%); border-radius: inherit; background: var(--hue); box-shadow: 0 0 12px color-mix(in srgb, var(--hue) 60%, transparent); transition: width .8s var(--out); }
+.meter { display: block; flex: 1; min-width: 0; height: 8px; border-radius: 99px; background: rgba(var(--inkr), .1); overflow: hidden; }
+.meter i { display: block; height: 100%; width: 100%; border-radius: inherit; background: var(--hue); box-shadow: 0 0 12px color-mix(in srgb, var(--hue) 60%, transparent); transform: translateX(calc((var(--p) - 1) * 100%)); transition: transform .8s var(--out); }
 .meter.thin { height: 4px; }
 .meter.fat { height: 12px; }
 .facts { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
@@ -271,7 +300,7 @@ svg.foe.big { width: 170px; height: 170px; }
 .lg-platinum { --c1: #74e5d6; --c2: #0f2623; } .lg-diamond { --c1: #86bdff; --c2: #101d30; } .lg-ascendant { --c1: #ffc640; --c2: #2c1206; }
 .crest { display: block; flex: none; width: 44px; height: 44px; }
 .crest .sh { fill: var(--c2); stroke: var(--c1); stroke-width: 1.5; stroke-linejoin: round; }
-.crest .in { fill: color-mix(in srgb, var(--c1) 20%, #11111b); stroke: color-mix(in srgb, var(--c1) 55%, transparent); stroke-width: 1; }
+.crest .in { fill: color-mix(in srgb, var(--c1) 20%, #1e1525); stroke: color-mix(in srgb, var(--c1) 55%, transparent); stroke-width: 1; }
 .crest .mk { fill: none; stroke: var(--c1); stroke-width: 2.6; stroke-linecap: square; }
 .crest circle { fill: color-mix(in srgb, var(--c1) 28%, transparent); }
 .crest circle.on { fill: var(--c1); }
@@ -301,8 +330,8 @@ svg.foe.big { width: 170px; height: 170px; }
 @keyframes tabin { from { opacity: 0; transform: translateY(10px); } }
 @keyframes refold { from { opacity: .45; transform: scale(.985); filter: blur(6px); } }
 @keyframes refoldlayer { from { transform: scale(.985); filter: blur(6px); } }
-@keyframes pagein { from { opacity: 0; transform: translateX(26%); } }
-@keyframes pageout { to { opacity: 0; transform: translateX(26%); } }
+@keyframes pagein { from { transform: translateX(100%); } }
+@keyframes pageout { to { transform: translateX(100%); } }
 @keyframes sheetin { from { transform: translateY(100%); } }
 @keyframes sheetout { to { transform: translateY(100%); } }
 @keyframes boxin { from { opacity: 0; transform: scale(.82) translateY(20px); } }
@@ -320,11 +349,15 @@ svg.foe.big { width: 170px; height: 170px; }
 /* ----- a wide but short window (a phone on its side, a small browser window): the phone column, centred, with the hero behind it.
    Taller wide screens, the open iPhone Duo among them, have two halves instead (70-wide.css). ----- */
 @media (min-width: 720px) and (max-height: 459px) {
-  #backdrop { background: linear-gradient(rgba(10, 10, 18, .86), rgba(10, 10, 18, .93)), url(assets/hero.webp) 50% 30% / cover no-repeat, var(--bg); }
+  #backdrop { background: linear-gradient(rgba(var(--bgr), .86), rgba(var(--bgr), .93)), url(assets/hero.webp) 50% 30% / cover no-repeat, var(--bg); }
   #backdrop::before { content: ""; position: absolute; top: 0; bottom: 0; left: 50%; width: calc(var(--col) + 2px); margin-left: calc(var(--col) / -2 - 1px); background: var(--bg); border: solid var(--line2); border-width: 0 1px; box-shadow: 0 0 120px rgba(0, 0, 0, .8); }
   #backdrop::after { display: none; }
   #toasts { top: 16px; }
 }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: .01ms !important; animation-delay: 0s !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; scroll-behavior: auto !important; }
+  /* Nothing moves, but sheets, pages, windows and tabs still dissolve in and out instead of appearing at once. */
+  .sheet, .page, .mbox, .tabview, .toast { animation-name: fade !important; animation-duration: .18s !important; }
+  .sheet.out, .page.out, .modal.out .mbox, .toast.out { animation-name: fadeout !important; animation-duration: .18s !important; }
+  .scrim, .modal { animation-duration: .18s !important; }
 }

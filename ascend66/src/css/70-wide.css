@@ -23,8 +23,8 @@
   .pane::-webkit-scrollbar { display: none; }
   .pa { padding: calc(var(--sat) + 16px) var(--fold) calc(var(--sab) + 26px) 18px; }
   .pb { position: relative; padding: calc(var(--sat) + 16px) var(--edge-r) calc(var(--sab) + 26px) var(--fold); }
-  #backdrop { background: radial-gradient(60% 46% at 25% -8%, rgba(var(--org), .15), transparent 62%), radial-gradient(60% 40% at 80% -6%, rgba(var(--acg), .08), transparent 60%), radial-gradient(70% 44% at 100% 108%, rgba(124, 92, 255, .11), transparent 60%), var(--bg); }
-  #backdrop::before { content: ""; position: absolute; top: 0; bottom: 0; left: 50%; width: 1px; background: linear-gradient(rgba(232, 235, 252, 0), rgba(232, 235, 252, .1) 18%, rgba(232, 235, 252, .1) 82%, rgba(232, 235, 252, 0)); }
+  #backdrop { background: radial-gradient(60% 46% at 25% -8%, rgba(var(--org), .15), transparent 62%), radial-gradient(60% 40% at 80% -6%, rgba(var(--acg), .08), transparent 60%), radial-gradient(70% 44% at 100% 108%, rgba(var(--vio), .11), transparent 60%), var(--bg); }
+  #backdrop::before { content: ""; position: absolute; top: 0; bottom: 0; left: 50%; width: 1px; background: linear-gradient(rgba(var(--inkr), 0), rgba(var(--inkr), .1) 18%, rgba(var(--inkr), .1) 82%, rgba(var(--inkr), 0)); }
 
   /* ----- the rail: the floating tab bar of the phone, stood on its end ----- */
   #nav { top: 0; right: auto; bottom: 0; width: var(--rail); display: grid; align-items: center; padding: calc(var(--sat) + 12px) 0 calc(var(--sab) + 12px) var(--rl); }
@@ -57,6 +57,7 @@
 
   /* ----- the right half: pages, sheets, the big moments and the toasts open here ----- */
   .page { left: 50%; right: 0; max-width: none; margin: 0; border-left: 1px solid var(--line); box-shadow: -24px 0 60px rgba(0, 0, 0, .5); --edge-l: var(--fold); }
+  #pages::before { display: none; }                                   /* the left half stays lit beside an open page */
   .sheet { left: 50%; right: 0; max-width: none; margin: 0; max-height: calc(100% - var(--sat) - 18px); }
   .sheet .sh-art, .sheet .sh-body { padding-left: max(var(--fold), 18px); }
   .modal { padding-left: calc(50vw + var(--fold)); padding-right: max(var(--fold), var(--sar)); }
@@ -70,9 +71,10 @@
   /* ----- the opening: the painting on the left half, the steps on the right ----- */
   .flow #view { left: 50%; overflow: hidden auto; }                  /* the steps scroll as on a phone, in the right half */
   .flow #app { flex: 1 0 auto; height: auto; }
-  .flow #backdrop::before { left: 0; width: 50%; background: linear-gradient(90deg, rgba(10, 10, 18, 0) 62%, rgba(10, 10, 18, .75)), linear-gradient(180deg, rgba(10, 10, 18, .45), rgba(10, 10, 18, 0) 26%, rgba(10, 10, 18, 0) 66%, rgba(10, 10, 18, .7)), url(assets/hero.webp) 58% 30% / cover no-repeat, var(--bg); }
-  .flow #backdrop { background: radial-gradient(60% 50% at 75% -10%, rgba(var(--org), .14), transparent 62%), radial-gradient(50% 40% at 100% 108%, rgba(124, 92, 255, .12), transparent 60%), var(--bg); }
-  .looking #backdrop::before { background: linear-gradient(90deg, rgba(10, 10, 18, 0) 62%, rgba(10, 10, 18, .75)), linear-gradient(180deg, rgba(10, 10, 18, .45), rgba(10, 10, 18, 0) 26%, rgba(10, 10, 18, 0) 66%, rgba(10, 10, 18, .7)), url(assets/keepsake.webp) 50% 24% / cover no-repeat, var(--bg); }
+  .flow #backdrop::before { left: 0; width: 50%; background: linear-gradient(90deg, rgba(var(--bgr), 0) 62%, rgba(var(--bgr), .75)), linear-gradient(180deg, rgba(var(--bgr), .45), rgba(var(--bgr), 0) 26%, rgba(var(--bgr), 0) 66%, rgba(var(--bgr), .7)), var(--tint), var(--obart, url(assets/hero.webp)) var(--obpos, 58% 30%) / cover no-repeat, var(--bg); background-blend-mode: normal, normal, color, normal; transition: background .5s var(--out); }
+  /* Each question of the opening shows the painting of what it asks about (obArt in onboard.js). */
+  .flow #backdrop { background: radial-gradient(60% 50% at 75% -10%, rgba(var(--org), .14), transparent 62%), radial-gradient(50% 40% at 100% 108%, rgba(var(--vio), .12), transparent 60%), var(--bg); }
+  .looking #backdrop::before { background: linear-gradient(90deg, rgba(var(--bgr), 0) 62%, rgba(var(--bgr), .75)), linear-gradient(180deg, rgba(var(--bgr), .45), rgba(var(--bgr), 0) 26%, rgba(var(--bgr), 0) 66%, rgba(var(--bgr), .7)), url(assets/keepsake.webp) 50% 24% / cover no-repeat, var(--bg); background-blend-mode: normal; }
   .ob-top.clear { position: sticky; }
   .lkcard { width: min(100%, 400px); }
   .ob-welcome { justify-content: center; }

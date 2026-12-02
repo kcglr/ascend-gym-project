@@ -77,7 +77,8 @@ async function test(name, fn) {
       // Closes the windows that celebrate something, one after another, and says which kinds came up.
       async modals() {
         const seen = [];
-        for (let quiet = 0, i = 0; quiet < 2 && i < 60; i++) {
+        // The windows wait until the ticked cards have folded away (up to a third of a second more for a cleared board).
+        for (let quiet = 0, i = 0; quiet < 4 && i < 60; i++) {
           const box = page.locator('.modal:not(.out) .mbox');
           if (await box.count()) {
             quiet = 0;
@@ -243,6 +244,7 @@ async function test(name, fn) {
     let s = await t.saved();
     assert.ok(s.days[1].t[water.id].done > 0 && s.days[1].t[water.id].v >= goal, 'reaching the goal finishes the task');
     await t.gone('.sheet');                                                // it closes by itself
+    await t.gone(`.list .task[data-id="${water.id}"]`);                    // and the card folds away once it has settled
     await t.modals();
     assert.equal(await t.count('done'), 1);
     assert.equal(await t.xp(), E.XP[water.diff]);

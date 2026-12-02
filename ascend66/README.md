@@ -13,7 +13,7 @@ sit a shadow to beat every day and a boss every week, a monthly league with an o
 code, a card of the day, a journal, an insight screen, 50 achievements and seven small tools.
 
 It started as a study of the 66-day habit apps already on the store and was then given a look of
-its own: its own colours and typefaces, beside its own mark, 24 paintings and copy, all made for
+its own: its own colours and typefaces, beside its own mark, 53 paintings and copy, all made for
 this app. `store/README.md` holds the rules that keep it so.
 
 **Where it lives: https://kcglr.github.io/ascend-gym-project/66/** The main link of the site
@@ -58,11 +58,11 @@ a bar while the clock is ahead, and "Back to real time" puts everything back.
 | `src/css/` | The look, in nine files joined in name order. The last, `70-wide.css`, is the open iPhone Duo. |
 | `src/shell.html`, `src/artifact.html`, `src/body.html` | The two documents the page is built into, and the fixed layers both share. |
 | `src/pwa.js`, `src/sw.js`, `src/manifest.webmanifest` | The shell of the installable app (`window.AppShell`: versions, updates, installing), its service worker and its manifest. |
-| `assets/` | The 24 paintings as WebP (about 780 KB): 13 scenes, the keepsake painting, and the ten pictures on the cards of the day, two per stat. |
-| `art/` | `src/` holds the paintings as they were made, `process.py` turns them into `assets/`, `card-prompts.md` keeps the prompt and job id of each card picture and of the keepsake, `icon.md` says how the app icon was made (`src/icon.png`, recoloured by `icon-colour.py`), and `icons.js` scales that picture into the home-screen icons and sets it on the 13 iPhone launch pictures. |
+| `assets/` | The 53 paintings as WebP: 13 scenes, the keepsake painting, the ten pictures on the cards of the day, two per stat, and the 29 task paintings (`t-*`), one for each of the 21 habits and eight more a player can give a task of their own. |
+| `art/` | `src/` holds the paintings as they were made, `process.py` turns them into `assets/`, `card-prompts.md` keeps the prompt and job id of each card picture and of the keepsake, `task-prompts.md` those of the task paintings, `icon.md` says how the app icon was made (`src/icon.png`, recoloured by `icon-colour.py`), and `icons.js` scales that picture into the home-screen icons and sets it on the 13 iPhone launch pictures. |
 | `fonts/`, `icons/`, `splash/` | Saira, Figtree and JetBrains Mono (SIL Open Font License), the icons and the launch pictures. |
 | `build.js` | Builds `dist/site/66/` (the web app) and `dist/artifact66/` (the same page as a Claude Artifact). It stops if the script does not parse, if a picture, an icon or a file is missing or unused, or if a token of the look is set twice. |
-| `tests/engine.test.js` | 65 rule tests. |
+| `tests/engine.test.js` | 76 rule tests. |
 | `tests/ui.test.js` | 37 checks that drive the page in a phone-sized browser with a fixed clock: the opening, the board, sheets, journal, league and friends, tools, a new day arriving, the Lab, backup and restore as a file and as text, Hard Mode, graduating on Day 66 and the Hold or Climb that follows, a pause, a mended day, a return after days away, every screen at 390 and 320 px and on the iPhone Duo closed and open (with its island at the side, and nothing to tap on the fold), the rail and the two halves of the open Duo, and the Artifact form with and without the viewer's file save. `W=320 H=568 node ascend66/tests/ui.test.js` runs all of it on the smallest phone. |
 | `tests/pwa.test.js` | 8 checks of the installable app and of the top of the site: install tags and manifest, the offline copy, a new version arriving in use and at launch, the main link forwarding here, and a phone that kept the first app being moved over (both apps kept, the first app left open, this app opened directly) with the first app's worker and copy cleared and both saves kept. |
 | `tests/gallery.js` | Saves a picture of every screen for looking at the design. |
@@ -96,15 +96,17 @@ need Playwright with Chromium.
 - **Drawing.** Every screen is described as HTML from the save and patched into the page by key
   and position, so what stays on screen stays the same element and keeps its scroll, focus and
   running transition. Buttons carry `data-act="name:argument"`, and one listener runs them.
-- **The look** is "first light": night indigo and cool white ink, with Saira set at its regular width or
-  very narrow for display. Two colours come from the app icon, two black glass chevrons on a pearl tile:
-  pearl for everything that is pressed or picked (the main button, switches, the tab you are on; the logo
-  inside the app is the icon itself), and mother-of-pearl for everything earned or lit (XP, the streak,
-  levels, a cleared day). The big moments shimmer from sky blue through lavender to pink (`--sheen`), the
-  small marks are periwinkle (`--or`). These are a handful of tokens at the top of `src/css/00-base.css`,
-  where the two other colours that were considered are written down too. Gold stays only where it is the
-  name of the thing: the Gold and Ascendant leagues, mythic cards, the top three ranks. Each stat has a hue,
-  each league a colour. Glows are kept for what matters now: the day, the primary button, a reward.
+- **The look** is "Dawn": a warm plum dusk for the ground and warm white ink, with Saira set at its regular
+  width or very narrow for display. Everything earned or lit (XP, the streak, levels, a cleared day) is first
+  light: the big moments shimmer from sunrise gold through coral to lilac (`--sheen`), the small marks are
+  apricot (`--or`), and the main button is a sunrise. These are a handful of tokens at the top of
+  `src/css/00-base.css`, where the night look they replaced is written down too. Gold stays only where it is
+  the name of the thing: the Gold and Ascendant leagues, mythic cards, the top three ranks. Each stat has a
+  hue, each league a colour. Glows are kept for what matters now: the day, the primary button, a reward.
+- **The paintings carry no colour of their own.** `art/process.py` keeps the scenes, the task paintings, the
+  welcome picture and the boss as light alone, in grey, and the app lays the theme's `--tint` over them, so
+  a new set of colours never needs new paintings. The cards and the keepsake are collected for their colours
+  and keep them; the originals in `art/src/` keep theirs too.
 - **The iPhone Duo.** Closed (466 x 678 points) it is a phone. Open (890 x 626) the screen is two halves with
   the fold between them: on the left a rail with the five tabs and the main pane of the tab (the day, your
   class, today's entry, your league, the tools), on the right the rest of the tab (the board, the charts, the
@@ -136,12 +138,16 @@ need Playwright with Chromium.
 
 ## Art
 
-All 24 paintings were generated for this app with the Higgsfield connector. The 13 scenes came
+All 53 paintings were generated for this app with the Higgsfield connector. The 13 scenes came
 first (model `z_image`, 1.95 credits in total). The ten pictures on the cards of the day, two per
 stat, were made on 1 Dec 2026 in the same look (model `z_image` again, 0.15 credits each);
 `art/card-prompts.md` holds their prompts and job ids. The keepsake painting, the dawn at the
 end of the look back, was made the same day the same way (four drafts, 0.6 credits). Every prompt describes a scene and a palette and never names a game, a
-show, an app or an artist. The app icon, two chevrons of black glass on a pearl tile, was generated
-the same day (model `gpt_image_2_6`, 1.25 credits) and recoloured by a script; `art/icon.md` holds
-its prompt, its job id and what it was compared with. The logo inside the app, the small icons,
+show, an app or an artist. The app icon, two chevrons of sunrise glass on a cream tile (and on plum in dark mode), was generated
+on 2 Dec 2026 (model `gpt_image_2_6`, 1.25 credits); `art/icon.md` holds its prompt, its job id, how
+the dark version is made and what it was compared with. The 29 task paintings were made on 2 Dec 2026
+(models `gpt_image_2_6` and `nano_banana_pro`, 2 credits each: each drew two drafts of every scene
+and the best of the four was kept):
+one for each habit, so no two tasks in a list share a picture, and eight more for tasks a player
+writes; `art/task-prompts.md` holds the shared prompt, each scene and each job id. The logo inside the app, the small icons,
 the shadows, the crests, the card backs and the achievement emblems are drawn as SVG in the code.

@@ -2,8 +2,8 @@
 // Run from the repository root:   node ascend66/art/icons.js [icons|splash]
 //
 // It needs Playwright with Chromium (npm install --no-save playwright && npx playwright install chromium).
-// The icon is one picture, art/src/icon.png: two chevrons of black glass on a pearl tile, 1024 pixels square and
-// filling the square (icon.md says how it was made). This script only scales it and cuts its corners, and sets
+// The icon is one picture, art/src/icon.png: two chevrons of sunrise glass on a cream tile, 1024 pixels square and
+// filling the square (icon.md says how it was made, and icon-dark.py makes its dark version). This script only scales it and cuts its corners, and sets
 // it on the app's own background with the name for the launch pictures. Re-running gives the same files.
 // It writes ascend66/icons/*.png, ascend66/splash/*.jpg and ascend66/splash/splash.json (the list build.js
 // turns into <link> tags).
@@ -41,13 +41,13 @@ const splashPage = () => `<!doctype html><meta charset="utf-8"><style>
 @font-face { font-family: "JetBrains Mono"; font-weight: 400 700; src: url(${font('jetbrains-mono-latin.woff2')}) format("woff2"); }
 * { box-sizing: border-box; margin: 0; }
 html, body { height: 100%; }
-body { display: grid; place-items: center; background: radial-gradient(120% 46% at 50% -8%, rgba(179, 188, 255, .17), transparent 62%), radial-gradient(90% 40% at 100% 108%, rgba(124, 92, 255, .1), transparent 60%), #0a0a12; color: #eef0fa; }
+body { display: grid; place-items: center; background: radial-gradient(120% 46% at 50% -8%, rgba(255, 168, 130, .17), transparent 62%), radial-gradient(90% 40% at 100% 108%, rgba(255, 120, 160, .1), transparent 60%), #1b1422; color: #fff4ec; }
 main { display: grid; justify-items: center; gap: 22px; margin-top: -6vh; }
-.mark { width: 104px; height: 104px; border-radius: 25px; overflow: hidden; box-shadow: 0 7px 0 #7d7f92, 0 0 70px rgba(179, 188, 255, .4); }
+.mark { width: 104px; height: 104px; border-radius: 25px; overflow: hidden; box-shadow: 0 7px 0 #b98a78, 0 0 70px rgba(255, 168, 130, .4); }
 h1 { font: 900 50px/.9 "Saira", sans-serif; font-stretch: 62%; letter-spacing: .01em; text-transform: uppercase; }
-h1 b { position: relative; background: linear-gradient(100deg, #9fe0ff, #b5b9ff 46%, #eab6ee); -webkit-background-clip: text; background-clip: text; color: transparent; }   /* the app's --sheen */
-h1 b::after { content: "Day"; position: absolute; inset: 0; z-index: -1; color: transparent; text-shadow: 0 0 34px rgba(179, 188, 255, .6); }   /* its glow, behind the letters */
-p { font: 600 10.5px/1 "JetBrains Mono", monospace; letter-spacing: .2em; text-transform: uppercase; color: #9c9fb6; }
+h1 b { position: relative; background: linear-gradient(100deg, #ffd27a, #ff9a8b 46%, #d39bff); -webkit-background-clip: text; background-clip: text; color: transparent; }   /* the app's --sheen */
+h1 b::after { content: "Day"; position: absolute; inset: 0; z-index: -1; color: transparent; text-shadow: 0 0 34px rgba(255, 168, 130, .6); }   /* its glow, behind the letters */
+p { font: 600 10.5px/1 "JetBrains Mono", monospace; letter-spacing: .2em; text-transform: uppercase; color: #c8b5bd; }
 </style><main><div class="mark">${tile(0)}</div><h1>Better by <b>Day</b></h1><p>Sixty-six days. One new baseline.</p></main>`;
 
 (async () => {
