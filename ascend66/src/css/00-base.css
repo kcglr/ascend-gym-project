@@ -270,16 +270,23 @@ svg.foe.big { width: 170px; height: 170px; }
 .fr-bronze { --fr: #c98450; } .fr-silver { --fr: #c3ccd8; } .fr-gold { --fr: #f6c95a; } .fr-platinum { --fr: #74e5d6; } .fr-diamond { --fr: #86bdff; } .fr-ascendant { --fr: #ffc640; }
 .lg-bronze { --c1: #d08a55; --c2: #2a1a10; } .lg-silver { --c1: #c9d1dc; --c2: #1d2025; } .lg-gold { --c1: #f6c95a; --c2: #2a2110; }
 .lg-platinum { --c1: #74e5d6; --c2: #0f2623; } .lg-diamond { --c1: #86bdff; --c2: #101d30; } .lg-ascendant { --c1: #ffc640; --c2: #2c1206; }
-.crest { display: block; flex: none; width: 44px; height: 44px; }
-.crest .sh { fill: var(--c2); stroke: var(--c1); stroke-width: 1.5; stroke-linejoin: round; }
-.crest .in { fill: color-mix(in srgb, var(--c1) 20%, #11111b); stroke: color-mix(in srgb, var(--c1) 55%, transparent); stroke-width: 1; }
-.crest .mk { fill: none; stroke: var(--c1); stroke-width: 2.6; stroke-linecap: square; }
-.crest circle { fill: color-mix(in srgb, var(--c1) 28%, transparent); }
-.crest circle.on { fill: var(--c1); }
-.crest path.on { fill: none; stroke: var(--c1); stroke-width: 2; stroke-linecap: round; }
-.crest.sm { width: 28px; height: 28px; }
-.crest.big { width: 84px; height: 84px; filter: drop-shadow(0 0 22px color-mix(in srgb, var(--c1) 55%, transparent)); }
-.crest.huge { width: 136px; height: 136px; filter: drop-shadow(0 0 34px color-mix(in srgb, var(--c1) 60%, transparent)); }
+.crest { position: relative; display: block; flex: none; width: 44px; height: 44px; }
+.crest img { position: absolute; inset: -8%; width: 116%; height: 116%; object-fit: contain; pointer-events: none; }
+.crest .pips { position: absolute; left: 50%; bottom: -5px; transform: translateX(-50%); display: flex; gap: 3px; }
+.crest .pips i { width: 5px; height: 5px; border-radius: 50%; background: color-mix(in srgb, var(--c1) 30%, transparent); }
+.crest .pips i.on { background: var(--c1); box-shadow: 0 0 6px var(--c1); }
+.crest.sm { width: 30px; height: 30px; }
+.crest.big { width: 84px; height: 84px; }
+.crest.huge { width: 148px; height: 148px; }
+.rankb { display: block; flex: none; width: 44px; height: 44px; object-fit: contain; }
+.chip.rank { padding: 0 9px 0 4px; } .chip.rank .rankb { width: 30px; height: 30px; margin: -2px 0; }
+.rankcard { display: flex; align-items: center; gap: 14px; }
+.rankcard .rankb { width: 96px; height: 96px; }
+.rankcard b { display: block; font: 800 22px/1.1 var(--disp); } .rankcard span { color: var(--mut); font-size: 14px; }
+.rankladder { display: grid; grid-template-columns: repeat(6, 1fr); gap: 4px; margin-top: 12px; text-align: center; }
+.rankladder span { display: grid; justify-items: center; gap: 2px; font: 700 11px/1 var(--label); color: var(--dim); opacity: .55; }
+.rankladder span.past { opacity: .85; } .rankladder span.on { opacity: 1; color: var(--ink); }
+.rankladder .rankb { width: 46px; height: 46px; }
 .legend { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 10px; font: 700 10.5px/1 var(--label); letter-spacing: .04em; text-transform: uppercase; color: var(--mut); }
 .legend i { width: 10px; height: 10px; border-radius: 3px; margin-left: 8px; }
 .legend i:first-child { margin-left: 0; }

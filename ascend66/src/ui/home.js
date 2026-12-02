@@ -67,6 +67,7 @@ TABS.home = () => {
     ${S.settings.shift ? `<button class="banner" data-act="lab:0" data-key="labbar">${ic('hourglass')}<span><b>The clock is ${plural(Math.round(S.settings.shift / E.DAY), 'day')} ahead.</b> Going back undoes the skip.</span><em>Real time ${ic('right')}</em></button>` : ''}
     <header class="hd">
       <div class="chips">
+        <button class="chip rank" data-act="page:rating" aria-label="Rank ${RANKS[rankOf(E.level(S.xp).n)][0]}">${rankBadge(rankOf(E.level(S.xp).n))}<b>${RANKS[rankOf(E.level(S.xp).n)][0]}</b></button>
         <button class="chip fire${streak ? ' lit' : ''}" data-act="sheet:streak" aria-label="Streak">${ic('flame')}<b data-roll="${streak}" data-keep>${streak}</b></button>
         <button class="chip" data-act="page:ach" aria-label="Achievements">${ic('trophy')}<b data-roll="${ach}" data-keep>${ach}</b></button>
         <button class="chip" data-act="page:rating" aria-label="Rating" id="xpchip">${ic('spark')}<b data-roll="${S.xp}" data-keep>${fmt(S.xp)}</b></button>

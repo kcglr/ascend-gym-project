@@ -42,6 +42,8 @@ PAGES.rating = p => {
     ${statRows(r, when === 'day1' ? null : r0)}
     ${when === 'now' && gsum ? `<p class="fine">${ic('sword')} Includes +${gsum} from the gear you are wearing.</p>` : ''}
     <div class="lvl"><div class="lvring sm"><i></i><b>${L.n}</b></div><div class="lv-t"><b>Level ${L.n}</b><span>${fmt(L.into)} / ${fmt(L.need)} XP to level ${L.n + 1}</span>${meter(L.into / L.need)}</div><em><b data-roll="${S.xp}" data-keep>${fmt(S.xp)}</b>XP</em></div>
+    <div class="panel">${lab('Lifetime rank', 'preview')}<div class="rankcard">${rankBadge(rankOf(L.n))}<div><b>Rank ${RANKS[rankOf(L.n)][0]}</b><span>${rankOf(L.n) < 5 ? 'Rank ' + RANKS[rankOf(L.n) + 1][0] + ' at level ' + RANKS[rankOf(L.n) + 1][1] + '. Yours for life: it never goes down.' : 'The top rank. Yours for life.'}</span></div></div>
+      <div class="rankladder">${RANKS.map((r, i) => `<span class="${i === rankOf(L.n) ? 'on' : i < rankOf(L.n) ? 'past' : ''}">${rankBadge(i)}${r[0]}</span>`).join('')}</div></div>
     <div class="classcard">${cover(kl.art)}<i class="shade"></i><span class="mono">Your class</span><b>${kl.name}</b><em>${kl.line}</em></div>
     <div class="panel">${lab('What moves each bar')}${D.STATS.map(s => {
       const feed = P.tasks.filter(t => !t.end && (E.H(t).stat || {})[s.id]).map(t => esc(E.H(t).name));
