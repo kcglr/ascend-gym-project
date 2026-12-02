@@ -9,6 +9,7 @@
 const E66 = (() => {
   const D = typeof D66 !== 'undefined' ? D66 : require('./data.js');
   const LEN = 66, DAY = 864e5, CUT = 4 * 36e5, FORMAT = 1;
+  const MY_LEN = 80;                                              // the longest reason a player can write for a task
   const XP = [0, 10, 20, 30], CLEAR = 25, SKIP_COST = 10;
   const MILESTONES = { 7: 50, 14: 100, 33: 200, 66: 400 };
   // Past Day 66 the streak keeps its marks: 100 days, every 66 days from 132 on, and a year. Each mark pays its XP once
@@ -63,7 +64,7 @@ const E66 = (() => {
       ach: {}, seen: {}, cards: {}, deck: {}, season: null, seasons: [], friends: [],
       hero: { gear: [], on: {}, kills: 0, bosses: 0 },
       tools: { focus: [], calm: [], lifts: [], lock: [], books: {}, fuel: {}, cap: {} },
-      past: [], keeps: [], marks: {}, tbest: {}, why: '', dismissed: {}, settings: { sound: true, haptic: true, voice: true, shift: 0 }, sample: false,
+      past: [], keeps: [], marks: {}, tbest: {}, dismissed: {}, settings: { sound: true, haptic: true, voice: true, shift: 0 }, sample: false,
     };
   }
   // Brings a save from disk or from a backup file up to date. Answers null when it is not one of ours.
@@ -110,6 +111,7 @@ const E66 = (() => {
     if (t.ups != null) o.ups = fint(t.ups, 0, 10, 0);
     if (t.ts != null) o.ts = fint(t.ts, 0, 1e5, 0);
     if (t.pic != null && /^[a-z0-9-]{1,24}$/.test(t.pic)) o.pic = t.pic;
+    if (t.my != null) { const m = fstr(t.my, MY_LEN); if (m) o.my = m; }
     if (isObj(t.ease)) o.ease = { from: fint(t.ease.from, 1, LEN, 1), to: fint(t.ease.to, 1, LEN, 1), at: fint(t.ease.at, 1, LEN, 1), light: fint(t.ease.light, 0, LEN, 0) };
     return o;
   }
@@ -136,7 +138,6 @@ const E66 = (() => {
     }
     s.marks = fmap(s.marks, k => (markXp(Number(k)) ? k : null), () => 1);
     s.tbest = fmap(s.tbest, fid, v => (isObj(v) ? { n: fint(v.n, 0, 1e5, 0), cur: v.cur ? 1 : 0 } : null));
-    s.why = fstr(s.why, 80);
     if (s.program) for (const k of Object.keys(s.program.marks)) s.marks[k] = 1;
     s.days = fmap(s.days, k => (/^\d+$/.test(k) && k >= 1 && k <= LEN ? String(Number(k)) : null), r => {
       if (!isObj(r)) return null;
@@ -238,13 +239,13 @@ const E66 = (() => {
     const P = S.program, t = P ? today(S, now) : 0, on = !!P && !S.sample && !!P.auto && t >= 1 && t <= 7;
     const carry = on ? streak(S, t - 1, true) : 0, arc = on ? P.arc : 1, before = on ? P.before || 0 : 0;
     // A habit that was in the program before keeps the painting the player picked for it, and in the first week of a Hold
-    // its streak as well. Its longest streak is kept by habit (S.tbest).
+    // its streak as well, and the player's own reason for it. Its longest streak is kept by habit (S.tbest).
     const old = {};
-    if (P) for (const x of P.tasks) old[x.id] = { ts: on && carry ? taskStreak(S, x.id, t - 1, true) : 0, pic: x.pic };
+    if (P) for (const x of P.tasks) old[x.id] = { ts: on && carry ? taskStreak(S, x.id, t - 1, true) : 0, pic: x.pic, my: x.my };
     if (P) archive(S, now, 'new');
     S.program = buildProgram(quiz, habits, opt, now);
     if (on) Object.assign(S.program, { arc, carry, before, id: S.program.id + 'a' + arc });
-    for (const x of S.program.tasks) { const o = old[x.id]; if (!o) continue; if (o.ts) x.ts = o.ts; if (o.pic) x.pic = o.pic; }
+    for (const x of S.program.tasks) { const o = old[x.id]; if (!o) continue; if (o.ts) x.ts = o.ts; if (o.pic) x.pic = o.pic; if (o.my) x.my = o.my; }
     S.days = {};
     return S;
   }
@@ -973,7 +974,7 @@ const E66 = (() => {
     } else {
       const kind = what.kind === 'count' ? 'count' : 'check', freq = clamp(what.freq || 7, 1, 7);
       t = { id: 'c' + now.toString(36), habit: null, title: String(what.title || 'My task').slice(0, 40), name: String(what.title || 'My task').slice(0, 40), kind, diff: clamp(what.diff || 2, 1, 3), freq, days: FREQ_DAYS[freq].slice(),
-        stat: { [what.stat || 'dis']: 1 }, art: what.art || 'desk', icon: what.icon || 'spark', why: 'Your own task. You know why it is here.' };
+        stat: { [what.stat || 'dis']: 1 }, art: /^[a-z0-9-]{1,24}$/.test(what.art) ? what.art : 'desk', icon: what.icon || 'spark', why: '' };
       if (kind === 'count') { t.unit = String(what.unit || 'times').slice(0, 8); t.from = t.to = Math.max(1, Number(what.goal) || 1); t.round = 1; t.step = Math.max(1, Math.round(t.to / 10)); }
     }
     t.start = day;
@@ -992,6 +993,19 @@ const E66 = (() => {
     const day = today(S, now);
     dropTask(S, t, day);
     syncClear(S, day);
+  }
+  // The painting a task wears and the player's own reason for it are only how it looks to them, so Hard Mode allows both.
+  // A built-in habit's own painting is the default and is not stored.
+  function setPic(S, id, name) {
+    const t = task(S, id); if (!t || !/^[a-z0-9-]{1,24}$/.test(String(name))) return false;
+    if (name === H(t).art) delete t.pic; else t.pic = name;
+    return true;
+  }
+  function setMine(S, id, text) {
+    const t = task(S, id); if (!t) return false;
+    const m = String(text == null ? '' : text).replace(/\s+/g, ' ').trim().slice(0, MY_LEN);
+    if (m) t.my = m; else delete t.my;
+    return true;
   }
   function editTask(S, id, ch, now) {
     const t = task(S, id); if (!t || !canEdit(S)) return;
@@ -1234,7 +1248,7 @@ const E66 = (() => {
   return { LEN, DAY, XP, CLEAR, DIFF, FREQ_DAYS, MILESTONES, markXp, nextMark, CLIMB, AWAY, BACK, MEND, PAUSE_MIN, PAUSE_MAX, PAUSE_ARC, D, dayKey, addDays, diffDays, dayStart, noon, rnd, hash, clock, span, num, fresh, load, backup, baseRating, suggest, makeTask, buildProgram, begin, task, today, dateOf, weekdayOf, tasksOn, target, title,
     progressText, freqText, H, entry, status, doneCount, allDone, kept, streak, taskStreak, taskFacts, taskMark, tkey, level, need, complete, setAmount, addAmount, undo, skip, unskip, setMood, setNote, ratings, overall, klass, counts, achievements,
     foe, battle, power, equip, gearBonus, settle, lastActive, leaveHard, restart, canEdit, lastDay, keptRaw, restDay, holding, blockStart, repaired, mendable, mendNeed, mendUsed, fullBoard, paused, pauseOf, planned, pausedDays, pauseLeft, canPause, pause, resume, resumeOn,
-    ceiling, climbTo, climbs, keepsake, seeKeep, choice, choose, unchoose, easiest, played, inBack, addTask, removeTask, editTask, seasonId, monthName, seasonXp, tier, joinSeason, board, myCode, readCode, addFriend, card, drawCard,
+    ceiling, climbTo, climbs, keepsake, seeKeep, choice, choose, unchoose, easiest, played, inBack, addTask, removeTask, editTask, setPic, setMine, MY_LEN, seasonId, monthName, seasonXp, tier, joinSeason, board, myCode, readCode, addFriend, card, drawCard,
     logFocus, logCalm, logLock, logLift, finishBook, logFood, dropFood, fuel, series, shifts, week, rates, suggestions, takeSuggestion, sample };
 })();
 if (typeof module !== 'undefined') module.exports = E66;

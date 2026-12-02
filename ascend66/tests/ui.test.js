@@ -77,7 +77,8 @@ async function test(name, fn) {
       // Closes the windows that celebrate something, one after another, and says which kinds came up.
       async modals() {
         const seen = [];
-        for (let quiet = 0, i = 0; quiet < 2 && i < 60; i++) {
+        // The windows wait until the ticked cards have folded away (up to a third of a second more for a cleared board).
+        for (let quiet = 0, i = 0; quiet < 4 && i < 60; i++) {
           const box = page.locator('.modal:not(.out) .mbox');
           if (await box.count()) {
             quiet = 0;

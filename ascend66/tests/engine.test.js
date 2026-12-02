@@ -1305,6 +1305,30 @@ test('the facts of a task come from its own days, and its totals outlive the run
   assert.equal(E.taskFacts(E.load(JSON.stringify(S)), p, 1).amt, sum, 'a reload keeps them');
 });
 
+test('a task wears a painting and a reason of the player own, in Hard Mode too, and keeps them through new questions', () => {
+  const S = start({ char: false, hard: true }, ['water', 'read', 'pushups']);
+  const w = idOf(S, 'water'), t = E.task(S, w);
+  assert.equal(E.canEdit(S), false);
+  assert.ok(E.setPic(S, w, 't-x-swim')); assert.equal(t.pic, 't-x-swim');
+  assert.ok(E.setPic(S, w, D.HABITS.water.art)); assert.equal(t.pic, undefined, 'its own painting is the default and is not stored');
+  assert.equal(E.setPic(S, w, '../x'), false); assert.equal(E.setPic(S, w, 'Bad Name'), false);
+  assert.ok(E.setMine(S, w, '  For  my   skin  ')); assert.equal(t.my, 'For my skin');
+  E.setMine(S, w, 'x'.repeat(200)); assert.equal(t.my.length, E.MY_LEN);
+  E.setMine(S, w, '   '); assert.equal(t.my, undefined);
+  E.setPic(S, w, 't-x-cook'); E.setMine(S, w, 'Clear head');
+  const L = E.load(JSON.stringify(S)), u = E.task(L, w);
+  assert.equal(u.pic, 't-x-cook'); assert.equal(u.my, 'Clear head');
+  const bad = JSON.parse(JSON.stringify(S)); bad.program.tasks.find(x => x.id === w).my = { evil: 1 }; bad.program.tasks.find(x => x.id === w).pic = '<img>';
+  const B = E.load(JSON.stringify(bad)), b = E.task(B, w);
+  assert.equal(b.pic, undefined); assert.ok(b.my === undefined || typeof b.my === 'string');
+});
+test('every habit has its own painting, and none is shared', () => {
+  const arts = Object.keys(D.HABITS).map(id => D.HABITS[id].art);
+  assert.equal(new Set(arts).size, arts.length);
+  for (const id of Object.keys(D.HABITS)) assert.equal(D.HABITS[id].art, 't-' + id);
+  for (const a of Object.keys(D.EXTRA_ART)) { assert.ok(/^t-x-[a-z]+$/.test(a)); assert.ok(D.STATS.some(s => s.id === D.EXTRA_ART[a])); }
+});
+
 console.log(passed + ' passed, ' + failures.length + ' failed');
 for (const f of failures) console.log('\nFAIL ' + f.name + '\n' + (f.err && f.err.stack || f.err));
 process.exit(failures.length ? 1 : 0);
