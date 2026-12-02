@@ -402,6 +402,8 @@ function render() {
     if (ui.modal) layer += `<section class="modal m-${ui.modal.id}${ui.modal.out ? ' out' : ''}" data-key="modal-${ui.modal.n}" role="dialog" aria-modal="true">${MODALS[ui.modal.id](ui.modal)}</section>`;
     into(el.layer, layer);
     root.classList.toggle('flow', !!flow);
+    const bd = $('#backdrop'), oa = flow && ui.ob ? obArt(ui.ob) : 'hero', f = focusOf(oa);
+    if (bd.dataset.art !== oa) { bd.dataset.art = oa; bd.style.setProperty('--obart', `url(${art(oa)})`); bd.style.setProperty('--obpos', oa === 'hero' ? '58% 30%' : `${f[0]}% ${f[1]}%`); }
     root.classList.toggle('looking', !!(ui.ob && ui.ob.step === 'look'));
     root.classList.toggle('covered', !!(ui.pages.length || ui.sheet || ui.modal));
     rolls();

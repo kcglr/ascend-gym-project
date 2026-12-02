@@ -43,13 +43,13 @@ const splashPage = () => `<!doctype html><meta charset="utf-8"><style>
 @font-face { font-family: "JetBrains Mono"; font-weight: 400 700; src: url(${font('jetbrains-mono-latin.woff2')}) format("woff2"); }
 * { box-sizing: border-box; margin: 0; }
 html, body { height: 100%; }
-body { display: grid; place-items: center; background: radial-gradient(120% 46% at 50% -8%, rgba(179, 188, 255, .17), transparent 62%), radial-gradient(90% 40% at 100% 108%, rgba(124, 92, 255, .1), transparent 60%), #0a0a12; color: #eef0fa; }
+body { display: grid; place-items: center; background: radial-gradient(120% 46% at 50% -8%, rgba(255, 168, 130, .17), transparent 62%), radial-gradient(90% 40% at 100% 108%, rgba(255, 120, 160, .1), transparent 60%), #1b1422; color: #fff4ec; }
 main { display: grid; justify-items: center; gap: 22px; margin-top: -6vh; }
-.mark { width: 104px; height: 104px; border-radius: 25px; overflow: hidden; box-shadow: 0 7px 0 #7d7f92, 0 0 70px rgba(179, 188, 255, .4); }
+.mark { width: 104px; height: 104px; border-radius: 25px; overflow: hidden; box-shadow: 0 7px 0 #7d7f92, 0 0 70px rgba(255, 168, 130, .4); }
 h1 { font: 900 50px/.9 "Saira", sans-serif; font-stretch: 62%; letter-spacing: .01em; text-transform: uppercase; }
-h1 b { position: relative; background: linear-gradient(100deg, #9fe0ff, #b5b9ff 46%, #eab6ee); -webkit-background-clip: text; background-clip: text; color: transparent; }   /* the app's --sheen */
-h1 b::after { content: "66"; position: absolute; inset: 0; z-index: -1; color: transparent; text-shadow: 0 0 34px rgba(179, 188, 255, .6); }   /* its glow, behind the letters */
-p { font: 600 10.5px/1 "JetBrains Mono", monospace; letter-spacing: .2em; text-transform: uppercase; color: #9c9fb6; }
+h1 b { position: relative; background: linear-gradient(100deg, #ffd27a, #ff9a8b 46%, #d39bff); -webkit-background-clip: text; background-clip: text; color: transparent; }   /* the app's --sheen */
+h1 b::after { content: "66"; position: absolute; inset: 0; z-index: -1; color: transparent; text-shadow: 0 0 34px rgba(255, 168, 130, .6); }   /* its glow, behind the letters */
+p { font: 600 10.5px/1 "JetBrains Mono", monospace; letter-spacing: .2em; text-transform: uppercase; color: #c8b5bd; }
 </style><main><div class="mark">${tile(0)}</div><h1>Ascend <b>66</b></h1><p>Sixty-six days. One new baseline.</p></main>`;
 
 // The launch picture of the native app. Every size is a share of the picture's height, so one page serves a
@@ -60,12 +60,12 @@ const launchPage = () => `<!doctype html><meta charset="utf-8"><style>
 @font-face { font-family: "JetBrains Mono"; font-weight: 400 700; src: url(${font('jetbrains-mono-latin.woff2')}) format("woff2"); }
 * { box-sizing: border-box; margin: 0; }
 html, body { height: 100%; }
-body { display: grid; place-items: center; background: #0a0a12; color: #eef0fa; overflow: hidden; } /* flat on purpose: a wide glow makes these pictures many times larger */
+body { display: grid; place-items: center; background: #1b1422; color: #fff4ec; overflow: hidden; } /* flat on purpose: a wide glow makes these pictures many times larger */
 main { display: grid; justify-items: center; gap: 2.6vh; margin-top: -6vh; }
-.mark { width: 12.2vh; height: 12.2vh; border-radius: 2.93vh; overflow: hidden; box-shadow: 0 .82vh 0 #7d7f92, 0 0 8.2vh rgba(255, 190, 46, .45); }
+.mark { width: 12.2vh; height: 12.2vh; border-radius: 2.93vh; overflow: hidden; box-shadow: 0 .82vh 0 #7d7f92, 0 0 8.2vh rgba(255, 168, 130, .45); }
 h1 { font: 900 5.87vh/.9 "Saira", sans-serif; font-stretch: 62%; letter-spacing: .01em; text-transform: uppercase; white-space: nowrap; }
-h1 b { color: #ffbe2e; text-shadow: 0 0 4vh rgba(255, 190, 46, .55); }
-p { font: 600 1.23vh/1 "JetBrains Mono", monospace; letter-spacing: .2em; text-transform: uppercase; color: #9c9fb6; white-space: nowrap; }
+h1 b { color: #ffb08a; text-shadow: 0 0 4vh rgba(255, 168, 130, .55); }
+p { font: 600 1.23vh/1 "JetBrains Mono", monospace; letter-spacing: .2em; text-transform: uppercase; color: #c8b5bd; white-space: nowrap; }
 </style><main><div class="mark">${tile(0)}</div><h1>Ascend <b>66</b></h1><p>Sixty-six days. One new baseline.</p></main>`;
 
 // Android: folder suffix, the side of a launcher icon, and the side of the layer an adaptive icon is cut from.

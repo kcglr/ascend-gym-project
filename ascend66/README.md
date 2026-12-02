@@ -187,15 +187,17 @@ npx cap open ios                       # or: npx cap open android
 - **Drawing.** Every screen is described as HTML from the save and patched into the page by key
   and position, so what stays on screen stays the same element and keeps its scroll, focus and
   running transition. Buttons carry `data-act="name:argument"`, and one listener runs them.
-- **The look** is "first light": night indigo and cool white ink, with Saira set at its regular width or
-  very narrow for display. Two colours come from the app icon, two black glass chevrons on a pearl tile:
-  pearl for everything that is pressed or picked (the main button, switches, the tab you are on; the logo
-  inside the app is the icon itself), and mother-of-pearl for everything earned or lit (XP, the streak,
-  levels, a cleared day). The big moments shimmer from sky blue through lavender to pink (`--sheen`), the
-  small marks are periwinkle (`--or`). These are a handful of tokens at the top of `src/css/00-base.css`,
-  where the two other colours that were considered are written down too. Gold stays only where it is the
-  name of the thing: the Gold and Ascendant leagues, mythic cards, the top three ranks. Each stat has a hue,
-  each league a colour. Glows are kept for what matters now: the day, the primary button, a reward.
+- **The look** is "Dawn": a warm plum dusk for the ground and warm white ink, with Saira set at its regular
+  width or very narrow for display. Everything earned or lit (XP, the streak, levels, a cleared day) is first
+  light: the big moments shimmer from sunrise gold through coral to lilac (`--sheen`), the small marks are
+  apricot (`--or`), and the main button is a sunrise. These are a handful of tokens at the top of
+  `src/css/00-base.css`, where the night look they replaced is written down too. Gold stays only where it is
+  the name of the thing: the Gold and Ascendant leagues, mythic cards, the top three ranks. Each stat has a
+  hue, each league a colour. Glows are kept for what matters now: the day, the primary button, a reward.
+- **The paintings carry no colour of their own.** `art/process.py` keeps the scenes, the task paintings, the
+  welcome picture and the boss as light alone, in grey, and the app lays the theme's `--tint` over them, so
+  a new set of colours never needs new paintings. The cards and the keepsake are collected for their colours
+  and keep them; the originals in `art/src/` keep theirs too.
 - **The iPhone Duo.** Closed (466 x 678 points) it is a phone. Open (890 x 626) the screen is two halves with
   the fold between them: on the left a rail with the five tabs and the main pane of the tab (the day, your
   class, today's entry, your league, the tools), on the right the rest of the tab (the board, the charts, the

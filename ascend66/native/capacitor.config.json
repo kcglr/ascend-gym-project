@@ -2,7 +2,7 @@
   "appId": "com.kcglr.betterbyday",
   "appName": "Better by Day",
   "webDir": "../../dist/native66",
-  "backgroundColor": "#0a0a12",
+  "backgroundColor": "#1b1422",
   "plugins": {
     "SystemBars": {
       "style": "DARK",
