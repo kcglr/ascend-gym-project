@@ -235,7 +235,8 @@ end of the look back, was made the same day the same way (four drafts, 0.6 credi
 show, an app or an artist. The app icon, two chevrons of black glass on a pearl tile, was generated
 the same day (model `gpt_image_2_6`, 1.25 credits) and recoloured by a script; `art/icon.md` holds
 its prompt, its job id and what it was compared with. The 29 task paintings were made on 2 Dec 2026
-(model `gpt_image_2_6`, high quality, 2 credits each, two drafts of each scene and one redraw):
+(models `gpt_image_2_6` and `nano_banana_pro`, 2 credits each: each drew two drafts of every scene
+and the best of the four was kept):
 one for each habit, so no two tasks in a list share a picture, and eight more for tasks a player
 writes; `art/task-prompts.md` holds the shared prompt, each scene and each job id. The logo inside the app, the small icons,
 the shadows, the crests, the card backs and the achievement emblems are drawn as SVG in the code.

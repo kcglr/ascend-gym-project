@@ -7,7 +7,7 @@ const FOCUS = {
 // The task paintings (t-*) share one frame: the subject just right of centre, the right edge quiet under the check. One
 // focus serves them all, with a few that sit lower.
 const TASK_FOCUS = [62, 40, 1.15];
-Object.assign(FOCUS, { 't-pushups': [66, 56, 1.15], 't-x-swim': [62, 52, 1.15], 't-cold': [70, 46, 1.15], 't-situps': [62, 50, 1.15], 't-squats': [62, 48, 1.15], 't-x-rope': [62, 44, 1.15] });
+Object.assign(FOCUS, { 't-pushups': [66, 56, 1.15], 't-x-swim': [62, 52, 1.15], 't-cold': [70, 40, 1.15], 't-situps': [66, 52, 1.15], 't-squats': [62, 48, 1.15], 't-x-rope': [62, 44, 1.15] });
 const focusOf = name => FOCUS[name] || (name.startsWith('t-') ? TASK_FOCUS : [50, 50, 1.3]);
 // A wide card sizes the picture by its width. A tile that is nearly square sizes it by its height (`tall`), so it is always filled.
 const artBg = (name, zoom, tall) => { const f = focusOf(name), z = Math.round(Math.max(tall ? 1 : 0, f[2] * (zoom || 1)) * 100); return `background-image:url(${art(name)});background-position:${f[0]}% ${f[1]}%;background-size:${tall ? 'auto ' + z + '%' : z + '% auto'}`; };
