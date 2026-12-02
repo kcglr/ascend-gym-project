@@ -121,7 +121,7 @@
 .aart .a1 { fill: color-mix(in srgb, var(--tc) 15%, #11111b); stroke: var(--tc); stroke-width: 2; stroke-linejoin: round; }
 .aart .a2 { fill: none; stroke: color-mix(in srgb, var(--tc) 42%, transparent); stroke-width: 1; }
 .aart > .ic { position: relative; width: 42%; height: 42%; filter: drop-shadow(0 0 6px color-mix(in srgb, var(--tc) 70%, transparent)); }
-.aart.no { --tc: #453f37; }
+.aart.no { --tc: #3a3d58; }
 .aart.no b { position: relative; font: 900 22px/1 var(--disp); color: #585b74; }
 .aart.big { width: 136px; height: 136px; filter: drop-shadow(0 0 30px color-mix(in srgb, var(--tc) 50%, transparent)); }
 .aart.big.no { filter: none; }
