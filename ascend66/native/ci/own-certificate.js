@@ -16,8 +16,8 @@
 // What it leaves in the account: one certificate ("Apple Distribution") and one profile whose name begins
 // with PREFIX. They are not taken away at the end of a build that was sent, so that nothing changes under a
 // build Apple is still working on. The next build takes them away first: every profile with that beginning,
-// and the certificates those profiles were made for. Nothing else in the account is touched. Apple may write
-// an e-mail to the team each time a certificate is taken away.
+// and the certificates those profiles were made for, except the newest ad hoc one (see sweep). Nothing else
+// in the account is touched. Apple may write an e-mail to the team each time a certificate is taken away.
 // It prints no key, id or name of a person.
 const fs = require('fs'), path = require('path');
 const { pass, words } = require('./ask-apple.js');
@@ -37,9 +37,19 @@ function talker({ key, keyId, issuer, send }) {
 }
 
 // Takes away what earlier builds left: the profiles named by this script and the certificates they were for.
+// The newest ad hoc one stays. An ad hoc app stops opening on the phone once its certificate is taken away
+// (an app from TestFlight does not: Apple signs that one again), so the copy installed on the owner's iPhone
+// keeps working until the build after it has come and could be installed. With it, the account holds at most
+// two certificates of this script at a time.
+const ADHOC = ' ad hoc';
+const isAdhoc = p => String(p.attributes.name || '').endsWith(ADHOC);
 async function sweep(apple, say) {
   const list = await apple('GET', '/v1/profiles?filter%5BprofileType%5D=IOS_APP_STORE,IOS_APP_ADHOC&fields%5Bprofiles%5D=name&limit=200');
-  const old = (list && list.data || []).filter(p => p && p.attributes && [PREFIX, ...EARLIER].some(start => String(p.attributes.name || '').startsWith(start)));
+  const ours = (list && list.data || []).filter(p => p && p.attributes && [PREFIX, ...EARLIER].some(start => String(p.attributes.name || '').startsWith(start)));
+  // The name ends with the time it was made (YYYY-MM-DD hh:mm), so the newest sorts last.
+  const keep = ours.filter(p => isAdhoc(p) && String(p.attributes.name).startsWith(PREFIX)).sort((a, b) => String(a.attributes.name).localeCompare(String(b.attributes.name))).pop();
+  const old = ours.filter(p => p !== keep);
+  if (keep) say('The newest ad hoc build keeps its certificate, so the copy on the iPhone goes on opening.');
   let gone = 0;
   for (const profile of old) {
     let certs = [];
@@ -71,7 +81,7 @@ async function make({ apple, csr, id, stamp, say, kind = 'store' }) {
   try {
     const relationships = { bundleId: { data: { type: 'bundleIds', id: bundle.id } }, certificates: { data: [{ type: 'certificates', id: cert.id }] } };
     if (kind === 'adhoc') relationships.devices = { data: devices.map(d => ({ type: 'devices', id: d.id })) };
-    profile = (await apple('POST', '/v1/profiles', { data: { type: 'profiles', attributes: { name: PREFIX + stamp + (kind === 'adhoc' ? ' ad hoc' : ''), profileType: kind === 'adhoc' ? 'IOS_APP_ADHOC' : 'IOS_APP_STORE' },
+    profile = (await apple('POST', '/v1/profiles', { data: { type: 'profiles', attributes: { name: PREFIX + stamp + (kind === 'adhoc' ? ADHOC : ''), profileType: kind === 'adhoc' ? 'IOS_APP_ADHOC' : 'IOS_APP_STORE' },
       relationships } })).data;
   } catch (e) {
     // A certificate without its profile would stay in the account with nothing to find it by: take it away now.

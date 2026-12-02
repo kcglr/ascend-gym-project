@@ -127,23 +127,32 @@ build of the app.
   in `android/app/build.gradle`). A TestFlight build gets the date and time as its build number.
 - **Icons and launch screens** inside `native/` are drawn by `node ascend66/art/icons.js native`.
 
-**Building it.** `.github/workflows/native.yml` does it on GitHub, because it needs Xcode 26 on a
+**Building it.** `.github/workflows/native.yml` does it on GitHub, because it needs Xcode on a
 Mac and the Android SDK:
 
 | Job | When | What it does |
 | --- | --- | --- |
 | iPhone app, built and opened in a simulator | a pull request that touches the app, or by hand | Builds for the simulator, checks that the app carries its privacy file, starts the app and waits for its line `Ascend 66 is up: version ..., ios, with Haptics, Filesystem, Share`. Then it puts a copy of a save into the app's own folder (`ci/make-copy.js`), starts the app again, and the app must say that it took the save back and write its own copy. Keeps a picture of each start and the logs. |
 | Android app, built and opened in an emulator | the same | Builds the test app (`app-debug.apk`, kept with the run and installable on a phone), starts it in an emulator with plain Android 14 and waits for the same line. Then it asks the page itself, through the web view's debugging port, whether the opening screen is laid out, visible, in its fonts and being drawn (`ci/look-android.js`). The second start, with a copy of a save in the app's folder, must open on the board of that journey, which the page is asked about as well. At the end the app must still be in front. Keeps a picture of each start and the log. |
-| iPhone app, sent to TestFlight | a merge to main that touches the app, by hand, or a pull request from this repository with the label `testflight` | Builds for real phones, lets Apple sign it and sends it to App Store Connect. Skipped until the repository holds the team id and an App Store Connect key; the top of the workflow file lists the four values. No certificate or profile is stored: the signing is Apple's own for the team. Its first step checks the key (`ci/p8.js`): a key that was pasted without its first and last line, or on one line, is put back into the form of the file, and a value that is no key is refused with a line that says what it looks like and never shows it. Its second step asks App Store Connect (`ci/ask-apple.js`, reading only) whether Apple takes the key, whether the app exists under the identifier, and whether the identifier is the team's, because Xcode's own word for any of these being wrong is "No Account for Team". It also lists the last builds Apple has, with their state (valid, processing, invalid, expired). After Apple has signed the app, the signature is tested the way App Store Connect tests it (`ci/check-signature.js`). Apple's cloud signing writes a team name with letters outside plain English into the signature in other bytes than the certificate has, and App Store Connect refuses that with error 90035. For that case the job can make a certificate and a profile for the one build (`ci/own-certificate.js`), sign with them on the machine and test again. That leaves one certificate and one profile named `Better by Day build ...` in the developer account, which the next build takes away before it makes its own (and those named `Ascend 66 build ...`, from before the new name). A build that fails between making them and being sent takes them away again itself. Apple may mark a build whose certificate was taken away as no longer valid, which the list of builds in the next run shows; so nothing should be pushed while a build waits in App Review. After sending, the job makes sure the app has an internal tester group that gets every build, with the account's users in it (`ci/ask-apple.js testers`); a new app has none. Because it changes something in the developer account, it is off until the owner switches it on: the repository variable `BUILD_CERTIFICATE` set to `allowed`, or the label `build-certificate` on one pull request. While it is off, the job stops there and says so. |
+| iPhone app, sent to TestFlight | a merge to main that touches the app, by hand, or a pull request from this repository with the label `testflight` | Builds for real phones, lets Apple sign it and sends it to App Store Connect. Skipped until the repository holds the team id and an App Store Connect key; the top of the workflow file lists the four values. No certificate or profile is stored: the signing is Apple's own for the team. Its first step checks the key (`ci/p8.js`): a key that was pasted without its first and last line, or on one line, is put back into the form of the file, and a value that is no key is refused with a line that says what it looks like and never shows it. Its second step asks App Store Connect (`ci/ask-apple.js`, reading only) whether Apple takes the key, whether the app exists under the identifier, and whether the identifier is the team's, because Xcode's own word for any of these being wrong is "No Account for Team". It also lists the last builds Apple has, with their state (valid, processing, invalid, expired). After Apple has signed the app, the signature is tested the way App Store Connect tests it (`ci/check-signature.js`). Apple's cloud signing writes a team name with letters outside plain English into the signature in other bytes than the certificate has, and App Store Connect refuses that with error 90035. For that case the job can make a certificate and a profile for the one build (`ci/own-certificate.js`), sign with them on the machine and test again. That leaves one certificate and one profile named `Better by Day build ...` in the developer account, which the next build takes away before it makes its own (and those named `Ascend 66 build ...`, from before the new name), all but the newest Ad Hoc one. A build that fails between making them and being sent takes them away again itself. Apple may mark a build whose certificate was taken away as no longer valid, which the list of builds in the next run shows; so nothing should be pushed while a build waits in App Review. After sending, the job makes sure the app has an internal tester group that gets every build, with the account's users in it (`ci/ask-apple.js testers`); a new app has none. Because it changes something in the developer account, it is off until the owner switches it on: the repository variable `BUILD_CERTIFICATE` set to `allowed`, or the label `build-certificate` on one pull request. While it is off, the job stops there and says so. |
 
-**Xcode 27 by April 2027.** The jobs use Xcode 26.6, the default of GitHub's `macos-26` images.
-Apple's answer to the first upload (warning 90725) says that from April 2027 an app has to be
-built with the iOS 27 SDK, which comes with Xcode 27, to be uploaded at all. Before then the two
-iPhone jobs move to an image with Xcode 27 (GitHub's `xcode-27`, an Apple silicon Mac).
+**Xcode 27.1 for the phone builds.** The two jobs that build for real phones (TestFlight, and the copy for
+the registered iPhones) run on GitHub's Xcode 27 Mac (`xcode-27`, Apple silicon) and pick the newest Xcode
+from 27.1 on (`testflight.sh xcode`). Only an app built with the iOS 27.1 SDK or later fills the screens of
+the iPhone Duo: the first copy on the owner's Duo, built with Xcode 26.6, sat in a phone-sized window with
+a black strip at the right. Apple also takes only builds made with Xcode 27 from April 2027 (warning 90725).
+The simulator job stays on an Intel Mac with Xcode 26.6 (`macos-26-intel`), which GitHub had more of on
+2026-12-01, when its Apple silicon Macs dropped jobs again and again.
 
-**Which Macs.** Both iPhone jobs run on GitHub's Intel Macs (`macos-26-intel`), which carry the
-same Xcode and simulators as `macos-26`. On 2026-12-01 GitHub had too few of its Apple silicon
-Macs: jobs waited fifteen minutes and were dropped, again and again.
+**The copy for the registered iPhones.** While TestFlight's invitations do not reach the owner, a pull request
+from this repository with the label `install-link` also builds the app signed for every iPhone registered in
+the developer account (Ad Hoc). The `.ipa` carries the iPhone's id and the owner's name, so it is kept among
+the run's files for one day only sealed (`ci/seal.js`: AES-256-GCM, its key wrapped with RSA-OAEP for the
+public `ci/delivery-key.pem`); whoever holds the private key opens it and hands it to the owner, who puts it
+onto the iPhone from a Mac with Apple Configurator. Each such build makes its own certificate and profile
+(`Better by Day build ... ad hoc`); an Ad Hoc app stops opening once its certificate is taken away, so the
+next build keeps the newest earlier one and takes away only those before it. The copy on the phone works
+until its profile runs out, a year after it was made.
 
 Both jobs also write a small copy of their picture into their log, between `BEGIN PICTURE` and
 `END PICTURE` (`ci/show-picture.js`), for anyone who can read a log but not fetch the files of a
@@ -191,8 +200,8 @@ npx cap open ios                       # or: npx cap open android
   their two halves with `panes()` (in `src/ui/look.js`); on a phone the panes are `display: contents`, so the
   blocks stand in one column in the same order. Any screen at least 700 wide and 460 tall gets the two
   halves (`wide` in `src/ui/core.js`, the media query in `70-wide.css`). The island sits at the side of both
-  screens, so every edge takes its own safe area. The installed app fills the open screen only once it is
-  built with the iOS 27.1 SDK; until then iOS shows it there at phone size.
+  screens, so every edge takes its own safe area. The installed app is built with the iOS 27.1 SDK, without
+  which iOS shows it in a phone-sized window on both screens.
 - **Layout rules.** A column of blocks is a grid with `minmax(0, 1fr)`, so a long word or a wide
   button never widens the page. Class names are shared across all the files, so a short name that
   also means a state (`.xp`, `.foe`) is scoped to its parent. The browser tests fail if anything

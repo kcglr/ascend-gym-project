@@ -195,12 +195,11 @@ jobs:
         (github.event_name == 'workflow_dispatch' && inputs.testflight) ||
         (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository
           && contains(github.event.pull_request.labels.*.name, 'testflight')))
-    # An Intel Mac, with the same Xcode as macos-26 (26.6). On 2026-12-01 GitHub had too few of its other Macs
-    # (arm64): this job waited fifteen minutes four times in a row and was dropped each time. It builds for
-    # real phones only and opens no simulator, so the kind of Mac does not matter to it. macos-26 works too.
-    # From April 2027 Apple takes only builds made with Xcode 27 (warning 90725 on the first upload): before
-    # then this job moves to an image that has it (xcode-27).
-    runs-on: macos-26-intel
+    # GitHub's Xcode 27 Mac (Apple silicon, in preview since July 2026). Only an app built with the iOS 27.1 SDK
+    # or later fills the screens of the iPhone Duo: one built with Xcode 26 is shown there in a phone-sized
+    # window with a black strip at the right (2 Dec 2026, on the owner's Duo). Apple takes builds made with
+    # Xcode 27.1 since 5 Oct 2026, and from April 2027 only builds made with Xcode 27.
+    runs-on: xcode-27
     timeout-minutes: 60
     env:
       TEAM: ${{ vars.APPLE_TEAM_ID }}
@@ -224,6 +223,8 @@ jobs:
       - name: Put the page and the plugins into the iPhone project
         working-directory: ascend66/native
         run: npm ci && npx cap sync ios
+      - name: Use Xcode 27.1 or newer
+        run: bash ascend66/native/ci/testflight.sh xcode
       - name: Build the app for real phones
         run: bash ascend66/native/ci/testflight.sh archive
       - name: Let Apple sign it
@@ -264,7 +265,8 @@ jobs:
       vars.APPLE_TEAM_ID != '' && github.event_name == 'pull_request'
         && github.event.pull_request.head.repo.full_name == github.repository
         && contains(github.event.pull_request.labels.*.name, 'install-link')
-    runs-on: macos-26-intel
+    # The same Mac as the TestFlight job, for the same reason: the iOS 27.1 SDK, so the app fills the iPhone Duo.
+    runs-on: xcode-27
     timeout-minutes: 60
     env:
       TEAM: ${{ vars.APPLE_TEAM_ID }}
@@ -288,6 +290,8 @@ jobs:
       - name: Put the page and the plugins into the iPhone project
         working-directory: ascend66/native
         run: npm ci && npx cap sync ios
+      - name: Use Xcode 27.1 or newer
+        run: bash ascend66/native/ci/testflight.sh xcode
       - name: Build the app for real phones
         run: bash ascend66/native/ci/testflight.sh archive
       - name: Sign it for the registered iPhones, with a certificate made for this build

@@ -7,6 +7,8 @@
 #   testflight.sh testers   gives the app an internal tester group, when it has none, with the account's users in it
 #   testflight.sh report    asks Apple what TestFlight has: the builds and their states, the tester groups and
 #                           the builds in each, and what the account holds for signing. It only reads
+#   testflight.sh xcode     picks the newest Xcode on the Mac from 27.1 on (MIN_XCODE): only an app built with the
+#                           iOS 27.1 SDK or later fills both screens of the iPhone Duo instead of a phone-sized window
 #   testflight.sh archive   builds the app for real phones, with a build number made of the date and time
 #   testflight.sh sign      lets Apple sign it with the certificate it keeps for the team, and makes the .ipa
 #   testflight.sh check     looks at the signature Apple put on it, the way App Store Connect will. When Apple's
@@ -79,6 +81,27 @@ case "${1:-}" in
   report|register|testers)
     need TEAM KEY_ID ISSUER_ID
     node "$HERE/ask-apple.js" "$1"
+    ;;
+
+  xcode)
+    MIN="${MIN_XCODE:-27.1}"
+    # Each Xcode on the Mac with its version, the betas left out; the newest one from MIN on is used.
+    PICK="$(for app in "${XCODE_APPS:-/Applications}"/Xcode*.app; do
+        [ -d "$app" ] || continue
+        case "$app" in *[Bb]eta*) continue ;; esac
+        v="$(/usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' "$app/Contents/Info.plist" 2>/dev/null)" || continue
+        printf '%s %s\n' "$v" "$app"
+      done | sort -V | while read -r v app; do
+        if [ "$(printf '%s\n%s\n' "$MIN" "$v" | sort -V | head -1)" = "$MIN" ]; then echo "$app"; fi
+      done | tail -1)"
+    if [ -z "$PICK" ]; then
+      echo "::error::This Mac has no Xcode $MIN or newer. The iPhone Duo needs an app built with the iOS $MIN SDK or later."
+      ls -d "${XCODE_APPS:-/Applications}"/Xcode*.app || true
+      exit 1
+    fi
+    sudo xcode-select -s "$PICK"
+    echo "Using $PICK:"
+    xcodebuild -version
     ;;
 
   archive)
@@ -261,5 +284,5 @@ PLIST
     ;;
 
   *)
-    echo "Use: testflight.sh key | ask | register | testers | report | archive | sign | check | own | send | seal | forget"; exit 2 ;;
+    echo "Use: testflight.sh key | ask | register | testers | report | xcode | archive | sign | check | own | send | seal | forget"; exit 2 ;;
 esac
