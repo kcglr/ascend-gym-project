@@ -3,7 +3,7 @@
 function afterSettle(ev) {
   if (!ev || !ev.length) return;
   // The window opens only for a real loss or news. A shadow that got away on a kept day is one quiet line.
-  if (ev.some(e => ['missed', 'reset', 'pass', 'seasonEnd', 'hardExit', 'back'].includes(e.type))) showModal('away', { ev, enter: () => { if (ev.some(e => e.type === 'reset')) { sfx.bad(); buzz([60, 60, 120]); } } });
+  if (ev.some(e => ['missed', 'reset', 'pass', 'seasonEnd', 'hardExit', 'back'].includes(e.type))) showModal('away', { ev, enter: () => { if (ev.some(e => e.type === 'reset')) { sfx.bad(); buzz('fail'); } } });
   else { const gone = ev.filter(e => e.type === 'escaped'); if (gone.length) toast(`${ic('eye')} ${gone.length === 1 ? `<b>${esc(gone[0].foe.name)}</b> got away yesterday.` : `${gone.length} shadows got away.`}`, '', 2200); }
   // An arc that ended while the app was closed: the next one has begun. Its look back opens if it was not seen on the
   // last day, unless the last week went unplayed; then the keepsake waits on the Today page.

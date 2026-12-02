@@ -57,6 +57,7 @@
 
   /* ----- the right half: pages, sheets, the big moments and the toasts open here ----- */
   .page { left: 50%; right: 0; max-width: none; margin: 0; border-left: 1px solid var(--line); box-shadow: -24px 0 60px rgba(0, 0, 0, .5); --edge-l: var(--fold); }
+  #pages::before { display: none; }                                   /* the left half stays lit beside an open page */
   .sheet { left: 50%; right: 0; max-width: none; margin: 0; max-height: calc(100% - var(--sat) - 18px); }
   .sheet .sh-art, .sheet .sh-body { padding-left: max(var(--fold), 18px); }
   .modal { padding-left: calc(50vw + var(--fold)); padding-right: max(var(--fold), var(--sar)); }

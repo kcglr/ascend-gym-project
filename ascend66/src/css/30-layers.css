@@ -33,6 +33,43 @@
 .locked { display: inline-flex; align-items: center; justify-content: center; flex: 1; gap: 6px; font: 600 10.5px/1 var(--mono); letter-spacing: .06em; text-transform: uppercase; color: var(--dim); }
 .sheet .hgrid { margin-top: 2px; }
 
+/* The task sheet: the picture button on the painting, the player's own reason under the title, the record of the task as one
+   group (its streak, a few true facts, the week, what today would do), and the reasons below it. */
+.picbtn { position: absolute; z-index: 6; top: 14px; right: max(14px, var(--sar)); display: grid; place-items: center; width: 36px; height: 36px; border-radius: 11px; background: rgba(10, 10, 18, .45); border: 1px solid var(--line2); color: var(--ink); -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); transition: transform .12s; }
+.picbtn:active { transform: scale(.9); }
+.picbtn .ic { width: 19px; height: 19px; }
+.sh-title .my { margin-top: 8px; max-width: 30ch; font: italic 500 14px/1.35 var(--body); color: var(--ink); opacity: .86; text-shadow: 0 1px 8px rgba(0, 0, 0, .8); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.record { display: grid; gap: 10px; padding: 14px; border-radius: 16px; background: var(--p1); border: 1px solid var(--line); }
+.record .run { display: flex; align-items: center; gap: 8px; font: 600 14px/1.2 var(--body); color: var(--mut); }
+.record .run .ic { width: 18px; height: 18px; fill: none; }
+.record .run b { font: 800 20px/1 var(--disp); color: var(--ink); font-variant-numeric: tabular-nums; }
+.record .run.on .ic { color: var(--or2); fill: currentColor; }
+.record .tfacts { font: 600 11px/1.5 var(--mono); letter-spacing: .01em; color: var(--mut); }
+.record .call { font: 600 13px/1.3 var(--body); color: var(--or2); }
+.record .week i.ok { background: rgba(var(--or2g), .2); border-color: rgba(var(--or2g), .6); }
+.record .week i.ok b { color: var(--or2); }
+.whys { display: grid; gap: 12px; }
+.mine { display: flex; align-items: center; gap: 10px; padding: 0 12px; border-radius: 13px; background: var(--p2); border: 1px solid var(--line); color: var(--dim); }
+.mine .ic { flex: none; width: 17px; height: 17px; }
+.mine .field { flex: 1; min-width: 0; height: 44px; padding: 0; border: 0; background: none; font: 500 15px/1 var(--body); color: var(--ink); }
+.mine:focus-within { border-color: var(--line2); }
+.sh-body > .row { display: flex; gap: 10px; }
+.sh-body > .row .key { flex: 1; }
+/* The painting picker: three to a row, the chosen one ringed. */
+.hgrid.pk { grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.htile.pk { min-height: 0; aspect-ratio: 16 / 10; padding: 0; }
+.htile.pk .pic { opacity: .9; }
+.htile.pk .shade { background: linear-gradient(180deg, transparent 50%, rgba(10, 10, 18, .5)); }
+.htile.pk .tick { top: 6px; right: 6px; width: 22px; height: 22px; }
+.htile.pk:not(.on) .tick { display: none; }
+.htile.pk.on { border-color: var(--ac); box-shadow: 0 0 0 1px var(--ac), 0 0 18px rgba(var(--acg), .25); }
+.pkrow { display: grid; grid-auto-flow: column; grid-auto-columns: 74px; gap: 6px; margin: 8px calc(0px - var(--edge-r)) 0 calc(0px - var(--edge-l)); padding: 0 var(--edge-r) 4px var(--edge-l); overflow-x: auto; scrollbar-width: none; overscroll-behavior-x: contain; }
+.pkt { position: relative; aspect-ratio: 1; border-radius: 11px; overflow: hidden; isolation: isolate; border: 1px solid var(--line); transition: transform .12s, border-color .2s, box-shadow .2s; }
+.pkt .pic { opacity: .75; }
+.pkt.on { border-color: var(--ac); box-shadow: 0 0 0 1px var(--ac); }
+.pkt.on .pic { opacity: 1; }
+.pkt:active { transform: scale(.94); }
+
 .sh-body.streak { justify-items: center; text-align: center; }
 /* The big flame of the streak sheet (flameBig in ui/home.js). --sz is its box, from 48px on day 1 to 168px on day 66; everything in
    it is measured from the box, so the number stays in the round body of the flame at every size. */
@@ -76,7 +113,7 @@
 
 .mbox { position: relative; display: grid; grid-template-columns: minmax(0, 1fr); justify-items: center; gap: 14px; width: min(100%, 390px); padding: 26px 20px 20px; border-radius: 28px; text-align: center;
   background: radial-gradient(120% 60% at 50% 0%, rgba(var(--org), .2), transparent 62%), linear-gradient(180deg, color-mix(in srgb, var(--or) 10%, var(--bg)), var(--p1) 62%); border: 1px solid rgba(var(--or2g), .4);
-  box-shadow: 0 30px 80px rgba(0, 0, 0, .7), 0 0 90px rgba(var(--org), .17), inset 0 1px 0 rgba(255, 255, 255, .08); animation: boxin .52s var(--spring) both; }
+  box-shadow: 0 30px 80px rgba(0, 0, 0, .7), 0 0 90px rgba(var(--org), .17), inset 0 1px 0 rgba(255, 255, 255, .08); animation: boxin .48s var(--spring-soft) both; }
 .mbox > * { animation: obin .5s var(--out) both; }
 .mbox > :nth-child(2) { animation-delay: .08s; } .mbox > :nth-child(3) { animation-delay: .16s; } .mbox > :nth-child(4) { animation-delay: .24s; } .mbox > :nth-child(n+5) { animation-delay: .3s; }
 .mbox .key.big { margin-top: 4px; }
