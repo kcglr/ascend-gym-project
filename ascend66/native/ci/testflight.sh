@@ -85,15 +85,19 @@ case "${1:-}" in
 
   xcode)
     MIN="${MIN_XCODE:-27.1}"
-    # Each Xcode on the Mac with its version, the betas left out; the newest one from MIN on is used.
-    PICK="$(for app in "${XCODE_APPS:-/Applications}"/Xcode*.app; do
-        [ -d "$app" ] || continue
-        case "$app" in *[Bb]eta*) continue ;; esac
-        v="$(/usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' "$app/Contents/Info.plist" 2>/dev/null)" || continue
-        printf '%s %s\n' "$v" "$app"
-      done | sort -V | while read -r v app; do
-        if [ "$(printf '%s\n%s\n' "$MIN" "$v" | sort -V | head -1)" = "$MIN" ]; then echo "$app"; fi
-      done | tail -1)"
+    # Each Xcode on the Mac with its version, the betas left out; the newest one from MIN on is used. Written
+    # for the bash 3.2 of macOS: no case inside a command substitution, no sort -V.
+    key() { echo "$1" | awk -F. '{ printf "%d\n", $1 * 10000 + $2 * 100 + $3 }'; }
+    WANT="$(key "$MIN")"
+    PICK=""
+    BEST=-1
+    for app in "${XCODE_APPS:-/Applications}"/Xcode*.app; do
+      [ -d "$app" ] || continue
+      if [[ "$app" == *[Bb]eta* ]]; then continue; fi
+      v="$(/usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' "$app/Contents/Info.plist" 2>/dev/null)" || continue
+      k="$(key "$v")"
+      if [ "$k" -ge "$WANT" ] && [ "$k" -gt "$BEST" ]; then BEST="$k"; PICK="$app"; fi
+    done
     if [ -z "$PICK" ]; then
       echo "::error::This Mac has no Xcode $MIN or newer. The iPhone Duo needs an app built with the iOS $MIN SDK or later."
       ls -d "${XCODE_APPS:-/Applications}"/Xcode*.app || true
