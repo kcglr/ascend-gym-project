@@ -23,6 +23,8 @@
   /* Controls (what is pressed or picked) are warm white; the main button is a sunrise (.key.or). */
   --ac: #fff4ec; --ac2: #fff; --acd: #b8664a; --onac: #2a1208; --achi: #fff; --acg: 255, 196, 170; --ack: #22131a;
   --bl: #3d8bff; --rd: #f0463a; --gr: #5fd38a; --go: #f0c053; --pu: #a98bff; --cy: #56d3e6;
+  /* Strength's red and Wisdom's violet, lifted for small text and points on the plum ground. */
+  --st-rd: #ff6a5c; --st-pu: #b89bff;
   --disp: "Saira", "Arial Narrow", system-ui, sans-serif;
   --body: "Figtree", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
   --mono: "JetBrains Mono", ui-monospace, "SF Mono", Menlo, Consolas, monospace;
