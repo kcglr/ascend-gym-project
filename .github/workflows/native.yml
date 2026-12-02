@@ -312,8 +312,8 @@ jobs:
           if-no-files-found: error
       # A run's files are fetched from storage hosts that change from run to run, which the session that delivers
       # the app may not reach. So the sealed file also goes onto a draft release: a draft is seen only by those
-      # who can push to the repository, and its files come from GitHub's own release host. The session deletes
-      # the draft once the app is delivered. Without it the run's files above still hold the app.
+      # who can push to the repository, and its files come from GitHub's own release host. The drafts stay
+      # until the owner deletes them on the Releases page. Without this step the run's files above still hold the app.
       - name: Put the sealed app on a draft release too, for whoever delivers it
         continue-on-error: true
         env:
