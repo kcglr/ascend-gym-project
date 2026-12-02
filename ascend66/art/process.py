@@ -21,7 +21,7 @@ LAMPLIT = NIGHT[:5] + [(0.86, (226, 214, 222)), (0.95, (243, 236, 224)), (1.00, 
 # Per picture: how far it goes to the night, how much of its own colour stays around that (skin, food), the
 # light it ends in, how much its brightest parts are taken down (behind white titles), and whether only the
 # shadows move (below the luminance given). The shower is slate already and the card pictures keep their own
-# colours: each card is lit in its stat's hue. (The team's product designer, 2 Dec 2026, DES-1.)
+# colours: each card is lit in its stat's hue. (The team's product designer, 2 Dec 2026, DES-13.)
 GRADE = {
     'hero': (0.80, 0.30, NIGHT, 0, None), 'run': (0.80, 0.30, NIGHT, 0.10, None), 'strength': (0.80, 0.35, NIGHT, 0.10, None),
     'wake': (0.80, 0.30, NIGHT, 0, None), 'phone': (0.80, 0.35, NIGHT, 0, None), 'boss': (0.80, 0.20, NIGHT, 0, None),
