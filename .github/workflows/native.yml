@@ -251,3 +251,56 @@ jobs:
       - name: Remove the key
         if: always()
         run: bash ascend66/native/ci/testflight.sh forget
+
+  # The iPhone app signed for the iPhones registered in the developer account (Ad Hoc), with a link that installs
+  # it from Safari: for when TestFlight cannot deliver a build. On a pull request from this repository with the
+  # label "install-link". It makes a certificate and an Ad Hoc profile in the account (own-certificate.js), so it
+  # needs the same switch as the TestFlight job's own signing. The .ipa and its manifest go on a pre-release of
+  # this repository, which anyone can download; the app installs only on the registered devices.
+  adhoc:
+    name: iPhone app for the registered iPhones, with an install link
+    if: >-
+      vars.APPLE_TEAM_ID != '' && github.event_name == 'pull_request'
+        && github.event.pull_request.head.repo.full_name == github.repository
+        && contains(github.event.pull_request.labels.*.name, 'install-link')
+    runs-on: macos-26-intel
+    timeout-minutes: 60
+    permissions:
+      contents: write
+    env:
+      TEAM: ${{ vars.APPLE_TEAM_ID }}
+      KEY_ID: ${{ secrets.APPSTORE_KEY_ID }}
+      ISSUER_ID: ${{ secrets.APPSTORE_ISSUER_ID }}
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 22
+      - name: Put the key where Apple's tools look for it
+        env:
+          PRIVATE_KEY: ${{ secrets.APPSTORE_PRIVATE_KEY }}
+        run: bash ascend66/native/ci/testflight.sh key
+      - name: Ask Apple whether it takes the key and knows the app
+        run: bash ascend66/native/ci/testflight.sh ask
+      - name: Build the page
+        run: node build.js
+      - name: Put the page and the plugins into the iPhone project
+        working-directory: ascend66/native
+        run: npm ci && npx cap sync ios
+      - name: Build the app for real phones
+        run: bash ascend66/native/ci/testflight.sh archive
+      - name: Sign it for the registered iPhones, with a certificate made for this build
+        env:
+          KIND: adhoc
+          ALLOWED: ${{ (vars.BUILD_CERTIFICATE == 'allowed' || contains(github.event.pull_request.labels.*.name, 'build-certificate')) && 'yes' || 'no' }}
+        run: bash ascend66/native/ci/testflight.sh own
+      - name: Put it on a pre-release with its install link
+        env:
+          GH_TOKEN: ${{ github.token }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: bash ascend66/native/ci/testflight.sh publish
+      - name: Remove the key
+        if: always()
+        run: bash ascend66/native/ci/testflight.sh forget

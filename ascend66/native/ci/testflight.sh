@@ -16,6 +16,8 @@
 #                           after the certificate was made, it takes the certificate away again. It does
 #                           nothing but stop unless ALLOWED is "yes", which the workflow sets from the owner's switch
 #   testflight.sh send      sends the .ipa to App Store Connect, where it shows up in TestFlight
+#   testflight.sh publish   (after "own" with KIND=adhoc) puts the .ipa and its manifest on a pre-release of the
+#                           repository and prints the link that installs it on the registered iPhones
 #   testflight.sh forget    removes the key again
 # The app is built without a certificate on the machine and signed only in the "sign" step, so a run leaves
 # no new certificate behind in the developer account. The one exception is "own", which runs only when the
@@ -172,7 +174,9 @@ PLIST
     if ! (umask 077; "$SSL" req -new -newkey rsa:2048 -nodes -keyout "$OWN/own.key" -out "$OWN/own.csr" -subj "/CN=Better by Day build/C=US" > "$OWN/req.log" 2>&1); then
       tail -5 "$OWN/req.log"; echo "::error::The request for a certificate could not be made."; exit 1
     fi
-    node "$HERE/own-certificate.js" make "$OWN"
+    # KIND=adhoc: an Ad Hoc profile with the iPhones registered in the account, for installing from a link.
+    KIND="${KIND:-store}"
+    node "$HERE/own-certificate.js" make "$OWN" "$KIND"
     # From here on the account holds a certificate and a profile of this build. If this step does not reach its
     # end, they are of no use to anyone, and are taken away again at once.
     trap 'if [ "$?" != 0 ]; then node "$HERE/own-certificate.js" undo "$OWN" || true; fi' EXIT
@@ -207,7 +211,7 @@ PLIST
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
 <dict>
-  <key>method</key><string>app-store-connect</string>
+  <key>method</key><string>$([ "$KIND" = adhoc ] && echo release-testing || echo app-store-connect)</string>
   <key>destination</key><string>export</string>
   <key>teamID</key><string>$TEAM</string>
   <key>signingStyle</key><string>manual</string>
@@ -240,11 +244,53 @@ PLIST
     echo "Sent. The build shows up in TestFlight once Apple has processed it, usually within half an hour."
     ;;
 
+  publish)
+    need HEAD_SHA GH_TOKEN
+    IPA="$(find "$WORK/out" -maxdepth 1 -name '*.ipa' | head -1)"
+    if [ -z "$IPA" ]; then echo "::error::The signing step left no .ipa file to publish."; exit 1; fi
+    INFO="$WORK/App.xcarchive/Info.plist"
+    ID="$(/usr/libexec/PlistBuddy -c 'Print :ApplicationProperties:CFBundleIdentifier' "$INFO")"
+    VERSION="$(/usr/libexec/PlistBuddy -c 'Print :ApplicationProperties:CFBundleShortVersionString' "$INFO")"
+    BUILD="$(/usr/libexec/PlistBuddy -c 'Print :ApplicationProperties:CFBundleVersion' "$INFO")"
+    TAG="install-$BUILD"; NAME="BetterByDay-$BUILD.ipa"
+    BASE="https://github.com/$GITHUB_REPOSITORY/releases/download/$TAG"
+    cp "$IPA" "$WORK/$NAME"
+    # The file iOS reads when the link is opened in Safari: where the app is, and what it is.
+    cat > "$WORK/manifest.plist" <<PLIST
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+  <key>items</key>
+  <array>
+    <dict>
+      <key>assets</key>
+      <array><dict><key>kind</key><string>software-package</string><key>url</key><string>$BASE/$NAME</string></dict></array>
+      <key>metadata</key>
+      <dict>
+        <key>bundle-identifier</key><string>$ID</string>
+        <key>bundle-version</key><string>$VERSION</string>
+        <key>kind</key><string>software</string>
+        <key>title</key><string>Better by Day</string>
+      </dict>
+    </dict>
+  </array>
+</dict>
+</plist>
+PLIST
+    plutil -lint "$WORK/manifest.plist"
+    LINK="itms-services://?action=download-manifest&url=$BASE/manifest.plist"
+    gh release create "$TAG" "$WORK/$NAME" "$WORK/manifest.plist" --repo "$GITHUB_REPOSITORY" --target "$HEAD_SHA" --prerelease \
+      --title "Better by Day $VERSION ($BUILD), for the registered iPhones" \
+      --notes "Installs only on the iPhones registered in the developer account. On such an iPhone, paste this into Safari's address bar: $LINK"
+    echo "Install link (paste it into Safari on a registered iPhone): $LINK"
+    ;;
+
   forget)
     rm -rf "$KEYS" "$WORK/own"
     if [ -e "$WORK/own.keychain-db" ]; then security delete-keychain "$WORK/own.keychain-db" || true; fi
     ;;
 
   *)
-    echo "Use: testflight.sh key | ask | register | testers | report | archive | sign | check | own | send | forget"; exit 2 ;;
+    echo "Use: testflight.sh key | ask | register | testers | report | archive | sign | check | own | send | publish | forget"; exit 2 ;;
 esac

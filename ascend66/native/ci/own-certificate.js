@@ -38,7 +38,7 @@ function talker({ key, keyId, issuer, send }) {
 
 // Takes away what earlier builds left: the profiles named by this script and the certificates they were for.
 async function sweep(apple, say) {
-  const list = await apple('GET', '/v1/profiles?filter%5BprofileType%5D=IOS_APP_STORE&fields%5Bprofiles%5D=name&limit=200');
+  const list = await apple('GET', '/v1/profiles?filter%5BprofileType%5D=IOS_APP_STORE,IOS_APP_ADHOC&fields%5Bprofiles%5D=name&limit=200');
   const old = (list && list.data || []).filter(p => p && p.attributes && [PREFIX, ...EARLIER].some(start => String(p.attributes.name || '').startsWith(start)));
   let gone = 0;
   for (const profile of old) {
@@ -51,7 +51,16 @@ async function sweep(apple, say) {
   return old.length;
 }
 
-async function make({ apple, csr, id, stamp, say }) {
+// kind "store": an App Store profile, for TestFlight. kind "adhoc": an Ad Hoc profile with every iPhone and iPad
+// registered in the developer account, for installing from a link onto those devices only.
+async function make({ apple, csr, id, stamp, say, kind = 'store' }) {
+  let devices = [];
+  if (kind === 'adhoc') {
+    const list = await apple('GET', '/v1/devices?filter%5Bplatform%5D=IOS&filter%5Bstatus%5D=ENABLED&fields%5Bdevices%5D=deviceClass&limit=200');
+    devices = ((list && list.data) || []).filter(d => d && d.attributes && /IPHONE|IPAD/.test(String(d.attributes.deviceClass || '')));
+    if (!devices.length) throw new Error('No iPhone is registered in the developer account, so there is no device to sign this build for. Register it at developer.apple.com: Account, Certificates, IDs & Profiles, Devices, the plus.');
+    say('The developer account has ' + devices.length + ' registered iPhone or iPad' + (devices.length === 1 ? '' : 's') + ' to sign this build for.');
+  }
   await sweep(apple, say);
   const ids = await apple('GET', '/v1/bundleIds?filter%5Bidentifier%5D=' + encodeURIComponent(id) + '&fields%5BbundleIds%5D=identifier&limit=200');
   const bundle = (ids && ids.data || []).find(b => b && b.attributes && b.attributes.identifier === id);
@@ -60,8 +69,10 @@ async function make({ apple, csr, id, stamp, say }) {
   say('Apple made a certificate for this build (' + (cert.attributes.certificateType || 'DISTRIBUTION') + ', good until ' + String(cert.attributes.expirationDate || '?').slice(0, 10) + ').');
   let profile;
   try {
-    profile = (await apple('POST', '/v1/profiles', { data: { type: 'profiles', attributes: { name: PREFIX + stamp, profileType: 'IOS_APP_STORE' },
-      relationships: { bundleId: { data: { type: 'bundleIds', id: bundle.id } }, certificates: { data: [{ type: 'certificates', id: cert.id }] } } } })).data;
+    const relationships = { bundleId: { data: { type: 'bundleIds', id: bundle.id } }, certificates: { data: [{ type: 'certificates', id: cert.id }] } };
+    if (kind === 'adhoc') relationships.devices = { data: devices.map(d => ({ type: 'devices', id: d.id })) };
+    profile = (await apple('POST', '/v1/profiles', { data: { type: 'profiles', attributes: { name: PREFIX + stamp + (kind === 'adhoc' ? ' ad hoc' : ''), profileType: kind === 'adhoc' ? 'IOS_APP_ADHOC' : 'IOS_APP_STORE' },
+      relationships } })).data;
   } catch (e) {
     // A certificate without its profile would stay in the account with nothing to find it by: take it away now.
     try { await apple('DELETE', `/v1/certificates/${cert.id}`); say('The profile could not be made, so the certificate was taken away again.'); } catch (x) { say('The profile could not be made, and the certificate could not be taken away either: ' + x.message); }
@@ -82,8 +93,8 @@ async function undo({ apple, made, say }) {
 }
 
 async function main() {
-  const [what, folder] = process.argv.slice(2);
-  if ((what !== 'make' && what !== 'undo') || !folder) { console.error('Use: node own-certificate.js make|undo <folder>'); process.exit(2); }
+  const [what, folder, kind = 'store'] = process.argv.slice(2);
+  if ((what !== 'make' && what !== 'undo') || !folder || !['store', 'adhoc'].includes(kind)) { console.error('Use: node own-certificate.js make|undo <folder> [store|adhoc]'); process.exit(2); }
   // Nothing was made, so there is nothing to take away.
   if (what === 'undo' && !fs.existsSync(path.join(folder, 'own.json'))) return;
   const need = name => process.env[name] || (console.error('::error::' + name + ' is missing.'), process.exit(1));
@@ -96,7 +107,7 @@ async function main() {
     return;
   }
   const made = await make({ apple: talker({ key, keyId, issuer, send }), csr: fs.readFileSync(path.join(folder, 'own.csr'), 'utf8'),
-    id: require('../capacitor.config.json').appId, stamp: new Date().toISOString().slice(0, 16).replace('T', ' '), say: t => console.log(t) });
+    id: require('../capacitor.config.json').appId, stamp: new Date().toISOString().slice(0, 16).replace('T', ' '), say: t => console.log(t), kind });
   fs.writeFileSync(path.join(folder, 'own.cer'), made.cer);
   fs.writeFileSync(path.join(folder, 'own.mobileprovision'), made.provision);
   fs.writeFileSync(path.join(folder, 'own.json'), JSON.stringify({ certificate: made.certificate, profile: made.profile, name: made.name, uuid: made.uuid }));
