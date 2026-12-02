@@ -267,6 +267,8 @@ jobs:
         && contains(github.event.pull_request.labels.*.name, 'install-link')
     # The same Mac as the TestFlight job, for the same reason: the iOS 27.1 SDK, so the app fills the iPhone Duo.
     runs-on: xcode-27
+    permissions:
+      contents: write # only for the draft release the sealed app is put on, at the end
     timeout-minutes: 60
     env:
       TEAM: ${{ vars.APPLE_TEAM_ID }}
@@ -308,6 +310,21 @@ jobs:
           path: ${{ runner.temp }}/testflight/sealed
           retention-days: 1
           if-no-files-found: error
+      # A run's files are fetched from storage hosts that change from run to run, which the session that delivers
+      # the app may not reach. So the sealed file also goes onto a draft release: a draft is seen only by those
+      # who can push to the repository, and its files come from GitHub's own release host. The session deletes
+      # the draft once the app is delivered. Without it the run's files above still hold the app.
+      - name: Put the sealed app on a draft release too, for whoever delivers it
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+          HEAD: ${{ github.event.pull_request.head.sha }}
+        run: |
+          f="$(ls "$RUNNER_TEMP"/testflight/sealed/*.sealed | head -1)"
+          b="$(basename "$f" .ipa.sealed)"
+          gh release create "copy-${b#BetterByDay-}" "$f" --draft --target "$HEAD" --repo "$GITHUB_REPOSITORY" \
+            --title "Sealed iPhone copy ${b#BetterByDay-}" --notes "Sealed for the delivery key; deleted once delivered."
+          echo "Put on a draft release: copy-${b#BetterByDay-}."
       - name: Remove the key
         if: always()
         run: bash ascend66/native/ci/testflight.sh forget

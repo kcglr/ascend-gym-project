@@ -147,8 +147,9 @@ The simulator job stays on an Intel Mac with Xcode 26.6 (`macos-26-intel`), whic
 **The copy for the registered iPhones.** While TestFlight's invitations do not reach the owner, a pull request
 from this repository with the label `install-link` also builds the app signed for every iPhone registered in
 the developer account (Ad Hoc). The `.ipa` carries the iPhone's id and the owner's name, so it is kept among
-the run's files for one day only sealed (`ci/seal.js`: AES-256-GCM, its key wrapped with RSA-OAEP for the
-public `ci/delivery-key.pem`); whoever holds the private key opens it and hands it to the owner, who puts it
+the run's files for one day, and on a draft release that only those who can push see, only sealed (`ci/seal.js`:
+AES-256-GCM, its key wrapped with RSA-OAEP for the public `ci/delivery-key.pem`); whoever holds the private key
+opens it, deletes the draft and hands the app to the owner, who puts it
 onto the iPhone from a Mac with Apple Configurator. Each such build makes its own certificate and profile
 (`Better by Day build ... ad hoc`); an Ad Hoc app stops opening once its certificate is taken away, so the
 next build keeps the newest earlier one and takes away only those before it. The copy on the phone works
