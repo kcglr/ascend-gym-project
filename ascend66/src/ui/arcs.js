@@ -74,7 +74,7 @@ acts.arcDo = (t, h) => {
   if (!ev.length) return;
   ui.arcPick = null; ui.arcKeep = null; ui.day = 0;
   if (ui.ob && ui.ob.step === 'look') { const k = keepOf(ui.ob.id); if (k) E.seeKeep(S, k.id); ui.ob = null; }
-  sfx.level(); buzz([20, 30, 60]);
+  sfx.level(); buzz('level');
   commit(); closeSheet();
   if (c === 'last') toast(`${ic(hold ? 'shield' : 'trend')} Tomorrow you ${hold ? 'hold' : 'climb into Arc ' + (P.arc + 1)}.`, 'good', 3200);
   else toast(`${ic(hold ? 'shield' : 'trend')} ${hold ? 'You hold.' : 'Arc ' + S.program.arc + ' is a Climb now.'} Your streak stays.`, 'good', 3200);
@@ -161,7 +161,7 @@ function lookOpen(id) {
   const k = keepOf(id); if (!k) return;
   closeSheet(); ui.pages = []; ui.arcPick = null;
   ui.ob = { step: 'look', id, i: 0 }; el.view.scrollTop = 0; render();
-  sfx.clear(); buzz([30, 40, 30, 40, 120]); fx.confetti(); fx.rise(90);
+  sfx.clear(); buzz('stamp'); fx.confetti(); fx.rise(90);
 }
 function lookDone() { const o = ui.ob; if (o && o.step === 'look') { E.seeKeep(S, o.id); ui.ob = null; commit(); } }
 acts.look = (t, id) => { closeModal(); lookOpen(id); };

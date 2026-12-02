@@ -75,6 +75,9 @@
 .task-in { position: relative; display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 12px; min-height: 94px; padding: 14px 14px 17px 16px; border-radius: 16px; overflow: hidden; isolation: isolate; background: var(--p1); border: 1px solid var(--line);
   cursor: pointer; touch-action: pan-y; transition: transform .34s var(--out), border-color .25s, box-shadow .25s, opacity .25s; }
 .task-in.drag { transition: none; }
+/* The card answers a touch: it gives a little and brightens (scale, so it never fights the swipe's transform). */
+.task-in:active:not(.drag) { scale: .985; filter: brightness(1.08); }
+.task-in { transition: transform .34s var(--out), border-color .25s, box-shadow .25s, opacity .25s, scale var(--t-press) var(--out), filter var(--t-press); }
 /* The painting sits between the title and the check, so the scene (the glass, the book, the bar) shows beside the check
    instead of under it, and fades out at both ends. */
 .task-in .pic { z-index: -2; left: 24%; right: 13%; opacity: .95; -webkit-mask-image: linear-gradient(90deg, transparent, #000 38%, #000 80%, transparent); mask-image: linear-gradient(90deg, transparent, #000 38%, #000 80%, transparent); }

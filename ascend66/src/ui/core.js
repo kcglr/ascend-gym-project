@@ -411,7 +411,7 @@ const commit = () => { save(); render(); };
 function openPage(id, p) { ui.pages.push(Object.assign({ id }, p || {})); render(); }
 async function closePage() {
   const p = ui.pages[ui.pages.length - 1]; if (!p || p.out) return;
-  p.out = true; render(); await wait(230);
+  p.out = true; render(); await wait(300); // as long as .page.out runs, so the page is gone only once it is off screen
   const i = ui.pages.indexOf(p); if (i >= 0) ui.pages.splice(i, 1);
   render();
 }

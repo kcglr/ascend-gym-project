@@ -5,7 +5,7 @@ const pct = v => Math.round(v * 100) + '%';
 function sure(t, html) {
   if (t.classList.contains('sure')) return true;
   const was = t.innerHTML;
-  t.classList.add('sure'); t.innerHTML = html; sfx.tap(); buzz(12);
+  t.classList.add('sure'); t.innerHTML = html; sfx.tap(); buzz('select');
   setTimeout(() => { if (t.isConnected && t.classList.contains('sure')) { t.classList.remove('sure'); t.innerHTML = was; } }, 3600);
   return false;
 }
@@ -99,7 +99,7 @@ TABS.insight = () => {
   </div>`;
 };
 const findSug = id => E.suggestions(S, Math.min(today(), S.program.len)).find(s => s.id === id);
-acts.sugTake = (t, id) => { const s = findSug(id); if (!s) return; const tk = E.takeSuggestion(S, s, now()); commit(); sfx.done(); buzz(14); toast(`${ic('check')} ${s.kind === 'raise' ? 'Goal raised.' : `<b>${esc(tk ? E.H(tk).name : s.title)}</b> joins your program today.`}`, 'good', 3000); };
+acts.sugTake = (t, id) => { const s = findSug(id); if (!s) return; const tk = E.takeSuggestion(S, s, now()); commit(); sfx.done(); buzz('success'); toast(`${ic('check')} ${s.kind === 'raise' ? 'Goal raised.' : `<b>${esc(tk ? E.H(tk).name : s.title)}</b> joins your program today.`}`, 'good', 3000); };
 acts.sugSkip = (t, id) => { S.dismissed[id] = 1; sfx.tap(); commit(); };
 
 // ----- the journal -----
@@ -148,7 +148,7 @@ TABS.journal = () => {
     ${runs.length ? `${lab('Earlier runs', plural(runs.length, 'run'))}<div class="timeline runs">${runs.map(i => pastRun(S.past[i], i)).join('')}</div>` : ''}`)}
   </div>`;
 };
-acts.mood = (t, m) => { if (today() > S.program.len) return; const ev = E.setMood(S, Number(m), now()); sfx.tap(); buzz(8); commit(); celebrate(ev); };
+acts.mood = (t, m) => { if (today() > S.program.len) return; const ev = E.setMood(S, Number(m), now()); sfx.tap(); buzz('select'); commit(); celebrate(ev); };
 // The note is saved a moment after the typing stops, and at once when the app is put away.
 let noteT = 0, noteV = null;
 function flushNote() {
@@ -193,7 +193,7 @@ PAGES.hero = () => {
     <button class="key gh big" data-act="setChar">Switch Character Mode off</button>
   </div>`;
 };
-acts.equip = (t, id) => { E.equip(S, id); sfx.tap(); buzz(8); commit(); };
+acts.equip = (t, id) => { E.equip(S, id); sfx.tap(); buzz('select'); commit(); };
 acts.setChar = () => { S.program.char = !S.program.char; sfx.tap(); commit(); toast(S.program.char ? `${ic('sword')} Character Mode is on.` : 'Character Mode is off. Your gear is kept.'); };
 
 // ----- settings -----
@@ -264,7 +264,7 @@ acts.set = (t, k) => {
   if (k === 'char') { acts.setChar(); return; }
   S.settings[k] = !S.settings[k]; commit();
   if (k === 'sound' && S.settings.sound) sfx.done();
-  if (k === 'haptic' && S.settings.haptic) buzz(30);
+  if (k === 'haptic' && S.settings.haptic) buzz('tick');
 };
 acts.restartRun = t => {
   if (!sure(t, ic('refresh') + 'Tap again: back to Day 1')) return;

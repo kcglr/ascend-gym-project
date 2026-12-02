@@ -75,6 +75,8 @@ ul { list-style: none; padding: 0; }
 
 #nav { position: fixed; z-index: 5; left: 0; right: 0; bottom: calc(0px - var(--vv-gap, 0px)); padding: 0 max(10px, var(--sar)) calc(8px + var(--sab)) max(10px, var(--sal)); pointer-events: none; transition: transform .3s var(--out); }
 .typing #nav { transform: translateY(calc(100% + 12px)); }
+/* What scrolls under the floating bar fades into the ground instead of being cut at its edges. */
+#nav::before { content: ""; position: absolute; z-index: -1; left: 0; right: 0; bottom: 0; height: calc(var(--navh) + var(--sab) + 34px); pointer-events: none; background: linear-gradient(rgba(var(--bgr), 0), rgba(var(--bgr), .78) 55%, rgba(var(--bgr), .94)); }
 .nav-in { pointer-events: auto; max-width: calc(var(--col) - 20px); margin: 0 auto; height: var(--navh); display: grid; grid-template-columns: repeat(5, 1fr); align-items: stretch;
   background: rgba(var(--p1r), .84); -webkit-backdrop-filter: blur(18px) saturate(1.4); backdrop-filter: blur(18px) saturate(1.4); border: 1px solid var(--line2); border-radius: 22px;
   box-shadow: 0 12px 34px rgba(0, 0, 0, .6), inset 0 1px 0 rgba(255, 255, 255, .06); }
