@@ -3,6 +3,8 @@
 # which also says what the repository has to hold for this). One step per call:
 #   testflight.sh key       writes the App Store Connect key to the place Apple's tools look in
 #   testflight.sh ask       asks Apple whether it takes the key, and whether the app exists under its identifier
+#   testflight.sh report    asks Apple what TestFlight has: the builds and their states, the tester groups and
+#                           the builds in each, and what the account holds for signing. It only reads
 #   testflight.sh archive   builds the app for real phones, with a build number made of the date and time
 #   testflight.sh sign      lets Apple sign it with the certificate it keeps for the team, and makes the .ipa
 #   testflight.sh check     looks at the signature Apple put on it, the way App Store Connect will. When Apple's
@@ -68,6 +70,11 @@ case "${1:-}" in
   ask)
     need TEAM KEY_ID ISSUER_ID
     node "$HERE/ask-apple.js"
+    ;;
+
+  report)
+    need TEAM KEY_ID ISSUER_ID
+    node "$HERE/ask-apple.js" report
     ;;
 
   archive)
@@ -237,5 +244,5 @@ PLIST
     ;;
 
   *)
-    echo "Use: testflight.sh key | ask | archive | sign | check | own | send | forget"; exit 2 ;;
+    echo "Use: testflight.sh key | ask | report | archive | sign | check | own | send | forget"; exit 2 ;;
 esac

@@ -64,16 +64,99 @@ async function ask({ key, keyId, issuer, team, id, get }) {
   return { ok: true, lines };
 }
 
+// What TestFlight has for the app, for when a tester cannot install it: each build with the states Apple gives it
+// for testing, the tester groups (numbered, never named) with the builds each holds and how many testers are in
+// which state, and how many distribution certificates and build profiles the account holds. It only reads.
+// Printed are build numbers, dates, Apple's state words and counts: no name, address, id or token.
+async function report({ key, keyId, issuer, team, id, get }) {
+  const lines = [], say = t => lines.push(['say', t]), warn = t => lines.push(['warn', t]);
+  const first = await ask({ key, keyId, issuer, team, id, get });
+  lines.push(...first.lines);
+  if (!first.ok) return { ok: false, lines };
+  const hide = [keyId, issuer, team];
+  const read = async query => {
+    try { return await get(APPLE + query, { Authorization: 'Bearer ' + pass(key, keyId, issuer) }); }
+    catch (e) { return { status: 0, body: null, why: String(e && e.message || e) }; }
+  };
+  const word = v => String(v == null ? '' : v).replace(/[^\w.]/g, '') || '-';
+  const when = v => { const t = v ? new Date(String(v)) : null; return t && !isNaN(t) ? t.toISOString().slice(0, 16).replace('T', ' ') + ' UTC' : '-'; };
+  const all = async (query, what) => {
+    const r = await read(query);
+    if (r.status !== 200) { warn('The question about ' + what + ' was answered with ' + r.status + ' (' + words(r.body, hide) + ').'); return null; }
+    return r.body || {};
+  };
+  const apps = await all('/v1/apps?filter%5BbundleId%5D=' + encodeURIComponent(id) + '&fields%5Bapps%5D=bundleId&limit=200', 'the app');
+  const app = apps && (apps.data || []).find(a => a && a.attributes && a.attributes.bundleId === id);
+  if (!app) return { ok: false, lines };
+
+  // The builds, newest first, with their test states and what a phone needs to install them.
+  let builds = await all('/v1/builds?filter%5Bapp%5D=' + encodeURIComponent(app.id) + '&sort=-uploadedDate&limit=10'
+    + '&fields%5Bbuilds%5D=version,uploadedDate,expirationDate,expired,minOsVersion,processingState,usesNonExemptEncryption,buildAudienceType,buildBetaDetail,buildBundles'
+    + '&include=buildBetaDetail,buildBundles&fields%5BbuildBetaDetails%5D=internalBuildState,externalBuildState,autoNotifyEnabled'
+    + '&fields%5BbuildBundles%5D=bundleType,minOsVersion,requiredCapabilities,supportedArchitectures,deviceProtocols&limit%5BbuildBundles%5D=10', 'the builds with their test states');
+  if (!builds) builds = await all('/v1/builds?filter%5Bapp%5D=' + encodeURIComponent(app.id) + '&sort=-uploadedDate&limit=10&fields%5Bbuilds%5D=version,uploadedDate,expirationDate,expired,minOsVersion,processingState,usesNonExemptEncryption', 'the builds');
+  const extra = new Map(((builds && builds.included) || []).map(x => [x.type + '/' + x.id, x.attributes || {}]));
+  const versionOf = new Map();
+  const list = (builds && builds.data) || [];
+  say(list.length ? 'TestFlight has ' + list.length + ' build' + (list.length === 1 ? '' : 's') + ' of the app (newest first):' : 'App Store Connect has no build of the app.');
+  for (const b of list) {
+    const a = b.attributes || {}, rel = b.relationships || {};
+    versionOf.set(b.id, word(a.version));
+    const beta = (rel.buildBetaDetail && rel.buildBetaDetail.data) ? extra.get('buildBetaDetails/' + rel.buildBetaDetail.data.id) || {} : {};
+    const bundles = ((rel.buildBundles && rel.buildBundles.data) || []).map(x => extra.get('buildBundles/' + x.id)).filter(Boolean);
+    say('  build ' + word(a.version) + ': sent ' + when(a.uploadedDate) + ', processing ' + word(a.processingState)
+      + ', expired ' + (a.expired ? 'YES' : 'no') + ' (it expires ' + when(a.expirationDate) + ')'
+      + ', for internal testers ' + word(beta.internalBuildState) + ', for external testers ' + word(beta.externalBuildState)
+      + ', audience ' + word(a.buildAudienceType) + ', encryption ' + word(a.usesNonExemptEncryption) + ', iOS ' + word(a.minOsVersion) + ' and later'
+      + (bundles.length ? ', needs ' + bundles.map(x => [word(x.bundleType), ((x.requiredCapabilities || []).map(word).join('+') || 'nothing'), ((x.supportedArchitectures || []).map(word).join('+') || '?')].join(' ')).join('; ') : ''));
+  }
+
+  // The tester groups. Numbered in Apple's order: their names are not printed.
+  const groups = await all('/v1/betaGroups?filter%5Bapp%5D=' + encodeURIComponent(app.id) + '&fields%5BbetaGroups%5D=isInternalGroup,hasAccessToAllBuilds,publicLinkEnabled&limit=50', 'the tester groups');
+  const gl = (groups && groups.data) || [];
+  if (groups) say(gl.length ? 'The app has ' + gl.length + ' tester group' + (gl.length === 1 ? '' : 's') + ':' : 'The app has no tester group yet, so no one can install a build. In App Store Connect: Ascend 66, TestFlight, the plus beside Internal Testing.');
+  let n = 0;
+  for (const g of gl) {
+    n++;
+    const a = g.attributes || {};
+    const inGroup = await all('/v1/betaGroups/' + encodeURIComponent(g.id) + '/builds?fields%5Bbuilds%5D=version,expired&limit=50', 'the builds of group ' + n);
+    const gb = ((inGroup && inGroup.data) || []).map(b => word(b.attributes && b.attributes.version) + (b.attributes && b.attributes.expired ? ' (expired)' : ''));
+    const testers = await all('/v1/betaGroups/' + encodeURIComponent(g.id) + '/betaTesters?fields%5BbetaTesters%5D=state,inviteType&limit=200', 'the testers of group ' + n)
+      || await all('/v1/betaGroups/' + encodeURIComponent(g.id) + '/betaTesters?fields%5BbetaTesters%5D=inviteType&limit=200', 'the testers of group ' + n + ' without their state');
+    const count = {};
+    for (const t of ((testers && testers.data) || [])) { const k = word(t.attributes && t.attributes.state) + ' by ' + word(t.attributes && t.attributes.inviteType); count[k] = (count[k] || 0) + 1; }
+    say('  group ' + n + ': ' + (a.isInternalGroup ? 'internal' : 'external') + ', gets every build by itself ' + (a.hasAccessToAllBuilds ? 'yes' : 'no')
+      + ', builds in it: ' + (gb.length ? gb.join(', ') : 'none')
+      + ', testers: ' + (Object.keys(count).length ? Object.entries(count).map(([k, v]) => v + ' ' + k).join(', ') : 'none'));
+  }
+
+  // Testers added to a build one by one, outside any group.
+  for (const b of list.slice(0, 3)) {
+    const one = await all('/v1/builds/' + encodeURIComponent(b.id) + '/individualTesters?fields%5BbetaTesters%5D=state&limit=200', 'the testers of build ' + versionOf.get(b.id));
+    if (one) say('  build ' + versionOf.get(b.id) + ' has ' + ((one.data || []).length) + ' tester(s) of its own, outside the groups.');
+  }
+
+  // What the account holds for signing: distribution certificates and the profiles the builds made.
+  const certs = await all('/v1/certificates?filter%5BcertificateType%5D=DISTRIBUTION,IOS_DISTRIBUTION&fields%5Bcertificates%5D=certificateType,expirationDate&limit=200', 'the certificates');
+  if (certs) say('The account has ' + (certs.data || []).length + ' distribution certificate(s), good until ' + ((certs.data || []).map(c => when(c.attributes && c.attributes.expirationDate).slice(0, 10)).join(', ') || '-') + '.');
+  const profiles = await all('/v1/profiles?filter%5BprofileType%5D=IOS_APP_STORE&fields%5Bprofiles%5D=name,profileState,expirationDate&limit=200', 'the profiles');
+  if (profiles) {
+    const ours = (profiles.data || []).filter(p => p && p.attributes && String(p.attributes.name || '').startsWith('Ascend 66 build '));
+    say('The account has ' + (profiles.data || []).length + ' App Store profile(s), ' + ours.length + ' of them made by a build of this job' + (ours.length ? ' (' + ours.map(p => word(p.attributes.profileState)).join(', ') + ')' : '') + '.');
+  }
+  return { ok: true, lines };
+}
+
 async function main() {
   const need = name => process.env[name] || (console.error('::error::' + name + ' is missing.'), process.exit(1));
   const keyId = need('KEY_ID'), issuer = need('ISSUER_ID'), team = need('TEAM');
   const key = fs.readFileSync(path.join(process.env.HOME, '.appstoreconnect', 'private_keys', 'AuthKey_' + keyId + '.p8'), 'utf8');
   const id = require('../capacitor.config.json').appId;
   const get = async (url, headers) => { const r = await fetch(url, { headers, signal: AbortSignal.timeout(30000) }); let body = null; try { body = await r.json(); } catch (e) {} return { status: r.status, body }; };
-  const { ok, lines } = await ask({ key, keyId, issuer, team, id, get });
+  const { ok, lines } = await (process.argv[2] === 'report' ? report : ask)({ key, keyId, issuer, team, id, get });
   for (const [kind, text] of lines) console.log(kind === 'say' ? text : (kind === 'warn' ? '::warning::' : '::error::') + text);
   process.exit(ok ? 0 : 1);
 }
 
 if (require.main === module) main().catch(e => { console.error('::error::Asking Apple failed: ' + (e && e.message || e)); process.exit(1); });
-module.exports = { pass, ask, words };
+module.exports = { pass, ask, report, words };

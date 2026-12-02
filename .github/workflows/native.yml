@@ -155,6 +155,35 @@ jobs:
           path: ${{ runner.temp }}/shots
           if-no-files-found: ignore
 
+  # What TestFlight has for the app, asked of App Store Connect: for when a tester cannot install a build. It only
+  # reads, sends nothing and changes nothing in the account, so it runs on every pull request from this
+  # repository and by hand. It prints build numbers, states and counts, and no name, address or id.
+  testflight-report:
+    name: What TestFlight has, asked of App Store Connect
+    if: >-
+      vars.APPLE_TEAM_ID != '' && (github.event_name == 'workflow_dispatch' ||
+        (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository))
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      TEAM: ${{ vars.APPLE_TEAM_ID }}
+      KEY_ID: ${{ secrets.APPSTORE_KEY_ID }}
+      ISSUER_ID: ${{ secrets.APPSTORE_ISSUER_ID }}
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 22
+      - name: Put the key where Apple's tools look for it
+        env:
+          PRIVATE_KEY: ${{ secrets.APPSTORE_PRIVATE_KEY }}
+        run: bash ascend66/native/ci/testflight.sh key
+      - name: Ask Apple what TestFlight has
+        run: bash ascend66/native/ci/testflight.sh report
+      - name: Remove the key
+        if: always()
+        run: bash ascend66/native/ci/testflight.sh forget
+
   testflight:
     name: iPhone app, sent to TestFlight
     if: >-
