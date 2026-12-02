@@ -59,11 +59,11 @@ const E66 = (() => {
     return {
       app: 'ascend66', v: FORMAT, name: '', seed: seed == null ? Math.floor(Math.random() * 2147483647) : seed,
       quiz: null, base: null, program: null, days: {}, xp: 0, xpLog: {}, best: 0,
-      life: { tasks: 0, perfect: 0, journal: 0, mood: 0, habit: {}, day: 0 },   // counts carried over from finished or restarted programs
+      life: { tasks: 0, perfect: 0, journal: 0, mood: 0, habit: {}, day: 0, tasks2: {} },   // counts carried over from finished or restarted programs
       ach: {}, seen: {}, cards: {}, deck: {}, season: null, seasons: [], friends: [],
       hero: { gear: [], on: {}, kills: 0, bosses: 0 },
       tools: { focus: [], calm: [], lifts: [], lock: [], books: {}, fuel: {}, cap: {} },
-      past: [], keeps: [], marks: {}, dismissed: {}, settings: { sound: true, haptic: true, voice: true, shift: 0 }, sample: false,
+      past: [], keeps: [], marks: {}, tbest: {}, why: '', dismissed: {}, settings: { sound: true, haptic: true, voice: true, shift: 0 }, sample: false,
     };
   }
   // Brings a save from disk or from a backup file up to date. Answers null when it is not one of ours.
@@ -108,6 +108,8 @@ const E66 = (() => {
     }
     if (Array.isArray(t.was)) o.was = flist(t.was, w => ({ until: fint(w.until, 0, LEN, 0), freq: fint(w.freq, 1, 7, 7), days: Array.isArray(w.days) ? w.days.map(d => fint(d, 0, 6, 0)) : FREQ_DAYS[7].slice(), diff: fint(w.diff, 1, 3, 2), from: w.from == null ? undefined : fnum(w.from, 0, 1e6, 0), to: w.to == null ? undefined : fnum(w.to, 0, 1e6, 0) })).sort((a, b) => a.until - b.until);
     if (t.ups != null) o.ups = fint(t.ups, 0, 10, 0);
+    if (t.ts != null) o.ts = fint(t.ts, 0, 1e5, 0);
+    if (t.pic != null && /^[a-z0-9-]{1,24}$/.test(t.pic)) o.pic = t.pic;
     if (isObj(t.ease)) o.ease = { from: fint(t.ease.from, 1, LEN, 1), to: fint(t.ease.to, 1, LEN, 1), at: fint(t.ease.at, 1, LEN, 1), light: fint(t.ease.light, 0, LEN, 0) };
     return o;
   }
@@ -133,16 +135,18 @@ const E66 = (() => {
         back: isObj(P.back) ? { from: fint(P.back.from, 1, LEN, 1), to: fint(P.back.to, 0, LEN, 0), step: fint(P.back.step, 1, 100, 1), ids: (Array.isArray(P.back.ids) ? P.back.ids : []).map(fid).filter(Boolean).slice(0, 40) } : null, next: cleanNext(P.next) };
     }
     s.marks = fmap(s.marks, k => (markXp(Number(k)) ? k : null), () => 1);
+    s.tbest = fmap(s.tbest, fid, v => (isObj(v) ? { n: fint(v.n, 0, 1e5, 0), cur: v.cur ? 1 : 0 } : null));
+    s.why = fstr(s.why, 80);
     if (s.program) for (const k of Object.keys(s.program.marks)) s.marks[k] = 1;
     s.days = fmap(s.days, k => (/^\d+$/.test(k) && k >= 1 && k <= LEN ? String(Number(k)) : null), r => {
       if (!isObj(r)) return null;
-      const o = { t: fmap(r.t, fid, e => { if (!isObj(e)) return null; const x = { v: fnum(e.v, 0, 1e6, 0), done: fint(e.done, 0, TS, 0), skip: fint(e.skip, 0, TS, 0), xp: fint(e.xp, 0, 1e3, 0) }; if (e.pen != null) x.pen = fint(e.pen, 0, 1e3, 0); return x; }) };
+      const o = { t: fmap(r.t, fid, e => { if (!isObj(e)) return null; const x = { v: fnum(e.v, 0, 1e6, 0), done: fint(e.done, 0, TS, 0), skip: fint(e.skip, 0, TS, 0), xp: fint(e.xp, 0, 1e3, 0) }; if (e.pen != null) x.pen = fint(e.pen, 0, 1e3, 0); if (e.mk != null) x.mk = fint(e.mk, 0, 1e5, 0); if (e.nb) x.nb = 1; return x; }) };
       for (const f of ['bonus', 'won', 'mood', 'noted', 'closed', 'photo']) if (r[f] != null) o[f] = fint(r[f], 0, f === 'mood' ? 5 : TS, 0);
       if (r.note != null) o.note = fstr(r.note, 2000);
       return o;
     });
     const L = isObj(s.life) ? s.life : {};
-    s.life = { tasks: fint(L.tasks, 0, 1e7, 0), perfect: fint(L.perfect, 0, 1e7, 0), journal: fint(L.journal, 0, 1e7, 0), mood: fint(L.mood, 0, 1e7, 0), habit: fmap(L.habit, k => (D.HABITS[k] ? k : null), v => fint(v, 0, 1e7, 0)), day: fint(L.day, 0, LEN, 0) };
+    s.life = { tasks: fint(L.tasks, 0, 1e7, 0), perfect: fint(L.perfect, 0, 1e7, 0), journal: fint(L.journal, 0, 1e7, 0), mood: fint(L.mood, 0, 1e7, 0), habit: fmap(L.habit, k => (D.HABITS[k] ? k : null), v => fint(v, 0, 1e7, 0)), day: fint(L.day, 0, LEN, 0) , tasks2: fmap(L.tasks2, fid, v => (isObj(v) ? { n: fint(v.n, 0, 1e7, 0), amt: fnum(v.amt, 0, 1e9, 0) } : null)) };
     s.ach = fmap(s.ach, k => (D.ACH.some(a => a.id === k) ? k : null), fdate);
     s.seen = isObj(s.seen) ? s.seen : {};
     s.cards = fmap(s.cards, fdate, c => (isObj(c) ? { q: fint(c.q, 0, D.QUOTES.length - 1, 0), r: fint(c.r, 0, D.RARITY.length - 1, 0) } : null));
@@ -233,9 +237,14 @@ const E66 = (() => {
     // New questions in the first week of a Hold that began by itself replace that Hold: the streak comes along.
     const P = S.program, t = P ? today(S, now) : 0, on = !!P && !S.sample && !!P.auto && t >= 1 && t <= 7;
     const carry = on ? streak(S, t - 1, true) : 0, arc = on ? P.arc : 1, before = on ? P.before || 0 : 0;
+    // A habit that was in the program before keeps the painting the player picked for it, and in the first week of a Hold
+    // its streak as well. Its longest streak is kept by habit (S.tbest).
+    const old = {};
+    if (P) for (const x of P.tasks) old[x.id] = { ts: on && carry ? taskStreak(S, x.id, t - 1, true) : 0, pic: x.pic };
     if (P) archive(S, now, 'new');
     S.program = buildProgram(quiz, habits, opt, now);
     if (on) Object.assign(S.program, { arc, carry, before, id: S.program.id + 'a' + arc });
+    for (const x of S.program.tasks) { const o = old[x.id]; if (!o) continue; if (o.ts) x.ts = o.ts; if (o.pic) x.pic = o.pic; }
     S.days = {};
     return S;
   }
@@ -363,15 +372,87 @@ const E66 = (() => {
     }
     return away ? n : n + (P.carry || 0);
   }
-  function taskStreak(S, id, day) {
-    let n = 0;
-    for (let d = day; d >= 1; d--) {
-      if (!tasksOn(S, d).some(t => t.id === id)) continue;
-      const e = entry(S, d, id);
-      if (e && e.done) n++; else if (d !== day) break;
-    }
-    return n;
+  // ----- the streak of one task -----
+  // Each task keeps its own streak: how many of its own days in a row it was done. Its days are the days it is on the board:
+  // every day for a daily task, its weekdays for one that runs three times a week, under the plan each day had. A day it is
+  // not on the board (another weekday, a paused day, the days a Return took out, a day the Return week left it off) is not
+  // one of its days. A task's streak forgives what the day's streak forgives: a day the whole board was let off (the late
+  // first day of a run begun in the evening, a Hold's free rest day), a missed day that was mended, and yesterday while it
+  // can still be mended. Outside Hard Mode one skip in a 7-day block leaves it standing, unless the task's day before was
+  // skipped too. Today counts once it is done and never breaks it while it is open. Anything else ends it. A stretch away
+  // ends it, a pause does not, and it carries into the next arc (`ts` on the task) unless the run starts over.
+  const tkey = t => t.habit || t.id;            // a habit keeps its record under its own name, whatever its id in a program
+  function skipFree(S, t, d) {
+    const P = S.program, e = entry(S, d, t.id); if (P.hard || !e || !e.skip || e.done) return false;
+    for (let x = d - 1; x >= blockStart(P, d); x--) { if (!tasksOn(S, x).includes(t)) continue; const f = entry(S, x, t.id); if (f && f.skip && !f.done) return false; }
+    for (let x = d - 1; x >= 1; x--) if (tasksOn(S, x).includes(t)) { const f = entry(S, x, t.id); return !(f && f.skip && !f.done); }
+    return true;
   }
+  // A stretch away up to `day` ends every streak: the first arc day after it.
+  function awayFrom(P, day) { let from = 1; for (const g of P.gaps || []) if (g.why === 'away') { const b = dayAt(P, g.from); if (b <= day) from = Math.max(from, b); } return from; }
+  // With `closed`, `day` is over: a task still open on it breaks it.
+  function taskStreak(S, id, day, closed) {
+    const P = S.program, t = task(S, id); if (!P || !t) return 0;
+    const from = awayFrom(P, day);
+    let n = 0;
+    for (let d = Math.min(day, lastDay(P)); d >= Math.max(from, t.start || 1); d--) {
+      if (!tasksOn(S, d).includes(t)) continue;
+      const e = entry(S, d, id);
+      if (e && e.done) { n++; continue; }
+      if (d === day && !closed) continue;
+      const k = kept(S, d);
+      if (k === null || (k === true && keptRaw(S, d) === false)) continue;            // a day let off, or a mended one
+      if (!closed && d === day - 1 && mendable(S, day)) continue;                    // yesterday, while it can be mended
+      if (skipFree(S, t, d)) continue;
+      return n;
+    }
+    // Back to the start of the arc without a break: the streak the task carried in comes along, unless a stretch away cut it.
+    return n + (from > 1 || (t.start || 1) > 1 ? 0 : t.ts || 0);
+  }
+  // The amount logged and the days done of each task in this arc, by habit (or own id): { key: { n, amt } }.
+  function tallies(S) {
+    const out = {};
+    for (const k of Object.keys(S.days)) { const r = S.days[k]; for (const id of Object.keys(r.t || {})) { const e = r.t[id], t = task(S, id); if (!t || (!e.done && !e.v)) continue; const x = out[tkey(t)] || (out[tkey(t)] = { n: 0, amt: 0 }); if (e.done) x.n++; if (H(t).kind === 'count') x.amt += e.v || 0; } }
+    return out;
+  }
+  // What the task's sheet says about it, all from the player's own days: the streak now and its best, how many of its days
+  // this arc were done (from three on), how much of it was ever logged, when it is usually ticked (from five ticks, when
+  // three in five fall in one part of the day), and whether doing it today lifts the streak.
+  const PARTS = ['morning', 'afternoon', 'evening', 'night'];
+  const partOf = hr => (hr < 4 ? 3 : hr < 12 ? 0 : hr < 17 ? 1 : hr < 22 ? 2 : 3);
+  function taskFacts(S, id, day) {
+    const P = S.program, t = task(S, id); if (!P || !t) return null;
+    const n = taskStreak(S, id, day), b = S.tbest[tkey(t)], h = H(t);
+    let of = 0, done = 0;
+    const parts = [0, 0, 0, 0];
+    for (let d = t.start || 1; d <= Math.min(day, lastDay(P)); d++) {
+      if (!tasksOn(S, d).includes(t)) continue;
+      const e = entry(S, d, id);
+      if (e && e.done) { done++; parts[partOf(new Date(e.done).getHours())]++; }
+      if (d < day || (e && e.done)) of++;
+    }
+    const top = parts.indexOf(Math.max.apply(null, parts)), life = (S.life.tasks2 || {})[tkey(t)] || { n: 0, amt: 0 }, now_ = tallies(S)[tkey(t)] || { n: 0, amt: 0 };
+    const e = entry(S, day, id), on = tasksOn(S, day).includes(t) && !(e && e.done);
+    return {
+      n, best: Math.max(b ? b.n : 0, n), done, of: of >= 3 ? of : 0,
+      times: life.n + now_.n, amt: h.kind === 'count' ? snap(life.amt + now_.amt, .01) : 0, unit: h.unit || '',
+      part: done >= 5 && parts[top] / done >= .6 ? PARTS[top] : null,
+      open: on, next: on ? n + 1 : 0, daily: sched(t, day).freq >= 7,
+    };
+  }
+  // The longest streak each habit has had (S.tbest, by habit or own id), kept from the days that are over. `cur` says the
+  // best is the streak that is still going, so a run that passes an older best can be celebrated once.
+  function taskBest(S, day, closed) {
+    const P = S.program; if (!P || day < 1) return;
+    for (const t of P.tasks) {
+      if ((t.start || 1) > day || !tasksOn(S, day).includes(t)) continue;
+      const n = taskStreak(S, t.id, day, closed), k = tkey(t), b = S.tbest[k] || (S.tbest[k] = { n: 0, cur: 0 });
+      if (n > b.n) { b.n = n; b.cur = 1; } else if (n < b.n) b.cur = 0;
+    }
+  }
+  // The task streak marks are the day streak's: 7, 14, 33, 66, 100, every 66th from 132, and a year. A moment on the card,
+  // no XP: the day streak pays for those days already.
+  const taskMark = n => n > 0 && !!markXp(n);
 
   // ----- XP and levels -----
   const need = L => 100 + 15 * (L - 1);
@@ -398,6 +479,15 @@ const E66 = (() => {
         }
       }
       S.best = Math.max(S.best, s1);
+      // A task that reaches one of its streak marks today: celebrated once a day, whatever is ticked and unticked after.
+      // A task past its own best of an earlier run (3 or more) says so once a day too.
+      for (const e of ev.filter(x => x.type === 'done')) {
+        const tk = task(S, e.id), n = taskStreak(S, e.id, t), en = entry(S, t, e.id), b = tk && S.tbest[tkey(tk)];
+        e.streak = n;
+        if (!tk || !en || S.sample) continue;
+        if (taskMark(n) && en.mk !== n) { en.mk = n; ev.push({ type: 'taskMark', id: e.id, n }); }
+        else if (b && !b.cur && b.n >= 3 && n === b.n + 1 && !en.nb) { en.nb = 1; ev.push({ type: 'taskBest', id: e.id, n, was: b.n }); }
+      }
       // The last day of an arc kept: the arc is graduated there and then, and its keepsake is made.
       const P = S.program;
       if (!S.sample && !P.grad && !P.cut && t === P.len && keptRaw(S, t) === true) { P.grad = dayKey(now); keepsake(S, now); ev.push({ type: 'graduate', arc: P.arc || 1, hold: !!P.hold }); }
@@ -610,12 +700,15 @@ const E66 = (() => {
       if (note || r.mood || r.photo) journal.push({ d, date: dateOf(S, d), note, mood: r.mood || 0, photo: r.photo ? 1 : 0, done: doneCount(S, d), of: tasksOn(S, d).length });
     }
     S.past.push({ id: P.id, start: P.start, end: dayKey(now), why, day, arc: P.arc || 1, hold: !!P.hold, paused: pausedDays(P), tasks: c.tasks - S.life.tasks, perfect: c.perfect - S.life.perfect, best: S.best, hard: P.hard, habits: P.tasks.filter(t => !t.end).length, journal });
-    S.life = { tasks: c.tasks, perfect: c.perfect, journal: c.journal, mood: c.mood, habit: c.habit, day: Math.max(S.life.day, day) };
+    const tl = Object.assign({}, S.life.tasks2 || {}), now_ = tallies(S);
+    for (const k of Object.keys(now_)) { const x = tl[k] || { n: 0, amt: 0 }; tl[k] = { n: x.n + now_[k].n, amt: snap(x.amt + now_[k].amt, .001) }; }
+    S.life = { tasks: c.tasks, perfect: c.perfect, journal: c.journal, mood: c.mood, habit: c.habit, day: Math.max(S.life.day, day), tasks2: tl };
   }
   // A run that starts again keeps its tasks, but the plans of its old days, its raises, its pauses and its streak belong
   // to the old run.
   function newRun(S, now) {
     const P = S.program;
+    for (const t of P.tasks) delete t.ts;
     S.days = {}; P.id = 'p' + now.toString(36); P.start = dayKey(now); P.late = lateStart(now); P.settled = 0; P.pass = 0; P.marks = {}; P.finished = null;
     P.carry = 0; P.cut = 0; P.gaps = []; P.back = null; P.next = null;
     for (const t of P.tasks) { delete t.was; delete t.ups; delete t.ease; }
@@ -696,6 +789,9 @@ const E66 = (() => {
   function startArc(S, opt, from, carry, now) {
     const P = S.program, end = lastDay(P), bars = ratings(S, 'bare'), keep = opt.keep && opt.keep.length ? opt.keep : null;
     const tasks = P.tasks.filter(t => !t.end && (t.start || 1) <= end && (!keep || keep.includes(t.id))).map(t => arcTask(t, !!opt.hold, end));
+    // Each task's own streak comes along with it, as the day's streak does when there is one to carry.
+    taskBest(S, end, true);
+    for (const n of tasks) n.ts = carry ? taskStreak(S, n.id, end, true) : 0;
     if (!P.cut) keepsake(S, now);
     archive(S, now, 'done');
     S.base = bars;
@@ -831,6 +927,7 @@ const E66 = (() => {
     for (let d = P.settled + 1; d <= Math.min(t - 1, end); d++) {
       const r = rec(S, d), k = kept(S, d), n = tasksOn(S, d).length;
       r.closed = 1; P.settled = d;
+      taskBest(S, d, true);
       if (P.char && n && !r.won) ev.push({ type: 'escaped', day: d, foe: foe(S, d), ratio: battle(S, d).ratio });
       if (k === false) {
         // The latest missed day can still be mended today, outside Hard Mode.
@@ -1135,7 +1232,7 @@ const E66 = (() => {
   }
 
   return { LEN, DAY, XP, CLEAR, DIFF, FREQ_DAYS, MILESTONES, markXp, nextMark, CLIMB, AWAY, BACK, MEND, PAUSE_MIN, PAUSE_MAX, PAUSE_ARC, D, dayKey, addDays, diffDays, dayStart, noon, rnd, hash, clock, span, num, fresh, load, backup, baseRating, suggest, makeTask, buildProgram, begin, task, today, dateOf, weekdayOf, tasksOn, target, title,
-    progressText, freqText, H, entry, status, doneCount, allDone, kept, streak, taskStreak, level, need, complete, setAmount, addAmount, undo, skip, unskip, setMood, setNote, ratings, overall, klass, counts, achievements,
+    progressText, freqText, H, entry, status, doneCount, allDone, kept, streak, taskStreak, taskFacts, taskMark, tkey, level, need, complete, setAmount, addAmount, undo, skip, unskip, setMood, setNote, ratings, overall, klass, counts, achievements,
     foe, battle, power, equip, gearBonus, settle, lastActive, leaveHard, restart, canEdit, lastDay, keptRaw, restDay, holding, blockStart, repaired, mendable, mendNeed, mendUsed, fullBoard, paused, pauseOf, planned, pausedDays, pauseLeft, canPause, pause, resume, resumeOn,
     ceiling, climbTo, climbs, keepsake, seeKeep, choice, choose, unchoose, easiest, played, inBack, addTask, removeTask, editTask, seasonId, monthName, seasonXp, tier, joinSeason, board, myCode, readCode, addFriend, card, drawCard,
     logFocus, logCalm, logLock, logLift, finishBook, logFood, dropFood, fuel, series, shifts, week, rates, suggestions, takeSuggestion, sample };
