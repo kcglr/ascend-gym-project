@@ -1,13 +1,27 @@
 // ---------- Ascend 66: the rules. Pure functions over one state object; nothing here touches the page. ----------
-// A program is 66 days long and cannot be paused. A day starts at 4:00 in the morning. Every function that
-// changes the state takes `now` (a timestamp), so the tests and the sample journey can play days at will.
-// Functions that change something answer with a list of events ({ type, ... }) for the page to celebrate.
+// The game is played in arcs of 66 days. The first arc is the program the questions build. Once its 66 days are done the
+// player holds what they built (Hold: the same goals, a free rest day a week, an arc that rolls on by itself) or climbs
+// into a harder arc (Climb), and the streak comes along. A day starts at 4:00 in the morning. Outside Hard Mode an arc
+// can be paused, a single missed day is repaired by clearing the whole next board, and a week or more away is taken out
+// of the arc and followed by a light Return week. Every function that changes the state takes `now` (a timestamp), so
+// the tests and the sample journey can play days at will. Functions that change something answer with a list of events
+// ({ type, ... }) for the page to celebrate.
 const E66 = (() => {
   const D = typeof D66 !== 'undefined' ? D66 : require('./data.js');
   const LEN = 66, DAY = 864e5, CUT = 4 * 36e5, FORMAT = 1;
+  const MY_LEN = 80;                                              // the longest reason a player can write for a task
   const XP = [0, 10, 20, 30], CLEAR = 25, SKIP_COST = 10;
   const MILESTONES = { 7: 50, 14: 100, 33: 200, 66: 400 };
+  // Past Day 66 the streak keeps its marks: 100 days, every 66 days from 132 on, and a year. Each mark pays its XP once
+  // in a lifetime; reached again after a break it is still celebrated.
+  const markXp = n => MILESTONES[n] || (n === 100 ? 250 : n === 365 ? 1000 : n >= 132 && n % 66 === 0 ? 400 : 0);
+  const nextMark = n => { let m = Math.max(0, n) + 1; while (!markXp(m)) m++; return m; };
   const KILL_AT = .75, BOSS_AT = .7, KILL_XP = 15, BOSS_XP = 100, LAST_HIT = 5;
+  // After the first arc a Climb goal is CLIMB times the Day 66 one. AWAY days in a row with nothing done start a Return:
+  // the board comes back over at most BACK days (unless the last Return was under BACK_AGAIN days before). A pause is at
+  // PAUSE_MIN to PAUSE_MAX days at a time and at most PAUSE_ARC days in one arc. A missed day is mended by MEND of the next
+  // day's board, once in a 7-day block. A board pays its clear bonus from three tasks on.
+  const CLIMB = 1.25, AWAY = 3, BACK = 5, BACK_AGAIN = 14, BACK_EASE = .6, PAUSE_MIN = 3, PAUSE_MAX = 14, PAUSE_ARC = 21, MEND = .75;
 
   // ----- days -----
   const pad = n => String(n).padStart(2, '0');
@@ -46,11 +60,11 @@ const E66 = (() => {
     return {
       app: 'ascend66', v: FORMAT, name: '', seed: seed == null ? Math.floor(Math.random() * 2147483647) : seed,
       quiz: null, base: null, program: null, days: {}, xp: 0, xpLog: {}, best: 0,
-      life: { tasks: 0, perfect: 0, journal: 0, mood: 0, habit: {}, day: 0 },   // counts carried over from finished or restarted programs
+      life: { tasks: 0, perfect: 0, journal: 0, mood: 0, habit: {}, day: 0, tasks2: {} },   // counts carried over from finished or restarted programs
       ach: {}, seen: {}, cards: {}, deck: {}, season: null, seasons: [], friends: [],
       hero: { gear: [], on: {}, kills: 0, bosses: 0 },
       tools: { focus: [], calm: [], lifts: [], lock: [], books: {}, fuel: {}, cap: {} },
-      past: [], dismissed: {}, settings: { sound: true, haptic: true, voice: true, shift: 0 }, sample: false,
+      past: [], keeps: [], marks: {}, tbest: {}, dismissed: {}, settings: { sound: true, haptic: true, voice: true, shift: 0 }, sample: false,
     };
   }
   // Brings a save from disk or from a backup file up to date. Answers null when it is not one of ours.
@@ -95,8 +109,16 @@ const E66 = (() => {
     }
     if (Array.isArray(t.was)) o.was = flist(t.was, w => ({ until: fint(w.until, 0, LEN, 0), freq: fint(w.freq, 1, 7, 7), days: Array.isArray(w.days) ? w.days.map(d => fint(d, 0, 6, 0)) : FREQ_DAYS[7].slice(), diff: fint(w.diff, 1, 3, 2), from: w.from == null ? undefined : fnum(w.from, 0, 1e6, 0), to: w.to == null ? undefined : fnum(w.to, 0, 1e6, 0) })).sort((a, b) => a.until - b.until);
     if (t.ups != null) o.ups = fint(t.ups, 0, 10, 0);
+    if (t.ts != null) o.ts = fint(t.ts, 0, 1e5, 0);
+    if (t.pic != null && /^[a-z0-9-]{1,24}$/.test(t.pic)) o.pic = t.pic;
+    if (t.my != null) { const m = fstr(t.my, MY_LEN); if (m) o.my = m; }
+    if (isObj(t.ease)) o.ease = { from: fint(t.ease.from, 1, LEN, 1), to: fint(t.ease.to, 1, LEN, 1), at: fint(t.ease.at, 1, LEN, 1), light: fint(t.ease.light, 0, LEN, 0) };
     return o;
   }
+  // Calendar days that are not days of the arc: a pause, or a stretch away that a Return week took out.
+  const cleanGaps = v => flist(v, g => (fdate(g.from) && fdate(g.to) && g.to >= g.from ? { from: g.from, to: g.to, why: g.why === 'away' ? 'away' : 'pause' } : null)).sort((a, b) => (a.from < b.from ? -1 : 1));
+  const cleanNext = v => (isObj(v) ? { hold: !!v.hold, keep: Array.isArray(v.keep) ? v.keep.map(fid).filter(Boolean).slice(0, 40) : null } : null);
+  const ratingOf = v => (isObj(v) ? fmap(v, k => (D.STATS.some(x => x.id === k) ? k : null), x => fint(x, 0, 99, 30)) : {});
   function clean(s) {
     s.name = fstr(s.name, 20); s.seed = fint(s.seed, 1, 2147483647, 1); s.xp = fint(s.xp, 0, 1e9, 0); s.best = fint(s.best, 0, 1e4, 0); s.sample = !!s.sample;
     s.xpLog = fmap(s.xpLog, fdate, v => fint(v, 0, 1e6, 0));
@@ -109,17 +131,23 @@ const E66 = (() => {
       if (tasks.some(x => !x)) return null;
       s.program = { id: fid(P.id) || 'p0', start: P.start, late: !!P.late, len: LEN, hard: !!P.hard, char: P.char !== false, tasks,
         settled: fint(P.settled, 0, LEN, 0), pass: fint(P.pass, 0, LEN, 0), fails: fint(P.fails, 0, 1e4, 0), resets: fint(P.resets, 0, 1e4, 0),
-        marks: fmap(P.marks, k => (MILESTONES[k] ? k : null), () => 1), finished: fdate(P.finished), n: fint(P.n, 0, 1e4, 0) };
+        marks: fmap(P.marks, k => (markXp(Number(k)) ? k : null), () => 1), finished: fdate(P.finished), n: fint(P.n, 0, 1e4, 0),
+        arc: fint(P.arc, 1, 1e4, 1), hold: !!P.hold, auto: !!P.auto, held: fint(P.held, 0, LEN, 0), week: fint(P.week, 0, 6, 0), grad: fdate(P.grad),
+        carry: fint(P.carry, 0, 1e5, 0), before: fint(P.before, 0, 1e7, 0), cut: P.cut ? fint(P.cut, 1, LEN, LEN) : 0, gaps: cleanGaps(P.gaps),
+        back: isObj(P.back) ? { from: fint(P.back.from, 1, LEN, 1), to: fint(P.back.to, 0, LEN, 0), step: fint(P.back.step, 1, 100, 1), ids: (Array.isArray(P.back.ids) ? P.back.ids : []).map(fid).filter(Boolean).slice(0, 40) } : null, next: cleanNext(P.next) };
     }
+    s.marks = fmap(s.marks, k => (markXp(Number(k)) ? k : null), () => 1);
+    s.tbest = fmap(s.tbest, fid, v => (isObj(v) ? { n: fint(v.n, 0, 1e5, 0), cur: v.cur ? 1 : 0 } : null));
+    if (s.program) for (const k of Object.keys(s.program.marks)) s.marks[k] = 1;
     s.days = fmap(s.days, k => (/^\d+$/.test(k) && k >= 1 && k <= LEN ? String(Number(k)) : null), r => {
       if (!isObj(r)) return null;
-      const o = { t: fmap(r.t, fid, e => { if (!isObj(e)) return null; const x = { v: fnum(e.v, 0, 1e6, 0), done: fint(e.done, 0, TS, 0), skip: fint(e.skip, 0, TS, 0), xp: fint(e.xp, 0, 1e3, 0) }; if (e.pen != null) x.pen = fint(e.pen, 0, 1e3, 0); return x; }) };
+      const o = { t: fmap(r.t, fid, e => { if (!isObj(e)) return null; const x = { v: fnum(e.v, 0, 1e6, 0), done: fint(e.done, 0, TS, 0), skip: fint(e.skip, 0, TS, 0), xp: fint(e.xp, 0, 1e3, 0) }; if (e.pen != null) x.pen = fint(e.pen, 0, 1e3, 0); if (e.mk != null) x.mk = fint(e.mk, 0, 1e5, 0); if (e.nb) x.nb = 1; return x; }) };
       for (const f of ['bonus', 'won', 'mood', 'noted', 'closed', 'photo']) if (r[f] != null) o[f] = fint(r[f], 0, f === 'mood' ? 5 : TS, 0);
       if (r.note != null) o.note = fstr(r.note, 2000);
       return o;
     });
     const L = isObj(s.life) ? s.life : {};
-    s.life = { tasks: fint(L.tasks, 0, 1e7, 0), perfect: fint(L.perfect, 0, 1e7, 0), journal: fint(L.journal, 0, 1e7, 0), mood: fint(L.mood, 0, 1e7, 0), habit: fmap(L.habit, k => (D.HABITS[k] ? k : null), v => fint(v, 0, 1e7, 0)), day: fint(L.day, 0, LEN, 0) };
+    s.life = { tasks: fint(L.tasks, 0, 1e7, 0), perfect: fint(L.perfect, 0, 1e7, 0), journal: fint(L.journal, 0, 1e7, 0), mood: fint(L.mood, 0, 1e7, 0), habit: fmap(L.habit, k => (D.HABITS[k] ? k : null), v => fint(v, 0, 1e7, 0)), day: fint(L.day, 0, LEN, 0) , tasks2: fmap(L.tasks2, fid, v => (isObj(v) ? { n: fint(v.n, 0, 1e7, 0), amt: fnum(v.amt, 0, 1e9, 0) } : null)) };
     s.ach = fmap(s.ach, k => (D.ACH.some(a => a.id === k) ? k : null), fdate);
     s.seen = isObj(s.seen) ? s.seen : {};
     s.cards = fmap(s.cards, fdate, c => (isObj(c) ? { q: fint(c.q, 0, D.QUOTES.length - 1, 0), r: fint(c.r, 0, D.RARITY.length - 1, 0) } : null));
@@ -136,7 +164,14 @@ const E66 = (() => {
       lifts: flist(T.lifts, x => ({ at: fint(x.at, 0, TS, 0), name: fstr(x.name, 40), min: fnum(x.min, 0, 1e4, 0), sets: fint(x.sets, 0, 1e4, 0), vol: fint(x.vol, 0, 1e9, 0), moves: (Array.isArray(x.moves) ? x.moves : []).filter(Array.isArray).map(m => [fstr(m[0], 40), fint(m[1], 0, 1e3, 0)]) })),
       books: fmap(T.books, fid, fdate), fuel: fmap(T.fuel, fdate, l => (Array.isArray(l) ? l.filter(isObj).map(f => ({ n: fstr(f.n, 40), k: fint(f.k, 0, 1e5, 0), p: fint(f.p, 0, 1e4, 0) })) : null)),
       cap: fmap(T.cap, fdate, c => fmap(c, fid, v => fint(v, 0, 1e3, 0))) };
-    s.past = flist(s.past, x => ({ id: fid(x.id) || 'p0', start: fdate(x.start) || '', end: fdate(x.end) || '', why: ['new', 'hard', 'restart'].includes(x.why) ? x.why : 'new', day: fint(x.day, 0, LEN, 0),
+    s.keeps = flist(s.keeps, k => ({ id: fid(k.id) || 'p0', arc: fint(k.arc, 1, 1e4, 1), hold: !!k.hold, date: fdate(k.date) || '', start: fdate(k.start) || '', name: fstr(k.name, 20), cls: fid(k.cls) || 'all', r0: ratingOf(k.r0), r1: ratingOf(k.r1),
+      kept: fint(k.kept, 0, LEN, 0), clear: fint(k.clear, 0, LEN, 0), best: fint(k.best, 0, 1e5, 0), level: fint(k.level, 1, 1e4, 1), seen: k.seen ? 1 : 0,
+      days: fstr(k.days, LEN).replace(/[^ckmr]/g, 'r'), tot: flist(k.tot, x => (D.HABITS[x.h] ? { h: x.h, n: fnum(x.n, 0, 1e9, 0), d: fint(x.d, 0, LEN, 0) } : null)).slice(0, 20),
+      wk: isObj(k.wk) ? { n: fint(k.wk.n, 1, 10, 1), kept: fint(k.wk.kept, 0, 7, 0), of: fint(k.wk.of, 1, 7, 7), after: fint(k.wk.after, 0, 7, 0), aof: fint(k.wk.aof, 0, 7, 0) } : null,
+      j0: isObj(k.j0) ? { d: fint(k.j0.d, 1, LEN, 1), note: fstr(k.j0.note, 160) } : null, jl: isObj(k.jl) ? { d: fint(k.jl.d, 1, LEN, 1), note: fstr(k.jl.note, 160) } : null,
+      ph: (Array.isArray(k.ph) ? k.ph : []).slice(0, 2).map(d => fint(d, 1, LEN, 1)) })).slice(-50);
+    s.past = flist(s.past, x => ({ id: fid(x.id) || 'p0', start: fdate(x.start) || '', end: fdate(x.end) || '', why: ['new', 'hard', 'restart', 'done'].includes(x.why) ? x.why : 'new', day: fint(x.day, 0, LEN, 0),
+      arc: fint(x.arc, 1, 1e4, 1), hold: !!x.hold, paused: fint(x.paused, 0, 1e4, 0),
       tasks: fint(x.tasks, 0, 1e6, 0), perfect: fint(x.perfect, 0, 1e6, 0), best: fint(x.best, 0, 1e4, 0), hard: !!x.hard, habits: fint(x.habits, 0, 100, 0),
       journal: flist(x.journal, j => ({ d: fint(j.d, 1, LEN, 1), date: fdate(j.date) || '', note: fstr(j.note, 2000), mood: fint(j.mood, 0, 5, 0), photo: j.photo ? 1 : 0, done: fint(j.done, 0, 100, 0), of: fint(j.of, 0, 100, 0) })) }));
     s.dismissed = fmap(s.dismissed, fid, () => 1);
@@ -195,33 +230,70 @@ const E66 = (() => {
   function buildProgram(quiz, habits, opt, now) {
     opt = opt || {};
     const tasks = ramp(habits.filter(h => D.HABITS[h]).map(h => makeTask(h, quiz, quiz.pace, opt.hero)), lateStart(now));
-    return { id: 'p' + now.toString(36), start: dayKey(now), late: lateStart(now), len: LEN, hard: !!opt.hard, char: opt.char !== false, tasks, settled: 0, pass: 0, fails: 0, resets: 0, marks: {}, finished: null, n: 0 };
+    return { id: 'p' + now.toString(36), start: dayKey(now), late: lateStart(now), len: LEN, hard: !!opt.hard, char: opt.char !== false, tasks, settled: 0, pass: 0, fails: 0, resets: 0, marks: {}, finished: null, n: 0,
+      arc: 1, hold: false, auto: false, held: 0, week: 0, grad: null, carry: 0, before: 0, cut: 0, gaps: [], back: null, next: null };
   }
   function begin(S, quiz, habits, opt, now) {
     S.quiz = quiz; S.base = baseRating(quiz);
-    if (S.program) archive(S, now, 'new');
+    // New questions in the first week of a Hold that began by itself replace that Hold: the streak comes along.
+    const P = S.program, t = P ? today(S, now) : 0, on = !!P && !S.sample && !!P.auto && t >= 1 && t <= 7;
+    const carry = on ? streak(S, t - 1, true) : 0, arc = on ? P.arc : 1, before = on ? P.before || 0 : 0;
+    // A habit that was in the program before keeps the painting the player picked for it, and in the first week of a Hold
+    // its streak as well, and the player's own reason for it. Its longest streak is kept by habit (S.tbest).
+    const old = {};
+    if (P) for (const x of P.tasks) old[x.id] = { ts: on && carry ? taskStreak(S, x.id, t - 1, true) : 0, pic: x.pic, my: x.my };
+    if (P) archive(S, now, 'new');
     S.program = buildProgram(quiz, habits, opt, now);
+    if (on) Object.assign(S.program, { arc, carry, before, id: S.program.id + 'a' + arc });
+    for (const x of S.program.tasks) { const o = old[x.id]; if (!o) continue; if (o.ts) x.ts = o.ts; if (o.pic) x.pic = o.pic; if (o.my) x.my = o.my; }
     S.days = {};
     return S;
   }
   const task = (S, id) => (S.program ? S.program.tasks.find(t => t.id === id) : null) || null;
-  const today = (S, now) => (S.program ? diffDays(dayKey(now), S.program.start) + 1 : 0);
-  const dateOf = (S, day) => addDays(S.program.start, day - 1);
+  // The days of an arc run from its start, leaving out the calendar days of its gaps (a pause, or a stretch away taken
+  // out by a Return week). On a day inside a gap, `today` is the arc day that comes after it.
+  function gapBefore(P, key) {
+    let n = 0;
+    for (const g of P.gaps || []) if (g.from < key) n += diffDays(g.to < key ? g.to : addDays(key, -1), g.from) + 1;
+    return n;
+  }
+  const dayAt = (P, key) => diffDays(key, P.start) + 1 - gapBefore(P, key);
+  const today = (S, now) => (S.program ? dayAt(S.program, dayKey(now)) : 0);
+  function dateOf(S, day) {
+    let k = addDays(S.program.start, day - 1);
+    for (const g of S.program.gaps || []) if (g.from <= k) k = addDays(k, diffDays(g.to, g.from) + 1);
+    return k;
+  }
   const weekdayOf = (S, day) => noon(dateOf(S, day)).getDay();
+  const pauseOf = (S, now) => { const P = S.program, k = dayKey(now); return (P && (P.gaps || []).find(g => g.why === 'pause' && g.from <= k && k <= g.to)) || null; };
+  const paused = (S, now) => !!pauseOf(S, now);
+  // The last day of the arc: day 66, or earlier when a Hold arc was cut short for a Climb that starts the day after.
+  const lastDay = P => (P.cut ? Math.min(P.cut, P.len) : P.len);
   // A task's plan on a given day. An edit applies from the day it is made, so the days before keep the plan they had.
   const sched = (t, day) => { if (t.was) for (const w of t.was) if (day <= w.until) return w; return t; };
+  // A Return brings the board back in steps: the three easiest tasks on its first day, then more each day.
+  const inBack = (P, day) => !!(P.back && day >= P.back.from && day <= P.back.to);
+  const backCount = (P, day) => 3 + (day - P.back.from) * (P.back.step || 1);
   function tasksOn(S, day) {
     const P = S.program;
-    if (!P || day < 1 || day > P.len) return [];
+    if (!P || day < 1 || day > lastDay(P)) return [];
     const wd = weekdayOf(S, day);
-    return P.tasks.filter(t => { const s = sched(t, day); return day >= (t.start || 1) && (!t.end || day <= t.end) && (s.freq >= 7 || s.days.includes(wd)); });
+    const list = P.tasks.filter(t => { const s = sched(t, day); return day >= (t.start || 1) && (!t.end || day <= t.end) && (s.freq >= 7 || s.days.includes(wd)); });
+    if (!inBack(P, day)) return list;
+    // Coming back: of the tasks the day has, the easiest few (a task added since comes along as well).
+    const rank = t => P.back.ids.indexOf(t.id), light = list.filter(t => rank(t) >= 0).sort((a, b) => rank(a) - rank(b)).slice(0, backCount(P, day));
+    return list.filter(t => rank(t) < 0 || light.includes(t));
   }
-  // What a task asks for on a given day. It steps up once a week and reaches its goal in the last week.
+  // What a task asks for on a given day. It steps up once a week and reaches its goal in the last week. For a week after
+  // a Return it asks what it asked on the last day the player played, and an amount asks three fifths of that while the
+  // board is still coming back.
   function target(t, day) {
     const s = sched(t, day);
     if (s.from == null) return null;
-    const p = Math.min(1, Math.floor((Math.max(1, day) - 1) / 7) / 9);
-    return snap(s.from + (s.to - s.from) * p, H(t).round || 1);
+    const e = t.ease && day >= t.ease.from && day <= t.ease.to ? t.ease : null, h = H(t), round = h.round || 1;
+    const d = e ? Math.min(day, e.at) : day, p = Math.min(1, Math.floor((Math.max(1, d) - 1) / 7) / 9);
+    const v = snap(s.from + (s.to - s.from) * p, round);
+    return e && day <= (e.light || 0) && h.kind === 'count' ? Math.max(round, snap(v * BACK_EASE, round)) : v;
   }
   function title(t, day) {
     if (t.title) return t.title;
@@ -245,28 +317,143 @@ const E66 = (() => {
   }
   const doneCount = (S, day) => tasksOn(S, day).filter(t => { const e = entry(S, day, t.id); return e && e.done; }).length;
   function allDone(S, day) { const ts = tasksOn(S, day); return ts.length > 0 && ts.every(t => { const e = entry(S, day, t.id); return e && e.done; }); }
+  // A cleared board of three tasks or more: it pays the clear bonus.
+  const fullBoard = (S, day) => tasksOn(S, day).length >= 3 && allDone(S, day);
   // A day keeps the streak when two tasks are done (or the only one, on a day that has just one). The first day of a run
   // begun in the evening is kept by two tasks, and otherwise left out: it neither breaks the streak nor costs the pass.
-  function kept(S, day) {
+  function keptRaw(S, day) {
     const n = tasksOn(S, day).length; if (!n) return null;
     const ok = doneCount(S, day) >= Math.min(2, n);
     return !ok && day === 1 && S.program.late ? null : ok;
   }
-  // Today only counts once it is safe; until then the streak of the days before it still stands.
-  function streak(S, day) {
-    let n = 0;
-    for (let d = Math.min(day, S.program ? S.program.len : 0); d >= 1; d--) { const k = kept(S, d); if (k === null || (!k && d === day)) continue; if (!k) break; n++; }
-    return n;
+  // Outside Hard Mode a day that fell short is not always lost. While holding, the first such day of each 7-day block is
+  // a free rest day: it neither breaks the streak nor adds to it. Any other single missed day is mended, and counts as
+  // kept, once three quarters of the next day's board is done.
+  function kept(S, day) {
+    const k = keptRaw(S, day); if (k !== false) return k;
+    const P = S.program;
+    if (P.hard) return false;
+    if (restDay(S, day)) return null;
+    return day < lastDay(P) && mends(S, day + 1) && !mendUsed(S, day);
   }
-  function taskStreak(S, id, day) {
+  // The days held: all of a Hold arc, or the first days of one that turned into a Climb.
+  const holding = (P, day) => !!P.hold || day <= (P.held || 0);
+  // The first day of the 7-day block a day is in. The blocks run on across Hold arcs that roll into each other: `week`
+  // is how far into a block day 1 falls.
+  const blockStart = (P, day) => Math.max(1, day - (day - 1 + (P.week || 0)) % 7);
+  function restDay(S, day) {
+    const P = S.program;
+    if (P.hard || !holding(P, day) || keptRaw(S, day) !== false) return false;
+    for (let d = blockStart(P, day); d < day; d++) if (keptRaw(S, d) === false) return false;
+    return true;
+  }
+  const mendNeed = (S, day) => Math.ceil(MEND * tasksOn(S, day).length);
+  const mends = (S, day) => tasksOn(S, day).length > 0 && doneCount(S, day) >= mendNeed(S, day);
+  // An earlier day of the same block was already mended.
+  function mendUsed(S, day) {
+    for (let d = blockStart(S.program, day); d < day; d++) if (keptRaw(S, d) === false && !restDay(S, d) && mends(S, d + 1)) return true;
+    return false;
+  }
+  const repaired = (S, day) => keptRaw(S, day) === false && kept(S, day) === true;
+  // Yesterday fell short, and clearing today's whole board would still repair it.
+  const mendable = (S, day) => { const P = S.program; return !!P && !P.hard && day > 1 && day <= lastDay(P) && kept(S, day - 1) === false && !mendUsed(S, day - 1) && tasksOn(S, day).length > 0; };
+  // The days kept in a row up to `day`, with the streak the arc carried in from the arc before. Until `day` is over it only
+  // counts once it is safe, and a miss on the day before it still waits for a repair; with `closed`, `day` is over.
+  // A stretch away that a Return week took out ends the streak, a pause does not.
+  function streak(S, day, closed) {
+    const P = S.program; if (!P) return 0;
+    let from = 1, away = false;
+    for (const g of P.gaps || []) if (g.why === 'away') { const b = dayAt(P, g.from); if (b <= day) { from = Math.max(from, b); away = true; } }
     let n = 0;
-    for (let d = day; d >= 1; d--) {
-      if (!tasksOn(S, d).some(t => t.id === id)) continue;
-      const e = entry(S, d, id);
-      if (e && e.done) n++; else if (d !== day) break;
+    for (let d = Math.min(day, lastDay(P)); d >= from; d--) {
+      const k = kept(S, d);
+      if (k === null || (!k && d === day && !closed)) continue;
+      if (!k) { if (!closed && d === day - 1 && mendable(S, day)) continue; return n; }
+      n++;
     }
-    return n;
+    return away ? n : n + (P.carry || 0);
   }
+  // ----- the streak of one task -----
+  // Each task keeps its own streak: how many of its own days in a row it was done. Its days are the days it is on the board:
+  // every day for a daily task, its weekdays for one that runs three times a week, under the plan each day had. A day it is
+  // not on the board (another weekday, a paused day, the days a Return took out, a day the Return week left it off) is not
+  // one of its days. A task's streak forgives what the day's streak forgives: a day the whole board was let off (the late
+  // first day of a run begun in the evening, a Hold's free rest day), a missed day that was mended, and yesterday while it
+  // can still be mended. Outside Hard Mode one skip in a 7-day block leaves it standing, unless the task's day before was
+  // skipped too. Today counts once it is done and never breaks it while it is open. Anything else ends it. A stretch away
+  // ends it, a pause does not, and it carries into the next arc (`ts` on the task) unless the run starts over.
+  const tkey = t => t.habit || t.id;            // a habit keeps its record under its own name, whatever its id in a program
+  function skipFree(S, t, d) {
+    const P = S.program, e = entry(S, d, t.id); if (P.hard || !e || !e.skip || e.done) return false;
+    for (let x = d - 1; x >= blockStart(P, d); x--) { if (!tasksOn(S, x).includes(t)) continue; const f = entry(S, x, t.id); if (f && f.skip && !f.done) return false; }
+    for (let x = d - 1; x >= 1; x--) if (tasksOn(S, x).includes(t)) { const f = entry(S, x, t.id); return !(f && f.skip && !f.done); }
+    return true;
+  }
+  // A stretch away up to `day` ends every streak: the first arc day after it.
+  function awayFrom(P, day) { let from = 1; for (const g of P.gaps || []) if (g.why === 'away') { const b = dayAt(P, g.from); if (b <= day) from = Math.max(from, b); } return from; }
+  // With `closed`, `day` is over: a task still open on it breaks it.
+  function taskStreak(S, id, day, closed) {
+    const P = S.program, t = task(S, id); if (!P || !t) return 0;
+    const from = awayFrom(P, day);
+    let n = 0;
+    for (let d = Math.min(day, lastDay(P)); d >= Math.max(from, t.start || 1); d--) {
+      if (!tasksOn(S, d).includes(t)) continue;
+      const e = entry(S, d, id);
+      if (e && e.done) { n++; continue; }
+      if (d === day && !closed) continue;
+      const k = kept(S, d);
+      if (k === null || (k === true && keptRaw(S, d) === false)) continue;            // a day let off, or a mended one
+      if (!closed && d === day - 1 && mendable(S, day)) continue;                    // yesterday, while it can be mended
+      if (skipFree(S, t, d)) continue;
+      return n;
+    }
+    // Back to the start of the arc without a break: the streak the task carried in comes along, unless a stretch away cut it.
+    return n + (from > 1 || (t.start || 1) > 1 ? 0 : t.ts || 0);
+  }
+  // The amount logged and the days done of each task in this arc, by habit (or own id): { key: { n, amt } }.
+  function tallies(S) {
+    const out = {};
+    for (const k of Object.keys(S.days)) { const r = S.days[k]; for (const id of Object.keys(r.t || {})) { const e = r.t[id], t = task(S, id); if (!t || (!e.done && !e.v)) continue; const x = out[tkey(t)] || (out[tkey(t)] = { n: 0, amt: 0 }); if (e.done) x.n++; if (H(t).kind === 'count') x.amt += e.v || 0; } }
+    return out;
+  }
+  // What the task's sheet says about it, all from the player's own days: the streak now and its best, how many of its days
+  // this arc were done (from three on), how much of it was ever logged, when it is usually ticked (from five ticks, when
+  // three in five fall in one part of the day), and whether doing it today lifts the streak.
+  const PARTS = ['morning', 'afternoon', 'evening', 'night'];
+  const partOf = hr => (hr < 4 ? 3 : hr < 12 ? 0 : hr < 17 ? 1 : hr < 22 ? 2 : 3);
+  function taskFacts(S, id, day) {
+    const P = S.program, t = task(S, id); if (!P || !t) return null;
+    const n = taskStreak(S, id, day), b = S.tbest[tkey(t)], h = H(t);
+    let of = 0, done = 0;
+    const parts = [0, 0, 0, 0];
+    for (let d = t.start || 1; d <= Math.min(day, lastDay(P)); d++) {
+      if (!tasksOn(S, d).includes(t)) continue;
+      const e = entry(S, d, id);
+      if (e && e.done) { done++; parts[partOf(new Date(e.done).getHours())]++; }
+      if (d < day || (e && e.done)) of++;
+    }
+    const top = parts.indexOf(Math.max.apply(null, parts)), life = (S.life.tasks2 || {})[tkey(t)] || { n: 0, amt: 0 }, now_ = tallies(S)[tkey(t)] || { n: 0, amt: 0 };
+    const e = entry(S, day, id), on = tasksOn(S, day).includes(t) && !(e && e.done);
+    return {
+      n, best: Math.max(b ? b.n : 0, n), done, of: of >= 3 ? of : 0,
+      times: life.n + now_.n, amt: h.kind === 'count' ? snap(life.amt + now_.amt, .01) : 0, unit: h.unit || '',
+      part: done >= 5 && parts[top] / done >= .6 ? PARTS[top] : null,
+      open: on, next: on ? n + 1 : 0, daily: sched(t, day).freq >= 7,
+    };
+  }
+  // The longest streak each habit has had (S.tbest, by habit or own id), kept from the days that are over. `cur` says the
+  // best is the streak that is still going, so a run that passes an older best can be celebrated once.
+  function taskBest(S, day, closed) {
+    const P = S.program; if (!P || day < 1) return;
+    for (const t of P.tasks) {
+      if ((t.start || 1) > day || !tasksOn(S, day).includes(t)) continue;
+      const n = taskStreak(S, t.id, day, closed), k = tkey(t), b = S.tbest[k] || (S.tbest[k] = { n: 0, cur: 0 });
+      if (n > b.n) { b.n = n; b.cur = 1; } else if (n < b.n) b.cur = 0;
+    }
+  }
+  // The task streak marks are the day streak's: 7, 14, 33, 66, 100, every 66th from 132, and a year. A moment on the card,
+  // no XP: the day streak pays for those days already.
+  const taskMark = n => n > 0 && !!markXp(n);
 
   // ----- XP and levels -----
   const need = L => 100 + 15 * (L - 1);
@@ -274,17 +461,37 @@ const E66 = (() => {
   function gain(S, n, key) { S.xp = Math.max(0, S.xp + n); S.xpLog[key] = Math.max(0, (S.xpLog[key] || 0) + n); }
 
   // Runs a change and adds what follows from it: a slain shadow, a longer streak, achievements, a new level.
+  // While the arc is paused the board is closed: the change runs on day 0, which holds no tasks and keeps no journal,
+  // so a tool can still be used and logged but nothing is ticked.
   function act(S, now, fn) {
-    const ev = [], t = today(S, now), L0 = level(S.xp).n, xp0 = S.xp, s0 = S.program ? streak(S, t) : 0;
-    fn(ev, t);
+    const ev = [], t = today(S, now), L0 = level(S.xp).n, xp0 = S.xp, s0 = S.program ? streak(S, t) : 0, m0 = !!S.program && mendable(S, t);
+    fn(ev, S.program && paused(S, now) ? 0 : t);
     if (S.program) {
+      if (m0 && S.program && kept(S, t - 1) === true) ev.push({ type: 'mended', day: t - 1 });
       strike(S, t, now, ev);
       const s1 = streak(S, t);
       if (s1 > s0) {
         ev.push({ type: 'streak', n: s1 });
-        if (MILESTONES[s1] && !S.program.marks[s1]) { S.program.marks[s1] = 1; gain(S, MILESTONES[s1], dayKey(now)); ev.push({ type: 'milestone', n: s1, xp: MILESTONES[s1] }); }
+        // A repaired day can lift the streak by two at once, so every milestone passed on the way counts.
+        for (let m = s0 + 1; m <= s1 && m <= s0 + 70; m++) if (markXp(m) && !S.program.marks[m]) {
+          const xp = S.marks[m] ? 0 : markXp(m);
+          S.program.marks[m] = 1; S.marks[m] = 1; if (xp) gain(S, xp, dayKey(now));
+          ev.push({ type: 'milestone', n: m, xp });
+        }
       }
       S.best = Math.max(S.best, s1);
+      // A task that reaches one of its streak marks today: celebrated once a day, whatever is ticked and unticked after.
+      // A task past its own best of an earlier run (3 or more) says so once a day too.
+      for (const e of ev.filter(x => x.type === 'done')) {
+        const tk = task(S, e.id), n = taskStreak(S, e.id, t), en = entry(S, t, e.id), b = tk && S.tbest[tkey(tk)];
+        e.streak = n;
+        if (!tk || !en || S.sample) continue;
+        if (taskMark(n) && en.mk !== n) { en.mk = n; ev.push({ type: 'taskMark', id: e.id, n }); }
+        else if (b && !b.cur && b.n >= 3 && n === b.n + 1 && !en.nb) { en.nb = 1; ev.push({ type: 'taskBest', id: e.id, n, was: b.n }); }
+      }
+      // The last day of an arc kept: the arc is graduated there and then, and its keepsake is made.
+      const P = S.program;
+      if (!S.sample && !P.grad && !P.cut && t === P.len && keptRaw(S, t) === true) { P.grad = dayKey(now); keepsake(S, now); ev.push({ type: 'graduate', arc: P.arc || 1, hold: !!P.hold }); }
     }
     earn(S, now, ev);
     const L1 = level(S.xp).n;
@@ -299,7 +506,7 @@ const E66 = (() => {
     gain(S, e.xp, key);
     ev.push({ type: 'done', id: t.id, xp: e.xp });
     const r = rec(S, day);
-    if (allDone(S, day) && !r.bonus) { r.bonus = CLEAR; gain(S, CLEAR, key); ev.push({ type: 'clear', day, xp: CLEAR }); }
+    if (fullBoard(S, day) && !r.bonus) { r.bonus = CLEAR; gain(S, CLEAR, key); ev.push({ type: 'clear', day, xp: CLEAR }); }
   }
   function unfinish(S, day, t) {
     const e = entry(S, day, t.id), r = S.days[day], key = dateOf(S, day);
@@ -343,10 +550,11 @@ const E66 = (() => {
 
   // ----- the journal -----
   function setMood(S, mood, now) {
-    return act(S, now, (ev, day) => { const r = rec(S, day); if (!r.mood) { gain(S, 5, dayKey(now)); ev.push({ type: 'bonus', what: 'mood', xp: 5 }); } r.mood = mood; });
+    return act(S, now, (ev, day) => { if (day < 1) return; const r = rec(S, day); if (!r.mood) { gain(S, 5, dayKey(now)); ev.push({ type: 'bonus', what: 'mood', xp: 5 }); } r.mood = mood; });
   }
   function setNote(S, text, now) {
     return act(S, now, (ev, day) => {
+      if (day < 1) return;
       const r = rec(S, day), had = !!(r.note && r.note.trim()), has = !!text.trim();
       r.note = text;
       if (has && !had && !r.noted) { r.noted = 1; gain(S, 5, dayKey(now)); ev.push({ type: 'bonus', what: 'note', xp: 5 }); }
@@ -368,13 +576,21 @@ const E66 = (() => {
     }
     return out;
   }
-  // when: 'day1' (where the questions put you), 'now', or 'day66' (where this program can take you).
+  // when: 'day1' (where the questions, or the arc before, put you), 'now', 'bare' (now without the gear) or 'day66'
+  // (where this arc can take you). An arc after the first starts where the last one ended; a Hold arc keeps those bars.
   function ratings(S, when) {
     const base = S.base || { dis: 30, foc: 30, str: 30, con: 30, wis: 30 }, out = {};
     if (when === 'day1') return Object.assign({}, base);
-    const all = points(S, false), got = when === 'day66' ? all : points(S, true);
+    if (S.program && S.program.hold) {
+      const r = Object.assign({}, base);
+      if (when === 'now') { const g = gearBonus(S); for (const k of Object.keys(g)) r[k] = Math.min(99, r[k] + g[k]); }
+      return r;
+    }
+    // The first arc can lift a stat by up to 64. A Climb after it closes at most half the gap that is left to 99.
+    const all = points(S, false), got = when === 'day66' ? all : points(S, true), later = S.program && (S.program.arc || 1) > 1;
     for (const s of D.STATS) {
-      const cap = Math.min(99, base[s.id] + Math.round(64 * Math.min(1, Math.sqrt(all[s.id] / 170))));
+      const room = later ? (99 - base[s.id]) * .5 : 64;
+      const cap = Math.min(99, base[s.id] + Math.round(room * Math.min(1, Math.sqrt(all[s.id] / 170))));
       out[s.id] = Math.round(base[s.id] + (cap - base[s.id]) * (all[s.id] ? got[s.id] / all[s.id] : 0));
     }
     if (when === 'now') { const g = gearBonus(S); for (const k of Object.keys(g)) out[k] = Math.min(99, out[k] + g[k]); }
@@ -421,8 +637,9 @@ const E66 = (() => {
   }
 
   // ----- Character Mode -----
+  // A Hold arc has shadows only: its weeks end without a boss.
   const foe = (S, day) => {
-    const b = D.BOSSES.find(x => x.day === day);
+    const b = S.program && S.program.hold ? null : D.BOSSES.find(x => x.day === day);
     return b ? Object.assign({ boss: true }, b) : Object.assign({ boss: false }, D.SHADOWS[Math.floor(rnd(S.seed, day, 3) * D.SHADOWS.length)]);
   };
   function ratio(S, from, to) {
@@ -448,7 +665,7 @@ const E66 = (() => {
   }
   function strike(S, day, now, ev) {
     const P = S.program;
-    if (!P.char || day < 1 || day > P.len) return;
+    if (!P.char || day < 1 || day > lastDay(P)) return;
     const b = battle(S, day);
     if (b.won || b.hp > 0) return;
     rec(S, day).won = now;
@@ -463,31 +680,39 @@ const E66 = (() => {
 
   // ----- days that passed while the app was closed -----
   // The last day of this run on which the player did something: a task, a mood or a note.
+  // Whether the player did something on a day of this arc: a task, a mood, a note or a photo.
+  const played = (S, day) => { const r = S.days[day]; return !!(r && ((r.mood || r.photo || (r.note && r.note.trim())) || Object.keys(r.t || {}).some(id => r.t[id].done))); };
   function lastActive(S) {
     let n = 0;
-    for (const k of Object.keys(S.days)) { const r = S.days[k], d = Number(k); if (d > n && ((r.mood || (r.note && r.note.trim())) || Object.keys(r.t || {}).some(id => r.t[id].done))) n = d; }
+    for (const k of Object.keys(S.days)) { const d = Number(k); if (d > n && played(S, d)) n = d; }
     return n;
   }
-  // A run that ends (a new program, a restart, a Hard Mode fall) is kept in S.past, with its journal: the notes, moods
-  // and photos of its days. Photos stay under the run's own id, so the next run starts with a new one.
+  // A run that ends (a new program, a restart, a Hard Mode fall, an arc done) is kept in S.past, with its journal: the
+  // notes, moods and photos of its days. Photos stay under the run's own id, so the next run starts with a new one.
   function archive(S, now, why) {
     const P = S.program; if (!P) return;
-    // How far the run got: the day the player is on when they end it themselves, or the last day they did something when
-    // the run ended without them (a Hard Mode fall found on return, or a run whose 66 days ran out).
-    const t = today(S, now), c = counts(S, now), day = t <= P.len && why !== 'hard' ? Math.max(1, t) : Math.max(1, Math.min(lastActive(S), P.len)), journal = [];
+    // How far the run got: all of it when it was done; the day the player is on when they end it themselves; or the last
+    // day they did something when it ended without them (a Hard Mode fall found on return, or a run whose days ran out).
+    const t = today(S, now), c = counts(S, now), end = lastDay(P), journal = [];
+    const day = why === 'done' ? end : t <= end && why !== 'hard' ? Math.max(1, t) : Math.max(1, Math.min(lastActive(S), end));
     for (let d = 1; d <= P.len; d++) {
       const r = S.days[d]; if (!r) continue;
       const note = r.note && r.note.trim() ? r.note : '';
       if (note || r.mood || r.photo) journal.push({ d, date: dateOf(S, d), note, mood: r.mood || 0, photo: r.photo ? 1 : 0, done: doneCount(S, d), of: tasksOn(S, d).length });
     }
-    S.past.push({ id: P.id, start: P.start, end: dayKey(now), why, day, tasks: c.tasks - S.life.tasks, perfect: c.perfect - S.life.perfect, best: S.best, hard: P.hard, habits: P.tasks.filter(t => !t.end).length, journal });
-    S.life = { tasks: c.tasks, perfect: c.perfect, journal: c.journal, mood: c.mood, habit: c.habit, day: Math.max(S.life.day, day) };
+    S.past.push({ id: P.id, start: P.start, end: dayKey(now), why, day, arc: P.arc || 1, hold: !!P.hold, paused: pausedDays(P), tasks: c.tasks - S.life.tasks, perfect: c.perfect - S.life.perfect, best: S.best, hard: P.hard, habits: P.tasks.filter(t => !t.end).length, journal });
+    const tl = Object.assign({}, S.life.tasks2 || {}), now_ = tallies(S);
+    for (const k of Object.keys(now_)) { const x = tl[k] || { n: 0, amt: 0 }; tl[k] = { n: x.n + now_[k].n, amt: snap(x.amt + now_[k].amt, .001) }; }
+    S.life = { tasks: c.tasks, perfect: c.perfect, journal: c.journal, mood: c.mood, habit: c.habit, day: Math.max(S.life.day, day), tasks2: tl };
   }
-  // A run that starts again keeps its tasks, but the plans of its old days and its raises belong to the old run.
+  // A run that starts again keeps its tasks, but the plans of its old days, its raises, its pauses and its streak belong
+  // to the old run.
   function newRun(S, now) {
     const P = S.program;
+    for (const t of P.tasks) delete t.ts;
     S.days = {}; P.id = 'p' + now.toString(36); P.start = dayKey(now); P.late = lateStart(now); P.settled = 0; P.pass = 0; P.marks = {}; P.finished = null;
-    for (const t of P.tasks) { delete t.was; delete t.ups; }
+    P.carry = 0; P.cut = 0; P.gaps = []; P.back = null; P.next = null;
+    for (const t of P.tasks) { delete t.was; delete t.ups; delete t.ease; }
   }
   // Hard Mode: a day that did not keep the streak costs the one pass, and after that the run starts over at Day 1.
   function hardReset(S, now, ev, day) {
@@ -497,26 +722,192 @@ const E66 = (() => {
     ev.push({ type: 'reset', day });
     if (P.fails >= 2) ev.push({ type: 'hardExit' });
   }
-  function settle(S, now) {
-    const ev = [], P = S.program;
-    if (!P) return ev;
-    const t = today(S, now), L0 = level(S.xp).n;
-    let reset = false;
-    for (let d = P.settled + 1; d <= Math.min(t - 1, P.len); d++) {
-      const r = rec(S, d), k = kept(S, d), n = tasksOn(S, d).length;
-      r.closed = 1; P.settled = d;
-      if (P.char && n && !r.won) ev.push({ type: 'escaped', day: d, foe: foe(S, d), ratio: battle(S, d).ratio });
-      if (k === false) {
-        ev.push({ type: 'missed', day: d, done: doneCount(S, d), of: n });
-        if (P.hard) {
-          P.fails++;
-          if (!P.pass) { P.pass = d; ev.push({ type: 'pass', day: d }); }
-          else { hardReset(S, now, ev, d); reset = true; break; }
-        }
-      } else if (k === true) P.fails = 0;
+
+  // ----- after an arc: Hold or Climb -----
+  // The highest goal a habit is raised to: a fifth above the most its questions can ask, or the hero routine's 100 and 5.
+  const ceiling = t => { const h = H(t), round = h.round || 1; return Math.max(snap(Math.max.apply(null, h.to) * 1.2, round), D.HERO_TO[t.habit] || 0); };
+  // A Climb goal: a quarter above the Day 66 one, up to the ceiling. Water, protein, a daily run and the clock habits
+  // (wake up by, lights out, screen time) hold where they are, since past them more is not healthier; the player's own
+  // tasks keep their goal too.
+  const HOLDS = ['water', 'protein'];
+  function climbTo(t, goal) {
+    const h = H(t);
+    if (!t.habit || h.kind !== 'count' || HOLDS.includes(t.habit) || (t.habit === 'run' && t.freq >= 7)) return goal;
+    const cap = ceiling(t), round = h.round || 1;
+    return goal >= cap ? goal : Math.min(cap, Math.max(goal + round, snap(goal * CLIMB, round)));
+  }
+  // A task as the next arc takes it: open from Day 1, starting at what it asked on the last day. Held, it stays there;
+  // climbed, it steps up week by week to its new goal.
+  function arcTask(t, hold, end) {
+    const n = {};
+    for (const k of Object.keys(t)) if (!['was', 'ups', 'ease', 'end', 'start'].includes(k)) n[k] = Array.isArray(t[k]) ? t[k].slice() : isObj(t[k]) ? Object.assign({}, t[k]) : t[k];
+    n.start = 1;
+    const goal = target(Object.assign({}, t, { ease: null }), end);
+    if (goal != null) { n.from = goal; n.to = hold ? goal : climbTo(t, goal); }
+    return n;
+  }
+  // What a Climb would ask of each task the arc has now: [{ id, from, to }], `to` above `from` for the ones that climb.
+  function climbs(S) {
+    const P = S.program; if (!P) return [];
+    const end = Math.min(lastDay(P), P.auto ? P.len : lastDay(P));
+    return P.tasks.filter(t => !t.end && t.from != null).map(t => { const g = P.auto ? t.from : target(Object.assign({}, t, { ease: null }), end); return { id: t.id, from: g, to: climbTo(t, g) }; });
+  }
+  // The keepsake of an arc: the player's name, where the bars began and ended, and how the arc went. Made when its last
+  // day is kept, and brought up to date when the arc ends.
+  function keepsake(S, now) {
+    const P = S.program, end = Math.min(Math.max(1, today(S, now)), lastDay(P)), r1 = ratings(S, 'bare');
+    let k = S.keeps.find(x => x.id === P.id);
+    if (!k) { k = { id: P.id, arc: P.arc || 1, hold: !!P.hold, start: P.start, seen: 0 }; S.keeps.push(k); if (S.keeps.length > 50) S.keeps.shift(); }
+    let kp = 0, cl = 0, j0 = null, jl = null, p0 = 0, p1 = 0, days = '';
+    const tot = {}, weeks = [];
+    for (let d = 1; d <= end; d++) {
+      const r = S.days[d], kd = kept(S, d), w = Math.floor((d - 1) / 7);
+      if (kd) kp++;
+      days += r && r.bonus ? 'c' : kd ? 'k' : kd === false ? 'm' : 'r';
+      (weeks[w] || (weeks[w] = { n: w + 1, kept: 0, of: 0 })).of++; if (kd !== false) weeks[w].kept++;
+      if (!r) continue;
+      if (r.bonus) cl++;
+      if (r.note && r.note.trim()) { const j = { d, note: r.note.trim().slice(0, 160) }; if (!j0) j0 = j; jl = j; }
+      if (r.photo) { if (!p0) p0 = d; p1 = d; }
+      for (const id of Object.keys(r.t)) {
+        const e = r.t[id], t = task(S, id); if (!t || !e.done || !t.habit) continue;
+        const x = tot[t.habit] || (tot[t.habit] = { h: t.habit, n: 0, d: 0 });
+        x.d++; if (H(t).kind === 'count') x.n += Math.max(e.v || 0, target(t, d) || 0);
+      }
     }
-    // The run is over once its 66 days are behind it. If the last week of it went unplayed, it ends quietly: no finale.
-    if (!reset && t > P.len && !P.finished) { P.finished = dayKey(now); ev.push({ type: 'finished', quiet: lastActive(S) < P.len - 6 }); }
+    // The hardest week: the one with the fewest days kept, and how the week after it went. With none missed, the last.
+    let wk = null;
+    for (const w of weeks) if (w && w.of === 7 && (!wk || w.kept <= wk.kept)) wk = w;
+    if (wk) { const after = weeks[wk.n]; wk = { n: wk.n, kept: wk.kept, of: wk.of, after: after ? after.kept : 0, aof: after ? after.of : 0 }; }
+    Object.assign(k, { date: dateOf(S, lastDay(P)), name: S.name || '', cls: klass(r1).id, r0: ratings(S, 'day1'), r1, kept: kp, clear: cl, best: S.best, level: level(S.xp).n,
+      days, tot: Object.keys(tot).map(h => tot[h]).sort((a, b) => b.d - a.d), wk, j0, jl: jl && j0 && jl.d !== j0.d ? jl : null, ph: p0 ? [p0, p1] : [] });
+    return k;
+  }
+  const seeKeep = (S, id) => { const k = S.keeps.find(x => x.id === id); if (k) k.seen = 1; };
+  // The next arc begins on the day `from`. It keeps the habits the player kept, the modes of the arc before, and the
+  // stat bars where that arc left them. `carry` is the streak it brings along. A Hold that begins by itself (`auto`)
+  // cannot miss its first day.
+  function startArc(S, opt, from, carry, now) {
+    const P = S.program, end = lastDay(P), bars = ratings(S, 'bare'), keep = opt.keep && opt.keep.length ? opt.keep : null;
+    const tasks = P.tasks.filter(t => !t.end && (t.start || 1) <= end && (!keep || keep.includes(t.id))).map(t => arcTask(t, !!opt.hold, end));
+    // Each task's own streak comes along with it, as the day's streak does when there is one to carry.
+    taskBest(S, end, true);
+    for (const n of tasks) n.ts = carry ? taskStreak(S, n.id, end, true) : 0;
+    if (!P.cut) keepsake(S, now);
+    archive(S, now, 'done');
+    S.base = bars;
+    const arc = (P.arc || 1) + 1, auto = !!opt.auto;
+    S.program = { id: 'p' + now.toString(36) + 'a' + arc, start: from, late: auto || (from === dayKey(now) && lateStart(now)), len: LEN, hard: P.hard, char: P.char, tasks, settled: 0, pass: 0, fails: 0, resets: 0, marks: {}, finished: null, n: 0,
+      arc, hold: !!opt.hold, auto, held: 0, week: opt.hold && P.hold ? ((P.week || 0) + end) % 7 : 0, grad: null, carry, before: (P.before || 0) + end, cut: 0, gaps: [], back: null, next: null };
+    S.days = {};
+  }
+  // Takes a task off the board from `day` on. Its earlier days keep it.
+  function dropTask(S, t, day) {
+    const P = S.program;
+    if (S.days[day] && S.days[day].t[t.id]) { unfinish(S, day, t); delete S.days[day].t[t.id]; }
+    if (Object.keys(S.days).some(d => S.days[d].t[t.id])) t.end = day - 1; else P.tasks.splice(P.tasks.indexOf(t), 1);
+  }
+  // What the player can choose today: 'auto' in the first week of a Hold that began by itself (Hold, Climb, or new
+  // questions, all in place, streak and all), 'last' on the last day of an arc (the next arc then starts tomorrow), or
+  // 'chosen' once that is decided.
+  function choice(S, now) {
+    const P = S.program; if (!P || S.sample) return null;
+    const t = today(S, now);
+    if (P.auto && t >= 1 && t <= 7) return 'auto';
+    if (t === P.len && !P.cut) return P.next ? 'chosen' : 'last';
+    return null;
+  }
+  // The player's choice: hold what was built, or climb. `keep` lists the tasks to take along (all of them when empty;
+  // at least three). Chosen on the last day of an arc, the next arc starts the day after it and the streak comes along.
+  // In the first week of a Hold that began by itself, it changes that arc in place. A Hold can turn into a Climb at any
+  // other time too: it ends today and the Climb starts tomorrow.
+  function choose(S, opt, now) {
+    const P = S.program; if (!P || S.sample) return [];
+    const t = today(S, now), live = P.tasks.filter(x => !x.end);
+    const o = { hold: !!(opt && opt.hold), keep: opt && Array.isArray(opt.keep) && opt.keep.length ? opt.keep.filter(id => live.some(x => x.id === id)) : null };
+    if (o.keep && o.keep.length < Math.min(3, live.length)) return [];
+    if (P.auto && t >= 1 && t <= 7) {
+      P.auto = false;
+      if (o.keep) { for (const x of live) if (!o.keep.includes(x.id)) dropTask(S, x, t); syncClear(S, t); }
+      if (!o.hold) { P.hold = false; P.held = t - 1; for (const x of P.tasks) if (!x.end && x.from != null) x.to = climbTo(x, x.from); }
+      return act(S, now, ev => ev.push({ type: 'arc', arc: P.arc, hold: o.hold, carry: P.carry || 0, was: null, here: true }));
+    }
+    if (P.hold && !o.hold && t >= 1 && t <= P.len) { P.cut = t; P.next = o; return [{ type: 'next', hold: false, day: t }]; }
+    if (t < lastDay(P)) return [];
+    if (t === lastDay(P)) { P.next = o; return [{ type: 'next', hold: o.hold, day: t }]; }
+    const carry = t === lastDay(P) + 1 ? streak(S, lastDay(P), true) : 0;
+    const was = { arc: P.arc || 1, hold: !!P.hold };
+    startArc(S, o, dayKey(now), carry, now);
+    return act(S, now, ev => ev.push({ type: 'arc', arc: S.program.arc, hold: o.hold, carry, was }));
+  }
+  const unchoose = S => { const P = S.program; if (P && P.next) { P.next = null; P.cut = 0; } };
+
+  // ----- coming back -----
+  // A pause takes calendar days out of the arc: the day, the goals and the streak wait. It lasts PAUSE_MIN to PAUSE_MAX
+  // days and starts today, unless today is already kept; then it starts tomorrow. Whatever was done today waits on the
+  // day. Not in Hard Mode, and at most PAUSE_ARC days in one arc.
+  const pausedDays = P => (P.gaps || []).filter(g => g.why === 'pause').reduce((n, g) => n + diffDays(g.to, g.from) + 1, 0);
+  const pauseLeft = S => (S.program ? Math.max(0, PAUSE_ARC - pausedDays(S.program)) : 0);
+  const planned = (S, now) => { const P = S.program, k = dayKey(now); return (P && (P.gaps || []).find(g => g.why === 'pause' && g.from > k)) || null; };
+  function canPause(S, now) {
+    const P = S.program; if (!P || P.hard || S.sample || P.finished || paused(S, now) || planned(S, now)) return false;
+    const t = today(S, now);
+    return t >= 1 && t <= lastDay(P) && pauseLeft(S) >= PAUSE_MIN;
+  }
+  function pause(S, days, now) {
+    if (!canPause(S, now)) return false;
+    const P = S.program, k = dayKey(now), n = clamp(Math.round(days) || PAUSE_MAX, PAUSE_MIN, Math.min(PAUSE_MAX, pauseLeft(S)));
+    const from = keptRaw(S, today(S, now)) === true ? addDays(k, 1) : k;
+    P.gaps.push({ from, to: addDays(from, n - 1), why: 'pause' });
+    P.gaps.sort((a, b) => (a.from < b.from ? -1 : 1));
+    return true;
+  }
+  // The first day a pause can be ended on: PAUSE_MIN days after it began. One set today can be called off today.
+  const resumeOn = (S, now) => { const g = pauseOf(S, now) || planned(S, now); return g ? (g.from >= dayKey(now) ? dayKey(now) : addDays(g.from, PAUSE_MIN)) : null; };
+  function resume(S, now) {
+    const P = S.program, k = dayKey(now); if (!P) return false;
+    const g = pauseOf(S, now) || planned(S, now); if (!g) return false;
+    if (g.from >= k) { P.gaps.splice(P.gaps.indexOf(g), 1); return true; }
+    if (k < addDays(g.from, PAUSE_MIN)) return false;
+    g.to = addDays(k, -1);
+    return true;
+  }
+  // The tasks of the arc on a day, easiest first: the order a Return brings them back in.
+  function easiest(S, day) {
+    return S.program.tasks.map((t, i) => [t, i]).filter(x => !x[0].end && (x[0].start || 1) <= day)
+      .sort((a, b) => sched(a[0], day).diff - sched(b[0], day).diff || sched(b[0], day).freq - sched(a[0], day).freq || a[1] - b[1]).map(x => x[0].id);
+  }
+  // AWAY days or more of the arc with nothing done: those days leave the arc (the streak does not carry over them) and
+  // the arc goes on from the day after the last one played. The board comes back in steps: the three easiest tasks at
+  // three fifths of that last day's goals, then more each day, the whole board within BACK days. The goals hold at that
+  // last day's for a week, then climb again. A second Return within BACK_AGAIN days of the last one only takes the days
+  // out. Not in Hard Mode, where days away cost what they cost.
+  function welcomeBack(S, now, ev) {
+    const P = S.program, t = today(S, now), last = lastActive(S), end = lastDay(P);
+    if (P.hard || P.finished || paused(S, now) || last >= end || t - 1 - last < AWAY) return;
+    const day = last + 1, from = dateOf(S, day), to = addDays(dayKey(now), -1);
+    const again = (P.gaps || []).some(g => g.why === 'away' && g.to < from && diffDays(from, g.to) <= BACK_AGAIN);
+    for (let d = day; d <= Math.min(t - 1, P.len); d++) delete S.days[d];
+    P.gaps = P.gaps.filter(g => g.to < from || g.from > to);
+    P.gaps.push({ from, to, why: 'away' });
+    P.gaps.sort((a, b) => (a.from < b.from ? -1 : 1));
+    P.settled = Math.min(P.settled, last);
+    P.back = null;
+    for (const tk of P.tasks) delete tk.ease;
+    if (!again) {
+      const ids = easiest(S, day), step = Math.max(1, Math.ceil((ids.length - 3) / (BACK - 1)));
+      P.back = { from: day, to: Math.min(end, day + Math.ceil(Math.max(0, ids.length - 3) / step) - 1), step, ids };
+      for (const tk of P.tasks) if (!tk.end) tk.ease = { from: day, to: Math.min(end, day + 6), at: Math.max(1, last), light: Math.max(day, P.back.to) };
+    }
+    ev.push({ type: 'back', day, away: t - 1 - last, again, ids: P.back ? P.back.ids.slice(0, 3) : [] });
+  }
+
+  // ----- days that passed while the app was closed -----
+  function settle(S, now) {
+    const ev = [];
+    if (!S.program) return ev;
+    const L0 = level(S.xp).n;
+    for (let i = 0; i < 100 && settleArc(S, now, ev); i++);
     if (S.season && S.season.id !== seasonId(now)) {
       const old = S.season, xp = seasonXp(S, old.id, old.joined);
       S.seasons.push({ id: old.id, xp, tier: tier(xp).label, oath: old.oath });
@@ -526,6 +917,39 @@ const E66 = (() => {
     earn(S, now, ev);
     if (level(S.xp).n > L0) ev.push({ type: 'level', n: level(S.xp).n });
     return ev;
+  }
+  // Closes the days of the arc that are behind. Answers true when the arc ended and the next one began, whose days are
+  // then closed in turn.
+  function settleArc(S, now, ev) {
+    const P = S.program;
+    welcomeBack(S, now, ev);
+    const t = today(S, now), end = lastDay(P);
+    let reset = false;
+    for (let d = P.settled + 1; d <= Math.min(t - 1, end); d++) {
+      const r = rec(S, d), k = kept(S, d), n = tasksOn(S, d).length;
+      r.closed = 1; P.settled = d;
+      taskBest(S, d, true);
+      if (P.char && n && !r.won) ev.push({ type: 'escaped', day: d, foe: foe(S, d), ratio: battle(S, d).ratio });
+      if (k === false) {
+        // The latest missed day can still be mended today, outside Hard Mode.
+        ev.push({ type: 'missed', day: d, done: doneCount(S, d), of: n, mend: d === t - 1 && mendable(S, t) });
+        if (P.hard) {
+          P.fails++;
+          if (!P.pass) { P.pass = d; ev.push({ type: 'pass', day: d }); }
+          else { hardReset(S, now, ev, d); reset = true; break; }
+        }
+      } else if (k === true) P.fails = 0;
+    }
+    if (reset || t <= end) return false;
+    // The arc is over. The next one starts the day after its last day, with the streak: the one chosen, or else a Hold
+    // that begins by itself and can still be changed in its first week. `quiet` when the last week went unplayed.
+    const auto = !P.next, next = P.next || { hold: true, keep: null, auto: true };
+    const was = { arc: P.arc || 1, hold: !!P.hold, id: P.id, quiet: lastActive(S) < end - 6, kept: 0, clear: 0 };
+    for (let d = 1; d <= end; d++) { if (kept(S, d)) was.kept++; if (S.days[d] && S.days[d].bonus) was.clear++; }
+    const carry = streak(S, end, true);
+    startArc(S, next, addDays(dateOf(S, end), 1), carry, now);
+    ev.push({ type: 'arc', arc: S.program.arc, hold: !!next.hold, auto, carry, was });
+    return true;
   }
   function leaveHard(S) { if (S.program) { S.program.hard = false; S.program.fails = 0; } }
   function restart(S, now) {
@@ -550,7 +974,7 @@ const E66 = (() => {
     } else {
       const kind = what.kind === 'count' ? 'count' : 'check', freq = clamp(what.freq || 7, 1, 7);
       t = { id: 'c' + now.toString(36), habit: null, title: String(what.title || 'My task').slice(0, 40), name: String(what.title || 'My task').slice(0, 40), kind, diff: clamp(what.diff || 2, 1, 3), freq, days: FREQ_DAYS[freq].slice(),
-        stat: { [what.stat || 'dis']: 1 }, art: what.art || 'desk', icon: what.icon || 'spark', why: 'Your own task. You know why it is here.' };
+        stat: { [what.stat || 'dis']: 1 }, art: /^[a-z0-9-]{1,24}$/.test(what.art) ? what.art : 'desk', icon: what.icon || 'spark', why: '' };
       if (kind === 'count') { t.unit = String(what.unit || 'times').slice(0, 8); t.from = t.to = Math.max(1, Number(what.goal) || 1); t.round = 1; t.step = Math.max(1, Math.round(t.to / 10)); }
     }
     t.start = day;
@@ -561,15 +985,27 @@ const E66 = (() => {
   // The bonus for a cleared board follows the board: a task added or taken away today can change it.
   function syncClear(S, day) {
     if (day < 1 || day > S.program.len) return;
-    const r = rec(S, day), key = dateOf(S, day), all = allDone(S, day);
+    const r = rec(S, day), key = dateOf(S, day), all = fullBoard(S, day);
     if (all && !r.bonus) { r.bonus = CLEAR; gain(S, CLEAR, key); } else if (!all && r.bonus) { gain(S, -r.bonus, key); r.bonus = 0; }
   }
   function removeTask(S, id, now) {
     const P = S.program, t = task(S, id); if (!t || !canEdit(S)) return;
     const day = today(S, now);
-    if (S.days[day] && S.days[day].t[id]) { unfinish(S, day, t); delete S.days[day].t[id]; }
-    if (Object.keys(S.days).some(d => S.days[d].t[id])) t.end = day - 1; else P.tasks.splice(P.tasks.indexOf(t), 1);
+    dropTask(S, t, day);
     syncClear(S, day);
+  }
+  // The painting a task wears and the player's own reason for it are only how it looks to them, so Hard Mode allows both.
+  // A built-in habit's own painting is the default and is not stored.
+  function setPic(S, id, name) {
+    const t = task(S, id); if (!t || !/^[a-z0-9-]{1,24}$/.test(String(name))) return false;
+    if (name === H(t).art) delete t.pic; else t.pic = name;
+    return true;
+  }
+  function setMine(S, id, text) {
+    const t = task(S, id); if (!t) return false;
+    const m = String(text == null ? '' : text).replace(/\s+/g, ' ').trim().slice(0, MY_LEN);
+    if (m) t.my = m; else delete t.my;
+    return true;
   }
   function editTask(S, id, ch, now) {
     const t = task(S, id); if (!t || !canEdit(S)) return;
@@ -754,7 +1190,7 @@ const E66 = (() => {
     const has = h => P.tasks.some(t => t.habit === h && !t.end), out = [];
     for (const s of D.SUGGEST) if (!S.dismissed[s.id] && (!s.need.length || s.need.some(has)) && !s.lack.some(has)) out.push({ kind: 'add', id: s.id, habit: s.habit, title: s.title, why: s.why });
     for (const t of P.tasks) {                                    // a task that has been easy for a week can go up a step
-      if (t.end || t.from == null || !t.habit || H(t).kind !== 'count' || S.dismissed['up-' + t.id + '-' + Math.floor(day / 7)]) continue;
+      if (P.hold || t.end || t.from == null || !t.habit || H(t).kind !== 'count' || S.dismissed['up-' + t.id + '-' + Math.floor(day / 7)]) continue;
       const w = week(S, t.id, day - 1).filter(x => x.on), to = raiseTo(t);
       // Only near the top of the climb (this week's ask is at least 80% of the goal), at most twice a run, and never past the ceiling.
       if (to && (t.ups || 0) < 2 && target(t, day) >= .8 * t.to && w.length >= 3 && w.every(x => x.done) && day > 7 && day < P.len - 7) {
@@ -766,7 +1202,7 @@ const E66 = (() => {
   }
   // A raise adds a tenth to the goal, up to a ceiling: the highest goal the questions can give, at the most intense pace.
   function raiseTo(t) {
-    const h = H(t), round = h.round || 1, cap = Math.max(snap(Math.max.apply(null, h.to) * 1.2, round), D.HERO_TO[t.habit] || 0);
+    const h = H(t), round = h.round || 1, cap = ceiling(t);
     if (t.to >= cap) return 0;
     return Math.min(cap, Math.max(t.to + round, snap(t.to * 1.1, round)));
   }
@@ -809,9 +1245,10 @@ const E66 = (() => {
     return S;
   }
 
-  return { LEN, DAY, XP, CLEAR, DIFF, FREQ_DAYS, MILESTONES, D, dayKey, addDays, diffDays, dayStart, noon, rnd, hash, clock, span, num, fresh, load, backup, baseRating, suggest, makeTask, buildProgram, begin, task, today, dateOf, weekdayOf, tasksOn, target, title,
-    progressText, freqText, H, entry, status, doneCount, allDone, kept, streak, taskStreak, level, need, complete, setAmount, addAmount, undo, skip, unskip, setMood, setNote, ratings, overall, klass, counts, achievements,
-    foe, battle, power, equip, gearBonus, settle, lastActive, leaveHard, restart, canEdit, addTask, removeTask, editTask, seasonId, monthName, seasonXp, tier, joinSeason, board, myCode, readCode, addFriend, card, drawCard,
+  return { LEN, DAY, XP, CLEAR, DIFF, FREQ_DAYS, MILESTONES, markXp, nextMark, CLIMB, AWAY, BACK, MEND, PAUSE_MIN, PAUSE_MAX, PAUSE_ARC, D, dayKey, addDays, diffDays, dayStart, noon, rnd, hash, clock, span, num, fresh, load, backup, baseRating, suggest, makeTask, buildProgram, begin, task, today, dateOf, weekdayOf, tasksOn, target, title,
+    progressText, freqText, H, entry, status, doneCount, allDone, kept, streak, taskStreak, taskFacts, taskMark, tkey, level, need, complete, setAmount, addAmount, undo, skip, unskip, setMood, setNote, ratings, overall, klass, counts, achievements,
+    foe, battle, power, equip, gearBonus, settle, lastActive, leaveHard, restart, canEdit, lastDay, keptRaw, restDay, holding, blockStart, repaired, mendable, mendNeed, mendUsed, fullBoard, paused, pauseOf, planned, pausedDays, pauseLeft, canPause, pause, resume, resumeOn,
+    ceiling, climbTo, climbs, keepsake, seeKeep, choice, choose, unchoose, easiest, played, inBack, addTask, removeTask, editTask, setPic, setMine, MY_LEN, seasonId, monthName, seasonXp, tier, joinSeason, board, myCode, readCode, addFriend, card, drawCard,
     logFocus, logCalm, logLock, logLift, finishBook, logFood, dropFood, fuel, series, shifts, week, rates, suggestions, takeSuggestion, sample };
 })();
 if (typeof module !== 'undefined') module.exports = E66;

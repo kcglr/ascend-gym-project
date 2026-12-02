@@ -173,6 +173,8 @@ function bridge(opt) {
     for (const c of felt) { assert.equal(c.method, 'impact'); assert.ok(['LIGHT', 'MEDIUM', 'HEAVY'].includes(c.options.style), JSON.stringify(c.options)); }
     assert.deepEqual(await page.evaluate(() => window.__buzz), [], 'the browser’s vibration is not used beside it');
     // a list of buzzes and pauses becomes one tap per buzz, at the moment each would start
+    await page.waitForFunction(() => !document.querySelector('.mote, .task.hit'));   // the tick's own taps are over: the XP has landed and the card has folded away
+    await page.waitForTimeout(800);
     await forget(page);
     await page.evaluate(() => window.AppShell.haptic([60, 40, 120]));
     await page.waitForTimeout(250);

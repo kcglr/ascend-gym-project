@@ -59,6 +59,7 @@ const ICONS = {
   share: '<path d="M12 3v12M7.500 7.500L12 3l4.500 4.500M5 13v6.500h14V13"/>',
   copy: '<rect x="8" y="8" width="12" height="12" rx="1.500"/><path d="M16 8V5.500A1.500 1.500 0 0 0 14.500 4h-9A1.500 1.500 0 0 0 4 5.500v9A1.500 1.500 0 0 0 5.500 16H8"/>',
   camera: '<path d="M4 8h3.500l1.500-2.500h6L16.500 8H20v11H4z"/><circle cx="12" cy="13" r="3.200"/>',
+  image: '<rect x="3" y="5" width="18" height="14" rx="2.500"/><path d="M3 16.500l5-5 4.500 4.500 3-3 5.500 5.500"/><circle cx="15.500" cy="9.500" r="1.500"/>',
   edit: '<path d="M4 20l1-4.500L16.500 4l3.500 3.500L8.500 19zM14 6.500l3.500 3.500"/>',
   trash: '<path d="M4.500 7h15M9.500 7V4.500h5V7M6.500 7l1 13h9l1-13M10 11v5.500M14 11v5.500"/>',
   info: '<circle cx="12" cy="12" r="8.500"/><path d="M12 11v5.500M12 7.500v.5"/>',
@@ -158,10 +159,14 @@ function patch(a, b) {
   kids(a, b);
 }
 function kids(a, b) {
-  const keyed = new Map();
+  const keyed = new Map(), want = new Set();
   for (let c = a.firstChild; c; c = c.nextSibling) { const k = keyOf(c); if (k) keyed.set(k, c); }
+  for (let c = b.firstChild; c; c = c.nextSibling) { const k = keyOf(c); if (k) want.add(k); }
   let at = a.firstChild, n = b.firstChild;
   while (n) {
+    // A part that is leaving goes now. Left where it stood, every part after it was taken out and put back in front of it,
+    // and a part put back starts its entrance again: the whole list blinked after every tick.
+    while (at && keyOf(at) && !want.has(keyOf(at))) { const nx = at.nextSibling; keyed.delete(keyOf(at)); a.removeChild(at); at = nx; }
     const next = n.nextSibling, k = keyOf(n);
     let m = null;
     if (k) m = keyed.get(k) || null;
@@ -177,18 +182,69 @@ function kids(a, b) {
 }
 function into(host, html) { const t = document.createElement('template'); t.innerHTML = html; kids(host, t.content); }
 
-// Numbers that count up to their new value instead of jumping. <b data-roll="1535" data-keep>1,535</b>
+// A number rolls from the value on screen, so a second change in the middle of a roll carries on from where it is. A number
+// inside [data-wait] holds while XP is still flying to it (ui.motes) and rolls when it lands; data-delay starts it later.
 function rolls() {
   for (const n of $$('[data-roll]')) {
     const to = Number(n.dataset.roll);
-    if (n._v == null) { if (n.dataset.from == null || calm.matches) { n._v = to; continue; } n._v = Number(n.dataset.from); }
+    if (n._v == null) { if (n.dataset.from == null || calm.matches) { n._v = n._d = to; continue; } n._v = n._d = Number(n.dataset.from); }
     if (n._v === to) continue;
-    if (calm.matches) { n._v = to; n.textContent = fmt(to); continue; }
-    const from = n._v, t0 = performance.now(), dur = clamp(Math.abs(to - from) * 14, 420, 1100);
+    const show = v => (n.dataset.scale ? E.num(Math.round(v) / Number(n.dataset.scale)) : fmt(v));
+    if (calm.matches) { n._v = n._d = to; n.textContent = show(to); continue; }
+    if (ui.motes > 0 && n.closest('[data-wait]')) continue;
+    const from = n._d, dur = clamp(Math.abs(to - from) * 14, 420, 1100), t0 = performance.now() + (Number(n.dataset.delay) || 0);
     n._v = to;
-    const step = t => { if (n._v !== to) return; const k = Math.min(1, (t - t0) / dur); n.textContent = fmt(from + (to - from) * (1 - Math.pow(1 - k, 3))); if (k < 1) requestAnimationFrame(step); };
+    const step = t => { if (n._v !== to) return; const k = clamp((t - t0) / dur, 0, 1); n._d = from + (to - from) * (1 - Math.pow(1 - k, 3)); n.textContent = show(k < 1 ? n._d : to); if (k < 1) requestAnimationFrame(step); else n._d = to; };
     requestAnimationFrame(step);
   }
+}
+// A quick springy swell of one part, played by the browser beside the page's own classes, so a redraw cannot cut it short.
+const swell = (node, k, ms) => { if (node && node.animate && !calm.matches) node.animate([{ transform: 'scale(1)' }, { transform: `scale(${k || 1.18})`, offset: .4 }, { transform: 'scale(1)' }], { duration: ms || 360, easing: 'cubic-bezier(.34,1.56,.64,1)' }); };
+// XP flies from where it was earned to the XP chip, or to a pill at the top when the chip is out of sight, and the number
+// rolls only when it lands. Gains that land close together add up in the pill.
+let pillT = 0;
+function mote(from, xp, done, behind) {
+  const land = () => { ui.motes = Math.max(0, ui.motes - 1); if (!ui.motes) rolls(); if (done) done(); };
+  const r = from && from.getBoundingClientRect(), chip = $('#xpchip'), c = chip && chip.getBoundingClientRect();
+  ui.motes++;
+  if (!r || !r.width || calm.matches || !document.body.animate) { setTimeout(land, 0); return; }
+  const seen = c && c.width && c.bottom > 4 && c.top < window.innerHeight && (behind || !root.classList.contains('covered'));
+  let to = c, pill = null;
+  if (!seen) {
+    pill = $('#xppill');
+    if (!pill) {
+      pill = document.createElement('div'); pill.id = 'xppill'; pill.className = 'xppill'; pill.setAttribute('aria-hidden', 'true');
+      pill.innerHTML = `${ic('spark')}<b>+0</b><span>XP</span>`; pill._n = 0; document.body.appendChild(pill);
+      pill.animate([{ opacity: 0, transform: 'translate(-50%,-12px) scale(.9)' }, { opacity: 1, transform: 'translate(-50%,0)' }], { duration: 220, easing: 'cubic-bezier(.2,.8,.2,1)' });
+    }
+    to = pill.getBoundingClientRect();
+  }
+  const x0 = r.left + r.width / 2, y0 = r.top + r.height / 2, x1 = to.left + to.width / 2, y1 = to.top + to.height / 2;
+  const o = document.createElement('div'), i = document.createElement('div');
+  o.className = 'mote'; i.className = 'mote-in'; i.innerHTML = `<b>+${xp} XP</b><i></i>`; o.appendChild(i);
+  o.style.left = x0 + 'px'; o.style.top = y0 + 'px';
+  document.body.appendChild(o);
+  // A short rise from the check, then a curved flight: across on one easing, up on another, so the path bends.
+  i.animate([{ transform: 'translate(-50%,-50%) scale(.7)', opacity: 0 }, { transform: 'translate(-50%,-50%) translateY(-22px) scale(1.12)', opacity: 1, offset: .7 }, { transform: 'translate(-50%,-50%) translateY(-22px) scale(1)', opacity: 1 }], { duration: 140, easing: 'cubic-bezier(.34,1.56,.64,1)', fill: 'forwards' });
+  setTimeout(() => {
+    const fly = { duration: 460, fill: 'forwards' };
+    o.animate([{ transform: 'translateX(0)' }, { transform: `translateX(${x1 - x0}px)` }], Object.assign({ easing: 'cubic-bezier(.4,0,.2,1)' }, fly));
+    const a = i.animate([{ transform: 'translate(-50%,-50%) translateY(-22px) scale(1)' }, { transform: `translate(-50%,-50%) translateY(${y1 - y0}px) scale(.35)` }], Object.assign({ easing: 'cubic-bezier(.6,0,.4,1)' }, fly));
+    i.firstChild.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 160, fill: 'forwards' });
+    a.finished.catch(() => {}).then(() => {
+      o.parentNode && o.parentNode.removeChild(o);
+      if (pill) {
+        pill._n += xp; const b = $('b', pill); if (b) b.textContent = '+' + pill._n; swell(pill, 1.12, 300);
+        clearTimeout(pillT);
+        pillT = setTimeout(() => { const p = pill; p.animate([{ opacity: 1 }, { opacity: 0, transform: 'translate(-50%,-10px)' }], { duration: 240, fill: 'forwards' }).finished.then(() => { if (p.parentNode) p.parentNode.removeChild(p); }); }, 900);
+      } else if (chip) {
+        swell(chip, 1.18, 360);
+        chip.animate([{ boxShadow: '0 0 0 0 rgba(213,218,255,0)' }, { boxShadow: '0 0 0 6px rgba(213,218,255,.5)', offset: .35 }, { boxShadow: '0 0 0 12px rgba(213,218,255,0)' }], { duration: 300 });
+      }
+      buzz('land');
+      land();
+    });
+  }, 140);
 }
 
 // ---------- sound and touch ----------
@@ -224,10 +280,33 @@ const sfx = {
   bad: () => tone(160, 0, .26, 'sawtooth', .045),
   step: () => tone(440, 0, .04, 'sine', .03),
 };
-// A buzz: through the native app's own haptics where the page runs inside one, otherwise the browser's vibration.
+// What a moment feels like, by name: [the iPhone's kind of tap, its weight, the vibration pattern a browser gets instead].
+// An iPhone has no vibration for a web page and no motor to run for a number of milliseconds, only taps of a kind, so the
+// app asks for those through its native bridge where it has one. A light tap within 80 ms of another is dropped, so a run
+// of quick ticks stays crisp instead of buzzy; nothing is ever queued to play later.
+const HAPTIC = {
+  tick: ['impact', 'MEDIUM', 14], land: ['impact', 'LIGHT', 8], step: ['impact', 'LIGHT', 6], select: ['impact', 'LIGHT', 6], undo: ['impact', 'LIGHT', 8],
+  skip: ['impact', 'LIGHT', 10], penalty: ['notification', 'WARNING', [30, 40, 30]], success: ['notification', 'SUCCESS', [12, 60, 18]],
+  stamp: ['impact', 'HEAVY', 30], level: ['impact', 'HEAVY', 30], kill: ['impact', 'HEAVY', [30, 30, 60]], card: ['impact', 'LIGHT', 8], ach: ['impact', 'MEDIUM', 14],
+  fail: ['notification', 'ERROR', [60, 60, 120]],
+};
+let lastTap = 0;
+function nativeTap(h) {
+  const c = window.Capacitor;
+  if (!c || typeof c.nativePromise !== 'function' || !Array.isArray(c.PluginHeaders) || !c.PluginHeaders.some(x => x && x.name === 'Haptics')) return false;
+  if (typeof c.getPlatform === 'function' && c.getPlatform() !== 'ios') return false;
+  c.nativePromise('Haptics', h[0], h[0] === 'impact' ? { style: h[1] } : { type: h[1] }).catch(() => {});
+  return true;
+}
 const buzz = p => {
   if ((S && !S.settings.haptic) || !touched()) return;
-  try { if (Shell && Shell.haptic) Shell.haptic(p); else if (navigator.vibrate) navigator.vibrate(p); } catch (e) {}
+  const h = typeof p === 'string' ? HAPTIC[p] : null; if (typeof p === 'string' && !h) return;
+  const at = performance.now(); if (h && h[1] === 'LIGHT' && at - lastTap < 80) return; lastTap = at;
+  try {
+    if (h && nativeTap(h)) return;
+    const pat = h ? h[2] : p;
+    if (typeof Shell !== 'undefined' && Shell && Shell.haptic) Shell.haptic(pat); else if (navigator.vibrate) navigator.vibrate(pat);
+  } catch (e) {}
 };
 
 // ---------- sparks: one canvas over everything, used for bursts only ----------
@@ -303,6 +382,8 @@ const ui = {
   ob: null,                                       // the opening flow, while it runs
   open: {},                                       // small things that are folded open
   seen: 0,                                        // the day of the program the page last drew, to notice a new one
+  motes: 0,                                       // XP still flying to the chip: the chip's number waits for it
+  settling: new Map(),                            // ticked tasks held in place in the To do list until they fold away together
 };
 const PAGES = {}, SHEETS = {}, MODALS = {}, TABS = {}, acts = {}, ins = {};
 let drawing = false;
@@ -314,12 +395,16 @@ function render() {
     into(el.app, flow ? obView() : `<div class="tabview t-${ui.tab}" data-key="tab-${ui.tab}">${TABS[ui.tab]()}</div>`);
     el.nav.hidden = !!flow;
     if (!flow) into(el.nav, navHtml());
+    el.pages.classList.toggle('has', !flow && ui.pages.some(p => !p.out));
     into(el.pages, flow ? '' : ui.pages.map((p, i) => `<section class="page p-${p.id}${p.out ? ' out' : ''}" data-key="page-${i}-${p.id}" style="z-index:${10 + i}">${PAGES[p.id](p)}</section>`).join(''));
     let layer = '';
     if (ui.sheet) layer += `<div class="scrim${ui.sheet.out ? ' out' : ''}" data-key="scrim" data-act="closeSheet"></div><section class="sheet s-${ui.sheet.id}${ui.sheet.out ? ' out' : ''}" data-key="sheet-${ui.sheet.id}" role="dialog" aria-modal="true"><i class="grab" data-act="closeSheet"></i>${SHEETS[ui.sheet.id](ui.sheet)}</section>`;
     if (ui.modal) layer += `<section class="modal m-${ui.modal.id}${ui.modal.out ? ' out' : ''}" data-key="modal-${ui.modal.n}" role="dialog" aria-modal="true">${MODALS[ui.modal.id](ui.modal)}</section>`;
     into(el.layer, layer);
     root.classList.toggle('flow', !!flow);
+    const bd = $('#backdrop'), oa = flow && ui.ob ? obArt(ui.ob) : 'hero', f = focusOf(oa);
+    if (bd.dataset.art !== oa) { bd.dataset.art = oa; bd.style.setProperty('--obart', `url(${art(oa)})`); bd.style.setProperty('--obpos', oa === 'hero' ? '58% 30%' : `${f[0]}% ${f[1]}%`); }
+    root.classList.toggle('looking', !!(ui.ob && ui.ob.step === 'look'));
     root.classList.toggle('covered', !!(ui.pages.length || ui.sheet || ui.modal));
     rolls();
     for (const img of $$('img[data-photo]')) if (!img.getAttribute('src')) photos.get(img.dataset.photo).then(u => { if (u && img.isConnected) img.src = u; });
@@ -381,6 +466,78 @@ document.addEventListener('keydown', e => {
   if (e.key === 'Escape') { if (ui.modal) { if (!ui.modal.sticky) closeModal(); } else if (ui.sheet) closeSheet(); else if (ui.pages.length) closePage(); }
   if (e.key === 'Enter' && e.target.matches && e.target.matches('input[data-enter]')) { const fn = acts[e.target.dataset.enter]; if (fn) { e.preventDefault(); fn(e.target); } }
 });
+
+// ---------- a sheet follows a finger down, and a page follows a finger from the left edge ----------
+// Touch events, because the web view's own panning cancels pointer events. Only a drag that has begun stops the page from
+// scrolling. Both move through the `translate` property, set from a value on the layer that holds them (the page's own
+// markup is redrawn, the layer's is not), so their keyframes, which own `transform`, carry on from wherever the finger let go.
+const velocity = pts => { const t = performance.now(), a = pts.find(p => t - p[0] <= 80) || pts[0], b = pts[pts.length - 1]; return a && b && b[0] > a[0] ? (b[1] - a[1]) / (b[0] - a[0]) : 0; };
+(() => {
+  let d = null;
+  const set = (y, k) => { el.layer.style.setProperty('--sy', y + 'px'); el.layer.style.setProperty('--so', String(k)); };
+  el.layer.addEventListener('touchstart', e => {
+    const sh = e.target.closest('.sheet');
+    d = null;
+    if (!sh || sh.classList.contains('out') || root.classList.contains('typing') || e.touches.length > 1 || e.target.closest('input, textarea, [data-swipe]')) return;
+    const grab = !!e.target.closest('.grab, .sh-art');
+    if (!grab && sh.scrollTop > 0) return;
+    const t = e.touches[0];
+    d = { sh, x: t.clientX, y: t.clientY, grab, on: false, dy: 0, h: sh.offsetHeight, pts: [] };
+  }, { passive: true });
+  el.layer.addEventListener('touchmove', e => {
+    if (!d) return;
+    const t = e.touches[0], dx = t.clientX - d.x, dy = t.clientY - d.y;
+    if (!d.on) {
+      if (Math.abs(dy) < 6 && Math.abs(dx) < 6) return;
+      if (Math.abs(dx) > Math.abs(dy) || (dy < 0 && !d.grab) || (!d.grab && d.sh.scrollTop > 0)) { d = null; return; }
+      d.on = true; d.sh.classList.add('drag');
+    }
+    if (e.cancelable) e.preventDefault();
+    d.dy = dy >= 0 ? dy : Math.max(-12, dy * .18);                  // down follows the finger; up gives a little and stops
+    d.pts.push([performance.now(), t.clientY]); if (d.pts.length > 8) d.pts.shift();
+    set(d.dy, 1 - .9 * Math.max(0, d.dy) / d.h);
+  }, { passive: false });
+  const end = () => {
+    if (!d || !d.on) { d = null; return; }
+    const s = d; d = null; s.sh.classList.remove('drag');
+    if (s.dy > Math.min(120, s.h * .3) || velocity(s.pts) > .5) { closeSheet().then(() => set(0, 1)); return; }
+    s.sh.classList.add('back'); set(0, 1); setTimeout(() => s.sh.classList.remove('back'), 300);
+  };
+  el.layer.addEventListener('touchend', end, { passive: true });
+  el.layer.addEventListener('touchcancel', end, { passive: true });
+})();
+(() => {
+  let d = null;
+  const set = (x, w, ms) => { el.pages.style.setProperty('--pt', (ms || 0) + 'ms'); el.pages.style.setProperty('--px', x + 'px'); el.pages.style.setProperty('--pdim', String(.35 * (1 - x / w))); };
+  el.pages.addEventListener('touchstart', e => {
+    d = null;
+    const top = ui.pages[ui.pages.length - 1], t = e.touches[0];
+    if (!top || top.out || wide.matches || e.touches.length > 1 || ui.sheet || ui.modal) return;
+    const sal = parseFloat(getComputedStyle(root).getPropertyValue('--sal')) || 0;
+    if (t.clientX > 20 + sal) return;
+    d = { top, x: t.clientX, y: t.clientY, on: false, dx: 0, w: window.innerWidth, pts: [] };
+  }, { passive: true });
+  el.pages.addEventListener('touchmove', e => {
+    if (!d) return;
+    const t = e.touches[0], dx = t.clientX - d.x, dy = t.clientY - d.y;
+    if (!d.on) { if (Math.abs(dx) < 10 && Math.abs(dy) < 10) return; if (!(Math.abs(dx) > 10 && Math.abs(dx) > 1.5 * Math.abs(dy))) { d = null; return; } d.on = true; root.classList.add('swiping'); }
+    if (e.cancelable) e.preventDefault();
+    d.dx = Math.max(0, dx); d.pts.push([performance.now(), t.clientX]); if (d.pts.length > 8) d.pts.shift();
+    set(d.dx, d.w);
+  }, { passive: false });
+  const end = () => {
+    if (!d || !d.on) { d = null; return; }
+    const s = d; d = null; root.classList.remove('swiping');
+    const v = velocity(s.pts);
+    if (s.dx > s.w * .33 || v > .45) {
+      const ms = clamp((s.w - s.dx) / Math.max(v, 1.1), 140, 300);
+      set(s.w, s.w, ms); sfx.step();
+      setTimeout(() => { const i = ui.pages.indexOf(s.top); if (i >= 0) ui.pages.splice(i, 1); render(); set(0, s.w); }, ms);
+    } else set(0, s.w, clamp(s.dx / Math.max(v, 1.1), 160, 280));
+  };
+  el.pages.addEventListener('touchend', end, { passive: true });
+  el.pages.addEventListener('touchcancel', end, { passive: true });
+})();
 
 // ---------- the keyboard and the visible area (an iPhone moves the page under a keyboard, and can leave it moved) ----------
 const isField = n => !!n && (n.tagName === 'TEXTAREA' || (n.tagName === 'INPUT' && !['checkbox', 'radio', 'file', 'button', 'submit', 'range'].includes(n.type)));
