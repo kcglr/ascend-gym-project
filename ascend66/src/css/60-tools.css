@@ -28,7 +28,7 @@
 .preset b { font: 900 28px/.9 var(--disp); font-stretch: 78%; font-variant-numeric: tabular-nums; }
 .preset small { font: 600 9px/1 var(--mono); letter-spacing: .05em; text-transform: uppercase; color: var(--mut); }
 .preset.on { background: var(--cream); color: var(--oncr); border-color: #fff; box-shadow: 0 3px 0 var(--creamd); }
-.preset.on small { color: rgba(16, 16, 26, .66); }
+.preset.on small { color: rgba(34, 19, 26, .66); }
 
 /* a session that is running: one thing in the middle of the screen */
 .tool.run { justify-items: center; gap: 20px; padding-top: 16px; text-align: center; }
@@ -80,7 +80,7 @@
 /* rep counter */
 .counter { justify-items: stretch; }
 .pad { position: relative; justify-self: center; display: grid; place-content: center; justify-items: center; gap: 8px; width: min(78vw, 320px); aspect-ratio: 1; margin: 10px 0 14px; border-radius: 50%; text-align: center;
-  background: radial-gradient(circle at 50% 28%, #35364d, #1a1a29 72%); border: 1px solid var(--line2); box-shadow: 0 10px 0 #000, 0 26px 50px rgba(0, 0, 0, .6), inset 0 2px 0 rgba(255, 255, 255, .08); transition: transform .08s var(--out), box-shadow .08s var(--out); }
+  background: radial-gradient(circle at 50% 28%, #4b3b56, #2f2539 72%); border: 1px solid var(--line2); box-shadow: 0 10px 0 #000, 0 26px 50px rgba(0, 0, 0, .6), inset 0 2px 0 rgba(255, 255, 255, .08); transition: transform .08s var(--out), box-shadow .08s var(--out); }
 .pad:active { transform: translateY(8px); box-shadow: 0 2px 0 #000, 0 10px 24px rgba(0, 0, 0, .6), inset 0 2px 0 rgba(255, 255, 255, .08); }
 .pad b { font: 900 clamp(88px, 31vw, 124px)/.86 var(--disp); font-stretch: 72%; font-variant-numeric: tabular-nums; }
 .pad small { font: 600 11px/1.2 var(--mono); letter-spacing: .08em; text-transform: uppercase; color: var(--mut); }

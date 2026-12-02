@@ -1,7 +1,7 @@
 /* ---------- the opening: a poster, the questions, the rating, the program ---------- */
 .ob { position: relative; flex: 1 0 auto; display: flex; flex-direction: column; width: 100%; max-width: var(--col); margin: 0 auto; animation: obin .45s var(--out) both; }
 .ob-welcome { justify-content: flex-end; overflow: hidden; animation: fade .6s both; }
-.ob-art { position: absolute; inset: 0; background-size: cover; background-position: 58% 28%; transform-origin: 58% 40%; animation: kenburns 22s ease-in-out infinite alternate; }
+.ob-art { position: absolute; inset: 0; isolation: isolate; background-size: cover; background-position: 58% 28%; transform-origin: 58% 40%; animation: kenburns 22s ease-in-out infinite alternate; }
 .ob-shade { position: absolute; inset: 0; background: linear-gradient(180deg, rgba(var(--bgr), .6) 0%, rgba(var(--bgr), 0) 20%, rgba(var(--bgr), .1) 46%, rgba(var(--bgr), .7) 78%, var(--bg) 98%); }
 .embers { position: absolute; inset: 0; overflow: hidden; pointer-events: none; mix-blend-mode: screen; }
 .embers::before, .embers::after { content: ""; position: absolute; left: 0; right: 0; top: 0; height: 200%; background-repeat: repeat-y; background-size: 100% 50%;
@@ -18,7 +18,7 @@
 .ob-copy { position: relative; display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; padding: 84px max(22px, var(--sar)) calc(var(--sab) + 18px) max(22px, var(--sal)); background: linear-gradient(rgba(var(--bgr), 0), rgba(var(--bgr), .8) 96px, var(--bg) 62%); }
 .ob-copy > * { animation: obin .6s var(--out) both; }
 .ob-copy > :nth-child(2) { animation-delay: .08s; } .ob-copy > :nth-child(3) { animation-delay: .16s; } .ob-copy > :nth-child(4) { animation-delay: .26s; } .ob-copy > :nth-child(5) { animation-delay: .34s; } .ob-copy > :nth-child(6) { animation-delay: .4s; }
-.ob-copy .lead { color: #c6c9de; max-width: 34ch; }
+.ob-copy .lead { color: #ead8d3; max-width: 34ch; }
 .ob-copy .key.big { margin-top: 6px; }
 .ob-copy .link { justify-self: center; padding: 4px; }
 .ob-top { position: sticky; top: 0; z-index: 3; display: grid; grid-template-columns: 42px 1fr; align-items: center; gap: 12px; padding: calc(var(--sat) + 10px) var(--edge-r) 12px var(--edge-l); background: linear-gradient(var(--bg) 74%, rgba(var(--bgr), 0)); }
@@ -68,7 +68,7 @@
 .herocard { position: relative; display: grid; align-content: end; gap: 3px; min-height: 128px; padding: 14px; border-radius: 17px; overflow: hidden; isolation: isolate; border: 1px solid var(--line2); text-align: left; transition: border-color .2s, box-shadow .2s, transform .12s; }
 .herocard:active { transform: scale(.985); }
 .herocard .pic { z-index: -2; left: 30%; }
-.herocard .shade { z-index: -1; background: linear-gradient(90deg, var(--p1) 26%, rgba(19, 19, 30, .78) 52%, rgba(19, 19, 30, .1)); }
+.herocard .shade { z-index: -1; background: linear-gradient(90deg, var(--p1) 26%, rgba(var(--p1r), .78) 52%, rgba(var(--p1r), .1)); }
 .herocard b { font: 900 25px/1 var(--disp); font-stretch: 72%; text-transform: uppercase; }
 .herocard small { max-width: 27ch; font-size: 13px; line-height: 1.35; color: var(--mut); }
 .herocard .tag { position: static; justify-self: start; margin-bottom: 4px; }
@@ -90,7 +90,7 @@
 
 .mode { position: relative; display: grid; gap: 7px; width: 100%; padding: 16px; border-radius: 19px; overflow: hidden; isolation: isolate; background: var(--p1); border: 1px solid var(--line2); text-align: left; transition: border-color .2s, box-shadow .2s; }
 .mode .pic { z-index: -2; opacity: .9; }
-.mode .shade { z-index: -1; background: linear-gradient(90deg, rgba(19, 19, 30, .96) 36%, rgba(19, 19, 30, .7) 72%, rgba(19, 19, 30, .42)); }
+.mode .shade { z-index: -1; background: linear-gradient(90deg, rgba(var(--p1r), .96) 36%, rgba(var(--p1r), .7) 72%, rgba(var(--p1r), .42)); }
 .mode > b { display: flex; align-items: center; gap: 8px; padding-right: 60px; font: 900 24px/1 var(--disp); font-stretch: 72%; text-transform: uppercase; }
 .mode p, .mode li { font-size: 13.5px; line-height: 1.45; color: var(--mut); }
 .mode ul { display: grid; gap: 4px; }

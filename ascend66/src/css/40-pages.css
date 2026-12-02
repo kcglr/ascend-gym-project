@@ -5,10 +5,10 @@ button.classcard:active { transform: scale(.985); }
 .classcard .shade { z-index: -1; background: linear-gradient(180deg, rgba(var(--bgr), .1), rgba(var(--bgr), .93) 82%), linear-gradient(90deg, rgba(var(--bgr), .55), transparent 70%); }
 .classcard .mono { color: var(--or2); text-shadow: 0 1px 8px rgba(0, 0, 0, .8); }
 .classcard > b { font: 900 42px/.94 var(--disp); font-stretch: 66%; text-transform: uppercase; }
-.classcard > em { max-width: 27ch; font-size: 14px; line-height: 1.35; color: #c6c9de; }
+.classcard > em { max-width: 27ch; font-size: 14px; line-height: 1.35; color: #ead8d3; }
 .ov { position: absolute; top: 14px; right: 14px; display: grid; justify-items: end; gap: 2px; text-shadow: 0 2px 14px rgba(0, 0, 0, .8); }
 .ov b { font: 900 46px/.86 var(--disp); font-stretch: 100%; font-variant-numeric: tabular-nums; }
-.ov small { font: 600 9.5px/1 var(--mono); letter-spacing: .06em; text-transform: uppercase; color: #c6c9de; }
+.ov small { font: 600 9.5px/1 var(--mono); letter-spacing: .06em; text-transform: uppercase; color: #ead8d3; }
 .lvl { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 12px; padding: 12px 14px; border-radius: 16px; background: var(--p1); border: 1px solid var(--line); }
 .lv-t { display: grid; gap: 5px; min-width: 0; }
 .lv-t b { font: 800 16px/1 var(--disp); }
@@ -59,7 +59,7 @@ button.classcard:active { transform: scale(.985); }
 .aline.dim .ic { color: var(--dim); }
 .wbars { display: grid; grid-template-columns: repeat(7, 1fr); gap: 8px; height: 138px; }
 .wbars div { display: grid; grid-template-rows: 1fr auto auto; justify-items: center; gap: 5px; min-height: 0; }
-.wbars i { align-self: end; width: 100%; max-width: 32px; height: calc(var(--p) * 100%); min-height: 3px; border-radius: 7px 7px 3px 3px; background: linear-gradient(var(--cream), #9a9db5); transition: height .8s var(--out); }
+.wbars i { align-self: end; width: 100%; max-width: 32px; height: calc(var(--p) * 100%); min-height: 3px; border-radius: 7px 7px 3px 3px; background: linear-gradient(var(--cream), #c4aaa6); transition: height .8s var(--out); }
 .wbars .top i { background: linear-gradient(var(--or2), var(--or)); box-shadow: 0 0 16px rgba(var(--org), .5); }
 .wbars .na i { background: var(--p3); }
 .wbars b { font: 700 11px/1 var(--mono); color: var(--mut); }
@@ -77,7 +77,7 @@ button.classcard:active { transform: scale(.985); }
 .moodrow { display: grid; grid-template-columns: repeat(14, 1fr); gap: 4px; margin-bottom: 10px; }
 .moodrow i { --mh: 0%; --mc: var(--p3); display: grid; place-items: end center; height: 54px; border-radius: 7px; background: linear-gradient(0deg, var(--mc) var(--mh), var(--p2) var(--mh)); }
 .moodrow b { padding-bottom: 4px; font: 600 8.5px/1 var(--mono); color: var(--dim); }
-.moodrow .m1 { --mh: 22%; --mc: var(--rd); } .moodrow .m2 { --mh: 40%; --mc: var(--or2); } .moodrow .m3 { --mh: 58%; --mc: #8386a0; } .moodrow .m4 { --mh: 78%; --mc: #a8d98a; } .moodrow .m5 { --mh: 100%; --mc: var(--gr); }
+.moodrow .m1 { --mh: 22%; --mc: var(--rd); } .moodrow .m2 { --mh: 40%; --mc: var(--or2); } .moodrow .m3 { --mh: 58%; --mc: #a38f98; } .moodrow .m4 { --mh: 78%; --mc: #a8d98a; } .moodrow .m5 { --mh: 100%; --mc: var(--gr); }
 .moodrow i[class] b { color: var(--oncr); }
 .moodrow .m1 b { color: #fff; }
 .sugrow, .tiprow { display: flex; gap: 10px; margin: 0 -16px; padding: 0 16px 4px; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; -webkit-overflow-scrolling: touch; }
@@ -88,7 +88,7 @@ button.classcard:active { transform: scale(.985); }
 .sug .shade { z-index: -1; background: linear-gradient(180deg, rgba(var(--bgr), .3), rgba(var(--bgr), .95) 68%); }
 .sug .mono { color: var(--or2); }
 .sug > b { font: 900 23px/1.05 var(--disp); font-stretch: 84%; }
-.sug > p:not(.mono) { font-size: 13.5px; line-height: 1.42; color: #c6c9de; }
+.sug > p:not(.mono) { font-size: 13.5px; line-height: 1.42; color: #ead8d3; }
 .sug .key { min-height: 40px; font-size: 12px; }
 .tip { flex: 0 0 78%; scroll-snap-align: center; display: grid; align-content: start; gap: 7px; padding: 14px; border-radius: 16px; background: var(--p1); border: 1px solid var(--line); border-left: 3px solid var(--hue); }
 .tip .mono { display: flex; align-items: center; gap: 6px; color: var(--hue); }

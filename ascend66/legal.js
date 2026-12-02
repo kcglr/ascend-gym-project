@@ -17,27 +17,27 @@ const shell = (title, lead, body) => `<!doctype html>
 <title>${esc(title)} · Ascend 66</title>
 <meta name="description" content="${esc(lead)}">
 <meta name="color-scheme" content="dark">
-<meta name="theme-color" content="#0a0a12">
+<meta name="theme-color" content="#1b1422">
 <link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png">
 <style>
 @font-face { font-family: "Saira"; font-weight: 100 900; font-stretch: 50% 125%; font-display: swap; src: url(${font('saira-latin.woff2')}) format("woff2"); }
 * { box-sizing: border-box; margin: 0; }
-html { background: #0a0a12; color: #eef0fa; font: 16px/1.6 "Figtree", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; -webkit-text-size-adjust: 100%; }
-body { min-height: 100vh; padding: 0 max(20px, env(safe-area-inset-right)) 64px max(20px, env(safe-area-inset-left)); background: radial-gradient(120% 420px at 50% -120px, rgba(179, 188, 255, .16), transparent 70%) no-repeat; }
+html { background: #1b1422; color: #fff4ec; font: 16px/1.6 "Figtree", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; -webkit-text-size-adjust: 100%; }
+body { min-height: 100vh; padding: 0 max(20px, env(safe-area-inset-right)) 64px max(20px, env(safe-area-inset-left)); background: radial-gradient(120% 420px at 50% -120px, rgba(255, 168, 130, .16), transparent 70%) no-repeat; }
 main { max-width: 680px; margin: 0 auto; }
 header { display: flex; align-items: center; gap: 10px; padding: 26px 0 34px; }
 header a { display: flex; align-items: center; gap: 10px; color: inherit; text-decoration: none; font: 800 15px/1 "Saira", sans-serif; font-stretch: 100%; letter-spacing: .14em; text-transform: uppercase; }
-header a b { background: linear-gradient(100deg, #9fe0ff, #b5b9ff 46%, #eab6ee); -webkit-background-clip: text; background-clip: text; color: transparent; }
-header img { width: 30px; height: 30px; border-radius: 8px; box-shadow: 0 0 24px rgba(179, 188, 255, .45); }
+header a b { background: linear-gradient(100deg, #ffd27a, #ff9a8b 46%, #d39bff); -webkit-background-clip: text; background-clip: text; color: transparent; }
+header img { width: 30px; height: 30px; border-radius: 8px; box-shadow: 0 0 24px rgba(255, 168, 130, .45); }
 h1 { font: 900 clamp(34px, 9vw, 52px)/.95 "Saira", sans-serif; font-stretch: 62%; text-transform: uppercase; letter-spacing: .01em; }
-.lead { margin: 14px 0 6px; font-size: 18px; color: #eef0fa; }
-.date { font: 12px/1 ui-monospace, "SF Mono", Menlo, monospace; letter-spacing: .12em; text-transform: uppercase; color: #8c8fa8; margin-bottom: 30px; }
-section { padding: 18px 0; border-top: 1px solid rgba(232, 235, 252, .12); }
-h2 { font: 800 17px/1.25 "Saira", sans-serif; font-stretch: 100%; margin-bottom: 8px; color: #d5daff; }
-p { color: #c4c7dc; }
+.lead { margin: 14px 0 6px; font-size: 18px; color: #fff4ec; }
+.date { font: 12px/1 ui-monospace, "SF Mono", Menlo, monospace; letter-spacing: .12em; text-transform: uppercase; color: #a8949c; margin-bottom: 30px; }
+section { padding: 18px 0; border-top: 1px solid rgba(255, 240, 230, .12); }
+h2 { font: 800 17px/1.25 "Saira", sans-serif; font-stretch: 100%; margin-bottom: 8px; color: #ffd0b0; }
+p { color: #ead8d3; }
 p + p { margin-top: 10px; }
-a { color: #c3caff; text-underline-offset: 3px; }
-footer { margin-top: 30px; padding-top: 18px; border-top: 1px solid rgba(232, 235, 252, .12); font-size: 13.5px; color: #8c8fa8; }
+a { color: #ffc4a3; text-underline-offset: 3px; }
+footer { margin-top: 30px; padding-top: 18px; border-top: 1px solid rgba(255, 240, 230, .12); font-size: 13.5px; color: #a8949c; }
 footer a { color: inherit; }
 </style>
 </head>

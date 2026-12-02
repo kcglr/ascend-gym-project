@@ -44,7 +44,7 @@
 .xbars b { position: absolute; left: 0; right: 0; bottom: 0; text-align: center; font: 600 9px/1 var(--mono); color: var(--dim); }
 .xbars .now b { color: var(--or2); }
 .avg { position: absolute; left: 0; right: 0; bottom: calc(18px + var(--avg) * (100% - 18px)); border-top: 1px dashed var(--line2); pointer-events: none; }
-.avg span { position: absolute; left: 0; bottom: 3px; padding: 2px 5px; border-radius: 5px; background: rgba(19, 19, 30, .86); font: 600 9px/1 var(--mono); letter-spacing: .05em; text-transform: uppercase; color: var(--mut); }
+.avg span { position: absolute; left: 0; bottom: 3px; padding: 2px 5px; border-radius: 5px; background: rgba(var(--p1r), .86); font: 600 9px/1 var(--mono); letter-spacing: .05em; text-transform: uppercase; color: var(--mut); }
 
 .board { display: grid; gap: 6px; }
 .bdiv { display: flex; align-items: center; gap: 8px; margin-top: 10px; font: 800 12px/1 var(--disp); font-stretch: 100%; letter-spacing: .09em; text-transform: uppercase; color: var(--c1); }

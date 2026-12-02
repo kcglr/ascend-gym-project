@@ -18,7 +18,7 @@
 .say .mend b { color: var(--ink); }
 
 /* ----- the choice: Hold or Climb ----- */
-.arccard { display: grid; gap: 12px; padding: 14px; border-radius: 20px; background: linear-gradient(160deg, rgba(240, 192, 83, .09), rgba(19, 19, 30, .6) 46%); border: 1px solid rgba(240, 192, 83, .3); animation: cardin .5s var(--out) both; }
+.arccard { display: grid; gap: 12px; padding: 14px; border-radius: 20px; background: linear-gradient(160deg, rgba(240, 192, 83, .09), rgba(var(--p1r), .6) 46%); border: 1px solid rgba(240, 192, 83, .3); animation: cardin .5s var(--out) both; }
 .arccard .sub, .look-next .sub { margin-top: -6px; color: var(--mut); font-size: 13.5px; line-height: 1.45; }
 .arch { font: 900 26px/1.02 var(--disp); font-stretch: 80%; text-transform: uppercase; text-wrap: balance; }
 .arcmodes { display: grid; gap: 8px; }
@@ -53,7 +53,7 @@
 .pausebox .pic { z-index: -2; opacity: .75; }
 .pausebox .shade { z-index: -1; background: linear-gradient(180deg, rgba(var(--bgr), .15), rgba(var(--bgr), .93) 70%); }
 .pausebox h3 { font: 900 38px/1 var(--disp); font-stretch: 66%; text-transform: uppercase; }
-.pausebox p:not(.pill) { color: #c6c9de; }
+.pausebox p:not(.pill) { color: #ead8d3; }
 .pausebox .pill { justify-self: start; }
 .paused .hd .chip.fire .ic { color: var(--dim); }
 
