@@ -25,7 +25,7 @@ function fillIn(name, template, parts) {
 }
 
 // The page is one script: what the app knows, its rules, then the screens in the order they build on each other.
-const UI = ['core', 'look', 'onboard', 'home', 'pages', 'league', 'tools', 'main'];
+const UI = ['core', 'look', 'onboard', 'home', 'arcs', 'pages', 'league', 'tools', 'main'];
 const cut = f => read(f).split('if (typeof module')[0].trimEnd();
 const app = [cut('src/data.js'), cut('src/engine.js'), '(() => {\n"use strict";\n' + UI.map(f => read('src/ui/' + f + '.js').trimEnd()).join('\n\n') + '\n})();'].join('\n\n');
 // The screens share one scope, so a name declared twice or a slip of the pen stops the build here, not in the browser.
@@ -50,6 +50,7 @@ for (const h of Object.values(D.HABITS)) wanted.add(h.art);
 for (const c of Object.values(D.CLASSES)) wanted.add(c.art);
 for (const b of D.BOOKS) wanted.add(b.art);
 for (const l of D.LIFTS) wanted.add(l.art);
+for (const n of Object.keys(D.EXTRA_ART).concat(D.CLASSIC_ART)) wanted.add(n);           // the painting picker of a task
 for (const m of app.matchAll(/\bart\(\s*'([a-z0-9-]+)'/g)) wanted.add(m[1]);
 for (const n of wanted) if (!have.has(n)) problems.push('the page asks for assets/' + n + '.webp, which does not exist');
 for (const n of have) if (!wanted.has(n)) problems.push('assets/' + n + '.webp is not used by the page');

@@ -15,47 +15,47 @@ const D66 = (() => {
   // from/to are picked by the answer to the question named in `ask` (index 0 = furthest from the goal).
   // stat: how one completion is shared between the five stats. step: what one tap on the logger adds.
   const HABITS = {
-    wake:     { name: 'Wake up early', art: 'wake', icon: 'sun', kind: 'time', diff: 2, freq: 7, core: 1, stat: { dis: .7, con: .3 }, ask: 'wake', from: [600, 540, 465, 405], to: [420, 420, 390, 360], round: 15,
+    wake:     { name: 'Wake up early', art: 't-wake', icon: 'sun', kind: 'time', diff: 2, freq: 7, core: 1, stat: { dis: .7, con: .3 }, ask: 'wake', from: [600, 540, 465, 405], to: [420, 420, 390, 360], round: 15,
                 why: 'The first promise of the day. Keep it and the rest of the list feels lighter.' },
-    water:    { name: 'Drink water', art: 'water', icon: 'drop', kind: 'count', unit: 'L', diff: 1, freq: 7, core: 1, stat: { str: .5, dis: .5 }, ask: 'water', from: [1, 1.5, 2, 2.5], to: [2.5, 2.5, 3, 3], round: .25, step: .25,
+    water:    { name: 'Drink water', art: 't-water', icon: 'drop', kind: 'count', unit: 'L', diff: 1, freq: 7, core: 1, stat: { str: .5, dis: .5 }, ask: 'water', from: [1, 1.5, 2, 2.5], to: [2.5, 2.5, 3, 3], round: .25, step: .25,
                 why: 'Energy, skin, appetite and headaches all get easier with enough water.' },
-    run:      { name: 'Run', art: 'run', icon: 'shoe', kind: 'count', unit: 'km', diff: 3, freq: 3, core: 1, stat: { str: .6, dis: .4 }, ask: 'move', from: [1, 2, 3, 4], to: [5, 5, 6, 8], round: .5, step: .5,
+    run:      { name: 'Run', art: 't-run', icon: 'shoe', kind: 'count', unit: 'km', diff: 3, freq: 3, core: 1, stat: { str: .6, dis: .4 }, ask: 'move', from: [1, 2, 3, 4], to: [5, 5, 6, 8], round: .5, step: .5,
                 why: 'Nothing clears a head like distance. Slow is fine. Stopping is fine. Starting is the task.' },
-    pushups:  { name: 'Push-ups', art: 'strength', icon: 'dumbbell', kind: 'count', unit: 'reps', diff: 2, freq: 7, core: 1, stat: { str: .8, dis: .2 }, ask: 'move', from: [8, 12, 20, 30], to: [40, 50, 70, 100], round: 1, step: 5, tool: 'counter',
+    pushups:  { name: 'Push-ups', art: 't-pushups', icon: 'dumbbell', kind: 'count', unit: 'reps', diff: 2, freq: 7, core: 1, stat: { str: .8, dis: .2 }, ask: 'move', from: [8, 12, 20, 30], to: [40, 50, 70, 100], round: 1, step: 5, tool: 'counter',
                 why: 'No gym, no kit, no excuse. Split them through the day if you need to.' },
-    meditate: { name: 'Meditate', art: 'meditate', icon: 'lotus', kind: 'count', unit: 'min', diff: 1, freq: 7, core: 1, stat: { foc: .6, wis: .4 }, ask: 'focus', from: [3, 4, 5, 8], to: [10, 12, 15, 20], round: 1, step: 1, tool: 'calm',
+    meditate: { name: 'Meditate', art: 't-meditate', icon: 'lotus', kind: 'count', unit: 'min', diff: 1, freq: 7, core: 1, stat: { foc: .6, wis: .4 }, ask: 'focus', from: [3, 4, 5, 8], to: [10, 12, 15, 20], round: 1, step: 1, tool: 'calm',
                 why: 'Sitting still on purpose trains the same muscle that resists the next distraction.' },
-    read:     { name: 'Read', art: 'read', icon: 'book', kind: 'count', unit: 'pages', diff: 1, freq: 7, core: 1, stat: { wis: .8, foc: .2 }, ask: 'read', from: [5, 8, 12, 20], to: [20, 25, 30, 40], round: 1, step: 5,
+    read:     { name: 'Read', art: 't-read', icon: 'book', kind: 'count', unit: 'pages', diff: 1, freq: 7, core: 1, stat: { wis: .8, foc: .2 }, ask: 'read', from: [5, 8, 12, 20], to: [20, 25, 30, 40], round: 1, step: 5,
                 why: 'Twenty pages a day is about twenty books a year.' },
-    screen:   { name: 'Cut screen time', art: 'phone', icon: 'phone', kind: 'time', diff: 2, freq: 7, core: 1, stat: { foc: .6, dis: .4 }, ask: 'phone', from: [420, 330, 240, 150], to: [180, 150, 120, 90], round: 15, span: 1,
+    screen:   { name: 'Cut screen time', art: 't-screen', icon: 'phone', kind: 'time', diff: 2, freq: 7, core: 1, stat: { foc: .6, dis: .4 }, ask: 'phone', from: [420, 330, 240, 150], to: [180, 150, 120, 90], round: 15, span: 1,
                 why: 'Every hour you take back from the feed goes to something on this list.' },
-    cold:     { name: 'Cold shower', art: 'shower', icon: 'snow', kind: 'count', unit: 'sec', diff: 3, freq: 2, core: 1, stat: { dis: .5, con: .5 }, ask: 'grit', from: [15, 20, 30, 45], to: [90, 120, 150, 180], round: 5, step: 15,
+    cold:     { name: 'Cold shower', art: 't-cold', icon: 'snow', kind: 'count', unit: 'sec', diff: 3, freq: 2, core: 1, stat: { dis: .5, con: .5 }, ask: 'grit', from: [15, 20, 30, 45], to: [90, 120, 150, 180], round: 5, step: 15,
                 why: 'Thirty seconds of choosing the hard thing, before the day has asked for anything.' },
-    sleep:    { name: 'Lights out', art: 'sleep', icon: 'moon', kind: 'time', diff: 2, freq: 7, stat: { dis: .6, foc: .4 }, ask: 'sleep', from: [1530, 1500, 1440, 1380], to: [1410, 1410, 1380, 1350], round: 15,
+    sleep:    { name: 'Lights out', art: 't-sleep', icon: 'moon', kind: 'time', diff: 2, freq: 7, stat: { dis: .6, foc: .4 }, ask: 'sleep', from: [1530, 1500, 1440, 1380], to: [1410, 1410, 1380, 1350], round: 15,
                 why: 'Tomorrow is built the night before. Sleep is where the training lands.' },
-    journal:  { name: 'Journal', art: 'desk', icon: 'feather', kind: 'check', diff: 1, freq: 7, stat: { wis: .6, con: .4 },
+    journal:  { name: 'Journal', art: 't-journal', icon: 'feather', kind: 'check', diff: 1, freq: 7, stat: { wis: .6, con: .4 },
                 why: 'Three lines are enough to see the day clearly. It is ticked for you when you write in the Journal tab.' },
-    deepwork: { name: 'Deep work', art: 'desk', icon: 'target', kind: 'count', unit: 'min', diff: 3, freq: 5, stat: { foc: .8, dis: .2 }, ask: 'focus', from: [20, 25, 40, 60], to: [60, 75, 90, 120], round: 5, step: 5, tool: 'focus',
+    deepwork: { name: 'Deep work', art: 't-deepwork', icon: 'target', kind: 'count', unit: 'min', diff: 3, freq: 5, stat: { foc: .8, dis: .2 }, ask: 'focus', from: [20, 25, 40, 60], to: [60, 75, 90, 120], round: 5, step: 5, tool: 'focus',
                 why: 'One block, one task, phone in another room. This is where the real work gets done.' },
-    walk:     { name: 'Walk', art: 'run', icon: 'steps', kind: 'count', unit: 'steps', diff: 1, freq: 7, stat: { str: .5, dis: .5 }, ask: 'move', from: [3000, 4000, 6000, 8000], to: [8000, 8000, 10000, 12000], round: 500, step: 1000,
+    walk:     { name: 'Walk', art: 't-walk', icon: 'steps', kind: 'count', unit: 'steps', diff: 1, freq: 7, stat: { str: .5, dis: .5 }, ask: 'move', from: [3000, 4000, 6000, 8000], to: [8000, 8000, 10000, 12000], round: 500, step: 1000,
                 why: 'The easiest training there is, and the one most people skip.' },
-    workout:  { name: 'Train', art: 'strength', icon: 'dumbbell', kind: 'count', unit: 'min', diff: 3, freq: 3, stat: { str: .8, con: .2 }, ask: 'move', from: [15, 20, 30, 40], to: [40, 45, 60, 60], round: 5, step: 5, tool: 'lift',
+    workout:  { name: 'Train', art: 't-workout', icon: 'dumbbell', kind: 'count', unit: 'min', diff: 3, freq: 3, stat: { str: .8, con: .2 }, ask: 'move', from: [15, 20, 30, 40], to: [40, 45, 60, 60], round: 5, step: 5, tool: 'lift',
                 why: 'Lift, pull, push, carry. Strong is a skill and it is trained like one.' },
-    situps:   { name: 'Sit-ups', art: 'strength', icon: 'dumbbell', kind: 'count', unit: 'reps', diff: 2, freq: 7, stat: { str: .8, dis: .2 }, ask: 'move', from: [8, 12, 20, 30], to: [40, 50, 70, 100], round: 1, step: 5, tool: 'counter',
+    situps:   { name: 'Sit-ups', art: 't-situps', icon: 'dumbbell', kind: 'count', unit: 'reps', diff: 2, freq: 7, stat: { str: .8, dis: .2 }, ask: 'move', from: [8, 12, 20, 30], to: [40, 50, 70, 100], round: 1, step: 5, tool: 'counter',
                 why: 'A strong middle holds everything else up.' },
-    squats:   { name: 'Squats', art: 'strength', icon: 'dumbbell', kind: 'count', unit: 'reps', diff: 2, freq: 7, stat: { str: .8, dis: .2 }, ask: 'move', from: [10, 15, 25, 35], to: [40, 50, 70, 100], round: 1, step: 5, tool: 'counter',
+    squats:   { name: 'Squats', art: 't-squats', icon: 'dumbbell', kind: 'count', unit: 'reps', diff: 2, freq: 7, stat: { str: .8, dis: .2 }, ask: 'move', from: [10, 15, 25, 35], to: [40, 50, 70, 100], round: 1, step: 5, tool: 'counter',
                 why: 'Legs first. They are the biggest engine you have.' },
-    stretch:  { name: 'Stretch', art: 'meditate', icon: 'lotus', kind: 'count', unit: 'min', diff: 1, freq: 7, stat: { str: .5, foc: .5 }, ask: 'move', from: [3, 4, 5, 8], to: [10, 10, 12, 15], round: 1, step: 1,
+    stretch:  { name: 'Stretch', art: 't-stretch', icon: 'lotus', kind: 'count', unit: 'min', diff: 1, freq: 7, stat: { str: .5, foc: .5 }, ask: 'move', from: [3, 4, 5, 8], to: [10, 10, 12, 15], round: 1, step: 1,
                 why: 'Ten minutes a day buys back years of moving well.' },
-    protein:  { name: 'Eat protein', art: 'meal', icon: 'bowl', kind: 'count', unit: 'g', diff: 2, freq: 7, stat: { str: .7, dis: .3 }, ask: 'move', from: [60, 70, 80, 100], to: [100, 110, 120, 140], round: 5, step: 10, tool: 'fuel',
+    protein:  { name: 'Eat protein', art: 't-protein', icon: 'bowl', kind: 'count', unit: 'g', diff: 2, freq: 7, stat: { str: .7, dis: .3 }, ask: 'move', from: [60, 70, 80, 100], to: [100, 110, 120, 140], round: 5, step: 10, tool: 'fuel',
                 why: 'Training breaks muscle down. Protein is what builds it back.' },
-    nosugar:  { name: 'No added sugar', art: 'meal', icon: 'bowl', kind: 'check', diff: 2, freq: 7, stat: { dis: .6, str: .4 },
+    nosugar:  { name: 'No added sugar', art: 't-nosugar', icon: 'bowl', kind: 'check', diff: 2, freq: 7, stat: { dis: .6, str: .4 },
                 why: 'Not forever. Just today. Then again tomorrow.' },
-    study:    { name: 'Study', art: 'desk', icon: 'book', kind: 'count', unit: 'min', diff: 2, freq: 5, stat: { wis: .6, foc: .4 }, ask: 'focus', from: [15, 20, 25, 30], to: [45, 45, 60, 60], round: 5, step: 5, tool: 'focus',
+    study:    { name: 'Study', art: 't-study', icon: 'book', kind: 'count', unit: 'min', diff: 2, freq: 5, stat: { wis: .6, foc: .4 }, ask: 'focus', from: [15, 20, 25, 30], to: [45, 45, 60, 60], round: 5, step: 5, tool: 'focus',
                 why: 'A skill is a habit that went on long enough.' },
-    bed:      { name: 'Make your bed', art: 'wake', icon: 'bed', kind: 'check', diff: 1, freq: 7, stat: { dis: .8, con: .2 },
+    bed:      { name: 'Make your bed', art: 't-bed', icon: 'bed', kind: 'check', diff: 1, freq: 7, stat: { dis: .8, con: .2 },
                 why: 'One small finished thing before breakfast.' },
-    phonebed: { name: 'Phone down before bed', art: 'phone', icon: 'phone', kind: 'count', unit: 'min', diff: 2, freq: 7, stat: { foc: .5, dis: .5 }, ask: 'phone', from: [15, 15, 20, 30], to: [45, 60, 60, 60], round: 5, step: 15, tool: 'lock',
+    phonebed: { name: 'Phone down before bed', art: 't-phonebed', icon: 'phone', kind: 'count', unit: 'min', diff: 2, freq: 7, stat: { foc: .5, dis: .5 }, ask: 'phone', from: [15, 15, 20, 30], to: [45, 60, 60, 60], round: 5, step: 15, tool: 'lock',
                 why: 'The last screen of the day decides how fast you fall asleep.' },
   };
   // The hero routine: the plan this project started from, kept as one tap.
@@ -275,13 +275,13 @@ const D66 = (() => {
 
   // Suggestions the Insight tab can offer. `need` and `lack` are habits that must or must not be in the plan.
   const SUGGEST = [
-    { id: 'protein', habit: 'protein', need: ['run', 'pushups', 'workout'], lack: ['protein'], title: 'Protein to match the training', why: 'You are training most days now. Recovery is the part you are not tracking yet.' },
+    { id: 'protein', habit: 'protein', need: ['run', 'pushups', 'workout'], lack: ['protein'], title: 'Protein to match the training', why: 'Training is in your plan. Recovery is the part you are not tracking yet.' },
     { id: 'phonebed', habit: 'phonebed', need: ['sleep'], lack: ['phonebed'], title: 'Phone down before bed', why: 'Lights out is in your plan. The last screen of the night decides whether it works.' },
     { id: 'stretch', habit: 'stretch', need: ['run', 'workout', 'pushups'], lack: ['stretch'], title: 'Ten minutes of stretching', why: 'More load needs more recovery. This keeps the next session from hurting.' },
-    { id: 'journal', habit: 'journal', need: [], lack: ['journal'], title: 'Three lines at night', why: 'People who write the day down notice their own patterns sooner.' },
+    { id: 'journal', habit: 'journal', need: [], lack: ['journal'], title: 'Three lines at night', why: 'Three lines a night, and in a few weeks you can read back what helped and what did not.' },
     { id: 'walk', habit: 'walk', need: [], lack: ['walk', 'run'], title: 'A daily walk', why: 'There is no cardio in your plan. This is the easiest way in.' },
-    { id: 'deepwork', habit: 'deepwork', need: ['meditate', 'screen'], lack: ['deepwork', 'study'], title: 'One block of deep work', why: 'Your focus habits are holding. Point them at something that matters.' },
-    { id: 'bed', habit: 'bed', need: ['wake'], lack: ['bed'], title: 'Make your bed', why: 'You are getting up on time. Add one small finished thing straight after.' },
+    { id: 'deepwork', habit: 'deepwork', need: ['meditate', 'screen'], lack: ['deepwork', 'study'], title: 'One block of deep work', why: 'You already train your focus. Point it at something that matters.' },
+    { id: 'bed', habit: 'bed', need: ['wake'], lack: ['bed'], title: 'Make your bed', why: 'Waking early is in your plan. Add one small finished thing straight after.' },
     { id: 'read', habit: 'read', need: [], lack: ['read', 'study'], title: 'A few pages a day', why: 'Nothing in your plan feeds Wisdom yet.' },
   ];
   const TIPS = [
@@ -419,6 +419,12 @@ const D66 = (() => {
     ],
   };
 
-  return { STATS, HABITS, HERO, HERO_TO, QUIZ, BASE, GOAL_STAT, GOAL_HABITS, FIX, PACE, CLASSES, ACH, TIERS, QUOTES, RARITY, SHADOWS, BOSSES, GEAR, SLOTS, LEAGUE, RIVALS, SUGGEST, TIPS, FOCUS, CALM, BOOKS, LIFTS, FOODS, MOODS, LEGAL };
+
+  // Every painting a task can wear. Each habit has its own (art: 't-<habit>'); the eight extras are for a player's own
+  // tasks and sit with the stat named here. The eleven older scenes stay in the picker as Classic. Prompts and jobs:
+  // art/task-prompts.md.
+  const EXTRA_ART = { 't-x-cook': 'dis', 't-x-plants': 'dis', 't-x-sketch': 'foc', 't-x-learn': 'wis', 't-x-cycle': 'str', 't-x-swim': 'str', 't-x-rope': 'con', 't-x-music': 'con' };
+  const CLASSIC_ART = ['run', 'strength', 'meditate', 'read', 'water', 'wake', 'shower', 'sleep', 'phone', 'desk', 'meal'];
+  return { STATS, HABITS, EXTRA_ART, CLASSIC_ART, HERO, HERO_TO, QUIZ, BASE, GOAL_STAT, GOAL_HABITS, FIX, PACE, CLASSES, ACH, TIERS, QUOTES, RARITY, SHADOWS, BOSSES, GEAR, SLOTS, LEAGUE, RIVALS, SUGGEST, TIPS, FOCUS, CALM, BOOKS, LIFTS, FOODS, MOODS, LEGAL };
 })();
 if (typeof module !== 'undefined') module.exports = D66;
