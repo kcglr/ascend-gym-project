@@ -106,11 +106,6 @@ button.check:active { transform: scale(.86); }
 .later > p:not(.lab) { display: flex; align-items: center; gap: 9px; padding: 10px 12px; border-radius: 12px; border: 1px dashed var(--line2); font-size: 13.5px; color: var(--mut); }
 .later .ic { width: 15px; height: 15px; color: var(--dim); }
 .later p b { margin-right: 5px; color: var(--ink); }
-.done66 { gap: 14px; }
-.finale { position: relative; display: grid; align-content: end; justify-items: start; gap: 8px; min-height: 380px; padding: 20px; border-radius: 22px; overflow: hidden; isolation: isolate; border: 1px solid rgba(var(--or2g), .4); }
-.finale .pic { z-index: -2; }
-.finale .shade { z-index: -1; background: linear-gradient(180deg, rgba(10, 10, 18, 0) 22%, rgba(10, 10, 18, .96) 84%); }
-.finale .pill { justify-self: start; }
 
 @keyframes cardin { from { opacity: 0; transform: translateY(12px) scale(.985); } }
 @keyframes checkpop { 40% { transform: scale(1.28) rotate(-6deg); } }

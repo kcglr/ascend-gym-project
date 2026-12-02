@@ -18,7 +18,7 @@ function obDraft(o) {
 
 OB.welcome = () => `<section class="ob ob-welcome" data-key="ob-welcome">
   <i class="ob-art" style="background-image:url(${art('hero')})"></i><i class="ob-shade"></i><i class="embers"></i>
-  <div class="ob-brand">${logo()}<span>ASCEND <b>66</b></span></div>
+  <div class="ob-brand">${logo()}<span>Better by <b>Day</b></span></div>
   <div class="ob-copy">
     <p class="eyebrow">A 66-day program</p>
     <h1 class="poster">Sixty-six days.<br><em>One new baseline.</em></h1>
@@ -108,8 +108,8 @@ OB.modes = o => `<section class="ob ob-modes" data-key="ob-modes">${obTop(o)}
     <p class="eyebrow">Last step</p>
     <h1 class="h-q">How do you want to play?</h1>
     <button class="mode${o.char ? ' on' : ''}" data-act="obMode:char" aria-pressed="${o.char}">${cover('boss')}<i class="shade"></i><span class="sw"><i></i></span><b>Character Mode</b><p>Every day a shadow of an old habit shows up. Your tasks are the hits. Do three quarters of the day and it falls. A boss waits at the end of each week, and what they drop is yours to wear.</p></button>
-    <button class="mode hard${o.hard ? ' on' : ''}" data-act="obMode:hard" aria-pressed="${o.hard}"><span class="sw"><i></i></span><b>${ic('skull')} Hard Mode</b><ul><li>Miss a day and the run starts over at Day 1.</li><li>You get one pass. It is used on your first miss.</li><li>The program cannot be edited once it starts.</li><li>Skipping a task costs 10 XP.</li><li>It cannot be switched off.</li></ul></button>
-    <p class="why">${ic('clock')}<span>A new day starts at <b>4:00 in the morning</b>. The program cannot be paused, and two tasks a day keep the streak alive.</span></p>
+    <button class="mode hard${o.hard ? ' on' : ''}" data-act="obMode:hard" aria-pressed="${o.hard}"><span class="sw"><i></i></span><b>${ic('skull')} Hard Mode</b><ul><li>Miss a day and the run starts over at Day 1.</li><li>You get one pass. It is used on your first miss. No pauses, and no mending a missed day.</li><li>The program cannot be edited once it starts.</li><li>Skipping a task costs 10 XP.</li><li>It cannot be switched off.</li></ul></button>
+    <p class="why">${ic('clock')}<span>A new day starts at <b>4:00 in the morning</b>. Two tasks a day keep the streak alive. A missed day can be mended the next day, and the program can be paused when life gets in the way.</span></p>
   </div>
   <div class="ob-foot"><button class="key or big" data-act="obGo">Start Day 1 ${ic('right')}</button></div>
 </section>`;
@@ -173,7 +173,7 @@ const BEFORE = KEY + '.before-restore';
 const runDay = (s, at) => clamp(E.today(s, at), 1, s.program.len);
 function applyBackup(raw, sure) {
   const text = String(raw == null ? '' : raw).trim(), s = E.load(text);
-  if (!s || !s.program) { toast(`${ic('ban')} That is not an Ascend 66 backup, or it is damaged.`, 'bad', 3600); sfx.bad(); return false; }
+  if (!s || !s.program) { toast(`${ic('ban')} That is not a backup from Better by Day, or it is damaged.`, 'bad', 3600); sfx.bad(); return false; }
   const was = realSave(), real = was && was.program && !was.sample;
   if (real && !sure) {
     let at = null; try { const o = JSON.parse(text); if (o && typeof o.exportedAt === 'string' && /^\d{4}-\d{2}-\d{2}/.test(o.exportedAt)) at = o.exportedAt.slice(0, 10); } catch (e) {}

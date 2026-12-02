@@ -1,4 +1,4 @@
-# The App Store kit of Ascend 66
+# The App Store kit of Better by Day
 
 What the listing in App Store Connect is filled in from, and the rules that keep the app free of other
 people's work.

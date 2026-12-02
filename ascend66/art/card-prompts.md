@@ -39,3 +39,22 @@ In the two Strength pictures he wears a black sleeveless hooded top with the sam
 | `card-con-2` | emerald green, dark teal | He stands on a school rooftop at dusk with his back to the viewer, hands in his pockets, facing a towering storm cloud lit green by lightning. Wind pulls at his jacket. He does not step back. | `62ada0eb-ee05-4b77-bf0c-f8a6fc835f3b` |
 | `card-wis` | violet, deep purple | He sits by the window of a nearly empty evening train reading a small paperback, one leg crossed. Violet twilight pours through the window, the city outside in silhouette. | `98e66bc4-0cfe-4177-8bee-16df9228c650` |
 | `card-wis-2` | violet, deep purple | He sits on the floor between tall shelves of an old library at dusk with an open book in one hand. A tall window pours violet evening light down the aisle, one small warm lamp. | `dd4015f6-aa23-4fb3-a83d-6ef75bb95dbb` |
+
+## The keepsake
+
+The painting behind the look back after Day 66 and on the keepsake card, made on 1 Dec 2026 the same way
+(model `z_image`, 3:4, four drafts for 0.6 credits, the second one kept). It is saved at 1000 x 1400 in
+`src/keepsake.jpg`, and `process.py` writes the 800 x 1120 WebP.
+
+> Anime film still, modern Japanese animation. A quiet everyday moment shot like the closing scene of an
+> action series: low camera angle, strong backlight from the rising sun low on the horizon, the figure
+> partly in silhouette with a thin rim of gold light, deep shadows, soft haze in the air, wind in hair and
+> clothes. Clean sharp linework, simple cel shading, soft gradients in the sky, fine film grain, muted
+> colours. A lean young man of about twenty with messy black hair falling over sharp narrow eyes and a
+> calm, quiet expression, wearing a black hooded jacket with thin orange-gold trim, standing at the edge
+> of a city rooftop at dawn after a long run, a towel over one shoulder, looking out over the waking city,
+> his figure in the upper half of the frame. Night indigo sky turning to pale gold at the horizon, pearl
+> white clouds. The lower half of the picture is dark, empty rooftop shadow. No text, no brand marks, no
+> logos, no watermark.
+
+Job: `34b07a2f-8b30-45d2-82b5-182339a45f27`.

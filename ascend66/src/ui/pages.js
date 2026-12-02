@@ -87,7 +87,7 @@ TABS.insight = () => {
   const weak = D.STATS.slice().sort((a, b) => r[a.id] - r[b.id]).map(s => s.id), tips = D.TIPS.slice().sort((a, b) => weak.indexOf(a.stat) - weak.indexOf(b.stat)).slice(0, 4);
   let moods = ''; for (let d = Math.max(1, t - 13); d <= t; d++) { const m = S.days[d] && S.days[d].mood; moods += `<i class="${m ? 'm' + m : ''}"><b>${d}</b></i>`; }
   return `<div class="insight" data-key="insight">${panes(`
-    <header class="thead"><h1>Insight</h1><p>Day ${t} of ${P.len}</p></header>
+    <header class="thead"><h1>Insight</h1><p>Day ${dayNo(P, t)}${P.hold ? '' : ' of ' + P.len}</p></header>
     <button class="classcard" data-act="page:rating">${cover(kl.art)}<i class="shade"></i><span class="mono">Your class</span><b>${kl.name}</b><em>${kl.line}</em><span class="ov"><b data-roll="${E.overall(r)}" data-keep>${E.overall(r)}</b><small>overall${E.overall(r) > E.overall(r0) ? ' · +' + (E.overall(r) - E.overall(r0)) : ''}</small></span></button>
     ${sug.length ? `<section class="sugs" data-key="sugs">${lab('Suggested for you', sug.length > 1 ? sug.length + ' ideas' : '')}<div class="sugrow">${sug.map(s => `<div class="sug" data-key="sug-${s.id}">${s.kind === 'add' ? pic(D.HABITS[s.habit].art, '', .9) + '<i class="shade"></i>' : ''}<p class="mono">${s.kind === 'raise' ? 'Step up' : 'New habit'}</p><b>${esc(s.title)}</b><p>${esc(s.why)}</p><div class="row"><button class="key or" data-act="sugTake:${s.id}">${ic(s.kind === 'raise' ? 'trend' : 'plus')}${s.kind === 'raise' ? 'Raise it' : 'Add it'}</button><button class="key gh" data-act="sugSkip:${s.id}">Not now</button></div></div>`).join('')}</div></section>` : ''}`, `
     <section class="panel">${lab('Tasks completed', due ? `${did} of ${due} · ${upto}` : '')}${lineChart(se.you, plan)}<p class="legend"><i class="you"></i>You<i class="plan"></i>The plan${due ? `<b>${pct(did / due)}</b>` : ''}</p></section>
@@ -200,17 +200,17 @@ acts.setChar = () => { S.program.char = !S.program.char; sfx.tap(); commit(); to
 PAGES.settings = () => {
   const P = S.program, t = today(), set = S.settings, sh = Shell, L = E.level(S.xp), edit = E.canEdit(S), files = !!(sh || filer);
   const tog = (k, name, sub, on) => `<button class="rowbtn tog${on ? ' on' : ''}" data-act="set:${k}" aria-pressed="${!!on}"><span><b>${name}</b><small>${sub}</small></span><i class="sw"><i></i></i></button>`;
-  const WHY = { new: 'replaced by a new program', hard: 'reset by Hard Mode', restart: 'restarted' }, before = beforeRestore();
+  const WHY = { new: 'replaced by a new program', hard: 'reset by Hard Mode', restart: 'restarted', done: 'completed' }, before = beforeRestore();
   const install = !sh ? '' : sh.standalone ? `<div class="rowbtn static">${ic('check')}<span><b>Installed</b><small>You opened this from your home screen.</small></span></div>`
-    : sh.canInstall ? `<button class="rowbtn" data-act="appInstall">${ic('download')}<span><b>Install the app</b><small>Puts Ascend 66 on your home screen, full screen.</small></span>${ic('right')}</button>`
+    : sh.canInstall ? `<button class="rowbtn" data-act="appInstall">${ic('download')}<span><b>Install the app</b><small>Puts Better by Day on your home screen, full screen.</small></span>${ic('right')}</button>`
     : sh.ios ? `<div class="rowbtn static">${ic('share')}<span><b>Add it to your home screen</b><small>In Safari, tap Share, then “Add to Home Screen”. It opens full screen and keeps its data longer.</small></span></div>`
     : `<div class="rowbtn static">${ic('download')}<span><b>Install from the browser menu</b><small>Look for “Install app” or “Add to Home screen”.</small></span></div>`;
   return `${phead('Settings')}<div class="pbody settings">
     ${S.sample ? `<button class="banner" data-act="newProgram">${ic('eye')}<span><b>Sample journey.</b> None of this is yours yet.</span><em>Start my own ${ic('right')}</em></button>` : ''}
     <section>${lab('You')}
       <label class="fl">Name<input class="field" data-in="sName" maxlength="20" value="${esc(S.name)}" autocomplete="off"></label>
-      <div class="facts"><div><b>${Math.min(t, P.len)}</b><span>day</span></div><div><b>${L.n}</b><span>level</span></div><div><b>${fmt(S.xp)}</b><span>XP</span></div><div><b>${S.best}</b><span>best streak</span></div></div>
-      <p class="fine">Started on ${longDate(P.start)}. Day ${P.len} is ${longDate(E.dateOf(S, P.len))}. A new day starts at 4:00.</p>
+      <div class="facts"><div><b>${dayNo(P, Math.min(t, P.len))}</b><span>day</span></div><div><b>${L.n}</b><span>level</span></div><div><b>${fmt(S.xp)}</b><span>XP</span></div><div><b>${S.best}</b><span>best streak</span></div></div>
+      <p class="fine">${(P.arc || 1) > 1 ? `Arc ${P.arc}${P.hold ? ', a Hold,' : ''} started` : 'Started'} on ${longDate(P.start)}. ${P.hold ? `It rolls on by itself on ${longDate(E.dateOf(S, P.len))}.` : `Day ${P.len} is ${longDate(E.dateOf(S, P.len))}.`}${E.pausedDays(P) ? ` ${plural(E.pausedDays(P), 'day')} paused in this arc.` : ''} A new day starts at 4:00.</p>
     </section>
     <section>${lab('Program')}
       ${tog('char', 'Character Mode', 'A shadow every day and a boss every week.', P.char)}
@@ -220,7 +220,7 @@ PAGES.settings = () => {
       <button class="key gh big danger" data-act="restartRun">${ic('refresh')}Restart from Day 1</button>
       <button class="key gh big" data-act="newProgram">${ic('repeat')}Retake the questions</button>
     </section>
-    ${S.past.length ? `<section>${lab('Earlier runs')}${S.past.slice().reverse().map(x => `<div class="rowbtn static">${ic('flag')}<span><b>${runSpan(x)}</b><small>Reached Day ${Number(x.day) || 1} · ${plural(Number(x.tasks) || 0, 'task')} · best streak ${Number(x.best) || 0}${x.hard ? ' · Hard Mode' : ''} · ${esc(WHY[x.why] || String(x.why))}</small></span></div>`).join('')}</section>` : ''}
+    ${S.past.length ? `<section>${lab('Earlier runs')}${S.past.slice().reverse().map(x => { const k = S.keeps.find(y => y.id === x.id); return `<${k ? `button class="rowbtn" data-act="keepOpen:${k.id}"` : 'div class="rowbtn static"'}>${ic(k ? 'crown' : 'flag')}<span><b>${(x.arc || 1) > 1 ? `Arc ${x.arc}${x.hold ? ' · Hold' : ''} · ` : ''}${runSpan(x)}</b><small>Reached Day ${Number(x.day) || 1} · ${plural(Number(x.tasks) || 0, 'task')} · best streak ${Number(x.best) || 0}${x.hard ? ' · Hard Mode' : ''} · ${esc(WHY[x.why] || String(x.why))}</small></span>${k ? ic('right') + '</button>' : '</div>'}`; }).join('')}</section>` : ''}
     <section>${lab('Sound and feel')}
       ${tog('sound', 'Sound', 'Ticks, chimes and the bell.', set.sound)}
       ${tog('haptic', 'Vibration', 'A short buzz on the phones that allow it.', set.haptic)}
@@ -253,7 +253,7 @@ PAGES.settings = () => {
       <button class="rowbtn" data-act="page:credits">${ic('feather')}<span><b>Credits and licences</b><small>Where the pictures, words and fonts come from.</small></span>${ic('right')}</button>
       <a class="rowbtn" href="${D.LEGAL.supportUrl}" target="_blank" rel="noopener">${ic('heart')}<span><b>Help and contact</b><small>Opens the support page in your browser.</small></span>${ic('right')}</a>
     </section>
-    <p class="fine center">Ascend 66. The pictures and words were made for this app.<br>Not medical advice. Check with a doctor before a new exercise plan.</p>
+    <p class="fine center">Better by Day. The pictures and words were made for this app; the quotes are from public-domain books.<br>Not medical advice. Check with a doctor before a new exercise plan.</p>
   </div>`;
 };
 // The small print, from the same text the site's pages are written from (D.LEGAL).
@@ -275,7 +275,7 @@ acts.restartRun = t => {
 };
 // The backup as a file where one can be saved, and always as text: copied, or shown to be copied by hand.
 acts.backupSave = async () => {
-  const name = 'ascend66-' + E.dayKey(Date.now()) + '.json', viewer = !!filer || !!(Shell && Shell.native), how = await saveFile(name, backupText());
+  const name = 'better-by-day-' + E.dayKey(Date.now()) + '.json', viewer = !!filer || !!(Shell && Shell.native), how = await saveFile(name, backupText());
   if (how === 'saved') toast(`${ic('download')} ${viewer ? 'Backup file handed over. Keep it somewhere safe.' : 'Saved as ' + name}`, 'good', 3600);
   else if (how === 'wait') toast(`${ic('clock')} One moment, then try again.`, '', 2600);
   else if (how === 'failed') toast(`${ic('ban')} A file could not be saved here. Copy it as text instead.`, 'bad', 3600);

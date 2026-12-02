@@ -1,14 +1,16 @@
 // ---------- start-up, the clock, and what happens when a day turns over ----------
-MODALS.finale = () => `<div class="mbox clear"><p class="pill">${ic('crown')} Program complete</p><h2 class="stamp"><em>66</em> / 66</h2><p class="mtext">${esc(S.name)}, sixty-six days ago you answered a few questions about yourself. Go and look at the bars now.</p><button class="key or big" data-act="closeModal">See where I landed</button></div>`;
-
 // What the days that passed left behind: said once, in one window, then the small things.
 function afterSettle(ev) {
   if (!ev || !ev.length) return;
   // The window opens only for a real loss or news. A shadow that got away on a kept day is one quiet line.
-  if (ev.some(e => ['missed', 'reset', 'pass', 'seasonEnd', 'hardExit'].includes(e.type))) showModal('away', { ev, enter: () => { if (ev.some(e => e.type === 'reset')) { sfx.bad(); buzz([60, 60, 120]); } } });
+  if (ev.some(e => ['missed', 'reset', 'pass', 'seasonEnd', 'hardExit', 'back'].includes(e.type))) showModal('away', { ev, enter: () => { if (ev.some(e => e.type === 'reset')) { sfx.bad(); buzz([60, 60, 120]); } } });
   else { const gone = ev.filter(e => e.type === 'escaped'); if (gone.length) toast(`${ic('eye')} ${gone.length === 1 ? `<b>${esc(gone[0].foe.name)}</b> got away yesterday.` : `${gone.length} shadows got away.`}`, '', 2200); }
-  // A run that ran out while nobody played ends without a finale; the Today page says so instead.
-  if (ev.some(e => e.type === 'finished' && !e.quiet)) showModal('finale', { enter: () => { sfx.clear(); buzz([30, 40, 30, 40, 120]); fx.confetti(); fx.rise(90); } });
+  // An arc that ended while the app was closed: the next one has begun. Its look back opens if it was not seen on the
+  // last day, unless the last week went unplayed; then the keepsake waits on the Today page.
+  const arcs = ev.filter(e => e.type === 'arc');
+  for (const a of arcs) if (!a.auto) toast(`${ic(a.hold ? 'shield' : 'trend')} ${a.hold ? 'Your Hold goes on' : 'Arc ' + a.arc + ' begins'}.${a.carry ? ` Your ${a.carry}-day streak came along.` : ''}`, 'good', 3600);
+  const last = arcs.filter(a => a.was && !a.was.quiet && a.was.arc === S.program.arc - 1).pop(), k = last && S.keeps.find(x => x.id === last.was.id && !x.seen);
+  if (k && !S.sample) lookOpen(k.id);
   celebrate(ev.filter(e => e.type === 'ach' || e.type === 'level'));
 }
 
@@ -17,13 +19,14 @@ function tick() {
   toolsTick();
   release(); pump();
   if (!S || !S.program || ui.ob) return;
-  const t = E.today(S, now());
+  // A pause that begins or ends at 4:00 changes the page as much as a new day does.
+  const mark = () => String(E.today(S, now())) + (E.paused(S, now()) ? 'p' : ''), t = mark();
   if (!ui.seen) { ui.seen = t; return; }
-  if (t === ui.seen) return;
+  if (t === String(ui.seen)) return;
   const ev = E.settle(S, now());
-  ui.seen = E.today(S, now()); ui.day = 0; ui.filter = 'todo';
+  ui.seen = mark(); ui.day = 0; ui.filter = 'todo';
   commit();
-  if (ui.seen <= S.program.len) toast(`${ic('sun')} A new day. <b>Day ${ui.seen}</b>`, '', 3000);
+  if (!E.paused(S, now())) toast(`${ic('sun')} A new day. <b>Day ${dayNo(S.program, today())}</b>`, '', 3000);
   afterSettle(ev);
 }
 
@@ -32,7 +35,7 @@ function begin() {
   S = readSave();
   if (S && S.program) {
     const ev = E.settle(S, now());
-    ui.seen = E.today(S, now());
+    ui.seen = E.today(S, now()) + (E.paused(S, now()) ? 'p' : '');
     save(); render(); afterSettle(ev);
   } else { ui.ob = obNew(); render(); }
   root.classList.add('ready');

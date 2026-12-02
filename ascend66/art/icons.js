@@ -48,9 +48,9 @@ main { display: grid; justify-items: center; gap: 22px; margin-top: -6vh; }
 .mark { width: 104px; height: 104px; border-radius: 25px; overflow: hidden; box-shadow: 0 7px 0 #7d7f92, 0 0 70px rgba(179, 188, 255, .4); }
 h1 { font: 900 50px/.9 "Saira", sans-serif; font-stretch: 62%; letter-spacing: .01em; text-transform: uppercase; }
 h1 b { position: relative; background: linear-gradient(100deg, #9fe0ff, #b5b9ff 46%, #eab6ee); -webkit-background-clip: text; background-clip: text; color: transparent; }   /* the app's --sheen */
-h1 b::after { content: "66"; position: absolute; inset: 0; z-index: -1; color: transparent; text-shadow: 0 0 34px rgba(179, 188, 255, .6); }   /* its glow, behind the letters */
+h1 b::after { content: "Day"; position: absolute; inset: 0; z-index: -1; color: transparent; text-shadow: 0 0 34px rgba(179, 188, 255, .6); }   /* its glow, behind the letters */
 p { font: 600 10.5px/1 "JetBrains Mono", monospace; letter-spacing: .2em; text-transform: uppercase; color: #9c9fb6; }
-</style><main><div class="mark">${tile(0)}</div><h1>Ascend <b>66</b></h1><p>Sixty-six days. One new baseline.</p></main>`;
+</style><main><div class="mark">${tile(0)}</div><h1>Better by <b>Day</b></h1><p>Sixty-six days. One new baseline.</p></main>`;
 
 // The launch picture of the native app. Every size is a share of the picture's height, so one page serves a
 // phone in portrait, a phone on its side and the square an iPhone cuts its launch screen from (it shows the

@@ -23,7 +23,6 @@
   .pane::-webkit-scrollbar { display: none; }
   .pa { padding: calc(var(--sat) + 16px) var(--fold) calc(var(--sab) + 26px) 18px; }
   .pb { position: relative; padding: calc(var(--sat) + 16px) var(--edge-r) calc(var(--sab) + 26px) var(--fold); }
-  .done66 .pane { gap: 14px; }
   #backdrop { background: radial-gradient(60% 46% at 25% -8%, rgba(var(--org), .15), transparent 62%), radial-gradient(60% 40% at 80% -6%, rgba(var(--acg), .08), transparent 60%), radial-gradient(70% 44% at 100% 108%, rgba(124, 92, 255, .11), transparent 60%), var(--bg); }
   #backdrop::before { content: ""; position: absolute; top: 0; bottom: 0; left: 50%; width: 1px; background: linear-gradient(rgba(232, 235, 252, 0), rgba(232, 235, 252, .1) 18%, rgba(232, 235, 252, .1) 82%, rgba(232, 235, 252, 0)); }
 
@@ -73,6 +72,9 @@
   .flow #app { flex: 1 0 auto; height: auto; }
   .flow #backdrop::before { left: 0; width: 50%; background: linear-gradient(90deg, rgba(10, 10, 18, 0) 62%, rgba(10, 10, 18, .75)), linear-gradient(180deg, rgba(10, 10, 18, .45), rgba(10, 10, 18, 0) 26%, rgba(10, 10, 18, 0) 66%, rgba(10, 10, 18, .7)), url(assets/hero.webp) 58% 30% / cover no-repeat, var(--bg); }
   .flow #backdrop { background: radial-gradient(60% 50% at 75% -10%, rgba(var(--org), .14), transparent 62%), radial-gradient(50% 40% at 100% 108%, rgba(124, 92, 255, .12), transparent 60%), var(--bg); }
+  .looking #backdrop::before { background: linear-gradient(90deg, rgba(10, 10, 18, 0) 62%, rgba(10, 10, 18, .75)), linear-gradient(180deg, rgba(10, 10, 18, .45), rgba(10, 10, 18, 0) 26%, rgba(10, 10, 18, 0) 66%, rgba(10, 10, 18, .7)), url(assets/keepsake.webp) 50% 24% / cover no-repeat, var(--bg); }
+  .ob-top.clear { position: sticky; }
+  .lkcard { width: min(100%, 400px); }
   .ob-welcome { justify-content: center; }
   .ob-welcome .ob-art, .ob-welcome .ob-shade { display: none; }
   .ob-welcome .ob-copy { padding-top: calc(var(--sat) + 76px); padding-left: var(--fold); background: none; }

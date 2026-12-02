@@ -3,23 +3,35 @@ const viewDay = () => { const P = S.program, t = today(); return clamp(ui.day ||
 const isToday = () => viewDay() === today();
 
 function sayLine(day, t, n, done) {
-  if (day > t) return `Day ${day} is ${plural(day - t, 'day')} away. This is what it will ask of you.`;
-  if (day < t) return `${dateText(E.dateOf(S, day))} · ${done} of ${n} done${S.days[day] && S.days[day].bonus ? ' · board cleared' : E.kept(S, day) ? ' · streak kept' : n ? ' · streak broken' : ''}`;
+  const P = S.program;
+  if (day > t) return `Day ${dayNo(P, day)} is ${plural(day - t, 'day')} away. This is what it will ask of you.`;
+  if (day < t) return `${dateText(E.dateOf(S, day))} · ${done} of ${n} done${S.days[day] && S.days[day].bonus ? ' · board cleared' : E.repaired(S, day) ? ' · mended' : E.restDay(S, day) ? ' · rest day' : E.kept(S, day) ? ' · streak kept' : n && E.mendable(S, t) && day === t - 1 ? ' · can still count' : n && E.kept(S, day) === false ? ' · fell short' : ''}`;
   if (!n) return 'Nothing is scheduled today. Rest counts too.';
+  // Yesterday fell short and today can still mend it: that is the one thing to say.
+  if (E.mendable(S, t)) { const need = E.mendNeed(S, t); return `<span class="mend">${ic('undo')}<b>${Math.min(done, need)} of ${need}</b></span> Do ${need} of today’s ${n} and yesterday counts again.`; }
   if (done >= n) return 'Board cleared. The next day starts at 4:00.';
-  if (!done) return day === 1 ? 'Day 1 is light on purpose. Start with the easiest one.' : 'Start with the easiest one. Two done keeps the streak.';
+  if (E.inBack(P, t) && !done) return `Welcome back. A lighter board today, and a little more each day until it is whole.`;
+  if (!done) return day === 1 && (P.arc || 1) === 1 ? 'Day 1 is light on purpose. Start with the easiest one.' : P.hold ? `Two done keeps the streak.${restLeft(t) ? ' This week’s free rest day is still unused.' : ''}` : 'Start with the easiest one. Two done keeps the streak.';
   if (done === 1 && n > 1) return 'One down. One more locks in the streak.';
   return `Streak is safe. ${n - done} to go for a clean board.`;
 }
-// The 66 days as a strip of ticks: gold for a cleared board, white for a kept streak, red for a miss.
+// In a Hold: whether this 7-day block still has its free rest day.
+function restLeft(t) { const P = S.program; if (!P.hold || P.hard) return false; for (let d = E.blockStart(P, t); d < t; d++) if (E.restDay(S, d)) return false; return true; }
+// The 66 days as a strip of ticks: gold for a cleared board, white for a kept streak, red for a miss, an outline for a miss
+// that today can still mend, dashes for a free rest day. A Hold shows the 7-day block of the day instead.
+const stripRange = (P, day) => { if (!P.hold) return [1, P.len]; const a = E.blockStart(P, day); return [a, Math.min(P.len, a + 6 - ((P.week || 0) && a === 1 ? (P.week || 0) : 0))]; };
+function tickOf(d, t) {
+  if (d > t) return 'f';
+  if (d === t) return E.paused(S, now()) ? 'n h' : 'n';
+  if (S.days[d] && S.days[d].bonus) return 'c';
+  const k = E.kept(S, d);
+  return k ? 'k' : k === false ? (d === t - 1 && E.mendable(S, t) ? 'p' : 'm') : E.restDay(S, d) ? 'z' : 'r';
+}
 function strip(day, t) {
-  const P = S.program;
+  const P = S.program, [a, b] = stripRange(P, day);
   let out = '';
-  for (let d = 1; d <= P.len; d++) {
-    const k = d < t ? (S.days[d] && S.days[d].bonus ? 'c' : E.kept(S, d) ? 'k' : E.kept(S, d) === false ? 'm' : 'r') : d === t ? 'n' : 'f';
-    out += `<i class="${k}${d === day ? ' v' : ''}${d % 7 === 0 ? ' w' : ''}"></i>`;
-  }
-  return `<div class="strip" data-act="strip" role="slider" aria-label="Day" aria-valuemin="1" aria-valuemax="${P.len}" aria-valuenow="${day}">${out}</div>`;
+  for (let d = a; d <= b; d++) out += `<i class="${tickOf(d, t)}${d === day ? ' v' : ''}${!P.hold && d % 7 === 0 ? ' w' : ''}"></i>`;
+  return `<div class="strip${P.hold ? ' seven' : ''}" data-act="strip" role="slider" aria-label="Day" aria-valuemin="${dayNo(P, a)}" aria-valuemax="${dayNo(P, b)}" aria-valuenow="${dayNo(P, day)}">${out}</div>`;
 }
 function taskCard(x, day, t) {
   const tk = x.t, s = x.s, h = E.H(tk), id = tk.id, live = day === t, st = E.taskStreak(S, id, Math.min(day, t)), prog = E.progressText(tk, day, s.v);
@@ -48,8 +60,8 @@ function rail(t) {
 }
 
 TABS.home = () => {
-  const P = S.program, t = today();
-  if (t > P.len) return finishedView();
+  const P = S.program, t = Math.min(today(), P.len);
+  if (E.paused(S, now())) return pausedHome(t);
   const day = viewDay(), live = day === t, tasks = E.tasksOn(S, day).map(x => ({ t: x, s: E.status(S, day, x) }));
   const g = { todo: tasks.filter(x => x.s.st === 'todo'), done: tasks.filter(x => x.s.st === 'done'), skip: tasks.filter(x => x.s.st === 'skip') };
   const list = g[ui.filter] || g.todo, later = P.tasks.filter(x => !x.end && (x.start || 1) > day).sort((a, b) => a.start - b.start);
@@ -75,37 +87,22 @@ TABS.home = () => {
         <button class="key sq" data-act="page:settings" aria-label="Settings">${ic('gear')}</button>
       </div>
       <div class="dayrow">
-        <h1 class="day"><span>Day</span> <b data-roll="${day}" data-keep>${day}</b> <em>/ ${P.len}</em></h1>
+        <h1 class="day"><span>Day</span> <b data-roll="${dayNo(P, day)}" data-keep>${dayNo(P, day)}</b> ${dayTag(P)}</h1>
         <div class="arrows"><button class="key sq" data-act="day:-1" aria-label="Previous day"${day <= 1 ? ' disabled' : ''}>${ic('left')}</button><button class="key sq" data-act="day:1" aria-label="Next day"${day >= P.len ? ' disabled' : ''}>${ic('right')}</button></div>
       </div>
       ${strip(day, t)}
       <p class="say">${live ? '' : `<button class="backnow" data-act="day:0">${ic('undo')}Today</button>`}${sayLine(day, t, tasks.length, g.done.length)}</p>
     </header>
-    ${live ? rail(t) : ''}`, `
+    ${live ? arcCard() || rail(t) : ''}`, `
     <div class="segs"><div class="seg-row">${seg('todo', 'To do')}${seg('done', 'Done')}${seg('skip', 'Skipped')}</div><button class="key sq cr" data-act="sheet:add" aria-label="Add a task">${ic('plus')}</button></div>
     <div class="list" data-key="list-${ui.filter}-${day}">${body}</div>
     ${ui.filter === 'todo' && later.length ? `<div class="later">${lab('Opening soon')}${later.slice(0, 3).map(x => `<p>${ic('lock')}<span><b>Day ${x.start}</b> ${esc(E.title(x, x.start))}</span></p>`).join('')}</div>` : ''}`)}
   </div>`;
 };
 
-function finishedView() {
-  const c = E.counts(S, now()), r0 = E.ratings(S, 'day1'), r1 = E.ratings(S, 'now'), kl = E.klass(r1);
-  let kept = 0, clear = 0; for (let d = 1; d <= S.program.len; d++) { if (E.kept(S, d)) kept++; if (S.days[d] && S.days[d].bonus) clear++; }
-  const last = E.lastActive(S), quiet = last < S.program.len - 6;
-  return `<div class="home done66" data-key="home-done">${panes(`
-    ${quiet ? `<div class="finale">${cover('hero')}<i class="shade"></i><p class="pill">${ic('clock')} The 66 days are behind you</p><h1 class="poster"><em>${last}</em> / 66</h1><p class="lead">${esc(S.name)}, the run went on without you after Day ${last}. Everything you did is kept. A new program starts from where you are now.</p></div>`
-      : `<div class="finale">${cover('hero')}<i class="shade"></i><p class="pill">${ic('crown')} Program complete</p><h1 class="poster"><em>66</em> / 66</h1><p class="lead">${esc(S.name)}, you made it to the end. This is your new baseline.</p></div>`}
-    <div class="facts"><div><b>${kept}</b><span>days kept</span></div><div><b>${clear}</b><span>boards cleared</span></div><div><b>${S.best}</b><span>best streak</span></div><div><b>${E.level(S.xp).n}</b><span>level</span></div></div>`, `
-    <div class="panel">${lab('Day 1 to Day 66', 'Class: ' + kl.name)}${statRows(r1, r0)}</div>
-    <button class="key or big" data-act="newProgram">Start a new program ${ic('right')}</button>
-    <button class="key gh big" data-act="tab:journal">Read the journey</button>
-    <button class="key gh big" data-act="page:settings">Settings and backup</button>`)}
-  </div>`;
-}
-
 acts.filter = (t, k) => { if (ui.filter === k) return; ui.filter = k; sfx.tap(); render(); };
 acts.day = (t, by) => { const d = Number(by) ? clamp(viewDay() + Number(by), 1, S.program.len) : today(); ui.day = d === today() ? 0 : d; ui.filter = 'todo'; sfx.step(); render(); };
-acts.strip = (t, e) => { const r = t.getBoundingClientRect(), d = clamp(Math.ceil(((e.clientX - r.left) / r.width) * S.program.len), 1, S.program.len); ui.day = d === today() ? 0 : d; ui.filter = 'todo'; sfx.step(); render(); };
+acts.strip = (t, e) => { const P = S.program, [a, b] = stripRange(P, viewDay()), r = t.getBoundingClientRect(), d = clamp(a - 1 + Math.ceil(((e.clientX - r.left) / r.width) * (b - a + 1)), a, b); ui.day = d === today() ? 0 : d; ui.filter = 'todo'; sfx.step(); render(); };
 
 // Shrinks a card out of its list before the list is redrawn without it.
 function collapse(node) {
@@ -282,15 +279,22 @@ function flameBig(n) {
   return `<div class="flame-big${n ? ' lit t' + tier : ''}${n > 9 ? ' dd' : ''}" style="--sz:${Math.round(48 + 120 * f)}px"><svg class="fl" viewBox="3 .5 18 18" aria-hidden="true">${tongues}<path class="f" d="${FLAME_D}"/>${n ? `<path class="core" d="${FLAME_CORE}"/>` : ''}</svg>`
     + (embers ? `<i class="embers">${EMBERS.slice(0, embers).map(([x, d]) => `<i style="--x:${x};--d:${d}s"></i>`).join('')}</i>` : '') + (n ? `<b>${n}</b>` : '') + '</div>';
 }
-SHEETS.streak = () => {
-  const t = today(), n = E.streak(S, t), P = S.program, safe = E.kept(S, Math.min(t, P.len)) === true;
+SHEETS.streak = p => {
+  if (p && p.pause) return pausePane();
+  const t = Math.min(today(), S.program.len), n = E.streak(S, t), P = S.program, safe = E.kept(S, t) === true, paused = E.paused(S, now());
   let cells = '';
-  for (let d = 1; d <= P.len; d++) { const k = d < t ? (S.days[d] && S.days[d].bonus ? 'c' : E.kept(S, d) ? 'k' : E.kept(S, d) === false ? 'm' : 'r') : d === t ? (safe ? 'k n' : 'n') : 'f'; cells += `<i class="${k}">${d}</i>`; }
+  for (let d = 1; d <= P.len; d++) { const k = d === t && !paused ? (safe ? 'k n' : 'n') : tickOf(d, t); cells += `<i class="${k}">${dayNo(P, d)}</i>`; }
+  // The milestones: 7, 14, 33 and 66 at first; past 66 the next four marks. Each pays its XP once.
+  let marks = Object.keys(E.MILESTONES).map(Number);
+  if (Math.max(n, S.best) >= 66) { marks = []; for (let m = E.nextMark(Math.max(n, 66) - 1); marks.length < 4; m = E.nextMark(m)) marks.push(m); }
+  const plan = E.planned(S, now()), mend = !paused && E.mendable(S, t);
   return `<div class="sh-body streak">${flameBig(n)}<h2 class="sh-h">${n ? plural(n, 'day') + ' in a row' : 'No streak yet'}</h2>
-    <p class="sub">${safe ? 'Today is safe.' : t <= P.len ? 'Two tasks today keep it alive.' : ''} Your best so far is ${plural(S.best, 'day')}.</p>
-    <div class="miles">${Object.keys(E.MILESTONES).map(m => `<div class="${S.best >= m ? 'got' : ''}"><b>${m}</b><span>+${E.MILESTONES[m]} XP</span></div>`).join('')}</div>
+    <p class="sub">${paused ? 'Paused. It waits for you.' : mend ? `Yesterday can still count: do ${E.mendNeed(S, t)} of today’s tasks.` : safe ? 'Today is safe.' : 'Two tasks today keep it alive.'} Your best so far is ${plural(S.best, 'day')}.</p>
+    <div class="miles">${marks.map(m => `<div class="${S.marks[m] || S.best >= m ? 'got' : ''}"><b>${m}</b><span>+${E.markXp(m)} XP</span></div>`).join('')}</div>
     <div class="cal">${cells}</div>
-    <p class="legend"><i class="c"></i>Board cleared<i class="k"></i>Streak kept<i class="m"></i>Missed</p></div>`;
+    <p class="legend"><i class="c"></i>Board cleared<i class="k"></i>Streak kept<i class="m"></i>Missed${P.hold ? '<i class="z"></i>Rest day' : ''}</p>
+    ${plan ? `<p class="line">${ic('pause')}<span>A pause starts tomorrow and runs to ${dateText(plan.to)}.</span><button class="link" data-act="resume">Call it off</button></p>`
+      : E.canPause(S, now()) ? `<button class="key gh big" data-act="pauseOpen">${ic('pause')}Pause the arc</button>` : ''}</div>`;
 };
 
 // ----- the card of the day -----
@@ -330,6 +334,7 @@ PAGES.deck = () => {
   const have = Object.keys(S.deck).length;
   const mini = q => { const r = S.deck[q.id]; return r ? `<button class="dcard r-${D.RARITY[r - 1].id}" data-act="cardOpen:${q.id}" data-key="dq-${q.id}" aria-label="${esc(q.who)}, ${D.RARITY[r - 1].name}">${cardArt(q)}<i class="qveil"></i><i class="qfoil"></i>${gems(r - 1)}<b>${esc(q.who)}</b></button>` : `<div class="dcard no" data-key="dq-${q.id}">${CARD_BACK}${ic('lock')}</div>`; };
   return `${phead('Collection')}<div class="pbody"><p class="sub center">You have drawn <b>${have}</b> of ${D.QUOTES.length} cards. Every line is from a real book, with its author. Tap a card to hold it.</p>
+    ${S.keeps.length ? `<div class="decksec h-go">${lab(ic('crown') + ' Arcs', plural(S.keeps.length, 'keepsake'))}<div class="deck">${S.keeps.map(k => `<button class="dcard kd r-m" data-act="keepOpen:${k.id}" data-key="dk-${k.id}" aria-label="Arc ${k.arc} keepsake"><i class="qart" style="background-image:url(${art('keepsake')})"></i><i class="qveil"></i><i class="qfoil"></i>${gems(3)}<b>Arc ${k.arc}${k.hold ? ' · Hold' : ''}</b></button>`).join('')}</div></div>` : ''}
     ${D.STATS.map(s => { const all = D.QUOTES.filter(q => q.s === s.id); return `<div class="decksec h-${s.hue}">${lab(ic(s.icon) + ' ' + s.name, all.filter(q => S.deck[q.id]).length + ' / ' + all.length)}<div class="deck">${all.map(mini).join('')}</div></div>`; }).join('')}</div>`;
 };
 // A card that is held turns toward the finger, and its foil and glare follow.
@@ -346,10 +351,11 @@ PAGES.deck = () => {
 // ----- the big moments -----
 MODALS.clear = m => `<div class="mbox clear">
   <p class="pill">${ic('check')} Every task done</p>
-  <h2 class="stamp">Day ${Math.min(today(), E.LEN)}<br><em>cleared</em></h2>
+  <h2 class="stamp">Day ${dayNo(S.program, Math.min(today(), E.LEN))}<br><em>cleared</em></h2>
   <div class="tally"><div><b data-roll="${m.xp}" data-from="0" data-keep>${m.xp}</b><span>XP today</span></div><div class="fire"><b data-roll="${m.streak}" data-from="0" data-keep>${m.streak}</b><span>day streak</span></div><div><b>${E.level(S.xp).n}</b><span>level</span></div></div>
   ${m.level ? `<p class="line up">${ic('bolt')}<span>Level up. You are now <b>level ${m.level}</b>.</span></p>` : ''}
-  ${m.mile ? `<p class="line up">${ic('flame')}<span><b>${m.mile.n} days</b> in a row. +${m.mile.xp} XP.</span></p>` : ''}
+  ${m.mile ? `<p class="line up">${ic('flame')}<span><b>${m.mile.n} days</b> in a row.${m.mile.xp ? ` +${m.mile.xp} XP.` : ''}</span></p>` : ''}
+  ${m.mend ? `<p class="line up">${ic('undo')}<span><b>Day ${dayNo(S.program, m.mend.day)}</b> counts again.</span></p>` : ''}
   ${m.kill ? `<p class="line">${ic('sword')}<span><b>${esc(m.kill.foe.name)}</b> falls. +${m.kill.xp} XP${m.kill.gear ? `, and it dropped <b>${esc(m.kill.gear.name)}</b>` : ''}.</span></p>` : ''}
   <button class="key or big" data-act="closeModal">Onward</button>
 </div>`;
@@ -358,16 +364,23 @@ MODALS.kill = m => { const k = m.kill; return `<div class="mbox killbox"><p clas
 MODALS.ach = m => `<div class="mbox achbox t${m.a.tier}"><p class="pill">${ic('trophy')} New achievement${m.of > 1 ? ` · ${m.i + 1} of ${m.of}` : ''}</p><h2 class="mh">${esc(m.a.name)}</h2><div class="achcard">${achArt(m.a, true)}</div><div class="achwhy"><p>${ic('star')}<span>${esc(m.a.desc)}</span></p><small>${D.TIERS[m.a.tier]} · unlocked on ${longDate(S.ach[m.a.id] || E.dayKey(now()))}</small></div><button class="key cr big" data-act="closeModal">Got it</button></div>`;
 // The closing line when nothing was lost: the streak is still there.
 const stands = t => { const n = E.streak(S, t); return n > 0 ? `Your ${n}-day streak stands. Two tasks keep it.` : 'Two tasks today start a streak.'; };
-// What happened on the days the app was not opened.
+// What happened on the days the app was not opened. It never says a streak was lost: it says what is kept and what
+// today asks. Hard Mode says what it costs.
 MODALS.away = m => {
-  const ev = m.ev, missed = ev.filter(e => e.type === 'missed'), esc_ = ev.filter(e => e.type === 'escaped'), reset = ev.find(e => e.type === 'reset'), pass = ev.find(e => e.type === 'pass'), exit = ev.find(e => e.type === 'hardExit'), season = ev.find(e => e.type === 'seasonEnd');
-  return `<div class="mbox away"><p class="pill">${ic('clock')} While you were away</p><h2 class="mh">${reset ? 'Back to Day 1' : missed.length ? (missed.length === 1 ? 'A day got away' : missed.length + ' days got away') : season ? 'The season closed' : 'A new day'}</h2>
+  const ev = m.ev, P = S.program, t = today(), missed = ev.filter(e => e.type === 'missed'), esc_ = ev.filter(e => e.type === 'escaped'), reset = ev.find(e => e.type === 'reset'), pass = ev.find(e => e.type === 'pass'), exit = ev.find(e => e.type === 'hardExit'), season = ev.find(e => e.type === 'seasonEnd'), back = ev.filter(e => e.type === 'back').pop();
+  const mend = !reset && !back && E.mendable(S, t) ? missed.find(e => e.mend) : null, shortfall = missed.filter(e => e !== mend);
+  const title = reset ? 'Back to Day 1' : back ? 'Welcome back' : mend ? 'Yesterday can still count' : missed.length ? (missed.length === 1 ? 'A day fell short' : missed.length + ' days fell short') : season ? 'The season closed' : 'A new day';
+  const kept = `<div class="facts three"><div><b>${E.level(S.xp).n}</b><span>level</span></div><div><b>${S.best}</b><span>best streak</span></div><div><b>${Object.keys(S.ach).length}</b><span>achievements</span></div></div>`;
+  return `<div class="mbox away"><p class="pill">${ic('clock')} While you were away</p><h2 class="mh">${title}</h2>
     ${reset ? `<p class="line bad">${ic('skull')}<span>Hard Mode: Day ${reset.day} did not reach two tasks and your pass was already used. The run starts again today. Your XP and level stay.</span></p>` : ''}
     ${pass && !reset ? `<p class="line">${ic('shield')}<span>Hard Mode: Day ${pass.day} fell short. Your one pass is now used.</span></p>` : ''}
-    ${!reset ? missed.slice(-4).map(e => `<p class="line">${ic('x')}<span>Day ${e.day}: ${e.done} of ${e.of} done. The streak did not survive it.</span></p>`).join('') : ''}
+    ${back ? `${kept}<p class="line">${ic('calendar')}<span>${plural(back.away, 'day')} away are taken out of the arc. It goes on from <b>Day ${dayNo(P, back.day)}</b>, and everything you built is kept.</span></p>
+      <p class="line up">${ic('trend')}<span>${back.again ? 'Today has your whole board.' : `Today asks <b>${E.tasksOn(S, t).length} of your easiest tasks</b>, a little lighter. The rest come back over the next few days.`}</span></p>` : ''}
+    ${mend ? `<p class="line up">${ic('undo')}<span>Day ${dayNo(P, mend.day)} reached ${mend.done} of ${mend.of}. Do <b>${E.mendNeed(S, t)} of today’s ${E.tasksOn(S, t).length} tasks</b> and it counts as kept.</span></p>` : ''}
+    ${!reset && !back && shortfall.length ? `<p class="line">${ic('calendar')}<span>${shortfall.length === 1 ? `Day ${dayNo(P, shortfall[0].day)} reached ${shortfall[0].done} of ${shortfall[0].of}.` : `${shortfall.length} days fell short of two tasks.`} Your best streak, ${plural(S.best, 'day')}, stays on your record.</span></p>` : ''}
     ${!reset && esc_.length ? `<p class="line">${ic('eye')}<span>${esc_.length === 1 ? `<b>${esc(esc_[0].foe.name)}</b> got away.` : `${esc_.length} shadows got away.`}</span></p>` : ''}
     ${season ? `<p class="line up">${ic('trophy')}<span>${E.monthName(season.id)} closed. You finished in <b>${esc(season.tier)}</b> with ${fmt(season.xp)} XP. A new season is open.</span></p>` : ''}
-    <p class="mtext small">${reset ? 'This is what you signed up for. Go again.' : missed.length ? 'Today is a clean board. Two tasks today start a new streak.' : stands(today())}</p>
+    <p class="mtext small">${reset ? 'This is what you signed up for. Go again.' : back ? 'Two tasks today start the next streak.' : mend ? (E.streak(S, t) > 0 ? `Your ${E.streak(S, t)}-day streak holds until tonight. Mend yesterday and it goes on.` : stands(t)) : missed.length ? 'Today is a clean board. Two tasks today start the next streak.' : stands(t)}</p>
     ${exit ? `<button class="key gh big" data-act="leaveHard">Leave Hard Mode</button>` : ''}
     <button class="key or big" data-act="closeModal">${reset ? 'Start Day 1' : 'Back to it'}</button></div>`;
 };

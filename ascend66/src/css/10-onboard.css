@@ -11,7 +11,7 @@
     radial-gradient(1.8px 1.8px at 8% 79%, var(--or) 50%, transparent 54%), radial-gradient(1.4px 1.4px at 36% 88%, var(--or2) 50%, transparent 54%), radial-gradient(2.4px 2.4px at 71% 92%, var(--or) 50%, transparent 54%);
   animation: rise 16s linear infinite; opacity: .85; }
 .embers::after { left: -12%; right: -8%; animation-duration: 27s; opacity: .5; filter: blur(1px); }
-.ob-brand { position: absolute; top: calc(var(--sat) + 20px); left: max(22px, var(--sal)); display: flex; align-items: center; gap: 10px; font: 900 14px/1 var(--disp); font-stretch: 100%; letter-spacing: .18em; text-shadow: 0 2px 12px rgba(0, 0, 0, .7); }
+.ob-brand { position: absolute; top: calc(var(--sat) + 20px); left: max(22px, var(--sal)); display: flex; align-items: center; gap: 10px; font: 900 14px/1 var(--disp); font-stretch: 100%; letter-spacing: .18em; text-transform: uppercase; text-shadow: 0 2px 12px rgba(0, 0, 0, .7); }
 .ob-brand .logo { width: 30px; height: 30px; filter: drop-shadow(0 0 14px rgba(var(--acg), .6)); }
 .ob-brand b { color: var(--or); font-weight: 900; }
 /* The words stand on their own dark ground, however short the screen is and whatever the picture does behind them. */
