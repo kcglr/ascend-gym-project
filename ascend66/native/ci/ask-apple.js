@@ -88,6 +88,7 @@ async function report({ key, keyId, issuer, team, id, get }) {
   const apps = await all('/v1/apps?filter%5BbundleId%5D=' + encodeURIComponent(id) + '&fields%5Bapps%5D=bundleId&limit=200', 'the app');
   const app = apps && (apps.data || []).find(a => a && a.attributes && a.attributes.bundleId === id);
   if (!app) return { ok: false, lines };
+  hide.push(app.id);
 
   // The builds, newest first, with their test states and what a phone needs to install them.
   let builds = await all('/v1/builds?filter%5Bapp%5D=' + encodeURIComponent(app.id) + '&sort=-uploadedDate&limit=10'
@@ -98,6 +99,7 @@ async function report({ key, keyId, issuer, team, id, get }) {
   const extra = new Map(((builds && builds.included) || []).map(x => [x.type + '/' + x.id, x.attributes || {}]));
   const versionOf = new Map();
   const list = (builds && builds.data) || [];
+  for (const b of list) hide.push(b.id);
   say(list.length ? 'TestFlight has ' + list.length + ' build' + (list.length === 1 ? '' : 's') + ' of the app (newest first):' : 'App Store Connect has no build of the app.');
   for (const b of list) {
     const a = b.attributes || {}, rel = b.relationships || {};
@@ -116,6 +118,7 @@ async function report({ key, keyId, issuer, team, id, get }) {
   const gl = (groups && groups.data) || [];
   if (groups) say(gl.length ? 'The app has ' + gl.length + ' tester group' + (gl.length === 1 ? '' : 's') + ':' : 'The app has no tester group yet, so no one can install a build. In App Store Connect: Ascend 66, TestFlight, the plus beside Internal Testing.');
   let n = 0;
+  for (const g of gl) hide.push(g.id);
   for (const g of gl) {
     n++;
     const a = g.attributes || {};
@@ -140,6 +143,32 @@ async function report({ key, keyId, issuer, team, id, get }) {
     say('  build ' + v + ': ' + (one ? ((one.data || []).length) + ' tester(s) of its own outside the groups' : 'testers of its own not known')
       + (use ? ', ' + (Object.keys(sum).length ? Object.entries(sum).map(([k, n]) => word(k).replace(/Count$/, '') + ' ' + n).join(', ') : 'no use counted yet') : '') + '.');
   }
+
+  // The app's own records that TestFlight reads: all its testers by state, its version trains, its test texts and
+  // licence, its age rating. Only states, counts and Apple's words are printed.
+  const testersOfApp = await all('/v1/betaTesters?filter%5Bapps%5D=' + encodeURIComponent(app.id) + '&fields%5BbetaTesters%5D=state,inviteType&limit=200', 'the testers of the app');
+  if (testersOfApp) {
+    const count = {};
+    for (const t of (testersOfApp.data || [])) { const k = word(t.attributes && t.attributes.state) + ' by ' + word(t.attributes && t.attributes.inviteType); count[k] = (count[k] || 0) + 1; }
+    say('The app has ' + (testersOfApp.data || []).length + ' tester(s) in all' + (Object.keys(count).length ? ': ' + Object.entries(count).map(([k, v]) => v + ' ' + k).join(', ') : '') + '.');
+    for (const t of (testersOfApp.data || [])) hide.push(t.id);
+    for (const t of (testersOfApp.data || []).slice(0, 3)) {
+      const own = await all('/v1/betaTesters/' + encodeURIComponent(t.id) + '/relationships/builds?limit=50', 'the builds of a tester');
+      const apps = await all('/v1/betaTesters/' + encodeURIComponent(t.id) + '/relationships/apps?limit=50', 'the apps of a tester');
+      const groupsOf = await all('/v1/betaTesters/' + encodeURIComponent(t.id) + '/relationships/betaGroups?limit=50', 'the groups of a tester');
+      say('  a tester (' + word(t.attributes && t.attributes.state) + '): ' + (own ? (own.data || []).length : '?') + ' build(s) given to them alone, ' + (apps ? (apps.data || []).length : '?') + ' app(s), ' + (groupsOf ? (groupsOf.data || []).length : '?') + ' group(s).');
+    }
+  }
+  const trains = await all('/v1/apps/' + encodeURIComponent(app.id) + '/preReleaseVersions?fields%5BpreReleaseVersions%5D=version,platform&limit=20', 'the version trains');
+  if (trains) say('Version trains: ' + ((trains.data || []).map(v => word(v.attributes && v.attributes.version) + ' ' + word(v.attributes && v.attributes.platform)).join(', ') || 'none') + '.');
+  const licence = await all('/v1/apps/' + encodeURIComponent(app.id) + '/betaLicenseAgreement?fields%5BbetaLicenseAgreements%5D=agreementText', 'the beta licence');
+  if (licence) say('The beta licence has ' + String((licence.data && licence.data.attributes && licence.data.attributes.agreementText) || '').length + ' characters of its own text.');
+  const texts = await all('/v1/apps/' + encodeURIComponent(app.id) + '/betaAppLocalizations?fields%5BbetaAppLocalizations%5D=locale&limit=50', 'the test texts');
+  if (texts) say('Test texts in ' + ((texts.data || []).map(x => word(x.attributes && x.attributes.locale)).join(', ') || 'no language') + '.');
+  const infos = await all('/v1/apps/' + encodeURIComponent(app.id) + '/appInfos?fields%5BappInfos%5D=state,appStoreState,appStoreAgeRating&limit=10', 'the app information');
+  if (infos) say('App information: ' + ((infos.data || []).map(x => 'state ' + word(x.attributes && (x.attributes.state || x.attributes.appStoreState)) + ', age rating ' + word(x.attributes && x.attributes.appStoreAgeRating)).join('; ') || 'none') + '.');
+  const record = await all('/v1/apps/' + encodeURIComponent(app.id) + '?fields%5Bapps%5D=primaryLocale,contentRightsDeclaration,isOrEverWasMadeForKids', 'the app record');
+  if (record && record.data) { const a = record.data.attributes || {}; say('App record: language ' + word(a.primaryLocale) + ', content rights ' + word(a.contentRightsDeclaration) + ', made for kids ' + word(a.isOrEverWasMadeForKids) + '.'); }
 
   // What the account holds for signing: distribution certificates and the profiles the builds made.
   const certs = await all('/v1/certificates?filter%5BcertificateType%5D=DISTRIBUTION,IOS_DISTRIBUTION&fields%5Bcertificates%5D=certificateType,expirationDate&limit=200', 'the certificates');
