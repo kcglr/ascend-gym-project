@@ -1,4 +1,9 @@
-# Ascend 66
+# Better by Day
+
+The app was called Ascend 66 until 2 Dec 2026. Its folder, its address (`66/`), its save key
+(`ascend66.v1`) and the `app` field of its backups keep the old name on purpose: changing any of
+them would lose players' saves or old backups. The iPhone app started afresh under a new identifier,
+`com.kcglr.betterbyday`, on the same day.
 
 Sixty-six days, one new baseline. A habit program in which your habits are daily quests: you answer
 eleven questions, get a rating in five stats, and a program is built from the answers that starts

@@ -1,6 +1,6 @@
 # Ascend
 
-**The app of this repository is Ascend 66**, a 66-day habit program with daily quests, a rating in
+**The app of this repository is Better by Day** (called Ascend 66 until 2 Dec 2026; its folder is still `ascend66/`), a 66-day habit program with daily quests, a rating in
 five stats, a league and a set of small tools.
 
 **Play it: https://kcglr.github.io/ascend-gym-project/66/** The main link of the site,

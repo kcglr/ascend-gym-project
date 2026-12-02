@@ -555,7 +555,7 @@ async function test(name, fn) {
     const before = await t.saved();
     await t.act('page:settings');
     const [down] = await Promise.all([page.waitForEvent('download'), page.locator('.page [data-act="backupSave"]').click()]);
-    assert.equal(down.suggestedFilename(), 'ascend66-2026-03-18.json');
+    assert.equal(down.suggestedFilename(), 'better-by-day-2026-03-18.json');
     const file = path.join(tmp, 'backup.json');
     await down.saveAs(file);
     const kept = JSON.parse(fs.readFileSync(file, 'utf8'));
@@ -952,7 +952,7 @@ async function test(name, fn) {
       await save.click();
       await page.waitForSelector('.toast.good');
       const file = await page.evaluate(() => window.saves[0]);
-      assert.equal(file.filename, 'ascend66-2026-03-18.json');
+      assert.equal(file.filename, 'better-by-day-2026-03-18.json');
       assert.deepEqual(JSON.parse(file.data).state, before);
       await page.evaluate(() => { window.sayNo = 'declined'; });
       await save.click();
