@@ -16,8 +16,8 @@
 #                           after the certificate was made, it takes the certificate away again. It does
 #                           nothing but stop unless ALLOWED is "yes", which the workflow sets from the owner's switch
 #   testflight.sh send      sends the .ipa to App Store Connect, where it shows up in TestFlight
-#   testflight.sh publish   (after "own" with KIND=adhoc) puts the .ipa and its manifest on a pre-release of the
-#                           repository and prints the link that installs it on the registered iPhones
+#   testflight.sh seal      (after "own" with KIND=adhoc) seals the .ipa for the registered iPhones with the
+#                           delivery key, so that only its holder can open it
 #   testflight.sh forget    removes the key again
 # The app is built without a certificate on the machine and signed only in the "sign" step, so a run leaves
 # no new certificate behind in the developer account. The one exception is "own", which runs only when the
@@ -244,46 +244,15 @@ PLIST
     echo "Sent. The build shows up in TestFlight once Apple has processed it, usually within half an hour."
     ;;
 
-  publish)
-    need HEAD_SHA GH_TOKEN
+  seal)
+    # (after "own" with KIND=adhoc) The build for the registered iPhones carries the iPhone's id and the owner's
+    # name in its profile, and the files of a run of this public repository can be fetched by others: so it
+    # leaves this machine sealed with the delivery key (seal.js), which only its holder can open.
     IPA="$(find "$WORK/out" -maxdepth 1 -name '*.ipa' | head -1)"
-    if [ -z "$IPA" ]; then echo "::error::The signing step left no .ipa file to publish."; exit 1; fi
-    INFO="$WORK/App.xcarchive/Info.plist"
-    ID="$(/usr/libexec/PlistBuddy -c 'Print :ApplicationProperties:CFBundleIdentifier' "$INFO")"
-    VERSION="$(/usr/libexec/PlistBuddy -c 'Print :ApplicationProperties:CFBundleShortVersionString' "$INFO")"
-    BUILD="$(/usr/libexec/PlistBuddy -c 'Print :ApplicationProperties:CFBundleVersion' "$INFO")"
-    TAG="install-$BUILD"; NAME="BetterByDay-$BUILD.ipa"
-    BASE="https://github.com/$GITHUB_REPOSITORY/releases/download/$TAG"
-    cp "$IPA" "$WORK/$NAME"
-    # The file iOS reads when the link is opened in Safari: where the app is, and what it is.
-    cat > "$WORK/manifest.plist" <<PLIST
-<?xml version="1.0" encoding="UTF-8"?>
-<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
-<plist version="1.0">
-<dict>
-  <key>items</key>
-  <array>
-    <dict>
-      <key>assets</key>
-      <array><dict><key>kind</key><string>software-package</string><key>url</key><string>$BASE/$NAME</string></dict></array>
-      <key>metadata</key>
-      <dict>
-        <key>bundle-identifier</key><string>$ID</string>
-        <key>bundle-version</key><string>$VERSION</string>
-        <key>kind</key><string>software</string>
-        <key>title</key><string>Better by Day</string>
-      </dict>
-    </dict>
-  </array>
-</dict>
-</plist>
-PLIST
-    plutil -lint "$WORK/manifest.plist"
-    LINK="itms-services://?action=download-manifest&url=$BASE/manifest.plist"
-    gh release create "$TAG" "$WORK/$NAME" "$WORK/manifest.plist" --repo "$GITHUB_REPOSITORY" --target "$HEAD_SHA" --prerelease \
-      --title "Better by Day $VERSION ($BUILD), for the registered iPhones" \
-      --notes "Installs only on the iPhones registered in the developer account. On such an iPhone, paste this into Safari's address bar: $LINK"
-    echo "Install link (paste it into Safari on a registered iPhone): $LINK"
+    if [ -z "$IPA" ]; then echo "::error::The signing step left no .ipa file to seal."; exit 1; fi
+    BUILD="$(/usr/libexec/PlistBuddy -c 'Print :ApplicationProperties:CFBundleVersion' "$WORK/App.xcarchive/Info.plist")"
+    rm -rf "$WORK/sealed"; mkdir -p "$WORK/sealed"
+    node "$HERE/seal.js" "$IPA" "$WORK/sealed/BetterByDay-$BUILD.ipa.sealed"
     ;;
 
   forget)
@@ -292,5 +261,5 @@ PLIST
     ;;
 
   *)
-    echo "Use: testflight.sh key | ask | register | testers | report | archive | sign | check | own | send | publish | forget"; exit 2 ;;
+    echo "Use: testflight.sh key | ask | register | testers | report | archive | sign | check | own | send | seal | forget"; exit 2 ;;
 esac
