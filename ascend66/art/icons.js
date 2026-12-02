@@ -60,13 +60,13 @@ const launchPage = () => `<!doctype html><meta charset="utf-8"><style>
 @font-face { font-family: "JetBrains Mono"; font-weight: 400 700; src: url(${font('jetbrains-mono-latin.woff2')}) format("woff2"); }
 * { box-sizing: border-box; margin: 0; }
 html, body { height: 100%; }
-body { display: grid; place-items: center; background: #0a0a12; color: #eef0fa; overflow: hidden; } /* flat on purpose: a wide glow makes these pictures many times larger */
+body { display: grid; place-items: center; background: #1b1422; color: #fff4ec; overflow: hidden; } /* flat on purpose: a wide glow makes these pictures many times larger */
 main { display: grid; justify-items: center; gap: 2.6vh; margin-top: -6vh; }
-.mark { width: 12.2vh; height: 12.2vh; border-radius: 2.93vh; overflow: hidden; box-shadow: 0 .82vh 0 #7d7f92, 0 0 8.2vh rgba(255, 190, 46, .45); }
+.mark { width: 12.2vh; height: 12.2vh; border-radius: 2.93vh; overflow: hidden; box-shadow: 0 .82vh 0 #b98a78, 0 0 8.2vh rgba(255, 168, 130, .45); }
 h1 { font: 900 5.87vh/.9 "Saira", sans-serif; font-stretch: 62%; letter-spacing: .01em; text-transform: uppercase; white-space: nowrap; }
-h1 b { color: #ffbe2e; text-shadow: 0 0 4vh rgba(255, 190, 46, .55); }
-p { font: 600 1.23vh/1 "JetBrains Mono", monospace; letter-spacing: .2em; text-transform: uppercase; color: #9c9fb6; white-space: nowrap; }
-</style><main><div class="mark">${tile(0)}</div><h1>Ascend <b>66</b></h1><p>Sixty-six days. One new baseline.</p></main>`;
+h1 b { color: #ffb08a; text-shadow: 0 0 4vh rgba(255, 168, 130, .55); }
+p { font: 600 1.23vh/1 "JetBrains Mono", monospace; letter-spacing: .2em; text-transform: uppercase; color: #c8b5bd; white-space: nowrap; }
+</style><main><div class="mark">${tile(0)}</div><h1>Better by <b>Day</b></h1><p>Sixty-six days. One new baseline.</p></main>`;
 
 // Android: folder suffix, the side of a launcher icon, and the side of the layer an adaptive icon is cut from.
 const DENSITIES = [['mdpi', 48, 108], ['hdpi', 72, 162], ['xhdpi', 96, 216], ['xxhdpi', 144, 324], ['xxxhdpi', 192, 432]];
@@ -91,6 +91,9 @@ const LAUNCH = [['drawable', 480, 320], ['drawable-land-mdpi', 480, 320], ['draw
     const png = { type: 'png', omitBackground: true }, launch = launchPage();
     // The iPhone cuts the icon to its own shape and the store refuses one with transparency: a full square, no alpha.
     await shot(icon(0), 1024, 1024, 1, ios('AppIcon.appiconset', 'AppIcon-512@2x.png'), { type: 'png' });
+    // The dark version, which the iPhone shows in dark mode (AppIcon.appiconset/Contents.json names it for that look).
+    const DARK = 'data:image/png;base64,' + fs.readFileSync(path.join(__dirname, 'src', 'icon-dark.png')).toString('base64');
+    await shot(`<!doctype html><style>html, body { margin: 0; height: 100%; }</style><img src="${DARK}" alt="" style="display:block;width:100%;height:100%">`, 1024, 1024, 1, ios('AppIcon.appiconset', 'AppIcon-dark.png'), { type: 'png' });
     // One square launch picture, which the launch screen scales to cover the phone. The template keeps it under three names.
     await shot(launch, 1366, 1366, 2, ios('Splash.imageset', 'splash-2732x2732.png'), { type: 'png' });
     for (const copy of ['splash-2732x2732-1.png', 'splash-2732x2732-2.png']) fs.copyFileSync(ios('Splash.imageset', 'splash-2732x2732.png'), ios('Splash.imageset', copy));
