@@ -4,12 +4,33 @@ const FOCUS = {
   run: [64, 50, 1.75], strength: [38, 40, 1.3], meditate: [56, 46, 1.55], read: [58, 38, 1.3], water: [52, 46, 1.25], wake: [58, 44, 1.45],
   shower: [44, 36, 1.3], sleep: [42, 52, 1.35], phone: [56, 62, 1.35], desk: [52, 40, 1.3], meal: [60, 62, 1.25], hero: [58, 58, 1], boss: [54, 22, 1],
 };
+// The task paintings (t-*) share one frame: the subject just right of centre, the right edge quiet under the check. One
+// focus serves them all, with a few that sit lower.
+const TASK_FOCUS = [62, 40, 1.15];
+Object.assign(FOCUS, { 't-pushups': [66, 56, 1.15], 't-x-swim': [62, 52, 1.15], 't-cold': [70, 40, 1.15], 't-situps': [66, 52, 1.15], 't-squats': [62, 48, 1.15], 't-x-rope': [62, 44, 1.15] });
+const focusOf = name => FOCUS[name] || (name.startsWith('t-') ? TASK_FOCUS : [50, 50, 1.3]);
 // A wide card sizes the picture by its width. A tile that is nearly square sizes it by its height (`tall`), so it is always filled.
-const artBg = (name, zoom, tall) => { const f = FOCUS[name] || [50, 50, 1.3], z = Math.round(Math.max(tall ? 1 : 0, f[2] * (zoom || 1)) * 100); return `background-image:url(${art(name)});background-position:${f[0]}% ${f[1]}%;background-size:${tall ? 'auto ' + z + '%' : z + '% auto'}`; };
+const artBg = (name, zoom, tall) => { const f = focusOf(name), z = Math.round(Math.max(tall ? 1 : 0, f[2] * (zoom || 1)) * 100); return `background-image:url(${art(name)});background-position:${f[0]}% ${f[1]}%;background-size:${tall ? 'auto ' + z + '%' : z + '% auto'}`; };
 const pic = (name, cls, zoom, tall) => `<i class="pic ${cls || ''}" style="${artBg(name, zoom, tall)}"></i>`;
-const cover = (name, cls) => { const f = FOCUS[name] || [50, 50]; return `<i class="pic cover ${cls || ''}" style="background-image:url(${art(name)});background-position:${f[0]}% ${f[1]}%"></i>`; };
+const cover = (name, cls) => { const f = focusOf(name); return `<i class="pic cover ${cls || ''}" style="background-image:url(${art(name)});background-position:${f[0]}% ${f[1]}%"></i>`; };
 
 const STAT = {}; for (const s of D.STATS) STAT[s.id] = s;
+
+// ---------- the painting a task wears ----------
+// A task wears the painting the player picked for it, else its habit's own. The picker shows the paintings of the task's
+// main stat first, then the rest, then the eleven older scenes.
+const taskArt = tk => tk.pic || E.H(tk).art || 'desk';
+const topStat = st => Object.keys(st || { dis: 1 }).sort((a, b) => st[b] - st[a])[0];
+const HABIT_ART = Object.keys(D.HABITS).map(id => D.HABITS[id].art), TASK_ART = HABIT_ART.concat(Object.keys(D.EXTRA_ART));
+const statArt = s => Object.keys(D.HABITS).filter(id => topStat(D.HABITS[id].stat) === s).map(id => D.HABITS[id].art).concat(Object.keys(D.EXTRA_ART).filter(a => D.EXTRA_ART[a] === s));
+const EXTRA_NAME = { 't-x-cook': 'Cooking', 't-x-plants': 'Watering plants', 't-x-sketch': 'Sketching', 't-x-learn': 'Learning on the go', 't-x-cycle': 'Cycling', 't-x-swim': 'Swimming', 't-x-rope': 'Skipping rope', 't-x-music': 'Playing music' };
+const artName = a => EXTRA_NAME[a] || (HABIT_ART.includes(a) ? D.HABITS[a.slice(2)].name : 'Classic ' + a);
+// A new task of the player's own wears the painting of its stat that the board uses least, the extras before the habits'.
+function freshArt(stat) {
+  const used = {};
+  for (const t of S.program.tasks) if (!t.end) { const a = taskArt(t); used[a] = (used[a] || 0) + 1; }
+  return statArt(stat).map((a, i) => [a, (used[a] || 0) * 100 + (D.EXTRA_ART[a] ? 0 : 50) + i]).sort((x, y) => x[1] - y[1])[0][0];
+}
 const bars = n => `<span class="bars b${n}" aria-hidden="true"><i></i><i></i><i></i></span>`;
 const meter = (p, cls) => `<span class="meter ${cls || ''}"><i style="--p:${clamp(p, 0, 1).toFixed(4)}"></i></span>`;
 const phead = (title, right) => `<header class="phead"><button class="key sq" data-act="back" aria-label="Back">${ic('back')}</button><h1>${title}</h1>${right || '<i class="sq"></i>'}</header>`;
@@ -93,16 +114,16 @@ function celebrate(ev, opt) {
   else if (bonus && !opt.quiet) toast(`${ic('spark')} +${bonus} XP`, 'xp', 1600);
   for (const e of get('penalty')) toast(`${ic('ban')} Hard Mode: -${e.xp} XP for skipping`, 'bad');
   // Keeping the last day of an arc graduates it: the look back opens in place of the day's own window.
-  if (grad && S.program.grad) { if (kill && (kill.foe.boss || kill.gear)) showModal('kill', { kill, enter: () => { sfx.hit(); buzz([30, 30, 80]); } }); if (level) showModal('level', { n: level.n, enter: () => { sfx.level(); buzz([20, 30, 60]); } }); setTimeout(() => { const k = S.keeps.find(x => x.id === S.program.id); if (k) lookOpen(k.id); }, kill ? 0 : 350); }
-  else if (clear) showModal('clear', { xp: S.xpLog[E.dayKey(now())] || 0, streak: E.streak(S, today()), level: level ? level.n : 0, kill, mile, mend, enter: () => { sfx.clear(); buzz([20, 40, 20, 40, 60]); fx.rise(90); } });
+  if (grad && S.program.grad) { if (kill && (kill.foe.boss || kill.gear)) showModal('kill', { kill, enter: () => { sfx.hit(); buzz('kill'); } }); if (level) showModal('level', { n: level.n, enter: () => { sfx.level(); buzz('level'); } }); setTimeout(() => { const k = S.keeps.find(x => x.id === S.program.id); if (k) lookOpen(k.id); }, kill ? 0 : 350); }
+  else if (clear) { const xp = S.xpLog[E.dayKey(now())] || 0; showModal('clear', { xp, streak: E.streak(S, today()), level: level ? level.n : 0, kill, mile, mend, enter: () => { setTimeout(() => { sfx.clear(); buzz('stamp'); fx.rise(90); }, calm.matches ? 0 : 485); setTimeout(() => buzz('success'), calm.matches ? 0 : 420 + clamp(xp * 14, 420, 1100)); } }); }
   else {
-    if (kill) { if (kill.foe.boss || kill.gear) showModal('kill', { kill, enter: () => { sfx.hit(); buzz([30, 30, 80]); fx.confetti([tok('--or'), tok('--cream'), tok('--orhi')]); } }); else { toast(`${ic('sword')} <b>${esc(kill.foe.name)}</b> falls. +${kill.xp} XP`, 'kill', 3000); sfx.hit(); } }
-    if (level) showModal('level', { n: level.n, enter: () => { sfx.level(); buzz([20, 30, 60]); fx.rise(70); } });
+    if (kill) { if (kill.foe.boss || kill.gear) showModal('kill', { kill, enter: () => { sfx.hit(); buzz('kill'); fx.confetti([tok('--or'), tok('--cream'), tok('--orhi')]); } }); else { toast(`${ic('sword')} <b>${esc(kill.foe.name)}</b> falls. +${kill.xp} XP`, 'kill', 3000); sfx.hit(); } }
+    if (level) showModal('level', { n: level.n, enter: () => { sfx.level(); buzz('level'); fx.rise(70); } });
     if (mend) toast(`${ic('undo')} Day ${dayNo(S.program, mend.day)} counts again.`, 'good', 3200);
     else if (mile) toast(`${ic('flame')} ${mile.n}-day streak.${mile.xp ? ` +${mile.xp} XP` : ''}`, 'xp', 3200);
     else if (streak && streak.n > 1) toast(`${ic('flame')} Streak safe: <b>${streak.n} days</b>`, 'fire', 2600);
   }
   const ach = get('ach');
-  ach.slice(0, 2).forEach((e, i) => showModal('ach', { a: D.ACH.find(a => a.id === e.id), i, of: Math.min(2, ach.length), enter: () => { sfx.ach(); buzz([15, 40, 15]); } }));
+  ach.slice(0, 2).forEach((e, i) => showModal('ach', { a: D.ACH.find(a => a.id === e.id), i, of: Math.min(2, ach.length), enter: () => { sfx.ach(); buzz('ach'); } }));
   if (ach.length > 2) toast(`${ic('trophy')} ${ach.length - 2} more achievement${ach.length > 3 ? 's' : ''} unlocked`, 'xp', 3200);
 }

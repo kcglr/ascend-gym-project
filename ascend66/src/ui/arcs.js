@@ -98,12 +98,12 @@ async function keepPicture(k) {
   const g = c.getContext('2d');
   try { await Promise.all(['900 120px Saira', '700 40px Figtree', '600 30px "JetBrains Mono"'].map(f => document.fonts.load(f))); } catch (e) {}
   const img = await new Promise(res => { const i = new Image(); i.onload = () => res(i); i.onerror = () => res(null); i.src = art('keepsake'); });
-  g.fillStyle = '#0f0f18'; g.fillRect(0, 0, W, H);
+  g.fillStyle = '#17111d'; g.fillRect(0, 0, W, H);
   if (img) { const s = Math.max(W / img.width, H / img.height); g.drawImage(img, (W - img.width * s) / 2, (H - img.height * s) / 2, img.width * s, img.height * s); }
   const fade = g.createLinearGradient(0, 0, 0, H);
-  fade.addColorStop(0, 'rgba(10,10,18,.45)'); fade.addColorStop(.14, 'rgba(10,10,18,0)'); fade.addColorStop(.3, 'rgba(10,10,18,0)'); fade.addColorStop(.52, 'rgba(10,10,18,.82)'); fade.addColorStop(1, 'rgba(10,10,18,.97)');
+  fade.addColorStop(0, 'rgba(27,20,34,.45)'); fade.addColorStop(.14, 'rgba(27,20,34,0)'); fade.addColorStop(.3, 'rgba(27,20,34,0)'); fade.addColorStop(.52, 'rgba(27,20,34,.82)'); fade.addColorStop(1, 'rgba(27,20,34,.97)');
   g.fillStyle = fade; g.fillRect(0, 0, W, H);
-  const gold = tok('--go') || '#f0c053', pearl = tok('--or2') || '#d5daff', ink = '#eef0fa', mut = '#9c9fb6';
+  const gold = tok('--go') || '#f0c053', pearl = tok('--or2') || '#ffd0b0', ink = tok('--ink') || '#fff4ec', mut = tok('--mut') || '#c8b5bd';
   const rr = (x, y, w, h, r) => { g.beginPath(); g.moveTo(x + r, y); g.arcTo(x + w, y, x + w, y + h, r); g.arcTo(x + w, y + h, x, y + h, r); g.arcTo(x, y + h, x, y, r); g.arcTo(x, y, x + w, y, r); g.closePath(); };
   const edge = g.createLinearGradient(0, 0, W, H); edge.addColorStop(0, '#fff3c4'); edge.addColorStop(.3, gold); edge.addColorStop(.55, '#7a5a1c'); edge.addColorStop(.8, gold); edge.addColorStop(1, '#fff3c4');
   g.lineWidth = 14; g.strokeStyle = edge; rr(7, 7, W - 14, H - 14, 54); g.stroke();
@@ -113,7 +113,7 @@ async function keepPicture(k) {
   g.textAlign = 'left'; g.fillStyle = pearl; g.fillText(clsName(k.cls).toUpperCase(), 70, 100);
   let y = 760;
   g.font = '900 190px Saira, "Arial Narrow", sans-serif'; g.fillStyle = ink; const n = String(k.kept === 66 ? 66 : k.kept);
-  const sheen = g.createLinearGradient(70, 0, 70 + g.measureText(n).width, 0); sheen.addColorStop(0, '#9fe0ff'); sheen.addColorStop(.5, '#b5b9ff'); sheen.addColorStop(1, '#eab6ee');
+  const sheen = g.createLinearGradient(70, 0, 70 + g.measureText(n).width, 0); sheen.addColorStop(0, tok('--sh1') || '#ffd27a'); sheen.addColorStop(.5, tok('--sh2') || '#ff9a8b'); sheen.addColorStop(1, tok('--sh3') || '#d39bff');
   g.fillStyle = sheen; g.fillText(n, 70, y); const w = g.measureText(n + ' ').width; g.fillStyle = ink; g.fillText('/ 66', 70 + w, y);
   y += 92; g.font = '800 84px Saira, sans-serif'; g.fillStyle = ink; g.fillText((k.name || 'Player').toUpperCase(), 70, y);
   y += 52; g.font = '500 28px "JetBrains Mono", monospace'; g.fillStyle = mut; g.fillText(((k.start ? longDate(k.start) + ' – ' : '') + (k.date ? longDate(k.date) : '')).toUpperCase(), 70, y);
