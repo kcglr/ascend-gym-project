@@ -93,7 +93,7 @@ async function report({ key, keyId, issuer, team, id, get }) {
   let builds = await all('/v1/builds?filter%5Bapp%5D=' + encodeURIComponent(app.id) + '&sort=-uploadedDate&limit=10'
     + '&fields%5Bbuilds%5D=version,uploadedDate,expirationDate,expired,minOsVersion,processingState,usesNonExemptEncryption,buildAudienceType,buildBetaDetail,buildBundles'
     + '&include=buildBetaDetail,buildBundles&fields%5BbuildBetaDetails%5D=internalBuildState,externalBuildState,autoNotifyEnabled'
-    + '&fields%5BbuildBundles%5D=bundleType,minOsVersion,requiredCapabilities,supportedArchitectures,deviceProtocols&limit%5BbuildBundles%5D=10', 'the builds with their test states');
+    + '&fields%5BbuildBundles%5D=bundleType,requiredCapabilities,supportedArchitectures,deviceProtocols&limit%5BbuildBundles%5D=10', 'the builds with their test states');
   if (!builds) builds = await all('/v1/builds?filter%5Bapp%5D=' + encodeURIComponent(app.id) + '&sort=-uploadedDate&limit=10&fields%5Bbuilds%5D=version,uploadedDate,expirationDate,expired,minOsVersion,processingState,usesNonExemptEncryption', 'the builds');
   const extra = new Map(((builds && builds.included) || []).map(x => [x.type + '/' + x.id, x.attributes || {}]));
   const versionOf = new Map();
@@ -130,10 +130,15 @@ async function report({ key, keyId, issuer, team, id, get }) {
       + ', testers: ' + (Object.keys(count).length ? Object.entries(count).map(([k, v]) => v + ' ' + k).join(', ') : 'none'));
   }
 
-  // Testers added to a build one by one, outside any group.
-  for (const b of list.slice(0, 3)) {
-    const one = await all('/v1/builds/' + encodeURIComponent(b.id) + '/individualTesters?fields%5BbetaTesters%5D=state&limit=200', 'the testers of build ' + versionOf.get(b.id));
-    if (one) say('  build ' + versionOf.get(b.id) + ' has ' + ((one.data || []).length) + ' tester(s) of its own, outside the groups.');
+  // Testers added to a build one by one, outside any group, and how often each build was offered, installed and opened.
+  for (const b of list.slice(0, 4)) {
+    const v = versionOf.get(b.id);
+    const one = await all('/v1/builds/' + encodeURIComponent(b.id) + '/individualTesters?fields%5BbetaTesters%5D=state&limit=200', 'the testers of build ' + v);
+    const use = await all('/v1/builds/' + encodeURIComponent(b.id) + '/metrics/betaBuildUsages', 'the use of build ' + v);
+    const sum = {};
+    for (const d of ((use && use.data) || [])) for (const p of (d.dataPoints || [])) for (const [k, n] of Object.entries(p.values || {})) if (typeof n === 'number') sum[k] = (sum[k] || 0) + n;
+    say('  build ' + v + ': ' + (one ? ((one.data || []).length) + ' tester(s) of its own outside the groups' : 'testers of its own not known')
+      + (use ? ', ' + (Object.keys(sum).length ? Object.entries(sum).map(([k, n]) => word(k).replace(/Count$/, '') + ' ' + n).join(', ') : 'no use counted yet') : '') + '.');
   }
 
   // What the account holds for signing: distribution certificates and the profiles the builds made.
