@@ -29,20 +29,20 @@ button.ep-c:active { scale: .985; }
 .episode.off .ep-c::after { opacity: 0; }
 .episode.off .ep-art { filter: saturate(.7) brightness(.8); }
 
-.ep-top { display: flex; align-items: center; gap: 8px; min-width: 0; }
-.episode .day { flex: none; display: flex; align-items: center; gap: 8px; margin: 0; font: 700 11px/1 var(--body); letter-spacing: .14em; text-transform: uppercase; white-space: nowrap; }
-.episode .ep-n { display: inline-flex; align-items: baseline; gap: 6px; padding: 6px 10px 5px; border-radius: 8px; font: 900 13px/1 var(--disp); font-stretch: 84%; font-style: normal; letter-spacing: .1em; background: var(--cream); color: var(--oncr); box-shadow: 0 3px 0 var(--creamd); }
-.episode .ep-n b { font-size: 18px; font-variant-numeric: tabular-nums; letter-spacing: .02em; }
-.episode .day em { font-style: normal; color: rgba(255, 244, 236, .86); text-shadow: 0 1px 4px rgba(var(--scr), .9); }
-.ep-nx { display: inline-flex; align-items: center; gap: 6px; min-width: 0; height: 30px; padding: 0 10px 0 11px; border-radius: 99px; background: rgba(var(--scr), .55); border: 1px solid rgba(255, 244, 236, .3); font: 700 11px/1 var(--body); letter-spacing: .1em; text-transform: uppercase; }
-.ep-nx small { flex: none; font: inherit; color: var(--or2); }
-.ep-nx b { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 700; }
-.ep-nx .ic { flex: none; width: 12px; height: 12px; color: var(--or); }
-/* What is next has a row of its own under the day, so the name of the task is read whole at every width. */
-.ep-top { flex-wrap: wrap; row-gap: 10px; }
-.ep-top .day { flex-basis: 100%; }
-.ep-nx { margin-left: 0; max-width: 100%; }
-
+/* The top is a title card: the step (or day) as a large outlined number with its word over it, a lit rule, and beside it
+   the chapter and what is next, the task's name read whole. The h1 lends its three parts to the card's grid. */
+.ep-top { display: grid; grid-template-columns: auto minmax(0, 1fr); grid-template-rows: auto auto; column-gap: 14px; align-items: end; }
+.episode .day { display: contents; }
+.episode .day span { grid-column: 1; grid-row: 1; align-self: end; padding-bottom: 3px; font: 800 11px/1 var(--disp); letter-spacing: .28em; text-transform: uppercase; color: var(--or2); text-shadow: 0 1px 4px rgba(var(--scr), .9); }
+.episode .day b { grid-column: 1; grid-row: 2; font: 900 64px/.8 var(--disp); font-stretch: 74%; font-variant-numeric: tabular-nums; letter-spacing: -.01em; color: transparent; -webkit-text-stroke: 1.5px rgba(255, 244, 236, .92); text-shadow: 0 0 22px rgba(var(--org), .45); }
+.episode.off .day b { text-shadow: none; -webkit-text-stroke-color: rgba(255, 244, 236, .6); }
+.episode .day em, .ep-nx { grid-column: 2; min-width: 0; padding-left: 13px; background: linear-gradient(var(--or), var(--pu, var(--or2))) 0 0 / 2px 100% no-repeat; }
+.episode .day em { grid-row: 1; align-self: stretch; display: flex; align-items: flex-end; padding-bottom: 0; font: 700 11px/1 var(--body); font-style: normal; letter-spacing: .16em; text-transform: uppercase; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: rgba(255, 244, 236, .78); text-shadow: 0 1px 4px rgba(var(--scr), .9); }
+.ep-nx { grid-row: 2; align-self: stretch; display: grid; align-content: end; gap: 4px; margin: 0; padding: 8px 0 1px 13px; }
+.ep-nx small { display: flex; align-items: center; gap: 5px; font: 800 10.5px/1 var(--body); letter-spacing: .2em; text-transform: uppercase; color: var(--or2); }
+.ep-nx small .ic { flex: none; width: 11px; height: 11px; color: var(--or); }
+.ep-nx b { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; font: 800 19px/1.02 var(--disp); font-stretch: 86%; letter-spacing: .02em; text-transform: uppercase; color: #fff; text-shadow: 0 1px 6px rgba(var(--scr), .9); }
+.ep-nx.fin small { font-size: 12px; color: #fff; }
 .ep-low { margin-top: auto; display: flex; align-items: flex-end; gap: 12px; min-width: 0; padding-top: 18px; }
 .ep-who { flex: 1 1 auto; min-width: 0; }
 .ep-cls { display: flex; align-items: center; gap: 6px; margin: 0; font: 800 11px/1 var(--disp); letter-spacing: .22em; text-transform: uppercase; color: var(--or2); text-shadow: 0 1px 4px rgba(var(--scr), .9); white-space: nowrap; }

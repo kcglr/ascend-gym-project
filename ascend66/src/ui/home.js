@@ -102,8 +102,8 @@ function episode(day, t, still) {
     <${tag} class="ep-c${live && lead && lead.s.st === 'todo' ? ' next' : ''}"${act} data-key="ep-${lead ? lead.t.id : 'free'}"${lead ? ` aria-label="${head === 'Next' ? 'Up next' : head === 'Paused' ? 'Waiting' : head}: ${esc(E.title(lead.t, day))}"` : ''}>
       ${cover(lead ? taskArt(lead.t) : 'desk', 'ep-art')}<i class="ep-sh" aria-hidden="true"></i>
       <div class="ep-top">
-        <h1 class="day"><i class="ep-n"><span>${here.road ? 'Step' : 'Day'}</span> <b data-roll="${num}" data-keep>${num}</b></i> <em>${P.hold ? 'Hold' : `${(P.arc || 1) > 1 ? `Arc ${P.arc} · ` : ''}${here.road ? stageOf(day) : 'of ' + P.len}`}</em></h1>
-        ${lead ? `<span class="ep-nx${(full && live) || still ? ' fin' : ''}"><small>${head}</small>${(full && live) || still ? '' : `<b>${esc(E.title(lead.t, day))}</b>`}${still ? ic('pause') : !live ? '' : ic(full ? 'check' : 'play')}</span>` : ''}
+        <h1 class="day"><span>${here.road ? 'Step' : 'Day'}</span> <b data-roll="${num}" data-keep>${num}</b> <em>${P.hold ? 'Hold' : `${(P.arc || 1) > 1 ? `Arc ${P.arc} · ` : ''}${here.road ? stageOf(day) : 'of ' + P.len}`}</em></h1>
+        ${lead ? `<p class="ep-nx${(full && live) || still ? ' fin' : ''}"><small>${still ? ic('pause') : live ? ic(full ? 'check' : 'play') : ''}${head}</small>${(full && live) || still ? '' : `<b>${esc(E.title(lead.t, day))}</b>`}</p>` : ''}
       </div>
       <div class="ep-low">
         <div class="ep-who">
