@@ -96,8 +96,10 @@
 .say { display: flex; align-items: center; gap: 8px; min-height: 24px; font-size: 14px; line-height: 1.35; color: var(--mut); }
 /* The sentence itself is read out when it changes (another day, a task done); the Today key beside it is not. */
 .say .sayl { display: flex; align-items: center; gap: 8px; min-width: 0; }
-.backnow { display: inline-flex; align-items: center; flex: none; gap: 4px; padding: 5px 9px; border-radius: 8px; background: var(--ac); color: var(--onac); font: 800 11px/1 var(--disp); text-transform: uppercase; letter-spacing: .04em; }
+.backnow { position: relative; display: inline-flex; align-items: center; flex: none; gap: 4px; padding: 5px 9px; border-radius: 8px; background: var(--ac); color: var(--onac); font: 800 11px/1 var(--disp); text-transform: uppercase; letter-spacing: .04em; }
 .backnow .ic { width: 13px; height: 13px; }
+/* The key is small on purpose; its touch area is not: 44 px high, inside the gaps above and below the sentence. */
+.backnow::after { content: ''; position: absolute; inset: -11px -4px; }
 
 .rail { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
 .rail.one { grid-template-columns: 1fr; }
