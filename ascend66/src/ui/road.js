@@ -18,8 +18,9 @@ function roadHead(w, fell) {
   if (w.atBoss) return char ? (w.tries ? `Try ${w.tries + 1} against ${name}` : `${name} stands here`) : `The last step of chapter ${w.chapter}`;
   return char ? `${plural(w.left, 'step')} to ${name}` : `${plural(w.left + 1, 'step')} to the end of chapter ${w.chapter}`;
 }
-// The boss of the chapter on its own painting: the small cut on the strip, the whole painting on the map.
-const bossDisc = (cls, b, small) => `<i class="${cls}"><i class="pic cover" style="background-image:url(${art(b.art ? b.art + (small ? '-s' : '') : 'boss')});background-position:50% 16%"></i></i>`;
+// The boss of the chapter on its own painting: the small cut on the strip, the whole painting on the map. A boss's painting
+// keeps its own colours (`own`), as everywhere else it is shown: the theme's tint would turn its ink and embers pastel.
+const bossDisc = (cls, b, small) => `<i class="${cls}"><i class="pic cover${b.art ? ' own' : ''}" style="background-image:url(${art(b.art ? b.art + (small ? '-s' : '') : 'boss')});background-position:50% 16%"></i></i>`;
 // The dare of a Crossroads in words: the habit as it reads a rung higher.
 function dareText(d, t) {
   const x = d && d.id ? E.task(S, d.id) : null;
