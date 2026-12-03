@@ -1,8 +1,11 @@
 /* ---------- the open iPhone Duo (890 x 626 points), and any screen at least 700 wide and 460 tall ----------
-   The screen is two halves with the fold between them, and nothing that is tapped rests on the fold.
+   The screen is two halves with the fold between them, and nothing that is tapped in the two halves rests on the fold.
    Left half: a rail with the five tabs, then the main pane of the tab (the day, the class, today's entry, the league, the tools).
-   Right half: the rest of the tab (the board, the charts, the road so far, the table), and the pages, sheets and big moments,
-   which open over it as a detail opens beside its list. Each pane scrolls on its own.
+   Right half: the rest of the tab (the board, the charts, the road so far, the table), and the pages and sheets, which open
+   over it as a detail opens beside its list. Each pane scrolls on its own.
+   Notices are the exception, by the owner's rule of 3 Dec 2026 ("make it centered. make this a rule for all notifications in
+   unfolded duo screen"): every window that tells the player something (the program has started, the card of the day, a level,
+   a cleared board, an achievement ...) and every toast stands in the middle of the whole open screen, as the phone's own alerts do.
    The same query is `wide` in ui/core.js. A phone, the closed Duo and the Duo in Split View (445 wide) keep the phone layout.
    460, not more: in Safari on the open Duo the status bar and Safari's own bars take part of the 626, and a phone on its side
    is at most 440 tall, so it keeps the phone column (00-base.css). */
@@ -59,13 +62,17 @@
   .pa .lg-top > div { grid-column: 1 / -1; grid-row: 2; }
   .pa .lg-top .rankbig { grid-column: 2; grid-row: 1; align-self: start; }
 
-  /* ----- the right half: pages, sheets, the big moments and the toasts open here ----- */
+  /* ----- the right half: pages and sheets open here ----- */
   .page { left: 50%; right: 0; max-width: none; margin: 0; border-left: 1px solid var(--line); box-shadow: -24px 0 60px rgba(0, 0, 0, .5); --edge-l: var(--fold); }
   #pages::before { display: none; }                                   /* the left half stays lit beside an open page */
   .sheet { left: 50%; right: 0; max-width: none; margin: 0; max-height: calc(100% - var(--sat) - 18px); }
   .sheet .sh-art, .sheet .sh-body { padding-left: max(var(--fold), 18px); }
-  .modal { padding-left: calc(50vw + var(--fold)); padding-right: max(var(--fold), var(--sar)); }
-  #toasts { left: 50%; padding-left: var(--fold); }
+
+  /* ----- notices: windows and toasts, in the middle of the whole screen (the rule above). The same room is kept on both
+     sides, the wider of the two safe areas, so an island at one side does not push them off the middle. ----- */
+  .modal { padding-left: max(20px, var(--sal), var(--sar)); padding-right: max(20px, var(--sal), var(--sar)); }
+  #toasts { padding-left: max(14px, var(--sal), var(--sar)); padding-right: max(14px, var(--sal), var(--sar)); }
+  .mbox .row { gap: calc(var(--fold) * 2); }                       /* two keys side by side each end the fold's own distance from it */
 
   /* ----- a tool's half, before a tool is opened ----- */
   .taside { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; align-content: start; }

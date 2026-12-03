@@ -10,7 +10,8 @@ const fmt = n => Math.round(n).toLocaleString('en-US');
 const plural = (n, w) => n + ' ' + w + (n === 1 ? '' : 's');
 const calm = window.matchMedia ? matchMedia('(prefers-reduced-motion: reduce)') : { matches: false };
 // The open iPhone Duo, or any screen at least 700 points wide and 460 tall: two halves. On the left the side rail and the main pane
-// of the tab, on the right the rest of the tab, with pages, sheets and the big moments opening over it. Same query as 70-wide.css.
+// of the tab, on the right the rest of the tab, with pages and sheets opening over it. Windows and toasts stand in the middle of
+// the whole screen. Same query as 70-wide.css.
 const wide = window.matchMedia ? matchMedia('(min-width: 700px) and (min-height: 460px)') : { matches: false };
 const el = { app: $('#app'), view: $('#view'), nav: $('#nav'), pages: $('#pages'), layer: $('#layer'), toasts: $('#toasts'), fx: $('#fx') };
 const art = name => 'assets/' + name + '.webp';
@@ -481,7 +482,10 @@ function toast(html, kind, ms) {
   n.innerHTML = html;
   el.toasts.appendChild(n);
   while (el.toasts.children.length > 3) el.toasts.firstChild.remove();
-  setTimeout(() => { n.classList.add('out'); setTimeout(() => n.remove(), 320); }, ms || 2400);
+  // It leaves by itself, or at once when it is tapped: it lies over the top of the screen, and what is under it may be wanted.
+  const leave = () => { if (n.classList.contains('out')) return; n.classList.add('out'); setTimeout(() => n.remove(), 320); };
+  n.addEventListener('click', e => { if (!e.target.closest('[data-act]')) leave(); });
+  setTimeout(leave, ms || 2400);
   return n;
 }
 // "+20 XP" floating up from where it was earned.
@@ -528,8 +532,8 @@ function render() {
     if (ui.modal) layer += `<section class="modal m-${ui.modal.id}${ui.modal.out ? ' out' : ''}" data-key="modal-${ui.modal.n}" role="dialog" aria-modal="true">${MODALS[ui.modal.id](ui.modal)}</section>`;
     into(el.layer, layer);
     root.classList.toggle('flow', !!flow);
-    const bd = $('#backdrop'), oa = flow && ui.ob ? obArt(ui.ob) : 'hero', f = focusOf(oa);
-    if (bd.dataset.art !== oa) { bd.dataset.art = oa; bd.style.setProperty('--obart', `url(${art(oa)})`); bd.style.setProperty('--obpos', oa === 'hero' ? '58% 30%' : `${f[0]}% ${f[1]}%`); }
+    const bd = $('#backdrop'), oa = flow && ui.ob ? obArt(ui.ob) : OB_HERO;
+    if (bd.dataset.art !== oa.art) { bd.dataset.art = oa.art; bd.style.setProperty('--obart', `url(${oa.big})`); bd.style.setProperty('--obpos', oa.at || '50% 50%'); }
     root.classList.toggle('looking', !!(ui.ob && ui.ob.step === 'look'));
     root.classList.toggle('covered', !!(ui.pages.length || ui.sheet || ui.modal));
     rolls();
