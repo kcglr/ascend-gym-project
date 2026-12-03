@@ -24,5 +24,4 @@
 .link.lang { display: inline-flex; align-items: center; gap: 6px; }
 .link.lang .ic { width: 15px; height: 15px; }
 /* Japanese and Korean put the word for a day after its number (14日目, 14일차): the day on Today is drawn number first. */
-:root:lang(ja) .board .day span, :root:lang(ko) .board .day span { order: 1; margin-left: -4px; }
-:root:lang(ja) .board .day em, :root:lang(ko) .board .day em { order: 2; }
+:root:lang(ja) .episode .ep-n span, :root:lang(ko) .episode .ep-n span { order: 1; margin-left: -4px; }
