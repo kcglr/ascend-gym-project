@@ -14,7 +14,7 @@ const shell = (title, lead, body) => `<!doctype html>
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>${esc(title)} · Logged In</title>
+<title>${esc(title)} · Logged In app</title>
 <meta name="description" content="${esc(lead)}">
 <meta name="color-scheme" content="dark">
 <meta name="theme-color" content="#1b1422">
@@ -43,11 +43,11 @@ footer a { color: inherit; }
 </head>
 <body>
 <main>
-<header><a href="./"><img src="icons/icon-192.png" alt="" width="30" height="30"><span>Logged <b>In</b></span></a></header>
+<header><a href="./"><img src="icons/icon-192.png" alt="" width="30" height="30"><span><b>Logged</b> In</span></a></header>
 <h1>${esc(title)}</h1>
 <p class="lead">${esc(lead)}</p>
 ${body}
-<footer><a href="./">Logged In</a> · <a href="privacy.html">Privacy</a> · <a href="support.html">Help and contact</a></footer>
+<footer><a href="./">Open the app</a> · <a href="privacy.html">Privacy</a> · <a href="support.html">Help and contact</a></footer>
 </main>
 </body>
 </html>
@@ -56,6 +56,7 @@ const sections = list => list.map(([h, ps]) => `<section><h2>${esc(h)}</h2>${ps.
 
 // What people ask first. Kept here, not in the app: it is a web page for someone who is stuck outside the app.
 const HELP = [
+  ['Do I have to log in?', ['No. Logged In is the name of a habit app, and the name is about logging your day: you log what you did, and you are in. There are no accounts, no password and nothing to sign in to, and the app cannot help with signing in to any other service.']],
   ['Where is my progress kept?', ['On your device, inside the app. There are no accounts and nothing is stored online, so a backup is the only copy that survives a lost or reset phone.']],
   ['How do I back up and restore?', ['Open Settings (the gear on Today), then Your data. Save a backup file, or copy the backup as text into a note. On a new phone, choose Restore a backup and pick the file or paste the text. Journal photos are not part of a backup.']],
   ['When does a new day start?', ['At 4:00 in the morning, so a late night still counts for the day it belongs to. Two finished tasks keep the streak alive.']],
@@ -67,9 +68,9 @@ const HELP = [
 
 module.exports = write => {
   const contact = `<section><h2>Contact</h2><p>Questions, problems and requests go to <a href="${esc(L.contactUrl)}">${esc(L.contactName)}</a>. Say what phone you use and which version the app shows in Settings. Please do not post anything private there: the list is public.</p></section>`;
-  write('site/66/privacy.html', shell('Privacy policy', 'Logged In keeps what you enter on your device. It has no accounts, no server, no advertising and no tracking.',
+  write('site/66/privacy.html', shell('Privacy policy', 'The Logged In app keeps what you enter on your device. It has no accounts, no sign-in, no server, no advertising and no tracking.',
     `<p class="date">Last updated ${esc(L.updated)}</p>\n` + sections(L.privacy) + '\n' + contact));
-  write('site/66/support.html', shell('Help and contact', 'Answers to the usual questions about Logged In, and where to write when something is not working.',
+  write('site/66/support.html', shell('Help and contact', 'Answers to the usual questions about the Logged In app, and where to write when something in it is not working.',
     sections(HELP) + '\n' + contact));
   return ['privacy.html', 'support.html'];
 };

@@ -268,7 +268,7 @@ PAGES.settings = () => {
       srow({ act: 'restartRun', name: 'Restart from Day 1', sub: 'The same program again. Your XP, level and achievements stay.', cls: 'red' }),
       srow({ act: 'wipe', name: 'Erase everything', sub: 'Removes the journey, the journal and its photos from this device.', cls: 'red' }),
     ], '', 'danger')}
-    <footer class="foot">${logo()}<b>Logged In</b>${sh ? `<small>version ${sh.version}</small>` : ''}
+    <footer class="foot">${logo()}<b data-l10n-off>Logged In</b>${sh ? `<small>version ${sh.version}</small>` : ''}
       <p class="fine center">The pictures and words were made for this app; the quotes are from public-domain books.<br>Not medical advice. Check with a doctor before a new exercise plan.</p></footer>
   </div>`;
 };
@@ -350,7 +350,7 @@ acts.restartRun = t => {
 };
 // The backup as a file where one can be saved, and always as text: copied, or shown to be copied by hand.
 acts.backupSave = async () => {
-  const name = 'logged-in-' + E.dayKey(Date.now()) + '.json', viewer = !!filer || !!(Shell && Shell.native), how = await saveFile(name, backupText());
+  const name = 'logged-in-backup-' + E.dayKey(Date.now()) + '.json', viewer = !!filer || !!(Shell && Shell.native), how = await saveFile(name, backupText());
   if (how === 'saved') toast(`${ic('download')} ${viewer ? 'Backup file handed over. Keep it somewhere safe.' : 'Saved as ' + name}`, 'good', 3600);
   else if (how === 'wait') toast(`${ic('clock')} One moment, then try again.`, '', 2600);
   else if (how === 'failed') toast(`${ic('ban')} A file could not be saved here. Copy it as text instead.`, 'bad', 3600);

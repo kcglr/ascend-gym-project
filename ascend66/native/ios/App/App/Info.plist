@@ -62,9 +62,9 @@
 	<key>ITSAppUsesNonExemptEncryption</key>
 	<false/>
 	<key>NSCameraUsageDescription</key>
-	<string>Logged In uses the camera when you take a photo for your journal.</string>
+	<string>The app uses the camera only when you take a photo for your journal.</string>
 	<key>NSPhotoLibraryUsageDescription</key>
-	<string>Logged In opens your photos when you choose one for your journal.</string>
+	<string>The app opens your photos only when you choose one for your journal.</string>
 	<key>UIViewControllerBasedStatusBarAppearance</key>
 	<true/>
 </dict>

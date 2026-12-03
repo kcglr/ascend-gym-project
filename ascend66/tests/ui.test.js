@@ -570,7 +570,7 @@ async function test(name, fn) {
     const before = await t.saved();
     await t.act('page:settings');
     const [down] = await Promise.all([page.waitForEvent('download'), page.locator('.page [data-act="backupSave"]').click()]);
-    assert.equal(down.suggestedFilename(), 'logged-in-2026-03-18.json');
+    assert.equal(down.suggestedFilename(), 'logged-in-backup-2026-03-18.json');
     const file = path.join(tmp, 'backup.json');
     await down.saveAs(file);
     const kept = JSON.parse(fs.readFileSync(file, 'utf8'));
@@ -1174,7 +1174,7 @@ async function test(name, fn) {
   // The two pages the App Store listing points at. They are written from the same text as the screens in Settings.
   await test('the privacy policy and the support page are served beside the app and fit a phone', async () => {
     const t = await start(), { page } = t;
-    for (const [file, has] of [['privacy.html', ['Privacy policy', 'no accounts and no server', 'Deleting your data', 'Contact']], ['support.html', ['Help and contact', 'How do I back up and restore?', 'Contact']]]) {
+    for (const [file, has] of [['privacy.html', ['Privacy policy', 'no accounts, no sign-in and no server', 'Deleting your data', 'Contact']], ['support.html', ['Help and contact', 'How do I back up and restore?', 'Contact']]]) {
       const res = await page.goto(URL66 + file);
       assert.equal(res.status(), 200, file + ' is served');
       const text = await page.textContent('main');
@@ -1246,7 +1246,7 @@ async function test(name, fn) {
       await save.click();
       await page.waitForSelector('.toast.good');
       const file = await page.evaluate(() => window.saves[0]);
-      assert.equal(file.filename, 'logged-in-2026-03-18.json');
+      assert.equal(file.filename, 'logged-in-backup-2026-03-18.json');
       assert.deepEqual(JSON.parse(file.data).state, before);
       await page.evaluate(() => { window.sayNo = 'declined'; });
       await save.click();
