@@ -893,6 +893,9 @@ async function test(name, fn) {
     await page.locator('.tile.rd .rline').click(); await page.waitForSelector('.page.p-road');
     assert.match(await page.textContent('.rhead'), /Chapter 2 of 10\s*Toward The Hollow Crowd\s*4 \/ 7\s*steps/);
     assert.deepEqual([await page.locator('.rband .nd.done').count(), await page.locator('.rband .nd.now').count(), await page.locator('.rband .bossnd.next').count()], [4, 1, 1]);
+    // A boss's painting keeps its own ink and embers on the road as on its page: the theme's tint is not laid over it.
+    const tint = await page.evaluate(() => [...document.querySelectorAll('.tile.rd .sn.boss .pic, .rband .bossnd .pic')].map(p => getComputedStyle(p, '::after').content));
+    assert.deepEqual(tint, ['none', 'none'], 'the boss on the strip and on the map is not tinted');
     assert.equal(await page.locator('.rband .ndo').count(), 2 * 1, 'the one place ahead shows the two it offers');
     assert.match(await page.textContent('[data-key="rd-here"]'), new RegExp('step 5 of 7\\s*A ' + D.PLACES[k].name));
     assert.match(await page.textContent('[data-key="rd-boss"]'), /Boss 2 of 10\s*Do 70% of this chapter’s work/);
