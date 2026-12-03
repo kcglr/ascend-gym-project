@@ -96,10 +96,12 @@ async function test(name, fn) {
       wide: () => page.evaluate(() => ['html', '#view', '.pa', '.pb', '.page:last-child', '.sheet', '.modal'].map(s => [s, s === 'html' ? document.documentElement : document.querySelector(s)])
         .filter(x => x[1] && x[1].scrollWidth > x[1].clientWidth + 1).map(x => x[0] + ' is ' + x[1].scrollWidth + ' wide in ' + x[1].clientWidth)),
       // On the open iPhone Duo nothing that is tapped may rest on the fold, the middle of the screen. Rows that scroll sideways may cross it.
+      // Notices are the exception, by the owner's rule of 3 Dec 2026 ("make it centered. make this a rule for all notifications in
+      // unfolded duo screen"): a window and a toast stand in the middle of the whole screen, so what is in them may cross the fold.
       fold: () => page.evaluate(() => {
         const f = innerWidth / 2, out = [];
         for (const e of document.querySelectorAll('[data-act], button, a, input, textarea')) {
-          if (e.closest('.scrim, .sugrow, .tiprow')) continue;
+          if (e.closest('.scrim, .sugrow, .tiprow, .modal, #toasts')) continue;
           const r = e.getBoundingClientRect();
           if (!r.width || !r.height || r.bottom <= 0 || r.top >= innerHeight) continue;
           if (r.left < f + 12 && r.right > f - 12) out.push((e.dataset.act || e.tagName.toLowerCase()) + ' spans ' + Math.round(r.left) + ' to ' + Math.round(r.right));
@@ -973,7 +975,7 @@ async function test(name, fn) {
     clean(t);
   });
 
-  await test('the open iPhone Duo has a rail and two halves, and opens pages, sheets and the big moments in the right half', async () => {
+  await test('the open iPhone Duo has a rail and two halves, opens pages and sheets in the right half, and stands windows and toasts in the middle of the whole screen', async () => {
     const [width, height, insets] = DUO.open, t = await start({ width, height, insets }), { page } = t, half = width / 2;
     const box = sel => page.evaluate(s => { const n = document.querySelector(s); if (!n) return null; const r = n.getBoundingClientRect(); return { l: Math.round(r.left), r: Math.round(r.right), t: Math.round(r.top), b: Math.round(r.bottom), w: Math.round(r.width), h: Math.round(r.height) }; }, sel);
     // The opening: the painting on the left half, the steps on the right.
@@ -982,6 +984,10 @@ async function test(name, fn) {
     assert.ok((await page.evaluate(() => getComputedStyle(document.querySelector('#backdrop'), '::before').backgroundImage)).includes('hero'), 'the painting is on the left half');
     await t.act('obSample');
     await page.waitForSelector('h1.day');
+    // A toast stands in the middle of the whole screen (the island's safe area at one side does not push it off), and a tap sends it away.
+    const mid = b => (b.l + b.r) / 2, note = await box('#toasts .toast');
+    assert.ok(note && Math.abs(mid(note) - half) <= 1, 'the toast is centred on the screen: ' + JSON.stringify(note));
+    await page.locator('#toasts .toast').click(); await t.gone('#toasts .toast');
     // The rail: the five tabs stand one above the other at the left edge, clear of the island.
     const nav = await box('.nav-in'), ins = await box('[data-key="nv-insight"]'), tools = await box('[data-key="nv-tools"]');
     assert.ok(nav.l >= insets.left && nav.r < 130 && nav.h > nav.w * 3, 'the tabs are a rail at the side: ' + JSON.stringify(nav));
@@ -1016,13 +1022,17 @@ async function test(name, fn) {
     await page.locator('.pa [data-act="page:focus"]').click(); await page.waitForSelector('.page.p-focus');
     assert.ok((await box('.page.p-focus')).l >= half - 1, 'a tool opens beside the tools');
     await t.act('tab:home'); await page.waitForFunction(() => !document.querySelector('.page'));
-    // A sheet and a big moment come up in the right half too.
+    // A sheet comes up in the right half too. A window (the card of the day here) stands in the middle of the whole screen.
     await page.locator('.list .task .task-in').first().click({ position: { x: 60, y: 30 } });
     await page.waitForSelector('.sheet.s-task');
     assert.ok((await box('.sheet')).l >= half - 1, 'the sheet of a task rises in the right half');
     await page.keyboard.press('Escape'); await t.gone('.sheet');
     await t.act('card'); await page.waitForSelector('.modal .mbox');
-    assert.ok((await box('.modal .mbox')).l >= half, 'the card of the day comes up in the right half');
+    await page.waitForFunction(() => document.querySelector('.modal .mbox').getAnimations().every(a => a.playState !== 'running'));   // it swells as it comes in
+    const win = await box('.modal .mbox');
+    assert.ok(Math.abs(mid(win) - half) <= 1, 'the card of the day is centred on the screen: ' + JSON.stringify(win));
+    const keys = await page.evaluate(() => Array.from(document.querySelectorAll('.modal .row > *'), n => { const r = n.getBoundingClientRect(); return [Math.round(r.left), Math.round(r.right)]; }));
+    assert.ok(keys.length === 2 && keys[0][1] <= half - 16 && keys[1][0] >= half + 16, 'its two keys keep 16 points from the fold: ' + JSON.stringify(keys));
     await t.modals();
     // Folding it shut gives the phone layout back, with the tab bar at the bottom.
     await page.setViewportSize({ width: DUO.closed[0], height: DUO.closed[1] });
@@ -1030,6 +1040,80 @@ async function test(name, fn) {
     const bar = await box('.nav-in');
     assert.ok(bar.w > bar.h * 3 && bar.b > DUO.closed[1] - 120, 'the tab bar is back at the bottom: ' + JSON.stringify(bar));
     assert.deepEqual(await t.wide(), []);
+    clean(t);
+  });
+
+  // The owner, 3 Dec 2026: "the images on questionnaires are really low resolution. and for non iphone duo iphones that section
+  // has no images. also reading your answer section has the logo shifted". A phone shows a question's painting across its top;
+  // the open Duo shows it in its left half, from a file large enough for that half (626 points high, three pixels a point).
+  const QART = { goal: 'hero', wake: 't-wake', water: 't-water', move: 't-run', sleep: 't-sleep', phone: 't-screen', read: 't-read', focus: 't-deepwork', grit: 't-journal', self: 't-meditate', pace: 't-workout' };
+  for (const [width, height, insets, name] of [[393, 852, { top: 59, right: 0, bottom: 34, left: 0 }, 'a phone'], [375, 667, { top: 20, right: 0, bottom: 0, left: 0 }, 'a small phone'], DUO.closed.concat('the closed iPhone Duo'), DUO.open.concat('the open iPhone Duo')]) await test(`every question shows its painting on ${name} and none has to scroll, and the mark stands in the middle of its rings`, async () => {
+    const t = await start({ width, height, insets }), { page } = t, open = width > 700;
+    const size = src => page.evaluate(u => new Promise(done => { const im = new Image(); im.onload = () => done([im.naturalWidth, im.naturalHeight]); im.onerror = () => done([0, 0]); im.src = u; }), src);
+    await t.act('obStart'); await page.fill('#ob-name', 'Mika'); await t.act('obNext');
+    await page.waitForSelector('[data-key="ob-quiz-0"]');
+    await page.evaluate(() => { document.querySelector('.ob-top').first = true; });
+    for (let i = 0; i < D.QUIZ.length; i++) {
+      await page.waitForSelector(`[data-key="ob-quiz-${i}"]`);
+      await page.waitForFunction(() => document.querySelector('.ob').getAnimations().every(a => a.playState !== 'running'));   // it rises 14 px as it comes in
+      const want = QART[D.QUIZ[i].id], q = 'question ' + (i + 1);
+      const got = await page.evaluate(() => {
+        const ban = document.querySelector('.ob-ban'), pic = ban && ban.querySelector('.ban-pic.in'), v = document.getElementById('view'), bar = document.querySelector('.ob-top');
+        return { band: ban && getComputedStyle(ban).display !== 'none' ? Math.round(ban.getBoundingClientRect().height) : 0, pic: pic ? pic.style.backgroundImage : '', half: getComputedStyle(document.getElementById('backdrop'), '::before').backgroundImage,
+          scroll: v.scrollHeight - v.clientHeight, bars: document.querySelectorAll('.ob-top').length, same: bar.first === true, title: Math.round(document.querySelector('.h-q').getBoundingClientRect().top) };
+      });
+      assert.ok(got.scroll <= 0, q + ' fits the screen: ' + JSON.stringify(got));
+      assert.ok(got.bars === 1 && got.same, q + ' keeps the one bar at the top, so its line glides on: ' + JSON.stringify(got));
+      if (open) {
+        assert.equal(got.band, 0, q + ' has no band on the open Duo');
+        assert.ok(got.half.includes(want === 'hero' ? 'assets/hero.webp' : `assets/big-${want}.webp`), q + ' shows its painting in the left half: ' + got.half);
+        if (want !== 'hero') assert.ok((await size(`assets/big-${want}.webp`))[1] >= 1500, q + ': the painting of the left half is at least 1500 pixels high');
+      } else {
+        assert.ok(got.band >= 110 && got.title > got.band - 40, q + ' has its band, and its words start where the band ends: ' + JSON.stringify(got));
+        assert.ok(got.pic.includes(`assets/${want}.webp`), q + ' shows its painting: ' + got.pic);
+        assert.ok((await size(`assets/${want}.webp`))[0] >= 1000, q + ': the painting loads');
+      }
+      await page.locator(`[data-key="ob-quiz-${i}"] .opt`).first().click();
+    }
+    // The reading screen: two rings turn, and the mark stands still in their middle.
+    await page.waitForSelector('.ob-scan .scan-ring .logo');
+    const mark = await page.evaluate(() => {
+      const ring = document.querySelector('.scan-ring').getBoundingClientRect(), n = document.querySelector('.scan-ring .logo'), m = n.getBoundingClientRect();
+      return { dx: Math.round((m.left + m.right - ring.left - ring.right) / 2) + 0, dy: Math.round((m.top + m.bottom - ring.top - ring.bottom) / 2) + 0, turns: getComputedStyle(n).animationName, rings: Array.from(document.querySelectorAll('.scan-ring > i:not(.logo)'), r => getComputedStyle(r).animationName) };
+    });
+    assert.deepEqual(mark, { dx: 0, dy: 0, turns: 'none', rings: ['spin', 'spin'] });
+    assert.equal(await page.locator('.ob-ban').count(), 0, 'the band belongs to the questions only');
+    clean(t);
+  });
+
+  // The owner, 3 Dec 2026: "when clicking the card of the day it dissepears from screen". The turn was an animation of the card
+  // itself, which a touch took away and put back: the card turned in again from its hidden side.
+  await test('the card of the day turns once, stays under a finger and goes back to rest when it lifts', async () => {
+    const t = await start({ width: 393, height: 852 }), { page } = t;
+    await t.act('obSample'); await page.waitForSelector('h1.day');
+    await t.act('card'); await page.waitForSelector('.modal .cardbox .flip.go .turn .qcard');
+    const state = at => page.evaluate(([x, y]) => {
+      const c = document.querySelector('.flip .qcard'), cs = getComputedStyle(c), hit = document.elementFromPoint(x, y);
+      return { turning: document.querySelector('.flip').getAnimations({ subtree: true }).filter(a => a.animationName === 'flipin' && a.playState === 'running').length,
+        held: c.classList.contains('held'), sway: cs.animationName, plays: cs.animationPlayState, under: !!(hit && hit.closest('.qcard')), turn: cs.getPropertyValue('--hy').trim() };
+    }, at);
+    const at = await page.evaluate(() => { const r = document.querySelector('.flip .qcard').getBoundingClientRect(); return [r.left + r.width * .8, r.top + r.height * .25]; });
+    // The turn waits for the window to land, plays once, and is over two seconds after the tap.
+    assert.equal((await state(at)).turning, 1, 'the card is turning in');
+    await page.waitForTimeout(2000);
+    const rest = await state(at);
+    assert.deepEqual([rest.turning, rest.sway, rest.plays, rest.under], [0, 'sway', 'running', true], 'the card rests, face up: ' + JSON.stringify(rest));
+    await page.mouse.move(at[0], at[1]); await page.mouse.down(); await page.waitForTimeout(260);
+    const held = await state(at);
+    assert.deepEqual([held.turning, held.held, held.sway, held.plays, held.under], [0, true, 'sway', 'paused', true], 'held, the card stays and its sway only pauses: ' + JSON.stringify(held));
+    assert.ok(parseFloat(held.turn) > 3, 'it has turned toward the finger: ' + held.turn);
+    await page.mouse.up();
+    for (const ms of [40, 200, 500]) {
+      await page.waitForTimeout(ms);
+      const after = await state(at);
+      assert.deepEqual([after.turning, after.held, after.plays, after.under], [0, false, 'running', true], 'let go, the card is still there and does not turn in again: ' + JSON.stringify(after));
+    }
+    assert.ok(Math.abs(parseFloat((await state(at)).turn)) < .5, 'and it has eased back to where its sway stood');
     clean(t);
   });
 
