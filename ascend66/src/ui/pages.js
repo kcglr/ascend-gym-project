@@ -16,6 +16,41 @@ function sure(t, html, gap) {
   return false;
 }
 
+// ----- one sheet asks before anything that cannot be taken back -----
+// What goes, what stays, then the key that does it and Cancel under it. Three strengths: a cream key for what is easily
+// mended (`plain`), a red key for what is lost (`red`), and a red key that must be held for what ends everything (`hold`).
+// The key takes no tap in its first 600 ms, so the second tap of a double tap cannot land on it; the scrim, the grab bar, a
+// swipe down and Escape all mean no.
+//   ask({ icon, title, lost, kept, yes, no, tone, run, extra })
+function ask(o) { disarm(); openSheet('sure', Object.assign({ at: performance.now() }, o)); buzz('select'); }
+SHEETS.sure = p => `<div class="sh-body ask ${p.tone || 'red'}" data-key="ask">
+  <i class="ask-ic">${ic(p.icon || 'trash')}</i>
+  <h2 class="sh-h">${p.title}</h2>
+  ${p.lost ? `<p class="ask-l">${p.lost}</p>` : ''}
+  ${p.kept ? `<p class="ask-k">${ic('check')}<span>${p.kept}</span></p>` : ''}
+  ${p.extra || ''}
+  <button class="key big ${p.tone === 'plain' ? 'cr' : 'rd'}${p.tone === 'hold' ? ' hold' : ''}${p.holding ? ' holding' : ''}" data-act="sureYes" data-key="ask-yes"${p.tone === 'hold' ? ' data-hold aria-description="Press and hold"' : ''}>${p.tone === 'hold' ? '<i class="holdfill"></i>' : ''}<span>${p.yes}</span></button>
+  <button class="key big gh" data-act="closeSheet">${p.no || 'Cancel'}</button>
+</div>`;
+function sureRun() { const s = ui.sheet; if (!s || s.id !== 'sure' || s.out) return; const run = s.run; s.run = null; closeSheet(); if (run) run(); }
+// A tap does it, except on the key that must be held: there a tap only says so. A key pressed from a keyboard or by a
+// screen reader (no finger went down) counts as held.
+acts.sureYes = (t, e) => {
+  const s = ui.sheet; if (!s || s.id !== 'sure' || s.out || performance.now() - s.at < 600) return;
+  if (s.tone === 'hold' && e && e.detail !== 0) { if (!s.hint) { s.hint = true; toast('Hold the red key to erase.', '', 1800); } return; }
+  sureRun();
+};
+(() => {
+  let held = null, timer = 0;   // the sheet whose key is being held; the fill is drawn from its `holding`, so a redraw keeps it
+  const end = () => { clearTimeout(timer); if (held) { const s = held; held = null; if (s.holding) { s.holding = false; if (ui.sheet === s) render(); } } };
+  document.addEventListener('pointerdown', e => {
+    const k = e.target.closest && e.target.closest('[data-hold]'), s = ui.sheet; if (!k || !s || s.id !== 'sure' || s.out || performance.now() - s.at < 600) return;
+    end(); held = s; s.holding = true; render(); buzz('step');
+    timer = setTimeout(() => { if (held !== s) return; held = null; buzz('penalty'); sureRun(); }, calm.matches ? 800 : 1200);
+  }, { passive: true });
+  for (const ev of ['pointerup', 'pointercancel']) document.addEventListener(ev, end, { passive: true });
+})();
+
 // ----- achievements -----
 // An achievement as an emblem: a hexagon in the colour of its tier.
 function achArt(a, big, locked) {

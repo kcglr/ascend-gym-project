@@ -600,15 +600,15 @@ MODALS.clear = m => `<div class="mbox clear">
 // The old level stands in a ring that fills; the plate lands on it with the new number. Three plates by how rare the level
 // is: plum for every level, foil for every fifth, the player's class scene painted on every tenth. At rest the plate turns
 // under a finger like a card of the day. All it shows was read when the level was reached (m).
-MODALS.level = m => { const f = m.art ? focusOf(m.art) : 0; return `<div class="mbox levelup lustage${m.big ? ' big' : ''}${m.art ? ' painted' : m.big ? ' foil' : ''}${m.short ? ' short' : ''}${m.skip ? ' skip' : ''}" style="--lh:${(m.short ? LVT.short : LVT.hit) / 1000}s" data-act="luSkip">
+MODALS.level = m => `<div class="mbox levelup lustage${m.big ? ' big' : ''}${m.grand ? ' grand' : ''}${m.short ? ' short' : ''}${m.skip ? ' skip' : ''}" style="--lh:${(m.short ? LVT.short : LVT.hit) / 1000}s" data-act="luSkip">
   <div class="lu-well">
     <i class="lu-rays"></i><i class="lu-glow"></i><i class="lu-flash"></i><i class="lu-shock"></i>${m.big ? '<i class="lu-shock b"></i>' : ''}<div class="lu-stars" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div>
     ${m.short ? '' : `<div class="lu-charge" aria-hidden="true"><svg viewBox="0 0 120 120"><defs><linearGradient id="lug" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="var(--sh1)"/><stop offset=".5" stop-color="var(--sh2)"/><stop offset="1" stop-color="var(--sh3)"/></linearGradient></defs><circle class="tr" cx="60" cy="60" r="56"/><circle class="fl" cx="60" cy="60" r="56" pathLength="100"/></svg><small>Level</small><b>${m.from}</b></div>`}
     <div class="lu-plate"><div class="lup" data-tilt role="img" aria-label="Level ${m.n}, ${esc(m.cls)}">
-      <i class="lup-rim"></i><i class="lup-face"></i>${m.art ? `<i class="lup-art" style="background-image:var(--tint),url(${art(m.art)});background-position:0 0,${f[0]}% ${f[1]}%"></i>` : ''}<i class="lup-catch"></i><i class="lup-foil"></i><i class="lup-glare"></i>
+      <i class="lup-rim"></i><i class="lup-face"></i><i class="lup-art" style="background-image:url(${LV_ART[m.art] || LV_ART.roof})"></i>${m.grand ? '<i class="lup-holo"></i>' : ''}<i class="lup-catch"></i><i class="lup-foil"></i><i class="lup-glare"></i>
+      <svg class="lup-seal" viewBox="0 0 24 24" aria-hidden="true">${ICONS.logo}</svg>
       <small>Level</small>
       <b class="lup-n${m.n > 99 ? ' d3' : ''}">${m.n}</b>
-      <svg class="lup-mark" viewBox="0 0 24 24" aria-hidden="true">${ICONS.logo}</svg>
       <h3>${esc(m.cls)}</h3>
       <p>${m.when}</p>
     </div></div>
@@ -616,7 +616,7 @@ MODALS.level = m => { const f = m.art ? focusOf(m.art) : 0; return `<div class="
   ${m.big ? `<p class="lu-crown">${ic('star')} Milestone level</p>` : ''}
   <p class="lu-line"><b>${fmt(m.left)} XP</b> to level ${m.n + 1}</p>
   <button class="key or big" data-act="closeModal">Keep going</button>
-</div>`; };
+</div>`;
 // A tap on the stage brings in whatever has not arrived yet; only the key closes the window.
 acts.luSkip = () => { const m = ui.modal; if (m && m.id === 'level' && m.early && performance.now() < m.hold) m.early(); };
 MODALS.kill = m => { const k = m.kill; return `<div class="mbox killbox"><p class="pill">${ic(k.foe.boss ? 'skull' : 'sword')} ${k.foe.boss ? 'Boss defeated' : 'Shadow defeated'}</p><div class="slain">${foeArt(k.foe, 'big')}<i class="slash"></i></div><h2 class="mh">${esc(k.foe.name)}</h2><p class="mtext">${esc(k.foe.line)} Not today. <b>+${k.xp} XP</b></p>${k.gear ? `<div class="loot t${k.gear.tier}">${ic('gift')}<span><small>${D.TIERS[k.gear.tier]} ${D.SLOTS.find(s => s.id === k.gear.slot).name.toLowerCase()}</small><b>${esc(k.gear.name)}</b><em>+${k.gear.n} ${STAT[k.gear.stat].name}</em></span></div>` : ''}<button class="key or big" data-act="closeModal">Take it</button></div>`; };

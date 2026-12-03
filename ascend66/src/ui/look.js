@@ -59,7 +59,7 @@ function foeSvg(shape, cls) {
 }
 // What a foe looks like wherever it is shown: a boss wears the painted picture, a shadow is drawn.
 const foeArt = (f, cls) => (f.boss ? `<i class="foe-pic ${cls || ''}" style="background-image:url(${art('boss')})"></i>` : foeSvg(f.shape, cls));
-const DEFS = '<svg class="defs" width="0" height="0" aria-hidden="true"><defs><filter id="smoke" x="-20%" y="-20%" width="140%" height="140%"><feTurbulence type="fractalNoise" baseFrequency=".045" numOctaves="2" seed="7"/><feDisplacementMap in="SourceGraphic" scale="13"/></filter><linearGradient id="sheen" x1="0" y1="0" x2=".55" y2="1"><stop offset=".08" style="stop-color:var(--sh1)"/><stop offset=".5" style="stop-color:var(--sh2)"/><stop offset=".94" style="stop-color:var(--sh3)"/></linearGradient><radialGradient id="core" cx=".5" cy=".64" r=".56"><stop offset="0" stop-color="#fff"/><stop offset=".5" stop-color="#fff" stop-opacity=".9"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient><radialGradient id="eyeglow"><stop offset="0" stop-color="#fff3d0"/><stop offset=".35" stop-color="#ff9a3a"/><stop offset="1" stop-color="#ff5a00" stop-opacity="0"/></radialGradient></defs></svg>';
+const DEFS = '<svg class="defs" width="0" height="0" aria-hidden="true"><defs><filter id="smoke" x="-20%" y="-20%" width="140%" height="140%"><feTurbulence type="fractalNoise" baseFrequency=".045" numOctaves="2" seed="7"/><feDisplacementMap in="SourceGraphic" scale="13"/></filter><linearGradient id="sheen" x1="0" y1="0" x2=".55" y2="1"><stop offset=".08" style="stop-color:var(--sh1)"/><stop offset=".5" style="stop-color:var(--sh2)"/><stop offset=".94" style="stop-color:var(--sh3)"/></linearGradient><linearGradient id="dsheen" gradientUnits="userSpaceOnUse" x1="30" y1="20" x2="270" y2="280"><stop offset=".08" style="stop-color:var(--sh1)"/><stop offset=".5" style="stop-color:var(--sh2)"/><stop offset=".94" style="stop-color:var(--sh3)"/></linearGradient><linearGradient id="dmoon" gradientUnits="userSpaceOnUse" x1="30" y1="20" x2="270" y2="280"><stop offset="0" style="stop-color:var(--moon1)"/><stop offset="1" style="stop-color:var(--moon2)"/></linearGradient><radialGradient id="core" cx=".5" cy=".64" r=".56"><stop offset="0" stop-color="#fff"/><stop offset=".5" stop-color="#fff" stop-opacity=".9"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient><radialGradient id="eyeglow"><stop offset="0" stop-color="#fff3d0"/><stop offset=".35" stop-color="#ff9a3a"/><stop offset="1" stop-color="#ff5a00" stop-opacity="0"/></radialGradient></defs></svg>';
 
 // A square with an initial, coloured from the name. The frame comes from the league.
 function avatar(name, cls, frame) {
@@ -121,10 +121,12 @@ acts.tab = (t, id) => {
 // same time (--lh on .lustage), so what is seen, heard and felt cannot drift apart. `arm` is how long after the landing the
 // key starts to close the window: before that, any tap only brings the rest in at once.
 const LVT = { hit: 560, short: 120, arm: 420 };
+// The paintings of the level-up card: the app's own hero, in colour. Every level, every fifth, every tenth.
+const LV_ART = { roof: art('lv-roof'), stairs: art('lv-stairs'), hill: art('lv-hill') };
 function levelUp(level, short) {
   const L = E.level(S.xp), P = S.program, kl = E.klass(E.ratings(S, 'now')), big = level.n % 5 === 0, hit = calm.matches ? 0 : short ? LVT.short : LVT.hit;
   // Everything the window shows is read now, so a later level, a restore or the day turning cannot change it under the player.
-  showModal('level', { n: level.n, from: clamp(level.from || level.n - 1, 1, level.n - 1), big, art: level.n % 10 ? '' : kl.art, short: !!short, cls: kl.name, left: L.need - L.into,
+  showModal('level', { n: level.n, from: clamp(level.from || level.n - 1, 1, level.n - 1), big, grand: level.n % 10 === 0, art: level.n % 10 === 0 ? 'hill' : big ? 'stairs' : 'roof', short: !!short, cls: kl.name, left: L.need - L.into,
     when: P ? `Reached on Day ${dayNo(P, Math.min(today(), P.len))}` : `Reached on ${longDate(E.dayKey(now()))}`,
     enter: () => {
       const m = ui.modal, here = () => ui.modal === m && !m.out && !m.skip, cues = [];
