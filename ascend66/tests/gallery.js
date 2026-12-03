@@ -46,8 +46,8 @@ const NOW = new Date('2026-03-18T10:30:00'); // a Wednesday in the middle of a m
   await snap('reading', 200);
   await page.waitForSelector('.ob-rating', { timeout: 15000 });
   await snap('rating-day1', 900);
-  await act('obWhen:day66');
-  await snap('rating-day66', 1200);
+  await act('obWhen:top');
+  await snap('rating-week10', 1200);
   await act('obNext');
   await snap('pick');
   await down('#view', 600); await snap('pick-2', 100);
@@ -69,7 +69,7 @@ const NOW = new Date('2026-03-18T10:30:00'); // a Wednesday in the middle of a m
   await act('sheet:add'); await snap('add'); await act('sheet:add:custom'); await snap('add-own'); await shut();
   await act('card', 1800); await snap('card', 900); await act('deck'); await snap('collection'); await back();
   await act('page:hero'); await snap('character'); await down('.page', 620); await snap('character-2', 100); await back();
-  await act('page:rating'); await snap('rating'); await act('rWhen:day66'); await snap('rating-66', 900); await down('.page', 520); await snap('rating-2', 100); await back();
+  await act('page:rating'); await snap('rating'); await act('rWhen:top'); await snap('rating-page-week10', 900); await down('.page', 520); await snap('rating-2', 100); await back();
   await act('page:ach'); await snap('achievements'); await tap('.atile'); await snap('achievement'); await shut(); await back();
   await act('page:settings'); await snap('settings'); await down('.page', 640); await snap('settings-2', 100); await down('.page', 1280); await snap('settings-3', 100); await down('.page', 0);
   for (const id of ['profile', 'tasks', 'voice']) { await act('page:' + id); await snap('settings-' + id); await back(); }

@@ -16,8 +16,8 @@ built?
 ## What you look at
 
 - **The model.** Free with a subscription, a paywall with a trial after the opening, a one-time
-  unlock, a pass for one program, or free at launch and paid later. Which fits a 66-day program
-  whose player may be done after 66 days, and what a subscription would have to keep giving.
+  unlock, a pass for one program, or free at launch and paid later. Which fits a ten-week program
+  whose player may be done after ten weeks, and what a subscription would have to keep giving.
 - **Free and paid, feature by feature.** Go through what the app really has (the program, the
   modes, the cards, the league, each tool, the journal, the insight screen) and say which side
   each belongs on and why.

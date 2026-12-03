@@ -42,7 +42,7 @@ const font = f => 'data:font/woff2;base64,' + fs.readFileSync(path.join(__dirnam
   await page.reload(); await page.waitForSelector('html.ready'); await rest(4600); await clear();
   await page.evaluate(() => { delete Storage.prototype.setItem; });
   await snap('today');
-  await act('page:rating'); await act('rWhen:day66', 1100); await snap('rating'); await back();
+  await act('page:rating'); await act('rWhen:top', 1100); await snap('rating'); await back();
   await act('page:hero'); await snap('character'); await back();
   await act('card', 1900); await snap('card', 900); await clear(); await page.keyboard.press('Escape'); await rest(450);
   await act('tab:insight'); await snap('insight');

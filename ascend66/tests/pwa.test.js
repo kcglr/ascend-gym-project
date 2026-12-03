@@ -168,7 +168,7 @@ async function test(name, fn) {
     assert.equal(await page.evaluate(() => document.fonts.check('900 20px Saira')), true, 'and so do the fonts');
     await page.click('[data-act="obSample"]');
     await page.waitForSelector('h1.day');
-    assert.equal(await day(page), 14);
+    assert.equal(await day(page), 13, 'day 14 of the sample is step 13 of the road: it missed a day');
     await page.click('[data-act="page:settings"]');
     assert.match(await page.textContent('.page.p-settings'), /Works offline/);
     assert.deepEqual(errors, []);

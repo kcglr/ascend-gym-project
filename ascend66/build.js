@@ -25,7 +25,7 @@ function fillIn(name, template, parts) {
 }
 
 // The page is one script: what the app knows, its rules, then the screens in the order they build on each other.
-const UI = ['core', 'i18n', 'look', 'onboard', 'home', 'arcs', 'pages', 'league', 'tools', 'main'];
+const UI = ['core', 'i18n', 'look', 'onboard', 'home', 'arcs', 'pages', 'road', 'league', 'tools', 'main'];
 const cut = f => read(f).split('if (typeof module')[0].trimEnd();
 const app = [cut('src/data.js'), cut('src/engine.js'), cut('src/l10n.js'), '(() => {\n"use strict";\n' + UI.map(f => read('src/ui/' + f + '.js').trimEnd()).join('\n\n') + '\n})();'].join('\n\n');
 // The screens share one scope, so a name declared twice or a slip of the pen stops the build here, not in the browser.

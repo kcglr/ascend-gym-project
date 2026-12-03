@@ -36,6 +36,7 @@ function dataTexts() {
   for (const s of D.SLOTS) { add(s.name); for (const t of D.TIERS.filter(Boolean)) add(t + ' ' + s.name.toLowerCase()); }
   for (const g of D.GEAR) add(g.name);
   for (const s of D.SHADOWS.concat(D.BOSSES)) { add(s.name); add(s.line); }
+  for (const k in D.PLACES) { add(D.PLACES[k].name); add(D.PLACES[k].asks); add(D.PLACES[k].gives); }
   D.LEAGUE.forEach((l, i) => { add(l.name); if (i < D.LEAGUE.length - 1) for (const n of ['III', 'II', 'I']) add(l.name + ' ' + n); });
   for (const r of D.RIVALS) add(r.oath);
   for (const a of D.ACH) { add(a.name); add(a.desc); }

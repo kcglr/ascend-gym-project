@@ -91,7 +91,7 @@
 .holdfill { position: absolute; inset: 0; background: linear-gradient(rgba(255, 255, 255, .22), rgba(255, 255, 255, 0) 60%), #e0463a; transform: scaleX(0); transform-origin: 0 50%; transition: transform .2s var(--out); }
 .key.hold.holding .holdfill { transform: scaleX(1); transition: transform 1.2s linear; }
 @media (prefers-reduced-motion: reduce) { .key.hold.holding .holdfill { transition-duration: .8s !important; } }
-/* The big flame of the streak sheet (flameBig in ui/home.js). --sz is its box, from 48px on day 1 to 168px on day 66; everything in
+/* The big flame of the streak sheet (flameBig in ui/home.js). --sz is its box, from 48px on day 1 to 168px on the last day of an arc; everything in
    it is measured from the box, so the number stays in the round body of the flame at every size. */
 .flame-big { position: relative; display: grid; place-items: center; width: var(--sz); height: var(--sz); margin: 6px 0 2px; color: var(--p3); }
 .flame-big .fl { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
@@ -121,8 +121,9 @@
 .miles b { font: 900 20px/1 var(--disp); }
 .miles span { font: 600 9.5px/1 var(--mono); }
 .miles .got { border: 1px solid var(--or); background: rgba(var(--org), .12); color: var(--or2); }
-.cal { display: grid; grid-template-columns: repeat(11, 1fr); gap: 4px; width: 100%; }
-.cal i { display: grid; place-items: center; aspect-ratio: 1; border-radius: 7px; background: var(--p2); font: 600 9.5px/1 var(--mono); color: var(--dim); }
+/* The days of the arc, a week to a row: ten rows for ten weeks. */
+.cal { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; width: 100%; }
+.cal i { display: grid; place-items: center; height: 25px; border-radius: 7px; background: var(--p2); font: 600 9.5px/1 var(--mono); color: var(--dim); }
 .cal .c { background: var(--or); color: var(--onor); }
 .cal .k { background: var(--cream); color: var(--oncr); }
 .cal .m { background: rgba(240, 70, 58, .26); color: #ff8a80; }

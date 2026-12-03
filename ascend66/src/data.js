@@ -64,7 +64,7 @@ const D66 = (() => {
 
   // The opening questions. `a` is ordered from furthest from the goal to closest, so the index is a score 0..3.
   const QUIZ = [
-    { id: 'goal', q: 'What do you want most from these 66 days?', sub: 'Pick the one that stings a little.', a: ['More energy', 'A stronger body', 'A calmer mind', 'Sharper focus', 'More self-belief'], free: 1 },
+    { id: 'goal', q: 'What do you want most from the road ahead?', sub: 'Pick the one that stings a little.', a: ['More energy', 'A stronger body', 'A calmer mind', 'Sharper focus', 'More self-belief'], free: 1 },
     { id: 'wake', q: 'When do you usually get up?', sub: 'On a normal day, not the best one.', a: ['After 10:00', 'Around 9:00', 'Around 7:30', 'Before 6:30'] },
     { id: 'water', q: 'How much water do you drink in a day?', sub: 'Coffee does not count. Sorry.', a: ['Under 1 L', 'About 1.5 L', 'About 2 L', '3 L or more'] },
     { id: 'move', q: 'How often do you move hard enough to sweat?', sub: 'Runs, lifting, sport, anything.', a: ['Almost never', 'Once a week', 'Two or three times', 'Four times or more'] },
@@ -114,9 +114,9 @@ const D66 = (() => {
     A('s7', 'Iron Week', 'streak', 7, 'Hold a 7-day streak.', 'flame', 1),
     A('s14', 'Fortnight Fire', 'streak', 14, 'Hold a 14-day streak.', 'flame', 2),
     A('s21', 'Twenty-One', 'streak', 21, 'Hold a 21-day streak.', 'flame', 2),
-    A('s33', 'Halfway Blaze', 'streak', 33, 'Hold a 33-day streak.', 'flame', 3),
+    A('s33', 'Halfway Blaze', 'streak', 35, 'Hold a 35-day streak.', 'flame', 3),
     A('s50', 'Unbroken Fifty', 'streak', 50, 'Hold a 50-day streak.', 'flame', 3),
-    A('s66', 'Sixty-Six', 'streak', 66, 'Hold a 66-day streak.', 'crown', 4),
+    A('s66', 'Ten Weeks Unbroken', 'streak', 70, 'Hold a 70-day streak.', 'crown', 4),
     A('p1', 'Clean Sweep', 'perfect', 1, 'Clear every task in a day.', 'star', 1),
     A('p3', 'Hat Trick', 'perfect', 3, 'Clear the board on 3 days.', 'star', 1),
     A('p7', 'Spotless Week', 'perfect', 7, 'Clear the board on 7 days.', 'star', 2),
@@ -124,9 +124,9 @@ const D66 = (() => {
     A('p30', 'Immaculate', 'perfect', 30, 'Clear the board on 30 days.', 'crown', 4),
     A('d7', 'The Initiation', 'day', 7, 'Reach Day 7.', 'flag', 1),
     A('d14', 'Two Weeks In', 'day', 14, 'Reach Day 14.', 'flag', 1),
-    A('d33', 'The Turning Point', 'day', 33, 'Reach Day 33, the halfway mark.', 'flag', 2),
+    A('d33', 'The Turning Point', 'day', 35, 'Reach Day 35, the halfway mark.', 'flag', 2),
     A('d50', 'Deep Water', 'day', 50, 'Reach Day 50.', 'flag', 3),
-    A('d66', 'New Baseline', 'day', 66, 'Reach Day 66.', 'crown', 4),
+    A('d66', 'New Baseline', 'day', 70, 'Reach the last day of week ten.', 'crown', 4),
     A('l5', 'Warming Up', 'level', 5, 'Reach level 5.', 'bolt', 1),
     A('l10', 'Double Digits', 'level', 10, 'Reach level 10.', 'bolt', 2),
     A('l20', 'Seasoned', 'level', 20, 'Reach level 20.', 'bolt', 3),
@@ -214,7 +214,7 @@ const D66 = (() => {
   ].map((q, i) => Object.assign(q, { id: i }));
   const RARITY = [{ id: 'c', name: 'Common', odds: .58 }, { id: 'r', name: 'Rare', odds: .27 }, { id: 'e', name: 'Epic', odds: .11 }, { id: 'm', name: 'Mythic', odds: .04 }];
 
-  // Character Mode. Shadows are the habits you are leaving behind; a boss guards the end of each week.
+  // Character Mode. Shadows are the habits you are leaving behind; a boss guards the end of each chapter.
   const SHADOWS = [
     { id: 'snooze', name: 'Snooze Wraith', shape: 0, line: 'Feeds on five more minutes.' },
     { id: 'scroll', name: 'Scroll Leech', shape: 1, line: 'It only wants a quick look.' },
@@ -237,9 +237,19 @@ const D66 = (() => {
     { day: 42, art: 'boss-appetite', name: 'The Old Appetite', line: 'It remembers what you used to reach for.' },
     { day: 49, art: 'boss-god', name: 'The Bored God', line: 'Nothing is new any more. That is the test.' },
     { day: 56, art: 'boss-mirror', name: 'The Mirror', line: 'It knows every excuse, because they are yours.' },
-    { day: 63, art: 'boss-doubt', name: 'The Last Doubt', line: 'Three days left, and it asks: why bother?' },
-    { day: 66, art: 'boss-self', name: 'The One You Were', line: 'The final boss was always the person who started.' },
+    { day: 63, art: 'boss-doubt', name: 'The Last Doubt', line: 'One chapter left, and it asks: why bother?' },
+    { day: 70, art: 'boss-self', name: 'The One You Were', line: 'The final boss was always the person who started.' },
   ];
+  // The places of the road, with Character Mode on: before every step but the boss's the player picks one of two. What
+  // each asks of the day's own board, and what it gives (the numbers are the engine's).
+  const PLACES = {
+    shadow: { name: 'Shadow', icon: 'shade', asks: 'Three quarters of the day', gives: '15 XP, and sometimes gear' },
+    long: { name: 'Long Shadow', icon: 'longshade', asks: 'The whole board', gives: '40 XP and a sure piece of gear' },
+    cache: { name: 'Cache', icon: 'cards', asks: 'Half the board', gives: 'A card you do not have yet' },
+    camp: { name: 'Camp', icon: 'bed', asks: 'A kept day', gives: 'A rest day for your pack' },
+    cross: { name: 'Crossroads', icon: 'fork', asks: 'One habit, a rung higher', gives: '25 XP and 5 points off the boss' },
+    page: { name: 'Page', icon: 'feather', asks: 'Three lines in your journal', gives: '20 XP and a card with better odds' },
+  };
   const G = (id, name, slot, tier, stat, n) => ({ id, name, slot, tier, stat, n });
   const GEAR = [
     G('g1', 'Worn Laces', 'kit', 1, 'str', 1), G('g2', 'Chipped Mug', 'charm', 1, 'foc', 1), G('g3', 'Dog-eared Notebook', 'charm', 1, 'wis', 1),
@@ -248,7 +258,7 @@ const D66 = (() => {
     G('g10', 'Reader’s Lamp', 'charm', 2, 'wis', 2), G('g11', 'Runner’s Jacket', 'kit', 2, 'con', 2), G('g12', 'Coal Knife', 'blade', 2, 'str', 2),
     G('g13', 'Sunforged Blade', 'blade', 3, 'con', 4), G('g14', 'Furnace Coat', 'kit', 3, 'str', 4), G('g15', 'Quiet Mind Sigil', 'charm', 3, 'foc', 4),
     G('g16', 'Ledger of Days', 'charm', 3, 'dis', 4), G('g17', 'Ash Crown', 'kit', 3, 'wis', 4),
-    G('g18', 'Sixty-Sixth Dawn', 'blade', 4, 'con', 7), G('g19', 'Mantle of the New Baseline', 'kit', 4, 'dis', 7), G('g20', 'Heart of the Ember', 'charm', 4, 'str', 7),
+    G('g18', 'Dawn of Week Ten', 'blade', 4, 'con', 7), G('g19', 'Mantle of the New Baseline', 'kit', 4, 'dis', 7), G('g20', 'Heart of the Ember', 'charm', 4, 'str', 7),
   ];
   const SLOTS = [{ id: 'blade', name: 'Blade' }, { id: 'kit', name: 'Kit' }, { id: 'charm', name: 'Charm' }];
 
@@ -427,6 +437,6 @@ const D66 = (() => {
   // art/task-prompts.md.
   const EXTRA_ART = { 't-x-cook': 'dis', 't-x-plants': 'dis', 't-x-sketch': 'foc', 't-x-learn': 'wis', 't-x-cycle': 'str', 't-x-swim': 'str', 't-x-rope': 'con', 't-x-music': 'con' };
   const CLASSIC_ART = ['run', 'strength', 'meditate', 'read', 'water', 'wake', 'shower', 'sleep', 'phone', 'desk', 'meal'];
-  return { STATS, HABITS, EXTRA_ART, CLASSIC_ART, HERO, HERO_TO, QUIZ, BASE, GOAL_STAT, GOAL_HABITS, FIX, PACE, CLASSES, ACH, TIERS, QUOTES, RARITY, SHADOWS, BOSSES, GEAR, SLOTS, LEAGUE, RIVALS, SUGGEST, TIPS, FOCUS, CALM, BOOKS, LIFTS, FOODS, MOODS, LEGAL };
+  return { STATS, HABITS, EXTRA_ART, CLASSIC_ART, HERO, HERO_TO, QUIZ, BASE, GOAL_STAT, GOAL_HABITS, FIX, PACE, CLASSES, ACH, TIERS, QUOTES, RARITY, SHADOWS, BOSSES, PLACES, GEAR, SLOTS, LEAGUE, RIVALS, SUGGEST, TIPS, FOCUS, CALM, BOOKS, LIFTS, FOODS, MOODS, LEGAL };
 })();
 if (typeof module !== 'undefined') module.exports = D66;

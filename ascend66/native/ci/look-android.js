@@ -75,12 +75,12 @@ async function list() {
     if (said.welcome) wrong.push('the opening screen of a new install is shown');
     if (said.saveOf !== 'Mika') wrong.push('the save in web storage is not the one from the app\'s folder: ' + JSON.stringify(said.saveOf));
     shown('headline of the day', said.day);
-    if (!/DAY\s*\d/i.test(said.dayWords)) wrong.push('the board does not name its day: ' + JSON.stringify(said.dayWords));
+    if (!/(DAY|STEP)\s*\d/i.test(said.dayWords)) wrong.push('the board does not name its day or its step: ' + JSON.stringify(said.dayWords));
     if (said.tasks < 1) wrong.push('the board lists no tasks');
   } else {
     if (!said.welcome || said.welcome.opacity !== '1' || said.welcome.w < said.width - 1 || said.welcome.h < said.height * 0.9) wrong.push('the opening screen does not fill the screen: ' + JSON.stringify(said.welcome));
     shown('headline', said.title); shown('Begin button', said.button);
-    if (!/SIXTY-SIX DAYS/i.test(said.words) || !/BEGIN/i.test(said.words)) wrong.push('the words of the opening screen are missing: ' + JSON.stringify(said.words));
+    if (!/A ROAD|TEN WEEKS/i.test(said.words) || !/BEGIN/i.test(said.words)) wrong.push('the words of the opening screen are missing: ' + JSON.stringify(said.words));
   }
   for (const font of ['Saira', 'Figtree']) if (!said.fonts.some(f => f.startsWith(font))) wrong.push('the font ' + font + ' has not loaded');
   if (said.framesInTwoSeconds < 1) wrong.push('the page draws no frames');

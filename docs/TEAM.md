@@ -14,7 +14,7 @@ specialist said against the code, and writes what is worth doing into the backlo
 | `product-designer` | Does every screen say one thing first, and do all screens belong to one app? | a screen's order, a new screen, colours, type, a big moment |
 | `ui-enhancer` | Does it feel finished under the finger? | taps, presses, sheets, gestures, transitions, the tab bar |
 | `retention-strategist` | Why would the player come back tomorrow, next week, on day 30? | the opening, streaks, rewards, reminders, a missed day |
-| `game-balance-designer` | Do the numbers hold over 66 days for every kind of player? | XP, levels, goals, drops, the league, achievements, Hard Mode |
+| `game-balance-designer` | Do the numbers hold over ten weeks for every kind of player? | XP, levels, goals, drops, the league, achievements, Hard Mode |
 | `copy-localization-editor` | Is every word clear, in one voice, and ready for other languages? | any text the player reads, the store text, a new language |
 | `audio-designer` | What does the app sound and feel like, and does it stay out of the way of the player's music? | sounds, vibration, voice, timers and guided sessions |
 | `accessibility-reviewer` | Can someone use it with VoiceOver, large text, low vision or reduced motion? | any new control, colour, animation or text size |

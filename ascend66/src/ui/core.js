@@ -67,11 +67,15 @@ const ICONS = {
   info: '<circle cx="12" cy="12" r="8.500"/><path d="M12 11v5.500M12 7.500v.5"/>',
   medal: '<circle cx="12" cy="14.500" r="5.500"/><path d="M8.500 9.500L6 3h4l2 4 2-4h4l-2.500 6.500"/>',
   crown: '<path d="M4 18.500h16M4.500 15.500L3 7l5 3.500L12 5l4 5.500L21 7l-1.500 8.500z"/>',
+  shade: '<path d="M12 3.200c-3.900 0-6.400 2.900-6.400 6.900V20l2.100-1.700L9.900 20l2.100-1.700 2.100 1.700 2.200-1.700 2.100 1.700v-9.900c0-4-2.500-6.900-6.400-6.900z"/><path d="M9.600 10.600h.01M14.400 10.600h.01"/>',
   star: '<path d="M12 3.500l2.600 5.400 5.900.8-4.300 4.100 1 5.900L12 16.900l-5.200 2.800 1-5.900-4.300-4.100 5.900-.8z"/>',
   flag: '<path d="M5.500 21V4M5.500 4.500h12l-2.500 4 2.500 4h-12"/>',
   send: '<path d="M21 3L10 14M21 3l-7 18-4-7-7-4z"/>',
   cards: '<rect x="4" y="6" width="10" height="14" rx="1.500" transform="rotate(-8 9 13)"/><rect x="10" y="4.500" width="10" height="14" rx="1.500" transform="rotate(8 15 11.500)"/>',
   bed: '<path d="M3 18.500V6M3 14.500h18v4M21 14.500V12a3 3 0 0 0-3-3h-7v5.500"/><circle cx="7" cy="11.500" r="1.600"/>',
+  // A shade with a taller one behind it (the Long Shadow), and a way that parts in two (the Crossroads).
+  longshade: '<path d="M14.500 2.500c-3 0-5 2.200-5 5.400"/><path d="M19.500 7.900c0-3.200-2-5.400-5-5.400M19.500 7.900V20l-1.600-1.300"/><path d="M10 6.200c-3.300 0-5.400 2.400-5.400 5.800V21l1.800-1.400 1.800 1.400 1.800-1.400 1.800 1.400 1.800-1.400 1.800 1.400v-9c0-3.400-2.100-5.800-5.400-5.800z"/><path d="M8 12.200h.01M12 12.200h.01"/>',
+  fork: '<path d="M12 21v-6.500M12 14.500 6.500 9V4M12 14.500 17.500 9V4M4 6.500 6.500 4 9 6.500M15 6.500 17.500 4 20 6.500"/>',
   shoe: '<path d="M3 17.500V11l3-1 2 2.500 5 1.500 5.500 1c1.500.3 2.500 1 2.500 2.500zM8 12.500L9.500 11M11 13.700l1.200-1.600M3 20.500h18"/>',
   lotus: '<path d="M12 5c2.200 2.500 2.200 7.500 0 10-2.200-2.500-2.200-7.500 0-10zM12 15c-3 0-6-2-7-5.500 2.500 0 4.500.7 5.700 2.200M12 15c3 0 6-2 7-5.500-2.500 0-4.500.7-5.700 2.200M4 19h16"/>',
   bowl: '<path d="M3.500 11h17a8.500 8.500 0 0 1-17 0zM9 20h6M8.500 7.500c0-1.500 1.500-1.500 1.500-3M12.500 7.500c0-1.500 1.500-1.500 1.500-3"/>',
@@ -126,6 +130,15 @@ const realSave = () => (S && S.settings.shift && labSave.peek()) || S;
 const backupText = () => { const r = realSave(); return JSON.stringify(E.backup(r, Date.now() + (r.settings.shift || 0))); };
 const now = () => Date.now() + ((S && S.settings && S.settings.shift) || 0);
 const today = () => (S && S.program ? clamp(E.today(S, now()), 1, S.program.len + 1) : 0);
+// Where a day stands, in the program's own words. On a road: "Step 13" (`hereOf`) of "Chapter 2 of 10" (`stageOf`); a
+// day still to come stands where the road would be if every day until then were kept. In a Hold, which has no road:
+// "Day 84" of "Week 2 of 10". `lastChapter` names the chapter every goal ends up in. `lastWeek` is the rating's own name
+// for where a program can take it, and stays as it is.
+const placeOf = day => { const P = S.program, t = Math.min(today(), P.len); return E.place(S, clamp(day, 1, P.len), t); };
+const stageOf = day => { const w = placeOf(day); return w.road ? `Chapter ${w.chapter} of ${w.chapters}` : `Week ${w.week} of ${w.weeks}`; };
+const hereOf = day => { const w = placeOf(day); return w.road ? `Step ${w.step}` : `Day ${dayNo(S.program, day)}`; };
+const lastWeek = () => 'Week ' + E.WEEKS;
+const lastChapter = () => 'Chapter ' + E.CHAPTERS;
 // Journal photos are too big for the save itself. They live in the browser's own small database, one per day.
 const photos = (() => {
   const mem = new Map();
