@@ -80,7 +80,7 @@ async function list() {
   } else {
     if (!said.welcome || said.welcome.opacity !== '1' || said.welcome.w < said.width - 1 || said.welcome.h < said.height * 0.9) wrong.push('the opening screen does not fill the screen: ' + JSON.stringify(said.welcome));
     shown('headline', said.title); shown('Begin button', said.button);
-    if (!/SIXTY-SIX DAYS/i.test(said.words) || !/BEGIN/i.test(said.words)) wrong.push('the words of the opening screen are missing: ' + JSON.stringify(said.words));
+    if (!/TEN WEEKS/i.test(said.words) || !/BEGIN/i.test(said.words)) wrong.push('the words of the opening screen are missing: ' + JSON.stringify(said.words));
   }
   for (const font of ['Saira', 'Figtree']) if (!said.fonts.some(f => f.startsWith(font))) wrong.push('the font ' + font + ' has not loaded');
   if (said.framesInTwoSeconds < 1) wrong.push('the page draws no frames');
