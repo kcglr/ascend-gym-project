@@ -336,7 +336,9 @@ const TAPS = {
   note: ['Soft note', 'The click the app had before.', (K, m, at) => { tone(540 * m, at, .09, 'sine', .017 * K, .88); tone(1080 * m, at, .06, 'sine', .003 * K, .88); }],
 };
 const TAP_VOL = [[.63, 'Quiet'], [1, 'Normal'], [1.58, 'Present']];
-const tapId = () => (S && S.settings.tap) || 'A';
+// Plain touches are silent unless the player picks a voice (kadir, 3 Dec 2026: "Silent taps, feel only"): a tap is felt,
+// and sound is kept for a task ticked, a level and a win.
+const tapId = () => (S && S.settings.tap) || 'off';
 // One touch in the chosen voice. Answers false when the player chose no sound.
 function touch(K, m, at) {
   const id = tapId(); if (id === 'off') return false;
