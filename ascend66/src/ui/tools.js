@@ -12,7 +12,7 @@ function feedsLine(kind) {
   const t = today(), s = E.status(S, t, tk);
   return `<p class="aim">${ic('target')}<span>Counts toward <b>${esc(E.title(tk, t))}</b>${s.kind === 'count' ? ' (' + E.progressText(tk, t, s.v) + ')' : ''}.</span></p>`;
 }
-const setText = (sel, text) => { const n = $(sel); if (n && n.textContent !== text) n.textContent = text; };
+const setText = (sel, text) => { const n = $(sel); text = L10N.s(text, n && n.getAttribute('data-l10n-as')); if (n && n.textContent !== text) n.textContent = text; };
 const todayOnly = list => { const k = E.dayKey(now()); return list.filter(x => E.dayKey(x.at) === k); };
 const thero = (name, over, title) => `<div class="thero">${cover(name)}<i class="shade"></i><p class="mono">${over}</p><h2>${title}</h2></div>`;
 const clockAt = ms => new Date(ms).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
@@ -28,7 +28,7 @@ function earned(ev) {
 }
 // The windows a finished session may have earned (a cleared board, a level) come a beat after its own last picture.
 const afterTool = ev => { const rest = ev.filter(e => e.type !== 'fed' && e.type !== 'bonus'); if (rest.length) setTimeout(() => celebrate(rest), 900); };
-MODALS.tdone = m => `<div class="mbox tdone"><p class="pill">${ic(m.icon)} ${m.pill}</p><h2 class="mh">${esc(m.title)}</h2><p class="mtext">${m.text}</p><button class="key or big" data-act="closeModal">Done</button></div>`;
+MODALS.tdone = m => `<div class="mbox tdone"><p class="pill">${ic(m.icon)} ${m.pill}</p><h2 class="mh">${esc(m.title)}</h2><p class="mtext">${m.text}</p><button class="key or big" data-act="closeModal" data-l10n-as="close">Done</button></div>`;
 // Everything that is running stops. An erase, a restore and its undo call this, so that no session sounds on over the
 // first screen or is logged into another journey (QA-16).
 function stopTools() { tl.focus = tl.calm = tl.lock = tl.lift = tl.count = tl.fin = null; tl.rest = tl.restOf = tl.go = 0; voiceStop(); wake(false); sessType('ambient'); }
@@ -67,7 +67,7 @@ const rkey = (act, icon, name, cls) => `<button class="rk${cls ? ' ' + cls : ''}
 const finStage = (o) => `<div class="pbody stage fin${o.moon ? ' moon' : ''}${o.bad ? ' bad' : ''}" data-key="st-${o.id}">
   <div class="st-inst">${tdial({ id: o.id, n: o.n, p: o.bad ? 0 : 1, art: o.art, moon: o.moon, big: o.big, small: o.small, cls: 'done' })}</div>
   <p class="st-status">${o.line}</p>
-  <div class="st-low"><div class="row${o.again ? '' : ' one'}">${o.again ? `<button class="key big" data-act="${o.again[0]}">${o.again[1]}</button>` : ''}<button class="key or big" data-act="finDone">Done</button></div></div>
+  <div class="st-low"><div class="row${o.again ? '' : ' one'}">${o.again ? `<button class="key big" data-act="${o.again[0]}">${o.again[1]}</button>` : ''}<button class="key or big" data-act="finDone" data-l10n-as="close">Done</button></div></div>
 </div>`;
 acts.finDone = () => { tl.fin = null; sfx.tap(); closePage(); };
 
@@ -152,15 +152,18 @@ acts.foStop = () => {
 // voice and the line, 'f-box-0'. Anywhere else, and whenever a clip will not play, the device's own voice reads the line.
 const VOICES = [['f', 'Maren', 'Warm and low'], ['m', 'Edmund', 'Calm and British'], ['device', 'Phone’s own voice', 'The voice set on this device']];
 const CLIPS = (Shell && Shell.voices) || null;
-const voiceWho = () => (CLIPS && S.settings.voiceWho !== 'device' ? S.settings.voiceWho : 'device');
+// The recorded voices speak English. In another language the phone's own voice reads the translated line.
+const clipsOn = () => !!CLIPS && L10N.lang === 'en';
+const voiceWho = () => (clipsOn() && S.settings.voiceWho !== 'device' ? S.settings.voiceWho : 'device');
 // How the app shares the phone's sound. At rest it is "ambient": its ticks mix with the player's music and obey the silent
 // switch. While a recorded voice speaks (a session, a sample) it is "playback", so a guided session is heard on silent too.
 const asess = navigator.audioSession || null;
 function sessType(type) { try { if (asess && asess.type !== type) asess.type = type; } catch (e) {} }
 sessType('ambient');
+let spoken = null;                               // the line being spoken is held here: a browser may forget one nobody holds, and never say it ended
 function speak(text, done) {
-  if (!speech) { if (done) done(); return; }
-  try { const u = new SpeechSynthesisUtterance(text); u.rate = .86; u.pitch = .92; u.volume = .9; u.lang = 'en-US'; if (done) u.onend = u.onerror = done; speechSynthesis.cancel(); speechSynthesis.speak(u); } catch (e) { if (done) done(); }
+  if (!speech || L10N.mute) { if (done) done(); return; }
+  try { const u = spoken = new SpeechSynthesisUtterance(L10N.s(text)), v = L10N.voice; u.rate = .86; u.pitch = .92; u.volume = .9; u.lang = L10N.say; if (v) u.voice = v; if (done) u.onend = u.onerror = done; speechSynthesis.cancel(); speechSynthesis.speak(u); } catch (e) { if (done) done(); }
 }
 // One audio element plays every clip. A clip that is refused, fails to load or has not started after a second and a half
 // counts as failed, and `fail` is told once; a clip cut off by the next one does not.
@@ -198,7 +201,7 @@ function previewPlay(id) {
   previewStop();
   const end = () => { if (ui.preview !== id) return; ui.preview = ''; if (!tl.calm) sessType('ambient'); render(); };
   ui.preview = id; render();
-  if (id === 'device' || !CLIPS || !CLIPS[id + '-hello']) { if (speech) speak('This is your phone’s own voice.', end); else { end(); toast(`${ic('ban')} This device has no voice of its own.`, 'bad'); } return; }
+  if (id === 'device' || !clipsOn() || !CLIPS[id + '-hello']) { if (speech) speak('This is your phone’s own voice.', end); else { end(); toast(`${ic('ban')} This device has no voice of its own.`, 'bad'); } return; }
   sessType('playback');
   playClip(id + '-hello', () => { end(); toast(`${ic('ban')} That sample could not be played.`, 'bad'); }, end);
 }
@@ -239,7 +242,7 @@ function breathShape(c, s) {
     <div class="dwin">${pic('meditate', '', 1, true)}<i class="dsc"></i></div>
     <svg viewBox="0 0 300 300" aria-hidden="true">${parts}</svg>
     <i class="brun" style="animation-duration:${ph.cyc}s;animation-delay:${(-ph.pos).toFixed(2)}s"><i class="dbead"></i></i>
-    <div class="dread"><b id="ca-n">${ph.free ? '' : ph.left}</b><small id="ca-ph">${ph.name}</small></div>
+    <div class="dread"><b id="ca-n">${ph.free ? '' : ph.left}</b><small id="ca-ph" data-l10n-as="breath">${ph.name}</small></div>
   </div>`;
 }
 PAGES.calm = () => {
@@ -546,7 +549,7 @@ acts.ctSave = () => {
 
 // ----- book summaries -----
 PAGES.books = () => `${phead('Book summaries')}<div class="pbody tool"><p class="sub center">Eight old books, five ideas each, in plain words. About five minutes a book.</p>
-  <div class="bgrid">${D.BOOKS.map(b => `<button class="bcard${S.tools.books[b.id] ? ' read' : ''}" data-act="page:book:${b.id}" data-key="bk-${b.id}">${cover(b.art)}<i class="shade"></i><small>${b.who}</small><b>${b.title}</b><em>${S.tools.books[b.id] ? ic('check') + 'Read' : b.year}</em></button>`).join('')}</div></div>`;
+  <div class="bgrid">${D.BOOKS.map(b => `<button class="bcard${S.tools.books[b.id] ? ' read' : ''}" data-act="page:book:${b.id}" data-key="bk-${b.id}">${cover(b.art)}<i class="shade"></i><small>${b.who}</small><b>${b.title}</b><em${S.tools.books[b.id] ? ' data-l10n-as="done"' : ''}>${S.tools.books[b.id] ? ic('check') + 'Read' : b.year}</em></button>`).join('')}</div></div>`;
 PAGES.book = p => {
   const b = D.BOOKS.find(x => x.id === p.a); if (!b) return phead('Summary');
   const read = S.tools.books[b.id];

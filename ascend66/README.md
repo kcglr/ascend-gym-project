@@ -59,8 +59,10 @@ a bar while the clock is ahead, and "Back to real time" puts everything back.
 | --- | --- |
 | `src/data.js` | What the app knows (`D66`): the questions, 21 habits, classes, bosses and shadows, gear, 50 quotes from old books with their authors, achievements, league tiers and rivals, sessions, workouts, book summaries, foods. |
 | `src/engine.js` | Every rule (`E66`). Pure logic: no DOM and no storage. A function that changes the save takes the moment it happens and returns a list of events (`done`, `clear`, `kill`, `level`, `ach`, `missed`, `reset` ...), which is what the page celebrates. |
-| `src/ui/` | The page, as nine files that the build joins into one script in this order: `core` (drawing, sound, the registries), `look` (shared pieces), `onboard`, `home`, `arcs` (graduating, the look back, the keepsake card, Hold or Climb, the pause), `pages`, `league`, `tools`, `main`. They share one scope, so a name can only be declared once; the build checks that. |
-| `src/css/` | The look, in nine files joined in name order. The last, `70-wide.css`, is the open iPhone Duo. |
+| `src/ui/` | The page, as ten files that the build joins into one script in this order: `core` (drawing, sound, the registries), `i18n` (the other languages: every text is exchanged just before it is seen), `look` (shared pieces), `onboard`, `home`, `arcs` (graduating, the look back, the keepsake card, Hold or Climb, the pause), `pages`, `league`, `tools`, `main`. They share one scope, so a name can only be declared once; the build checks that. |
+| `src/css/` | The look, in ten files joined in name order. `70-wide.css` is the open iPhone Duo; the last, `80-lang.css`, is the Language page and what a language needs changed (a longer word, another script). |
+| `src/l10n.js` | How an English text is looked up in the table of another language (`L66`). Pure logic, like the rules. |
+| `lang/` | One table per language, `<id>.json`: each English text of the app and its translation. `ios.json` holds the two sentences iOS shows when it asks for the camera and the photos. See Languages below. |
 | `src/shell.html`, `src/artifact.html`, `src/body.html` | The two documents the page is built into, and the fixed layers both share. |
 | `src/pwa.js`, `src/sw.js`, `src/manifest.webmanifest` | The shell of the installable app (`window.AppShell`: versions, updates, installing), its service worker and its manifest. |
 | `src/native.html`, `src/native.js` | The document and the shell of the native app. This `window.AppShell` has no worker, no manifest and no updates to fetch; it gives the page the phone's haptics and the share sheet, through the bridge the native app puts into the page. |
@@ -74,6 +76,7 @@ a bar while the clock is ahead, and "Back to real time" puts everything back.
 | `tests/ui.test.js` | 45 checks that drive the page in a phone-sized browser with a fixed clock: the opening, the board, sheets, journal, league and friends, tools, a new day arriving, Settings and its pages, the Lab, backup and restore as a file and as text, Hard Mode, graduating on Day 66 and the Hold or Climb that follows, a pause, a mended day, a return after days away, every screen at 390 and 320 px and on the iPhone Duo closed and open (with its island at the side, and nothing to tap on the fold outside a window or a toast), the rail and the two halves of the open Duo and its windows and toasts in the middle, the painting of every question on two phones and on the Duo closed and open with nothing to scroll, the card of the day under a finger, and the Artifact form with and without the viewer's file save. `W=320 H=568 node ascend66/tests/ui.test.js` runs all of it on the smallest phone. |
 | `tests/pwa.test.js` | 8 checks of the installable app and of the top of the site: install tags and manifest, the offline copy, a new version arriving in use and at launch, the main link forwarding here, and a phone that kept the first app being moved over (both apps kept, the first app left open, this app opened directly) with the first app's worker and copy cleared and both saves kept. |
 | `tests/native.test.js` | 14 checks of the page as the native app carries it, with a stand-in for the native side that writes down every call and keeps files: it runs from its own folder with no worker and nothing fetched from outside, its security policy lets in what the app uses and no other script and no fetch, a tick becomes a native haptic on an iPhone and keeps its length on Android, a backup file goes to the share sheet, a closed sheet is not an error, a build without the plugins still works, every save is also written into the app's own files and not more often than needed, the save comes back from there when the phone has cleared web storage, a phone that does not answer does not keep the app from opening, erasing everything erases the copy too, the app says once in the log that it is up, the two recorded voices are in the folder and play (a sample on the Voice page, a line of a session), and a clip that will not play is read by the device's own voice. |
+| `tests/l10n.test.js` | The other languages: the lookup's rules, every text of the app's data in every table, and the page walked once in each language that is offered, which fails on a text left in English or a label wider than its box. |
 | `tests/gallery.js` | Saves a picture of every screen for looking at the design. |
 
 ## Build and test
@@ -85,6 +88,7 @@ node ascend66/tests/engine.test.js     # the rules
 node ascend66/tests/ui.test.js         # the page in a browser (after a build)
 node ascend66/tests/pwa.test.js        # the installable app in a browser (after a build)
 node ascend66/tests/native.test.js     # the page as the native app carries it (after a build)
+node ascend66/tests/l10n.test.js       # the other languages: the tables, then the page in each one (after a build)
 node ascend66/tests/gallery.js [folder] [width] [height] [scale]
 node ascend66/art/icons.js [icons|splash|native]
 ```
@@ -92,6 +96,44 @@ node ascend66/art/icons.js [icons|splash|native]
 The build and the rule tests need only Node. The browser tests, the gallery and the icon script
 need Playwright with Chromium. The native app needs `npm ci` in `native/` (Node 22) and is built
 on GitHub.
+
+## Languages
+
+The app is written in English and speaks the languages whose table in `lang/` is finished. The first is
+Turkish. The list of languages it can speak is in `src/l10n.js` (`LANGS`): English, Turkish, Spanish,
+Portuguese (Brazil), French, German, Italian, Russian, Japanese, Korean and Chinese (simplified). A language
+is offered, on the Language page of Settings and to a phone set to it, once its table is begun, and the build
+only takes a table that is whole: every table holds every text the others hold.
+
+**How it works.** The screens, the rules, the save and a friend code stay English. Just before a screen is
+compared with the page, every text in it is looked up by its English words and exchanged (`src/ui/i18n.js`),
+so nothing in the screens knows about languages. A text is everything inside the first element, from the
+top, that holds words of its own: `<b>4</b> quests` is one text and its table entry is `<1>{0}</1> quests`.
+
+| In a table | Means |
+| --- | --- |
+| `{0}`, `{1}` | A number or a date of the English text, written the language's way (1.250, 2,5, 18 Mar Çar). |
+| `{0\|день\|дня\|дней}` | The word that goes with that number: one, few, many (or one, other). |
+| `{a}` to `{m}` | An open place whose own text is looked up too (a habit's name inside a sentence). |
+| `{n}` to `{z}` | An open place that is kept as it is: what the player typed. |
+| `<1>…</1>`, `<1/>` | A part with its own look (bold, a line break). A translation may move it. |
+| `"Hold [breath]"` | The same English word with a second meaning. The screen says which with `data-l10n-as="breath"`. |
+
+A text that is not found whole is tried as facts joined by ` · `, then sentence by sentence, then as two
+things joined by a comma. What the player typed is marked `data-l10n-off` in the screen and never touched.
+`L10N.s(text)` translates a finished text that does not go through the page (a share text, a spoken line).
+
+**A new text.** Write it in English in the screen, then add it to every table in `lang/`. The build stops
+while a table lacks it, `tests/l10n.test.js` fails while a screen shows English, and with
+`localStorage['ascend66.lang.seen']` set the page logs each text it looks up and each one it misses.
+
+**A new language.** Fill `lang/<id>.json` with every key of `lang/tr.json`, add its two sentences to
+`lang/ios.json`, run `node ascend66/native/ci/languages.js` (it gives the iPhone project the language's folder,
+so iOS asks for the camera in it and the App Store lists it), and add what its script needs to `80-lang.css`.
+
+**Voices.** Maren and Edmund are recorded in English and play only when the app is in English. In another
+language the lines of a guided session are read by the phone's own voice for that language, and shown without
+a voice when the phone has none.
 
 ## The native app
 

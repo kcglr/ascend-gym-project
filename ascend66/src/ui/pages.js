@@ -133,7 +133,7 @@ TABS.insight = () => {
     ${sug.length ? `<section class="sugs" data-key="sugs">${lab('Suggested for you', sug.length > 1 ? sug.length + ' ideas' : '')}<div class="sugrow">${sug.map(s => `<div class="sug" data-key="sug-${s.id}">${s.kind === 'add' ? pic(D.HABITS[s.habit].art, '', .9) + '<i class="shade"></i>' : ''}<p class="mono">${s.kind === 'raise' ? 'Step up' : 'New habit'}</p><b>${esc(s.title)}</b><p>${esc(s.why)}</p><div class="row"><button class="key or" data-act="sugTake:${s.id}">${ic(s.kind === 'raise' ? 'trend' : 'plus')}${s.kind === 'raise' ? 'Raise it' : 'Add it'}</button><button class="key gh" data-act="sugSkip:${s.id}">Not now</button></div></div>`).join('')}</div></section>` : ''}`, `
     <section class="panel">${lab('Tasks completed', due ? `${did} of ${due} · ${upto}` : '')}${lineChart(se.you, plan)}<p class="legend"><i class="you"></i>You<i class="plan"></i>The plan${due ? `<b>${pct(did / due)}</b>` : ''}</p></section>
     <section class="panel">${lab('What the days say')}${an.length ? an.map(a => `<p class="aline">${ic(a[0])}<span>${a[1]}</span></p>`).join('') : `<p class="aline dim">${ic('hourglass')}<span>There is not enough to read yet. Come back after a few days.</span></p>`}</section>
-    <section class="panel">${lab('By weekday', 'share of tasks done')}<div class="wbars">${[1, 2, 3, 4, 5, 6, 0].map(w => `<div class="${wd[w] == null ? 'na' : wd[w] === hi ? 'top' : ''}"><i style="--p:${(wd[w] || 0).toFixed(3)}"></i><b>${WD[w].charAt(0)}</b><small>${wd[w] == null ? '' : Math.round(wd[w] * 100)}</small></div>`).join('')}</div></section>
+    <section class="panel">${lab('By weekday', 'share of tasks done')}<div class="wbars">${[1, 2, 3, 4, 5, 6, 0].map(w => `<div class="${wd[w] == null ? 'na' : wd[w] === hi ? 'top' : ''}"><i style="--p:${(wd[w] || 0).toFixed(3)}"></i><b>${L10N.wd1(w)}</b><small>${wd[w] == null ? '' : Math.round(wd[w] * 100)}</small></div>`).join('')}</div></section>
     ${sh.length ? `<section class="panel">${lab('Then and now')}${sh.map(x => `<div class="shift${x.good ? ' good' : ''}">${ic(x.icon)}<div><b>${esc(x.name)}</b><p><span>Before</span>${esc(x.before)}</p><p class="nowp"><span>Now</span>${esc(x.now)}</p></div>${ic(x.good ? 'trend' : 'hourglass', 'mark')}</div>`).join('')}</section>` : ''}
     <section class="panel">${lab('Mood', 'last two weeks')}<div class="moodrow">${moods}</div><p class="fine">Log it in the Journal tab. It takes one tap.</p></section>
     <section class="tips">${lab('For your weakest side')}<div class="tiprow">${tips.map(x => `<div class="tip h-${STAT[x.stat].hue}"><p class="mono">${ic(STAT[x.stat].icon)}${STAT[x.stat].name}</p><b>${esc(x.title)}</b><p>${esc(x.text)}</p></div>`).join('')}</div></section>`)}
@@ -152,7 +152,7 @@ function jrow(d, t) {
   return `<article class="jrow${open ? ' open' : ''}${r.bonus ? ' clear' : k === false ? ' miss' : ''}" data-key="j-${d}">
     <button class="jhead" data-act="fold:j${d}" aria-expanded="${open}"><b class="jday">${d}</b><span class="jmeta"><b>${dateText(E.dateOf(S, d))}</b><small>${ts.length ? `${done} of ${ts.length} done${r.bonus ? ' · board cleared' : k ? ' · streak kept' : ' · streak broken'}` : 'Rest day'}</small></span>${r.mood ? face(r.mood) : ''}${ic('down', 'chev')}</button>
     ${dots ? `<div class="jdots">${dots}</div>` : ''}
-    ${r.note && r.note.trim() ? `<p class="jnote">${esc(r.note)}</p>` : ''}
+    ${r.note && r.note.trim() ? `<p class="jnote"${S.sample ? '' : ' data-l10n-off'}>${esc(r.note)}</p>` : ''}
     ${r.photo ? (t - d <= 7 || open ? `<img class="jimg" data-photo="${photoKey(d)}" alt="Photo from Day ${d}">` : `<p class="jhas">${ic('camera')}A photo is kept for this day</p>`) : ''}
     ${tasks}
   </article>`;
@@ -163,7 +163,7 @@ function pastRun(x, i) {
   const k = 'r' + i, open = !!ui.open[k];
   const days = open ? x.journal.slice().reverse().map(j => `<article class="jrow" data-key="pj-${i}-${j.d}">
     <div class="jhead"><b class="jday">${j.d}</b><span class="jmeta"><b>${j.date ? dateText(j.date) : 'Day ' + j.d}</b><small>${j.of ? `${j.done} of ${j.of} done` : 'Rest day'}</small></span>${j.mood ? face(j.mood) : ''}</div>
-    ${j.note ? `<p class="jnote">${esc(j.note)}</p>` : ''}
+    ${j.note ? `<p class="jnote" data-l10n-off>${esc(j.note)}</p>` : ''}
     ${j.photo ? `<img class="jimg" data-photo="${x.id}:${j.d}" alt="Photo from Day ${j.d}">` : ''}
   </article>`).join('') : '';
   return `<div class="jrun${open ? ' open' : ''}" data-key="jrun-${i}"><button class="rowbtn" data-act="fold:${k}" aria-expanded="${open}">${ic('flag')}<span><b>${runSpan(x)}</b><small>Reached Day ${x.day || 1} · ${plural(x.journal.length, 'entry').replace('entrys', 'entries')}</small></span>${ic('down', 'chev')}</button>${days}</div>`;
@@ -227,7 +227,7 @@ PAGES.hero = () => {
     </div>
     <div class="facts"><div><b>${E.power(S)}</b><span>power</span></div><div><b>${S.hero.kills}</b><span>shadows</span></div><div><b>${S.hero.bosses}</b><span>bosses</span></div><div><b>${S.hero.gear.length}</b><span>gear</span></div></div>
     <div class="panel">${lab('Wearing', 'counts toward your rating')}<div class="slots">${D.SLOTS.map(s => { const g = gearOf(S.hero.on[s.id]); return `<div class="slot${g ? ' t' + g.tier : ''}"><small>${s.name}</small><b>${g ? esc(g.name) : 'Empty'}</b>${g ? `<em class="h-${STAT[g.stat].hue}">+${g.n} ${STAT[g.stat].name}</em>` : '<em>Shadows drop gear</em>'}</div>`; }).join('')}</div>
-      ${bag.length ? `<div class="bag">${bag.map(g => { const on = S.hero.on[g.slot] === g.id; return `<button class="gear t${g.tier}${on ? ' on' : ''}" data-act="equip:${g.id}" aria-pressed="${on}"><span><b>${esc(g.name)}</b><small>${D.TIERS[g.tier]} ${D.SLOTS.find(s => s.id === g.slot).name.toLowerCase()} · +${g.n} ${STAT[g.stat].name}</small></span>${on ? `<em>${ic('check')}On</em>` : '<em>Wear</em>'}</button>`; }).join('')}</div>` : `<p class="fine">Nothing in the bag yet. About one shadow in three drops something. Bosses always do.</p>`}
+      ${bag.length ? `<div class="bag">${bag.map(g => { const on = S.hero.on[g.slot] === g.id; return `<button class="gear t${g.tier}${on ? ' on' : ''}" data-act="equip:${g.id}" aria-pressed="${on}"><span><b>${esc(g.name)}</b><small>${D.TIERS[g.tier]} ${D.SLOTS.find(s => s.id === g.slot).name.toLowerCase()} · +${g.n} ${STAT[g.stat].name}</small></span>${on ? `<em data-l10n-as="worn">${ic('check')}On</em>` : '<em>Wear</em>'}</button>`; }).join('')}</div>` : `<p class="fine">Nothing in the bag yet. About one shadow in three drops something. Bosses always do.</p>`}
     </div>
     <div class="panel">${lab('This week')}<div class="wkrow">${week}</div></div>
     <div class="panel">${lab('Bosses', S.hero.bosses + ' of ' + D.BOSSES.length)}${D.BOSSES.map(x => { const won = !!(S.days[x.day] && S.days[x.day].won), st = won ? 'won' : x.day < t ? 'lost' : x.day === t ? 'now' : 'next'; return `<div class="bossrow ${st}"><b>${x.day}</b><div><b>${st === 'next' && x.day - t > 7 ? '???' : esc(x.name)}</b><small>${st === 'won' ? 'Defeated' : st === 'lost' ? 'Got away' : st === 'now' ? 'Today' : 'Day ' + x.day}</small></div>${ic(st === 'won' ? 'check' : st === 'lost' ? 'x' : st === 'now' ? 'sword' : 'lock')}</div>`; }).join('')}</div>
@@ -250,7 +250,7 @@ const grp = (head, rows, foot, cls) => `<section>${head ? `<p class="grp-h">${he
 // Who the player is, as one card: the league's frame around the initial, the class, the day and the level, on the class's painting.
 function pcard(link) {
   const P = S.program, kl = E.klass(E.ratings(S, 'now')), sx = S.season ? E.seasonXp(S, S.season.id, S.season.joined) : 0;
-  const inner = `${cover(kl.art)}<i class="shade"></i>${avatar(S.name, 'big', E.tier(sx).name.toLowerCase())}<span class="who"><em>${kl.name}</em><b>${esc(S.name)}</b><small>Day ${dayNo(P, Math.min(today(), P.len))}${P.hold ? '' : ' of ' + P.len} · Level ${E.level(S.xp).n}</small></span>`;
+  const inner = `${cover(kl.art)}<i class="shade"></i>${avatar(S.name, 'big', E.tier(sx).name.toLowerCase())}<span class="who"><em>${kl.name}</em><b data-l10n-off>${esc(S.name)}</b><small>Day ${dayNo(P, Math.min(today(), P.len))}${P.hold ? '' : ' of ' + P.len} · Level ${E.level(S.xp).n}</small></span>`;
   return link ? `<button class="pcard" data-act="page:profile" data-key="pcard" aria-label="Your profile">${inner}${ic('right')}</button>` : `<div class="pcard" data-key="pcard">${inner}</div>`;
 }
 const whoName = () => (VOICES.find(v => v[0] === voiceWho()) || VOICES[VOICES.length - 1])[1];
@@ -276,6 +276,7 @@ PAGES.settings = () => {
       srow({ act: 'set:haptic', icon: 'hand', name: 'Vibration', sw: !!set.haptic }),
       srow({ act: 'page:voice', icon: 'mic', name: 'Spoken guidance', val: set.voice ? whoName() : 'Off', end: 'right', cls: set.voice ? 'on' : 'unlit' }),
     ], 'Sound is the ticks, chimes and the bell. It stays quiet when the phone is on silent.', 'h-pink')}
+    ${grp('', [langRow()], '', 'h-plain')}
     <section>${saveOk ? '' : `<p class="aim bad">${ic('ban')}<span>This browser is not letting the app save (private mode does that). Keep a backup.</span></p>`}
       <p class="grp-h">Your data</p><div class="grp h-lilac">
       ${files ? srow({ act: 'backupSave', icon: 'download', name: 'Save a backup file' }) : ''}
@@ -354,12 +355,12 @@ PAGES.runs = () => {
 };
 // The voice of the guided sessions: on or off, then who speaks. The row picks; the round button plays a sample.
 PAGES.voice = () => {
-  const on = !!S.settings.voice, who = voiceWho(), list = CLIPS ? VOICES : VOICES.filter(v => v[0] === 'device');
+  const on = !!S.settings.voice, who = voiceWho(), list = clipsOn() ? VOICES : VOICES.filter(v => v[0] === 'device');
   return `${phead('Spoken guidance')}<div class="pbody settings">
     ${grp('', [srow({ act: 'set:voice', icon: 'mic', name: 'Spoken guidance', sw: on })], speech || CLIPS ? 'A voice reads each line of a guided session. The lines are shown as well.' : 'This browser has no voice, so the lines are shown instead.', 'h-pink')}
     <section class="${on ? '' : 'dimmed'}"><p class="grp-h">Voice</p><div class="grp h-pink" role="radiogroup">
       ${list.map(v => `<div class="rowbtn vrow two${who === v[0] ? ' picked' : ''}" data-key="v-${v[0]}"><button class="vplay${ui.preview === v[0] ? ' playing' : ''}" data-act="voicePlay:${v[0]}" data-key="vp-${v[0]}" style="--dur:${(CLIPS && CLIPS[v[0] + '-hello']) || 3}s" aria-label="Play ${v[1]}’s sample"${on ? '' : ' disabled'}><svg class="vring" viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="18.250"/></svg>${ic('play')}<i class="stopsq"></i></button><button class="vpick" data-act="voicePick:${v[0]}" role="radio" aria-checked="${who === v[0]}"${on ? '' : ' disabled'}><span><b>${v[1]}</b><small>${v[2]}</small></span></button><span class="end">${ic('check')}</span></div>`).join('')}
-    </div><p class="fine">${CLIPS ? 'Maren and Edmund are voices made for this app. They play even when the phone is on silent, and other audio pauses while a session runs.' : 'The voice comes from this device.'}</p></section>
+    </div><p class="fine">${clipsOn() ? 'Maren and Edmund are voices made for this app. They play even when the phone is on silent, and other audio pauses while a session runs.' : L10N.mute ? 'This phone has no voice for this language, so the lines are shown without one. A voice can be added in the phone’s settings, under Accessibility, Spoken Content.' : CLIPS ? 'The two recorded voices of the guided sessions speak English. In another language your phone’s own voice reads the lines.' : 'The voice comes from this device.'}</p></section>
   </div>`;
 };
 // The tap sound: which touch the app's keys make, and how present it is. A row picks it and plays it at once; the keys under
