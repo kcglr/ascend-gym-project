@@ -1,0 +1,18 @@
+/* ---------- other languages ----------
+   The three typefaces of the app hold Latin letters (and the code face Cyrillic). Russian, Japanese, Korean and
+   Chinese are set in the iPhone's own typefaces, named here so the right one is taken, and their headings get the
+   room those letters need: the poster headings are cut for a very narrow Latin face. Rules for one language stand
+   here and nowhere else; `html` carries the language (ui/i18n.js). */
+:root:lang(ru) { --disp: "Saira", system-ui, -apple-system, "Helvetica Neue", sans-serif; }
+:root:lang(ja) { --body: "Figtree", "Hiragino Sans", system-ui, sans-serif; --disp: "Saira", "Hiragino Sans", system-ui, sans-serif; --mono: "JetBrains Mono", "Hiragino Sans", ui-monospace, monospace; }
+:root:lang(ko) { --body: "Figtree", "Apple SD Gothic Neo", system-ui, sans-serif; --disp: "Saira", "Apple SD Gothic Neo", system-ui, sans-serif; --mono: "JetBrains Mono", "Apple SD Gothic Neo", ui-monospace, monospace; }
+:root:lang(zh) { --body: "Figtree", "PingFang SC", system-ui, sans-serif; --disp: "Saira", "PingFang SC", system-ui, sans-serif; --mono: "JetBrains Mono", "PingFang SC", ui-monospace, monospace; }
+/* These typefaces have no extra-bold: a made-up one smears. Their letters are not spaced out, and Korean breaks between words. */
+:root:lang(ja), :root:lang(ko), :root:lang(zh) { font-synthesis: none; }
+:root:lang(ja) *, :root:lang(ko) *, :root:lang(zh) * { letter-spacing: 0 !important; }
+:root:lang(ko) { word-break: keep-all; }
+:root:lang(ja), :root:lang(zh) { line-break: strict; }
+/* The row of a language in Settings and on the first screen: each in its own letters. */
+.lrow b { font-family: var(--body), "Hiragino Sans", "Apple SD Gothic Neo", "PingFang SC", system-ui, sans-serif; }
+.link.lang { display: inline-flex; align-items: center; gap: 6px; }
+.link.lang .ic { width: 15px; height: 15px; }

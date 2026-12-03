@@ -88,6 +88,7 @@ const ICONS = {
   eye: '<path d="M2.500 12S6 5.500 12 5.500 21.500 12 21.500 12 18 18.500 12 18.500 2.500 12 2.500 12z"/><circle cx="12" cy="12" r="2.800"/>',
   dots: '<circle class="f" cx="5.500" cy="12" r="1.600"/><circle class="f" cx="12" cy="12" r="1.600"/><circle class="f" cx="18.500" cy="12" r="1.600"/>',
   hand: '<path d="M8 12V5.500a1.500 1.500 0 0 1 3 0V11M11 10.500v-6a1.500 1.500 0 0 1 3 0v6M14 11V6a1.500 1.500 0 0 1 3 0v8c0 4-2.500 7-6 7-3 0-4.500-1.500-6.500-5L3.500 13a1.500 1.500 0 0 1 2.500-1.500L8 14"/>',
+  globe: '<circle cx="12" cy="12" r="8.500"/><path d="M3.500 12h17M12 3.500c2.500 2.300 3.800 5.200 3.800 8.500s-1.300 6.200-3.800 8.500c-2.500-2.300-3.800-5.200-3.800-8.500s1.300-6.200 3.800-8.500z"/>',
   wifi: '<path d="M3 9a13 13 0 0 1 18 0M6 12.500a8.500 8.500 0 0 1 12 0M9 16a4.500 4.500 0 0 1 6 0"/><circle class="f" cx="12" cy="19" r="1.200"/>',
   hourglass: '<path d="M6.500 3h11M6.500 21h11M7.500 3c0 5 9 6 9 9s-9 4-9 9M16.500 3c0 5-9 6-9 9s9 4 9 9"/>',
   face: '<circle cx="12" cy="12" r="8.500"/><path d="M8.500 14.500c1 1.300 2.200 2 3.500 2s2.500-.7 3.500-2M9 9.500v.5M15 9.500v.5"/>',
@@ -182,7 +183,7 @@ function kids(a, b) {
   }
   while (at) { const nx = at.nextSibling; a.removeChild(at); at = nx; }
 }
-function into(host, html) { const t = document.createElement('template'); t.innerHTML = html; kids(host, t.content); }
+function into(host, html) { const t = document.createElement('template'); t.innerHTML = html; L10N.before(t.content); kids(host, t.content); L10N.after(); }   // in another language the new HTML is translated first (i18n.js)
 
 // A number rolls from the value on screen, so a second change in the middle of a roll carries on from where it is. A number
 // inside [data-wait] holds while XP is still flying to it (ui.motes) and rolls when it lands; data-delay starts it later.

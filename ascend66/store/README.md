@@ -59,5 +59,11 @@ The app is iPhone only, so App Store Connect needs one set of screenshots (6.9 i
   the lines with the device's own voice. Both voices were recorded twice on that day: the owner heard samples
   of other presets and chose a different one for each, with the same descriptions; the first pair's record is
   in this file's history.
+- **Translations.** Every text of the app in another language (`../lang/`) was translated for this app from
+  its own English, the quotes on the cards and the book summaries included: no published translation of any
+  book was copied, and no translator is named. The privacy page says in each language that it is a
+  translation and that the English text decides. JetBrains Mono is carried in three subsets (latin, latin-ext
+  for Turkish and Central European letters, cyrillic), all from `@fontsource-variable/jetbrains-mono` 5.3.0
+  under the SIL Open Font License, the same licence and notice as before.
 - **Claims.** The listing says what the app does and nothing it does not: the league's rivals are simulated
   and the listing says so, Phone Down cannot block other apps, and the app is not medical advice.

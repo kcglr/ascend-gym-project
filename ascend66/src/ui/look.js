@@ -67,7 +67,7 @@ const DEFS = '<svg class="defs" width="0" height="0" aria-hidden="true"><defs><f
 // A square with an initial, coloured from the name. The frame comes from the league.
 function avatar(name, cls, frame) {
   const h = Math.abs(E.hash(String(name))) % 360;
-  return `<span class="ava ${cls || ''}${frame ? ' fr-' + frame : ''}" style="--h:${h}">${esc(String(name || '?').trim().charAt(0).toUpperCase() || '?')}</span>`;
+  return `<span class="ava ${cls || ''}${frame ? ' fr-' + frame : ''}" style="--h:${h}">${esc(L10N.up(String(name || '?').trim().charAt(0)) || '?')}</span>`;
 }
 const WD = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'], MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 const dateText = key => { const d = E.noon(key); return WD[d.getDay()] + ' ' + d.getDate() + ' ' + MON[d.getMonth()]; };
