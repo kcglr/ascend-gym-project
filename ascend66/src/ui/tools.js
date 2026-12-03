@@ -209,33 +209,58 @@ document.addEventListener('visibilitychange', () => {
   if (ui.preview) { previewStop(); render(); }
 });
 
-// Where a session is in its breath. In its last stretch a session may let the count go (`free`, in minutes): the orb then
-// breathes five in and five out, and nothing is counted, sounded or said in time with it.
+// Where a session is in its breath. In its last stretch a session may let the count go (`free`, in minutes): the shape then
+// breathes five in and five out, and nothing is counted, sounded or said in time with it. `b0` is where the rounds count
+// from: the start, or the moment the session went on after a pause, so a breath is never picked up in its middle.
+const calmFree = (c, s) => s.free != null && Date.now() - c.t0 >= s.free * 60000;
 function calmPhase(c, s) {
-  const free = s.free != null && Date.now() - c.t0 >= s.free * 60000, br = free ? [5, 0, 5, 0] : s.breath;
-  const cyc = br.reduce((a, b) => a + b, 0), pos = ((Date.now() - c.t0) / 1000) % cyc;
+  const free = calmFree(c, s), br = free ? [5, 0, 5, 0] : s.breath, at = c.paused || c.held || Date.now();
+  const cyc = br.reduce((a, b) => a + b, 0), pos = (Math.max(0, at - (c.b0 || c.t0)) / 1000) % cyc;
   let acc = 0;
-  for (let i = 0; i < 4; i++) { if (!br[i]) continue; if (pos < acc + br[i]) return { i, free, name: free ? 'Your own pace' : ['Breathe in', 'Hold', 'Breathe out', 'Hold'][i], left: Math.ceil(acc + br[i] - pos), dur: br[i] }; acc += br[i]; }
-  return { i: 0, free, name: free ? 'Your own pace' : 'Breathe in', left: br[0], dur: br[0] };
+  for (let i = 0; i < 4; i++) { if (!br[i]) continue; if (pos < acc + br[i]) return { i, free, br, cyc, pos, name: free ? 'Your own pace' : ['Breathe in', 'Hold', 'Breathe out', 'Hold'][i], left: Math.ceil(acc + br[i] - pos), dur: br[i] }; acc += br[i]; }
+  return { i: 0, free, br, cyc, pos: 0, name: free ? 'Your own pace' : 'Breathe in', left: br[0], dur: br[0] };
+}
+// The shape of a breath, with a bead of light that goes round it once a round. Four equal parts are a square: up its left
+// side is the breath in, along the top the hold, down the right the breath out, back along the bottom the second hold.
+// Any other breath is a ring whose arcs are as long as its parts. The bead is one animation that the phone runs by itself;
+// the ticker only says which part is lit. With reduced motion there is no bead, and the lit part and the count carry it.
+function breathShape(c, s) {
+  const ph = calmPhase(c, s), br = ph.br, box = br.every(x => x === br[0]) && br[0] > 0;
+  let parts = '';
+  if (box) {
+    const P = ['M34 222V78A44 44 0 0 1 78 34', 'M78 34H222A44 44 0 0 1 266 78', 'M266 78V222A44 44 0 0 1 222 266', 'M222 266H78A44 44 0 0 1 34 222'];
+    parts = '<rect class="bt" x="34" y="34" width="232" height="232" rx="44"/>' + P.map((d, i) => `<path class="bs${i === ph.i ? ' on' : ''}${i % 2 ? ' hold' : ''}" data-ph="${i}" d="${d}"/>`).join('');
+  } else {
+    let a = 0; const gap = .05, pt = t => [(150 + 122 * Math.sin(t)).toFixed(2), (150 - 122 * Math.cos(t)).toFixed(2)];
+    br.forEach((x, i) => { if (!x) return; const a0 = a + gap, a1 = a + x / ph.cyc * 2 * Math.PI - gap, s0 = pt(a0), s1 = pt(a1); a += x / ph.cyc * 2 * Math.PI;
+      parts += `<path class="bs${i === ph.i ? ' on' : ''}${i % 2 ? ' hold' : ''}" data-ph="${i}" d="M${s0[0]} ${s0[1]}A122 122 0 ${a1 - a0 > Math.PI ? 1 : 0} 1 ${s1[0]} ${s1[1]}"/>`; });
+  }
+  return `<div class="dial breath ${box ? 'box' : 'ring'}" id="ca" data-keep data-key="ca-${c.rev || 0}-${ph.free ? 'f' : 'c'}">
+    <div class="dwin">${pic('meditate', '', 1, true)}<i class="dsc"></i></div>
+    <svg viewBox="0 0 300 300" aria-hidden="true">${parts}</svg>
+    <i class="brun" style="animation-duration:${ph.cyc}s;animation-delay:${(-ph.pos).toFixed(2)}s"><i class="dbead"></i></i>
+    <div class="dread"><b id="ca-n">${ph.free ? '' : ph.left}</b><small id="ca-ph">${ph.name}</small></div>
+  </div>`;
 }
 PAGES.calm = () => {
-  const c = tl.calm;
+  const c = tl.calm, fin = tl.fin && tl.fin.kind === 'calm' ? tl.fin : null;
+  if (fin && !c) return `${phead(fin.name)}${finStage({ id: 'ca', n: fin.of, art: 'meditate', big: fin.min, small: fin.min === 1 ? 'quiet minute' : 'quiet minutes', line: fin.line, again: ['caStart:' + fin.id, 'Once more'] })}`;
   if (!c) return `${phead('Guided sessions')}<div class="pbody tool">${thero('meditate', 'Breathe on purpose', 'Stillness')}
     ${feedsLine('calm')}
-    ${D.CALM.map(s => `<button class="rowbtn" data-act="caStart:${s.id}">${ic('lotus')}<span><b>${s.name} <i>${s.min} min</i></b><small>${s.line}</small></span>${ic('play')}</button>`).join('')}
-    <button class="rowbtn" data-act="page:voice" data-key="ca-voice">${ic('mic')}<span><b>Spoken guidance</b><small>${S.settings.voice ? (speech || CLIPS ? `${whoName()} reads each line aloud. The lines are shown as well.` : 'This browser has no voice, so the lines are shown instead.') : 'Off. The lines are shown on the screen.'}</small></span>${ic('right')}</button></div>`;
-  const s = D.CALM.find(x => x.id === c.id), ph = calmPhase(c, s);
-  return `${phead(s.name)}<div class="pbody tool run calmrun">
-    <div class="orbwrap" data-keep><i class="orb" id="ca-orb"></i><b id="ca-n">${ph.free ? '' : ph.left}</b></div>
-    <h2 class="phase" id="ca-ph">${ph.name}</h2>
-    <p class="said" id="ca-say">${esc(c.line || '')}</p>
-    <p class="mono center" id="ca-left">${mmss((c.end - Date.now()) / 1000)}</p>
-    <button class="key gh big" data-act="caStop">${ic('x')}End the session</button></div>`;
+    ${D.CALM.map(s => `<button class="rowbtn sess" data-act="caStart:${s.id}"><i class="smin"><b>${s.min}</b>min</i><span><b>${s.name}</b><small>${s.line}</small></span>${ic('play')}</button>`).join('')}
+    <button class="rowbtn" data-act="page:voice" data-key="ca-voice">${ic('mic')}<span><b>Spoken guidance</b><small>${S.settings.voice ? (speech || CLIPS ? `${whoName()} reads each line aloud. The lines are shown as well.` : 'No voice is available here, so the lines are shown instead.') : 'Off. The lines are shown on the screen.'}</small></span>${ic('right')}</button></div>`;
+  const s = D.CALM.find(x => x.id === c.id);
+  return `${phead(s.name)}<div class="pbody stage run calmrun${c.paused ? ' paused' : ''}" data-key="st-ca">
+    <div class="st-inst">${breathShape(c, s)}</div>
+    <p class="st-status said" id="ca-say">${c.paused ? 'Paused. The round starts again when you go on.' : esc(c.line || '')}</p>
+    <div class="st-low"><p class="st-today"><span><b id="ca-left">${mmss(((c.paused ? c.end + Date.now() - c.paused : c.end) - Date.now()) / 1000)}</b> left</span></p>
+      <div class="dock">${rkey('caStop', 'x', 'End')}${rkey('caPause', c.paused ? 'play' : 'pause', c.paused ? 'Go on' : 'Pause', 'cr')}</div></div></div>`;
 };
 acts.caStart = (t, id) => {
   const s = D.CALM.find(x => x.id === id); if (!s) return;
   previewStop();
-  tl.calm = { id, min: s.min, t0: Date.now(), end: Date.now() + s.min * 60000, ph: -1, said: -1, line: '', due: null, fin: false, held: 0 };
+  tl.fin = null;
+  tl.calm = { id, min: s.min, t0: Date.now(), b0: Date.now(), end: Date.now() + s.min * 60000, ph: -1, said: -1, line: '', due: null, fin: false, held: 0, paused: 0, rev: 0, free: false };
   vFails = 0;
   // With a recorded voice the session is heard on silent, and its first clip is fetched inside this tap so it starts on time.
   if (S.settings.voice && s.say.length && voiceWho() !== 'device') {
@@ -245,12 +270,21 @@ acts.caStart = (t, id) => {
   wake(true);                                                               // closed eyes must not let the phone lock mid-session
   sfx.bell(); buzz('select'); render(); calmTick(tl.calm);
 };
+// A pause holds everything: the clock, the bead, the voice. Going on starts a fresh round, so the first breath is a whole one.
+acts.caPause = () => {
+  const c = tl.calm; if (!c) return;
+  if (c.paused) { const d = Date.now() - c.paused; c.t0 += d; c.end += d; c.b0 = Date.now(); c.paused = 0; c.ph = -1; c.rev++; wake(true); sfx.tap(); }
+  else { c.paused = Date.now(); c.due = null; voiceStop(); wake(false); sfx.step(); }
+  buzz('select'); render(); if (!c.paused) calmTick(c);
+};
 const CUE = ['cue-in', 'cue-hold', 'cue-out', 'cue-hold'];
 function calmTick(c) {
-  if (c.held) return;
+  if (c.held || c.paused) return;
   const s = D.CALM.find(x => x.id === c.id), left = c.end - Date.now(), el = Date.now() - c.t0;
   if (left <= 0) { calmDone(c.min, true); return; }
-  const ph = calmPhase(c, s), orb = $('#ca-orb'), key = (ph.free ? 'f' : '') + ph.i;
+  // The count is let go: the shape changes once, to the ring of an easy breath.
+  if (calmFree(c, s) !== c.free) { c.free = !c.free; c.b0 = Date.now(); c.rev++; if (onTop('calm')) render(); }
+  const ph = calmPhase(c, s), key = (ph.free ? 'f' : '') + ph.i;
   if (key !== c.ph) {
     c.ph = key;
     if (!ph.free) {
@@ -258,11 +292,7 @@ function calmTick(c) {
       // The first three rounds are counted aloud, for closed eyes. A cue never talks over a line, and waits for the first one.
       if (s.say.length && el > 2000 && el < 3000 * s.breath.reduce((a, b) => a + b, 0) && !c.due && !vBusy()) say(CUE[ph.i], '');
     }
-  }
-  if (orb && orb.dataset.ph !== key) {
-    orb.dataset.ph = key;
-    orb.style.transitionDuration = (calm.matches ? 0 : ph.dur) + 's';
-    if (ph.i === 0) orb.style.transform = 'scale(1)'; else if (ph.i === 2) orb.style.transform = 'scale(.5)';
+    for (const n of document.querySelectorAll('#ca .bs')) n.classList.toggle('on', Number(n.dataset.ph) === ph.i);
   }
   setText('#ca-ph', ph.name); setText('#ca-n', ph.free ? '' : String(ph.left)); setText('#ca-left', mmss(left / 1000));
   // A line is shown at its minute. The first is spoken a moment after the opening bell; the closing one in the last ten seconds.
@@ -271,26 +301,32 @@ function calmTick(c) {
   if (s.end && !c.fin && left <= 10000) { c.fin = true; c.line = s.end; setText('#ca-say', s.end); c.due = { id: c.id + '-end', text: s.end, at: 0 }; }
   if (c.due && Date.now() >= c.due.at) { const d = c.due; c.due = null; say(d.id, d.text); }
 }
-// Leaving the app (a call, the home screen) holds the session: its clock stops and the voice is cut. It goes on from the same
-// breath when the player is back, instead of running out behind their back and logging minutes nobody breathed.
+// Leaving the app (a call, the home screen) holds the session: its clock stops and the voice is cut. It goes on with a fresh
+// round when the player is back, instead of running out behind their back and logging minutes nobody breathed.
 document.addEventListener('visibilitychange', () => {
-  const c = tl.calm; if (!c) return;
+  const c = tl.calm; if (!c || c.paused) return;
   if (document.hidden) { if (!c.held) { c.held = Date.now(); c.due = null; voiceStop(); } }
-  else if (c.held) { const d = Date.now() - c.held; c.t0 += d; c.end += d; c.held = 0; wake(true); calmTick(c); }
+  else if (c.held) { const d = Date.now() - c.held; c.t0 += d; c.end += d; c.b0 = Date.now(); c.held = 0; c.ph = -1; c.rev++; wake(true); render(); calmTick(c); }
 });
 function calmEnd() { voiceStop(); wake(false); setTimeout(() => { if (!tl.calm && !ui.preview) sessType('ambient'); }, 3600); }   // the end bell rings out first
 function calmDone(min, full) {
-  const c = tl.calm; tl.calm = null;
+  const c = tl.calm, s = D.CALM.find(x => x.id === c.id), here = onTop('calm'); tl.calm = null;
   calmEnd();
   const ev = E.logCalm(S, c.id, min, now()); commit();
-  if (full) { sfx.bell(); buzz('success'); showModal('tdone', { icon: 'lotus', pill: 'Session finished', title: D.CALM.find(x => x.id === c.id).name, text: `${min} quiet minutes. Notice how the next thing you do feels a little slower.` }); }
+  if (full) { sfx.bell(); buzz('success'); }
+  if (here) { tl.fin = { kind: 'calm', id: c.id, name: s.name, min, of: s.min, line: (full ? 'Notice how the next thing you do feels a little slower. ' : '') + earned(ev) }; if (!full) sfx.done(); render(); afterTool(ev); return; }
+  if (full) showModal('tdone', { icon: 'lotus', pill: 'Session finished', title: s.name, text: `${min} quiet minutes. Notice how the next thing you do feels a little slower.` });
   else toast(`${ic('lotus')} Logged ${plural(min, 'minute')}.`, 'good', 2800);
   celebrate(ev);
 }
+// Ending early: two minutes or more are logged as they are. Less is not logged, so after the first ten seconds it asks.
 acts.caStop = () => {
   const c = tl.calm; if (!c) return;
-  const ran = Math.floor((Date.now() - c.t0) / 60000);
-  if (ran >= 2) calmDone(ran, false); else { tl.calm = null; calmEnd(); sfx.undo(); render(); toast('Ended. Under two minutes is not logged.'); }
+  const ms = (c.paused || Date.now()) - c.t0, ran = Math.floor(ms / 60000);
+  const drop = () => { tl.calm = null; calmEnd(); sfx.undo(); render(); closePage(); };
+  if (ran >= 2) calmDone(ran, false);
+  else if (ms < 10000) drop();
+  else ask({ icon: 'lotus', title: 'End the session?', lost: 'Under two minutes is not logged.', yes: 'End it', no: 'Keep breathing', run: drop });
 };
 
 // ----- phone down -----

@@ -93,13 +93,31 @@
 .rk.solo i { width: 60px; height: 60px; margin-top: 0; }
 @keyframes dpulse { 50% { opacity: .45; transform: scale(.8); } }
 @media (prefers-reduced-motion: reduce) { .dbead::before { animation: none; } }
-.orbwrap { position: relative; display: grid; place-items: center; width: min(70vw, 280px); aspect-ratio: 1; margin: 8px 0; }
-.orbwrap::before { content: ""; position: absolute; inset: -9px; border-radius: 50%; border: 1px dashed var(--line2); }
-.orb { position: absolute; inset: 0; border-radius: 50%; background: radial-gradient(circle at 50% 36%, color-mix(in srgb, var(--orhi) 55%, #fff), var(--or2) 34%, color-mix(in srgb, var(--or) 80%, #000) 66%, var(--ord)); box-shadow: 0 0 70px rgba(var(--org), .55), inset 0 -14px 34px rgba(11, 15, 36, .55); transform: scale(.5); transition: transform 4s ease-in-out; }
-.orbwrap b { position: relative; font: 900 60px/1 var(--disp); font-stretch: 80%; font-variant-numeric: tabular-nums; color: var(--onor); }
-.phase { font: 900 30px/1 var(--disp); font-stretch: 84%; letter-spacing: .02em; text-transform: uppercase; }
-.said { min-height: 3em; max-width: 30ch; font-size: 16.5px; line-height: 1.5; color: var(--mut); }
-.calmrun .mono { font-size: 13px; font-variant-numeric: tabular-nums; }
+/* the shape of a breath: a square for four equal parts, a ring for any other breath, and a bead that goes round once a round */
+.dial.breath .bs { fill: none; stroke: rgba(var(--inkr), .16); stroke-width: 6; stroke-linecap: round; transition: stroke .5s, opacity .5s; }
+.dial.breath .bs.on { stroke: url(#dsheen); }
+.dial.breath .bs.hold.on { stroke: var(--cream); opacity: .8; }
+.dial.breath .bt { fill: none; stroke: rgba(var(--inkr), .16); stroke-width: 6; }
+.dial.breath.box .bs { stroke-linecap: butt; }
+.dial.breath.box .bs:not(.on) { stroke: transparent; }
+.dial.breath.box .dwin { inset: 15.5%; border-radius: 11%; }
+.dial.breath.box .dsc { border-radius: 11%; }
+.dial.breath.ring .dwin { inset: 12.5%; }
+.brun { position: absolute; pointer-events: none; animation: bring linear infinite; }
+.dial.breath.ring .brun { inset: 0; }
+.dial.breath.ring .dbead { top: 9.33%; }
+.dial.breath.box .brun { left: 11.33%; top: 11.33%; width: 77.33%; height: 77.33%; animation-name: bbox; }
+.dial.breath.box .dbead { left: 0; top: 0; }
+.stage.paused .brun { animation-play-state: paused; }
+.stage.paused .dial.breath .dread b { opacity: .55; }
+.dial.breath .dread b { font-size: 30cqw; }
+.dial.breath .dread small { font-size: 12px; color: var(--cream); }
+.st-status.said { min-height: 4.1em; font-size: 16px; line-height: 1.4; }
+@keyframes bring { to { transform: rotate(360deg); } }
+@keyframes bbox { 0.00% { translate: 0.00% 81.03%; } 16.89% { translate: 0.00% 18.97%; } 20.95% { translate: 5.55% 5.55%; } 25.00% { translate: 18.97% 0.00%; } 41.89% { translate: 81.03% 0.00%; } 45.95% { translate: 94.45% 5.55%; } 50.00% { translate: 100.00% 18.97%; } 66.89% { translate: 100.00% 81.03%; } 70.95% { translate: 94.45% 94.45%; } 75.00% { translate: 81.03% 100.00%; } 91.89% { translate: 18.97% 100.00%; } 95.95% { translate: 5.55% 94.45%; } 100.00% { translate: 0.00% 81.03%; } }
+@media (prefers-reduced-motion: reduce) { .brun { display: none; } .dial.breath .bs { transition: none; } }
+.rowbtn.sess .smin { flex: none; display: grid; justify-items: center; align-content: center; gap: 2px; width: 46px; height: 46px; border-radius: 13px; background: var(--p3); border: 1px solid var(--line2); font: 700 9.5px/1 var(--body); font-style: normal; letter-spacing: .08em; text-transform: uppercase; color: var(--mut); }
+.rowbtn.sess .smin b { font: 900 20px/.9 var(--disp); font-stretch: 80%; color: var(--ink); letter-spacing: 0; }
 
 /* workout tracker */
 .clockchip { justify-self: end; padding: 8px 10px; border-radius: 10px; background: var(--p2); border: 1px solid var(--line2); font: 700 13px/1 var(--mono); font-variant-numeric: tabular-nums; color: var(--or2); }
