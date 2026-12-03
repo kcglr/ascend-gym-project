@@ -351,7 +351,8 @@ function touch(K, m, at) {
 // a little lower, a count firmer (a rep climbs through its ten, a set or a food sits a fifth up), an undo is two that fall a
 // fifth, the mirror of the task tick, which rises one. A reward is a triangle, a refusal a saw.
 const sfx = {
-  tap: () => { if (!touch(1, 1)) buzz('select'); },
+  // A silent tap is felt, unless the same touch asks for a haptic of its own a moment later (a switch, a pick): one touch, one tap.
+  tap: () => { if (touch(1, 1)) return; tapOwed = true; queueMicrotask(() => { if (tapOwed) buzz('select'); }); },
   done: () => { tone(660, 0, .09, 'triangle', .07); tone(990, .07, .18, 'triangle', .07); },
   undo: () => { const low = (TAPS[tapId()] || [])[3]; touch(.8, 1); touch(1, low ? .75 : .67, .075); },
   skip: () => { tone(280, 0, .1, 'sawtooth', .025); tone(210, .08, .16, 'sawtooth', .025); },
@@ -415,7 +416,9 @@ function nativeTap(h) {
   c.nativePromise('Haptics', h[0], h[0] === 'impact' ? { style: h[1] } : { type: h[1] }).catch(() => {});
   return true;
 }
+let tapOwed = false;
 const buzz = p => {
+  tapOwed = false;
   if ((S && !S.settings.haptic) || !touched()) return;
   const h = typeof p === 'string' ? HAPTIC[p] : null; if (typeof p === 'string' && !h) return;
   const at = performance.now(); if (h && h[1] === 'LIGHT' && at - lastTap < 80) return; lastTap = at;

@@ -679,7 +679,7 @@ PAGES.fuel = () => {
     ${FOOD_GROUPS.map(g => `<section>${lab(g[0])}<div class="foods">${g[1].filter(i => !usual.includes(i)).map(foodChip).join('')}</div></section>`).join('')}
     <button class="rowbtn" data-act="sheet:food">${ic('plus')}<span><b>Something else</b><small>Type its name, calories and protein.</small></span>${ic('right')}</button>
     <section>${lab('Today', f.list.length ? plural(f.list.length, 'item') : '')}
-    ${f.list.length ? `<ul class="flist">${f.list.map((x, i) => `<li><span><b>${esc(x.n)}</b><small>${x.k} kcal · ${x.p} g protein</small></span><button class="setundo" data-act="fuDrop:${i}" aria-label="Remove">${ic('x')}</button></li>`).join('')}</ul>` : empty('bowl', 'Nothing logged today', 'Tap a food above to add it.')}</section>
+    ${f.list.length ? `<ul class="flist">${f.list.map((x, i) => `<li><span><b${D.FOODS.some(d => d[0] === x.n) ? '' : ' data-l10n-off'}>${esc(x.n)}</b><small>${x.k} kcal · ${x.p} g protein</small></span><button class="setundo" data-act="fuDrop:${i}" aria-label="Remove">${ic('x')}</button></li>`).join('')}</ul>` : empty('bowl', 'Nothing logged today', 'Tap a food above to add it.')}</section>
     <p class="fine center">The numbers are typical portions. This is a rough log, not nutrition advice.</p></div>`;
 };
 SHEETS.food = () => {

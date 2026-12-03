@@ -393,7 +393,8 @@ acts.restartRun = () => ask({ icon: 'flag', tone: 'red', title: 'Restart from Da
 // The page says when a backup file last left the app, and nothing more: the app cannot see where the file was put, so it
 // never says "safe". The date is written only when a file was handed over, never for a copied text (DES-47, QA-14, QA-18).
 const PHONE = Shell && Shell.native ? 'this iPhone' : 'this device';
-const dayMon = key => { const d = E.noon(key); return d.getDate() + ' ' + MON[d.getMonth()] + (d.getFullYear() === new Date().getFullYear() ? '' : ' ' + d.getFullYear()); };
+// A date the other languages can write their own way: "Wed 18 Mar" this year, "18 Mar 2025" before it.
+const dayMon = key => (E.noon(key).getFullYear() === new Date().getFullYear() ? dateText(key) : longDate(key));
 // Days since the last backup file; null when there is none or its date cannot be right.
 const backupAge = () => { const r = realSave(), k = r && r.settings.backupAt; if (!k) return null; const d = E.diffDays(E.dayKey(Date.now()), k); return d < 0 ? null : d; };
 const backupWhen = () => { const a = backupAge(); return a == null ? 'Never' : a === 0 ? 'Today' : dayMon(realSave().settings.backupAt); };
@@ -427,7 +428,7 @@ acts.backupSave = async () => {
   ui.bkBusy = true; ui.bkNote = null; render();
   const viewer = !!filer || !!(Shell && Shell.native), name = backupName(), how = await saveFile(name, backupText());
   ui.bkBusy = false;
-  if (how === 'saved') { backupDone(); buzz('success'); sfx.done(); if (!onTop('backup')) toast(`${ic('download')} ${viewer ? 'Backup file handed over.' : 'Saved as ' + name}`, 'good', 3600); }
+  if (how === 'saved') { backupDone(); buzz('success'); sfx.done(); if (!onTop('backup')) toast(`${ic('download')} ${viewer ? 'Backup file handed over.' : `<span>Saved as <b data-l10n-off>${esc(name)}</b></span>`}`, 'good', 3600); }
   else if (how === 'copied') ui.bkNote = ['The backup was copied as text. Paste it into a note to keep it; no file was made.', 0];
   else if (how === 'wait') ui.bkNote = ['One moment, then try again.', 0];
   else if (how === 'failed') { const still = !!(Shell || filer); ui.bkNote = [still ? 'A file could not be made here. Copy the backup as text instead, under Other ways.' : 'A file cannot be made here. Copy the backup as text instead.', 1]; if (still) ui.open.bkways = true; sfx.bad(); }
