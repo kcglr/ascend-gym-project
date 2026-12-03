@@ -910,6 +910,19 @@ async function test(name, fn) {
     clean(t);
   });
 
+  // The road draws its steps as `.sn` circles, and `.sn` is also the name of a stat on the rating's rows. The road's rules
+  // are kept to its strip, so with a road on Today every stat name on the rating is whole and plain text (owner, 4 Dec 2026:
+  // "the stats page has the stat names broken").
+  await test('the rating shows every stat name whole beside a road on Today', async () => {
+    const t = await start({ seed: own(13, {}, null, i => i === 9 || i === 10) }), { page } = t;
+    assert.ok(await page.locator('.tile.rd .rline .sn').count() >= 7, 'the road is on Today');
+    await t.act('page:rating'); await page.waitForSelector('.page.p-rating .stats');
+    const rows = await page.evaluate(() => [...document.querySelectorAll('.page.p-rating .stats .sn')].map(n => ({ name: n.textContent, cut: n.scrollWidth > n.clientWidth + 1, round: getComputedStyle(n).borderRadius, w: Math.round(n.getBoundingClientRect().width) })));
+    assert.equal(rows.length, 5);
+    for (const r of rows) assert.ok(!r.cut && r.round === '0px' && r.w > 60, 'the stat name is whole: ' + JSON.stringify(r));
+    clean(t);
+  });
+
   // Thin days, two tasks each: the road reaches the boss on day 7, and it stands through two tries.
   await test('a boss that is not beaten stands: Today counts the tries, and its page says how much less it asks', async () => {
     const S = E.fresh(4242), t0 = NOW - 8 * DAY;

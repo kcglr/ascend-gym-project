@@ -12,16 +12,17 @@
 .tile.rd .rline::before, .tile.rd .rline::after { content: ""; position: absolute; left: 7.14%; top: 50%; height: 2.5px; margin-top: -1.25px; border-radius: 2px; }
 .tile.rd .rline::before { right: 7.14%; background: rgba(var(--inkr), .16); }
 .tile.rd .rline::after { width: calc(85.72% * var(--lit, 0)); background: linear-gradient(90deg, var(--sh1), var(--sh2)); box-shadow: 0 0 8px rgba(var(--org), .6); }
-.sn { position: relative; z-index: 1; display: grid; place-items: center; width: 30px; height: 30px; border-radius: 50%; background: var(--p2); border: 1.5px solid var(--line2); color: var(--dim); }
-.sn .ic { width: 15px; height: 15px; }
-.sn.done { border-color: var(--or); color: var(--or2); background: color-mix(in srgb, var(--or) 16%, var(--p1)); }
-.sn.now { width: 38px; height: 38px; border-color: var(--cream); color: var(--ink); background: color-mix(in srgb, var(--or) 28%, var(--p2)); box-shadow: 0 0 0 4px rgba(var(--org), .2), 0 0 18px rgba(var(--org), .6); }
-.sn.now .ic { width: 19px; height: 19px; }
-.sn.boss { width: 40px; height: 40px; overflow: hidden; border: 1.5px solid rgba(var(--emb), .8); box-shadow: 0 0 14px rgba(var(--emb), .4); }
-.sn.boss .pic { position: absolute; inset: 0; width: 100%; height: 100%; }
-.sn.boss.now { width: 46px; height: 46px; border-color: var(--cream); box-shadow: 0 0 0 4px rgba(var(--emb), .26), 0 0 22px rgba(var(--emb), .8); }
-.sn.boss.done .pic { opacity: .4; filter: grayscale(1); }
-.sn.end { width: 36px; height: 36px; border-color: rgba(var(--or2g), .6); color: var(--or2); }
+/* Scoped to the strip: `.sn` is also the stat name of the rating rows, and `.pk` a tile of the painting picker. */
+.rline .sn { position: relative; z-index: 1; display: grid; place-items: center; width: 30px; height: 30px; border-radius: 50%; background: var(--p2); border: 1.5px solid var(--line2); color: var(--dim); }
+.rline .sn .ic { width: 15px; height: 15px; }
+.rline .sn.done { border-color: var(--or); color: var(--or2); background: color-mix(in srgb, var(--or) 16%, var(--p1)); }
+.rline .sn.now { width: 38px; height: 38px; border-color: var(--cream); color: var(--ink); background: color-mix(in srgb, var(--or) 28%, var(--p2)); box-shadow: 0 0 0 4px rgba(var(--org), .2), 0 0 18px rgba(var(--org), .6); }
+.rline .sn.now .ic { width: 19px; height: 19px; }
+.rline .sn.boss { width: 40px; height: 40px; overflow: hidden; border: 1.5px solid rgba(var(--emb), .8); box-shadow: 0 0 14px rgba(var(--emb), .4); }
+.rline .sn.boss .pic { position: absolute; inset: 0; width: 100%; height: 100%; }
+.rline .sn.boss.now { width: 46px; height: 46px; border-color: var(--cream); box-shadow: 0 0 0 4px rgba(var(--emb), .26), 0 0 22px rgba(var(--emb), .8); }
+.rline .sn.boss.done .pic { opacity: .4; filter: grayscale(1); }
+.rline .sn.end { width: 36px; height: 36px; border-color: rgba(var(--or2g), .6); color: var(--or2); }
 
 /* The page. */
 .pbody.road { gap: 12px; }
@@ -122,23 +123,23 @@ small.you { padding: 3px 6px; border-radius: 6px; background: var(--cream); colo
 .pk-h b { font: 800 15px/1.1 var(--disp); font-stretch: 92%; -webkit-line-clamp: 1; }
 .pk-h small { flex: none; font: 600 11px/1.2 var(--body); letter-spacing: 0; text-transform: none; color: var(--mut); }
 .pk-two { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
-.pk { position: relative; display: grid; align-content: start; gap: 4px; min-width: 0; padding: 11px 11px 12px; border-radius: 16px; text-align: left; color: var(--ink); background: color-mix(in srgb, var(--kc) 6%, var(--p2)); border: 1.5px solid var(--line2); transition: transform var(--t-press) var(--spring), border-color .2s, box-shadow .25s, background .25s; }
-.pk:active { transform: scale(.96); }
+.pk-two .pk { position: relative; display: grid; align-content: start; gap: 4px; min-width: 0; padding: 11px 11px 12px; border-radius: 16px; text-align: left; color: var(--ink); background: color-mix(in srgb, var(--kc) 6%, var(--p2)); border: 1.5px solid var(--line2); transition: transform var(--t-press) var(--spring), border-color .2s, box-shadow .25s, background .25s; }
+.pk-two .pk:active { transform: scale(.96); }
 .pk-t { position: relative; display: flex; align-items: center; gap: 9px; min-width: 0; margin-bottom: 5px; }
-.pk .plc { flex: none; width: 34px; height: 34px; border-radius: 10px; }
-.pk .plc .ic { width: 19px; height: 19px; }
-.pk b { display: block; min-width: 0; font: 800 14.5px/1.1 var(--disp); font-stretch: 92%; -webkit-line-clamp: unset; overflow-wrap: break-word; hyphens: auto; }
-.pk small { display: block; font: 600 12px/1.3 var(--body); letter-spacing: 0; text-transform: none; white-space: normal; color: var(--mut); }
-.pk em { display: block; margin-top: 1px; font: 700 12px/1.3 var(--body); font-style: normal; white-space: normal; color: color-mix(in srgb, var(--kc) 72%, #fff); }
-.pk.on { border-color: color-mix(in srgb, var(--kc) 78%, #fff); background: linear-gradient(160deg, color-mix(in srgb, var(--kc) 22%, var(--p2)), color-mix(in srgb, var(--kc) 5%, var(--p1)) 80%); box-shadow: 0 0 0 3px color-mix(in srgb, var(--kc) 18%, transparent), 0 10px 24px color-mix(in srgb, var(--kc) 22%, transparent); }
+.pk-two .pk .plc { flex: none; width: 34px; height: 34px; border-radius: 10px; }
+.pk-two .pk .plc .ic { width: 19px; height: 19px; }
+.pk-two .pk b { display: block; min-width: 0; font: 800 14.5px/1.1 var(--disp); font-stretch: 92%; -webkit-line-clamp: unset; overflow-wrap: break-word; hyphens: auto; }
+.pk-two .pk small { display: block; font: 600 12px/1.3 var(--body); letter-spacing: 0; text-transform: none; white-space: normal; color: var(--mut); }
+.pk-two .pk em { display: block; margin-top: 1px; font: 700 12px/1.3 var(--body); font-style: normal; white-space: normal; color: color-mix(in srgb, var(--kc) 72%, #fff); }
+.pk-two .pk.on { border-color: color-mix(in srgb, var(--kc) 78%, #fff); background: linear-gradient(160deg, color-mix(in srgb, var(--kc) 22%, var(--p2)), color-mix(in srgb, var(--kc) 5%, var(--p1)) 80%); box-shadow: 0 0 0 3px color-mix(in srgb, var(--kc) 18%, transparent), 0 10px 24px color-mix(in srgb, var(--kc) 22%, transparent); }
 .pk-tick { position: absolute; top: 4px; left: 34px; display: grid; place-items: center; width: 19px; height: 19px; box-shadow: 0 0 0 2px var(--p2); border-radius: 50%; background: var(--kc); color: #1b1221; opacity: 0; transform: scale(.5); transition: opacity .2s, transform .35s var(--spring); }
 .pk-tick .ic { width: 11px; height: 11px; stroke-width: 3.2; }
-.pk.on .pk-tick { opacity: 1; transform: none; }
+.pk-two .pk.on .pk-tick { opacity: 1; transform: none; }
 .pickp .pk-h b { font-size: 16px; }
 
 /* Today's place on the strip, and tomorrow's once it is picked. */
-.sn.kc.now { color: #fff; border-color: color-mix(in srgb, var(--kc) 70%, #fff); background: radial-gradient(90% 90% at 50% 20%, color-mix(in srgb, var(--kc) 55%, var(--p2)), color-mix(in srgb, var(--kc) 22%, var(--p2))); box-shadow: 0 0 0 4px color-mix(in srgb, var(--kc) 22%, transparent), 0 0 18px color-mix(in srgb, var(--kc) 60%, transparent); }
-.sn.kc.next { border-style: dashed; border-color: color-mix(in srgb, var(--kc) 70%, transparent); color: color-mix(in srgb, var(--kc) 75%, #fff); }
+.rline .sn.kc.now { color: #fff; border-color: color-mix(in srgb, var(--kc) 70%, #fff); background: radial-gradient(90% 90% at 50% 20%, color-mix(in srgb, var(--kc) 55%, var(--p2)), color-mix(in srgb, var(--kc) 22%, var(--p2))); box-shadow: 0 0 0 4px color-mix(in srgb, var(--kc) 22%, transparent), 0 0 18px color-mix(in srgb, var(--kc) 60%, transparent); }
+.rline .sn.kc.next { border-style: dashed; border-color: color-mix(in srgb, var(--kc) 70%, transparent); color: color-mix(in srgb, var(--kc) 75%, #fff); }
 
 /* On the map: where the player stood in the colour of what stood there, today's place large, and ahead a small mark on
    the way with the two places it offers above and below it. */
