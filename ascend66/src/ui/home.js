@@ -484,7 +484,7 @@ SHEETS.edit = p => {
 };
 acts.eSet = (t, id, k, v) => { E.editTask(S, id, { [k]: Number(v) }, now()); sfx.tap(); commit(); };
 acts.eDay = (t, id, d) => { const tk = E.task(S, id), n = Number(d), days = tk.days.includes(n) ? tk.days.filter(x => x !== n) : tk.days.concat(n); if (!days.length) return; E.editTask(S, id, { days }, now()); sfx.tap(); commit(); };
-acts.eDrop = (t, id) => { if (!t.classList.contains('sure')) { t.classList.add('sure'); t.innerHTML = ic('trash') + 'Tap again to remove it'; sfx.tap(); return; } E.removeTask(S, id, now()); sfx.skip(); commit(); closeSheet(); toast(`${ic('trash')} Removed from the program.`); };
+acts.eDrop = (t, id) => { const tk = E.task(S, id); if (!tk) return; ask({ icon: 'trash', tone: 'red', title: 'Remove this task?', lost: `<b>${esc(E.title(tk, today()))}</b> leaves the program from today.`, kept: 'What you did so far stays in the journal.', yes: 'Remove', run: () => { E.removeTask(S, id, now()); sfx.skip(); commit(); toast(`${ic('trash')} Removed from the program.`); } }); };
 
 // ----- the streak sheet -----
 // The big flame grows with the streak: small on day 1 and at its fullest on day 66. Its size follows the logarithm of the streak,

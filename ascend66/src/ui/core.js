@@ -119,6 +119,7 @@ const labSave = {
   peek() { try { const raw = localStorage.getItem(LAB); return raw ? E.load(raw) : null; } catch (e) { return null; } },
   take() { const s = labSave.peek(); labSave.drop(); return s; },
   drop() { try { localStorage.removeItem(LAB); } catch (e) {} },
+  set(k, v) { try { const raw = localStorage.getItem(LAB); if (!raw) return; const o = JSON.parse(raw); if (o && o.settings) { o.settings[k] = v; localStorage.setItem(LAB, JSON.stringify(o)); } } catch (e) {} },
 };
 // The save as it really is. While the Lab's clock is ahead that is the one kept aside, and it is the one a backup holds.
 const realSave = () => (S && S.settings.shift && labSave.peek()) || S;

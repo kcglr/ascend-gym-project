@@ -1,28 +1,13 @@
 // ---------- the pages behind the chips, and the two tabs that read the journey back ----------
 const topPage = () => ui.pages[ui.pages.length - 1] || null;
 const pct = v => Math.round(v * 100) + '%';
-// A button that asks to be tapped twice before it does something that cannot be taken back. Only one is armed at a time, and
-// where what follows cannot be undone the second tap counts only after `gap` ms, so a double tap by a hurried thumb does not.
-let armed = null;
-function disarm() {
-  const a = armed; if (!a) return; armed = null; clearTimeout(a.timer);
-  if (a.t.isConnected && a.t.classList.contains('sure')) { a.t.classList.remove('sure'); a.t.innerHTML = a.was; }
-}
-function sure(t, html, gap) {
-  if (armed && armed.t === t && t.classList.contains('sure')) { if (Date.now() - armed.at < (gap || 0)) return false; clearTimeout(armed.timer); armed = null; return true; }
-  disarm();
-  armed = { t, was: t.innerHTML, at: Date.now(), timer: setTimeout(disarm, 3600) };
-  t.classList.add('sure'); t.innerHTML = html; sfx.tap(); buzz('select');
-  return false;
-}
-
 // ----- one sheet asks before anything that cannot be taken back -----
 // What goes, what stays, then the key that does it and Cancel under it. Three strengths: a cream key for what is easily
 // mended (`plain`), a red key for what is lost (`red`), and a red key that must be held for what ends everything (`hold`).
 // The key takes no tap in its first 600 ms, so the second tap of a double tap cannot land on it; the scrim, the grab bar, a
 // swipe down and Escape all mean no.
 //   ask({ icon, title, lost, kept, yes, no, tone, run, extra })
-function ask(o) { disarm(); openSheet('sure', Object.assign({ at: performance.now() }, o)); buzz('select'); }
+function ask(o) { openSheet('sure', Object.assign({ at: performance.now() }, o)); buzz('select'); }
 SHEETS.sure = p => `<div class="sh-body ask ${p.tone || 'red'}" data-key="ask">
   <i class="ask-ic">${ic(p.icon || 'trash')}</i>
   <h2 class="sh-h">${p.title}</h2>
@@ -211,7 +196,7 @@ acts.jPhoto = async () => {
   for (const img of $$('img[data-photo]')) if (img.dataset.photo === k) img.src = url;
   toast(`${ic('camera')} Photo kept on this device.`, 'good');
 };
-acts.jDrop = async t => { if (!sure(t, ic('trash'))) return; const d = today(); await photos.del(photoKey(d)); if (S.days[d]) delete S.days[d].photo; commit(); };
+acts.jDrop = () => ask({ icon: 'image', tone: 'plain', title: 'Remove today’s photo?', lost: 'The photo leaves the journal.', yes: 'Remove', run: async () => { const d = today(); await photos.del(photoKey(d)); if (S.days[d]) delete S.days[d].photo; commit(); } });
 
 // ----- Character Mode -----
 PAGES.hero = () => {
@@ -277,14 +262,10 @@ PAGES.settings = () => {
       srow({ act: 'page:voice', icon: 'mic', name: 'Spoken guidance', val: set.voice ? whoName() : 'Off', end: 'right', cls: set.voice ? 'on' : 'unlit' }),
     ], 'Sound is the ticks, chimes and the bell. It stays quiet when the phone is on silent.', 'h-pink')}
     ${grp('', [langRow()], '', 'h-plain')}
-    <section>${saveOk ? '' : `<p class="aim bad">${ic('ban')}<span>This browser is not letting the app save (private mode does that). Keep a backup.</span></p>`}
+    <section>${saveOk ? '' : `<p class="aim bad">${ic('ban')}<span>${native ? 'This iPhone is not storing your progress. Make a backup file now.' : 'This browser is not letting the app save (private mode does that). Keep a backup.'}</span></p>`}
       <p class="grp-h">Your data</p><div class="grp h-lilac">
-      ${files ? srow({ act: 'backupSave', icon: 'download', name: 'Save a backup file' }) : ''}
-      ${srow({ act: 'backupCopy', icon: 'copy', name: files ? 'Copy the backup as text' : 'Copy a backup' })}
-      ${srow({ act: 'restore', icon: 'upload', name: 'Restore a backup', sub: 'From a file or from the text. Replaces what is on this device.', end: 'right' })}
-      ${before ? srow({ act: 'unrestore', icon: 'undo', name: 'Bring back what was here before the restore', sub: `${esc(before.name)}, Day ${runDay(before, Date.now())}, level ${E.level(before.xp).n}.` }) : ''}
-      </div><p class="fine">There are no accounts. Your progress lives in this ${native ? 'app' : 'browser'} on this device, so a backup is the only copy that survives a lost phone. A backup holds everything except the journal photos.${sh ? '' : ' This is the preview page: take a backup before you clear this browser or move to another one.'}${set.shift ? ' While the Lab’s clock is ahead, a backup holds your progress as it really is.' : ''}</p>
-    </section>
+      ${srow({ act: 'page:backup', icon: 'download', name: 'Backup', val: backupWhen(), end: 'right', cls: backupAge() == null && !S.sample && today() >= 3 ? 'warm' : '' })}
+      </div></section>
     ${sh && !native ? grp('App', [
       srow({ key: 'offl', icon: 'wifi', name: sh.offline ? 'Works offline' : 'Not kept offline yet', sub: sh.offline ? 'A copy of the app is kept on this device.' : 'The offline copy is made after the first full load.' }),
       install,
@@ -300,11 +281,7 @@ PAGES.settings = () => {
       srow({ act: 'page:credits', icon: 'feather', name: 'Credits and licences', end: 'right' }),
       srow({ href: D.LEGAL.supportUrl, key: 'help', icon: 'heart', name: 'Help and contact', end: 'out' }),
     ], native ? 'Installed app. Everything is inside it, so it works without a connection. New versions arrive as app updates.' : '', 'h-plain')}
-    ${grp('Start over', [
-      srow({ act: 'newProgram', name: 'Retake the questions', sub: 'A new program from your answers. This run moves to Earlier runs.' }),
-      srow({ act: 'restartRun', name: 'Restart from Day 1', sub: 'The same program again. Your XP, level and achievements stay.', cls: 'red' }),
-      srow({ act: 'wipe', name: 'Erase everything', sub: 'Removes the journey, the journal and its photos from this device.', cls: 'red' }),
-    ], '', 'danger')}
+    ${grp('', [srow({ act: 'page:startover', icon: 'refresh', hue: 'h-off', name: 'Start over', sub: 'Retake the questions, restart or erase.', end: 'right' })], '', 'h-plain')}
     <footer class="foot">${logo()}<b>Better by Day</b>${sh ? `<small>version ${sh.version}</small>` : ''}
       <p class="fine center">The pictures and words were made for this app; the quotes are from public-domain books.<br>Not medical advice. Check with a doctor before a new exercise plan.</p></footer>
   </div>`;
@@ -407,17 +384,54 @@ acts.set = (t, k) => {
   if (k === 'sound' && S.settings.sound) sfx.done(); else sfx.tap();
   buzz(k === 'haptic' && S.settings.haptic ? 'tick' : 'select');
 };
-acts.restartRun = t => {
-  if (!sure(t, '<span><b>Tap again: back to Day 1</b></span>', 500)) return;
-  E.restart(S, now()); ui.pages = []; ui.day = 0; ui.tab = 'home'; ui.seen = 0; commit(); sfx.clear();
+acts.restartRun = () => ask({ icon: 'flag', tone: 'red', title: 'Restart from Day 1?', lost: 'The same program starts again today.', kept: 'Your XP, level and achievements stay.', yes: 'Restart', run: () => {
+  stopTools(); E.restart(S, now()); ui.pages = []; ui.day = 0; ui.tab = 'home'; ui.seen = 0; commit(); sfx.clear();
   toast(`${ic('flag')} Day 1 again. Your XP, level and achievements stay.`, 'good', 3600);
+} });
+
+// ----- backup -----
+// The page says when a backup file last left the app, and nothing more: the app cannot see where the file was put, so it
+// never says "safe". The date is written only when a file was handed over, never for a copied text (DES-47, QA-14, QA-18).
+const PHONE = Shell && Shell.native ? 'this iPhone' : 'this device';
+const dayMon = key => { const d = E.noon(key); return d.getDate() + ' ' + MON[d.getMonth()] + (d.getFullYear() === new Date().getFullYear() ? '' : ' ' + d.getFullYear()); };
+// Days since the last backup file; null when there is none or its date cannot be right.
+const backupAge = () => { const r = realSave(), k = r && r.settings.backupAt; if (!k) return null; const d = E.diffDays(E.dayKey(Date.now()), k); return d < 0 ? null : d; };
+const backupWhen = () => { const a = backupAge(); return a == null ? 'Never' : a === 0 ? 'Today' : dayMon(realSave().settings.backupAt); };
+const sumOf = (s, at) => ({ name: s.name, day: clamp(E.today(s, at), 1, s.program.len), level: E.level(s.xp).n, xp: s.xp });
+PAGES.backup = () => {
+  const r = realSave(), files = !!(Shell || filer), age = backupAge(), me = sumOf(r, Date.now() + (r.settings.shift || 0)), before = beforeRestore(), state = age == null ? 'never' : age <= 7 ? 'fresh' : age <= 30 ? 'half' : 'old';
+  return `${phead('Backup')}<div class="pbody backup" data-key="bk">
+    ${saveOk ? '' : `<p class="aim bad">${ic('ban')}<span>${Shell && Shell.native ? 'This iPhone is not storing your progress. Make a backup file now.' : 'This browser is not letting the app save (private mode does that). Keep a backup.'}</span></p>`}
+    <div class="bkcard ${state}" data-key="bkcard-${r.settings.backupAt || 'none'}"><i class="bkmark"><svg class="bkring" viewBox="0 0 48 48" aria-hidden="true"><circle class="t" cx="24" cy="24" r="21"/><circle class="a" cx="24" cy="24" r="21" pathLength="100"/></svg>${ic(age == null ? 'download' : 'check')}</i>
+      <div><h2>${S.sample ? 'Sample journey' : age == null ? 'No backup file yet' : age === 0 ? 'Backup file made today' : 'Backup file made ' + dayMon(r.settings.backupAt)}</h2>
+      <p>${S.sample ? 'Nothing of yours to back up yet.' : `<span data-l10n-off>${esc(me.name)}</span> · Day ${me.day} · Level ${me.level} · ${fmt(me.xp)} XP`}</p></div></div>
+    ${S.sample ? '' : files ? `<button class="key or big${ui.bkBusy ? ' busy' : ''}" data-act="backupSave" data-key="bk-save">${ic('download')}Back up now</button>` : `<button class="key or big" data-act="backupCopy" data-key="bk-copy">${ic('copy')}Copy the backup as text</button>`}
+    ${ui.bkNote ? `<p class="aim${ui.bkNote[1] ? ' bad' : ''}" data-key="bk-note">${ic(ui.bkNote[1] ? 'ban' : 'info')}<span>${ui.bkNote[0]}</span></p>` : ''}
+    <p class="fine">There are no accounts, so a backup file is the only other copy of your progress. Keep it in Files or iCloud Drive. Journal photos are not in it.${r !== S ? ' While the Lab’s clock is ahead, a backup holds your progress from before the first skip.' : ''}</p>
+    <div class="grp h-lilac">
+      ${srow({ act: 'restoreFile', icon: 'upload', name: 'Restore from a backup', sub: 'You see what is in it before anything changes.', end: 'right' })}
+      ${before ? srow({ act: 'unrestore', icon: 'undo', name: 'Undo the last restore', sub: `Brings back ${esc(before.name)}, Day ${runDay(before, Date.now())}, level ${E.level(before.xp).n}.` }) : ''}
+    </div>
+    <div class="grp h-plain">
+      ${srow({ act: 'fold:bkways', key: 'bkways', icon: 'dots', hue: 'h-off', name: 'Other ways', sub: 'A backup as text, for where a file cannot go.', end: ui.open.bkways ? 'down' : 'right' })}
+      ${ui.open.bkways ? (S.sample || !files ? '' : srow({ act: 'backupCopy', icon: 'copy', hue: 'h-off', name: 'Copy the backup as text' })) + srow({ act: 'restore', icon: 'edit', hue: 'h-off', name: 'Restore from pasted text', end: 'right' }) : ''}
+    </div>
+  </div>`;
 };
+const backupName = () => { const r = realSave(), d = new Date(); return `BetterByDay-Day${clamp(E.today(r, Date.now() + (r.settings.shift || 0)), 1, r.program.len)}-${d.getDate()}${MON[d.getMonth()]}${d.getFullYear()}.json`; };
+// The day a file left the app, written into the save that is really the player's (the one kept aside while the Lab is ahead).
+function backupDone() { const k = E.dayKey(Date.now()); S.settings.backupAt = k; labSave.set('backupAt', k); commit(); }
 // The backup as a file where one can be saved, and always as text: copied, or shown to be copied by hand.
 acts.backupSave = async () => {
-  const name = 'better-by-day-' + E.dayKey(Date.now()) + '.json', viewer = !!filer || !!(Shell && Shell.native), how = await saveFile(name, backupText());
-  if (how === 'saved') toast(`${ic('download')} ${viewer ? 'Backup file handed over. Keep it somewhere safe.' : 'Saved as ' + name}`, 'good', 3600);
-  else if (how === 'wait') toast(`${ic('clock')} One moment, then try again.`, '', 2600);
-  else if (how === 'failed') toast(`${ic('ban')} A file could not be saved here. Copy it as text instead.`, 'bad', 3600);
+  if (ui.bkBusy) return;                           // one share sheet at a time
+  ui.bkBusy = true; ui.bkNote = null; render();
+  const viewer = !!filer || !!(Shell && Shell.native), name = backupName(), how = await saveFile(name, backupText());
+  ui.bkBusy = false;
+  if (how === 'saved') { backupDone(); buzz('success'); sfx.done(); if (!onTop('backup')) toast(`${ic('download')} ${viewer ? 'Backup file handed over.' : 'Saved as ' + name}`, 'good', 3600); }
+  else if (how === 'copied') ui.bkNote = ['The backup was copied as text. Paste it into a note to keep it; no file was made.', 0];
+  else if (how === 'wait') ui.bkNote = ['One moment, then try again.', 0];
+  else if (how === 'failed') { ui.bkNote = ['A file could not be made here. Copy the backup as text instead, under Other ways.', 1]; ui.open.bkways = true; sfx.bad(); }
+  render();
 };
 acts.backupCopy = async () => {
   const text = backupText();
@@ -425,28 +439,45 @@ acts.backupCopy = async () => {
 };
 SHEETS.bktext = p => `<div class="sh-body bk">
   <h2 class="sh-h">Your backup</h2>
-  <p class="mtext">Copying was not allowed here. Select all of the text in the box, copy it, and paste it into a note to keep it.</p>
+  <p class="mtext">Select all of the text in the box, copy it, and paste it into a note to keep it.</p>
   <textarea class="field area raw" id="bk-out" rows="6" readonly spellcheck="false">${esc(p.text)}</textarea>
   <button class="key or big" data-act="bkSelect">${ic('copy')}Select all of it</button>
 </div>`;
 acts.bkSelect = () => { const f = $('#bk-out'); if (!f) return; f.focus(); f.select(); try { f.setSelectionRange(0, f.value.length); } catch (e) {} };
 acts.lab = (t, k) => {
-  if (k === '0') { const was = labSave.take(); if (was) { was.settings.shift = 0; S = was; } else S.settings.shift = 0; ui.pages = ui.pages.filter(p => p.id === 'settings'); }
-  else { if (!S.sample && !sure(t, `${tile('hourglass')}<span><b>Tap again to skip a day</b><small>Unfinished tasks will count as missed. Going back undoes it.</small></span>`)) return; if (!S.settings.shift) labSave.keep(); S.settings.shift = (S.settings.shift || 0) + E.DAY; }
-  const ev = E.settle(S, now()); ui.day = 0; ui.seen = E.today(S, now()); commit(); sfx.step();
-  toast(k === '0' ? `${ic('clock')} Back to real time. Everything is as it was before the skip.` : `${ic('hourglass')} It is now ${dateText(E.dayKey(now()))}.`, '', 2600);
-  afterSettle(ev);
+  const go = () => {
+    if (k === '0') { const was = labSave.take(); if (was) { was.settings.shift = 0; S = was; } else S.settings.shift = 0; ui.pages = ui.pages.filter(p => p.id === 'settings'); }
+    else { if (!S.settings.shift) labSave.keep(); S.settings.shift = (S.settings.shift || 0) + E.DAY; }
+    const ev = E.settle(S, now()); ui.day = 0; ui.seen = E.today(S, now()); commit(); sfx.step();
+    toast(k === '0' ? `${ic('clock')} Back to real time. Everything is as it was before the skip.` : `${ic('hourglass')} It is now ${dateText(E.dayKey(now()))}.`, '', 2600);
+    afterSettle(ev);
+  };
+  if (k !== '0' && !S.sample) ask({ icon: 'hourglass', tone: 'plain', title: 'Skip to tomorrow?', lost: 'Unfinished tasks will count as missed.', kept: 'Going back to real time undoes it.', yes: 'Skip a day', run: go }); else go();
 };
-acts.wipe = async t => {
-  if (!sure(t, '<span><b>Tap again to erase everything</b></span>', 500)) return;
-  buzz('penalty');
-  try { localStorage.removeItem(KEY); localStorage.removeItem(BEFORE); } catch (e) {}
+// ----- start over: three ways, the mildest first -----
+PAGES.startover = () => `${phead('Start over')}<div class="pbody startover">
+  <p class="sub">Three ways to begin again, the mildest first.</p>
+  <button class="socard" data-act="newProgram">${tile('edit', 'h-off')}<span><b>Retake the questions</b><small>A new program from your answers. This run moves to Earlier runs.</small></span>${ic('right')}</button>
+  <button class="socard warm" data-act="restartRun">${tile('flag')}<span><b>Restart from Day 1</b><small>The same program again. Your XP, level and achievements stay.</small></span>${ic('right')}</button>
+  <button class="socard red" data-act="wipe">${tile('trash', 'h-danger')}<span><b>Erase everything</b><small>Removes the journey, the journal and its photos from ${PHONE}.</small></span>${ic('right')}</button>
+</div>`;
+acts.backupFirst = () => { closeSheet(); openPage('backup'); };
+acts.wipe = () => {
+  const r = realSave(), me = sumOf(r, Date.now() + (r.settings.shift || 0));
+  ask({ icon: 'trash', tone: 'hold', title: 'Erase everything?', lost: `<b>Day ${me.day}, level ${me.level}, ${fmt(me.xp)} XP</b>, the journal and its photos will be removed from ${PHONE}. This cannot be undone.`,
+    extra: S.sample || backupAge() === 0 ? '' : `<button class="key big" data-act="backupFirst">${ic('download')}Back up first</button>`, yes: 'Hold to erase', run: wipeNow });
+};
+// Everything that runs is stopped and the first screen is drawn before anything is waited for, so nothing can save or
+// sound in between (QA-16).
+async function wipeNow() {
+  buzz('penalty'); stopTools(); ui.queue = [];
+  try { localStorage.removeItem(KEY); localStorage.removeItem(BEFORE); localStorage.removeItem(BEFORE_OF); } catch (e) {}
   labSave.drop();
+  S = null; ui.pages = []; ui.sheet = null; ui.tab = 'home'; ui.day = 0; ui.seen = 0; ui.bkNote = null; ui.ob = obNew(); el.view.scrollTop = 0; render();
   await photos.wipe();
   try { if (Shell && Shell.forget) await Shell.forget(); } catch (e) {}       // the native app's second copy of the save
-  S = null; ui.pages = []; ui.sheet = null; ui.tab = 'home'; ui.day = 0; ui.seen = 0; ui.ob = obNew(); el.view.scrollTop = 0; render();
-  toast('Everything on this device was erased.');
-};
+  toast(`Everything on ${PHONE} was erased.`);
+}
 acts.appInstall = async () => { if (Shell) { const ok = await Shell.install(); if (ok) toast(`${ic('check')} Installed.`, 'good'); render(); } };
 acts.appUpdate = () => { if (Shell) Shell.update(); };
 acts.appCheck = async t => {
