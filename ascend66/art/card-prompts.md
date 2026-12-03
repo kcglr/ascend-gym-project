@@ -79,7 +79,7 @@ Card No. 41 is lit by a lantern, so its prompt opens in its own way:
 | 29 | If there is no struggle, there … (Frederick Douglass) | deep red, crimson | Drives a colossal round boulder up a steep red mountainside with both hands and one shoulder, feet dug in, every muscle straining, a deep groove ploughed behind it all the way down the slope into the haze. | first | `2e91a847-82d7-4a00-9453-89ae99ef0e6b` |
 | 30 | If one man conquer in battle … (The Dhammapada) | deep red, crimson | Stands alone on a wide plain at dusk where a thousand plain round shields without any marks lie fallen in the dust all the way to the horizon, with no one else in sight; he holds his own sword level in front of his chest in both hands and looks down at his own eyes reflected in the clean blade, a huge red sun low behind him. | second | `ac3e522e-2c44-4c58-aeef-4f5bd9196b97` |
 | 31 | Trust thyself: every heart vibrates to … (Ralph Waldo Emerson) | emerald green, dark teal | Stands with his eyes closed and one hand on his chest, while a single taut glowing string runs from his heart straight up into the night sky, vibrating and sending wide rings of green light out through the clouds. | first | `233547c2-f2a1-45c8-9af4-0966404cbe5a` |
-| 32 | Do your work, and I shall … (Ralph Waldo Emerson) | emerald green, dark teal | Stands at an anvil in a dark forge and hammers a glowing bar of iron; he has exactly two arms: his right hand swings a heavy hammer high, his left hand holds the bar with long tongs; with every burst of sparks plain plates of armour made of green light assemble themselves around his own shoulders. One person, two arms, two hands, nothing else holding anything. | repaint, first of two | `1c4fae47-a903-4119-976e-45487ab99dcb` |
+| 32 | Do your work, and I shall … (Ralph Waldo Emerson) | emerald green, dark teal | Hammers a glowing bar of iron on an anvil in a dark forge, and with every burst of sparks plain plates of armour made of green light assemble themselves piece by piece around his own shoulders and arms. Edited on 4 Dec 2026 (`gpt_image_2_6`, the first painting as its reference): the extra arm raised above his head and the hammer it held were painted out, nothing else changed. | first, edited | `966a54be-2bfd-42c1-a092-e48f72fb6874`, edit `0ecdba60-213d-48d1-8fa9-f46c8cfa9532` |
 | 33 | Always do what you are afraid … (Ralph Waldo Emerson) | emerald green, dark teal | Walks calmly, a small lantern in one hand, into the open mouth of a colossal stone whale that lies half buried in a dark shore like a cave, its upper jaw arching high above him, with no teeth, a soft green light glowing deep inside, mist around his feet. | third | `41cc5db6-c030-49d9-9b9c-8562d8b89bac` |
 | 34 | Nothing great was ever achieved without … (Ralph Waldo Emerson) | emerald green, dark teal | Thrusts a single torch into a colossal beacon pyre on a mountain peak, green-gold flames roaring up into the night sky, and far away on other peaks small answering fires appear one after another. | first | `2331d40d-9f4e-4fd4-9d91-7f707d48e4e6` |
 | 35 | I am the master of my … (William Ernest Henley) | emerald green, dark teal | Grips the wheel of a small ship with both hands in a violent night storm, leaning into it, his face calm and set, a colossal green wave rising ahead of the bow, lightning in the clouds, spray flying. | first | `6b69daae-78a3-4e4b-a4f4-2d356ed10229` |
@@ -102,7 +102,7 @@ Card No. 41 is lit by a lantern, so its prompt opens in its own way:
 ## What was made and not kept
 
 Every painting was looked at in full size against the list in `../store/README.md`, and then on the card with its
-words. Fifteen were dropped (two of them on 4 Dec 2026):
+words. Fourteen were dropped (one of them on 4 Dec 2026), and one was edited:
 
 - **No. 02, first take** (`809cec80-2722-43a0-9e34-d8567d5b34f6`): the unfinished statue came out as a bare, muscular
   stone giant, a picture other works are known for. The statue now wears a plain hooded jacket and has no face yet.
@@ -124,12 +124,12 @@ words. Fifteen were dropped (two of them on 4 Dec 2026):
 - **No. 41, sample** (`9108aa08-ab1b-4858-9e20-6215dd19f0bd`): the same, a sample from before the run.
 - **The softer look** (`z_image`, sixteen samples for eight cards): an everyday film still for each line. Not chosen.
 
-- **No. 32 and No. 42, the paintings of 3 Dec** (`966a54be-2bfd-42c1-a092-e48f72fb6874`, `352007f1-91ab-4b4c-b784-7f9cf8209bde`):
-  dropped on 4 Dec 2026 after a check of all fifty for faults of the body. In No. 32 he had three arms (one swung a hammer
-  overhead while two more held a hammer at the anvil), and in No. 42 his bare legs stuck out of shorts at odd angles. Both
-  scenes now say how many arms and hands there are and what each one holds, and were painted twice; the second takes
-  (`7b18ed80-7553-434b-94f1-0cb23d42eb21`, whose anvil filled the lower part the words sit on, and
-  `67232c0a-6a62-4cac-a27e-1894aaa93bf8`, whose giant had a bald skull of a head) were not kept.
+- **No. 42, the painting of 3 Dec** (`352007f1-91ab-4b4c-b784-7f9cf8209bde`): dropped on 4 Dec 2026 after a check of all
+  fifty for faults of the body: his bare legs stuck out of shorts at odd angles. The scene now says he is fully dressed and
+  was painted twice; the second take (`67232c0a-6a62-4cac-a27e-1894aaa93bf8`, whose giant had a bald skull of a head) was
+  not kept. The same check found three arms on No. 32. Two new paintings of No. 32 (`1c4fae47-a903-4119-976e-45487ab99dcb`,
+  `7b18ed80-7553-434b-94f1-0cb23d42eb21`) were made with the number of arms written into the scene, but the owner
+  preferred the first painting, so it was kept and only its extra arm was painted out.
 
 ## What every kept painting was checked for
 
