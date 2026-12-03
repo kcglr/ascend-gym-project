@@ -7,7 +7,7 @@
 	<key>CFBundleDevelopmentRegion</key>
 	<string>en</string>
 	<key>CFBundleDisplayName</key>
-        <string>Better by Day</string>
+        <string>Logged In</string>
 	<key>CFBundleExecutable</key>
 	<string>$(EXECUTABLE_NAME)</string>
 	<key>CFBundleIdentifier</key>
@@ -64,9 +64,9 @@
 	<key>UIPrefersShowingLanguageSettings</key>
 	<true/>
 	<key>NSCameraUsageDescription</key>
-	<string>Better by Day uses the camera when you take a photo for your journal.</string>
+	<string>The app uses the camera only when you take a photo for your journal.</string>
 	<key>NSPhotoLibraryUsageDescription</key>
-	<string>Better by Day opens your photos when you choose one for your journal.</string>
+	<string>The app opens your photos only when you choose one for your journal.</string>
 	<key>UIViewControllerBasedStatusBarAppearance</key>
 	<true/>
 </dict>

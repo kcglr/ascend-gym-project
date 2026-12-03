@@ -1,4 +1,4 @@
-// ---------- Better by Day in other languages: the lookup. No page in here. ----------
+// ---------- Logged In in other languages: the lookup. No page in here. ----------
 // The app is written in English, and its English text stays where it is, in the screens and in the rules. Another
 // language is a table from each English text to its translation (lang/<code>.json), and the page looks a text up in it
 // just before it is drawn (ui/i18n.js). This file is that lookup:

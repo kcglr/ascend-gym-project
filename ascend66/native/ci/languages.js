@@ -6,7 +6,7 @@
 // A language counts once its table (lang/<id>.json) is begun, which the build only allows when it is whole, and
 // lang/ios.json holds its two sentences for the camera and the photos. For each one the project gets a folder
 // <code>.lproj with an InfoPlist.strings: iOS then asks for the camera in that language, offers the language under
-// Settings > Better by Day, and the App Store lists it. So a language is added here only when its table has no gaps.
+// Settings > Logged In, and the App Store lists it. So a language is added here only when its table has no gaps.
 // English stays in Info.plist. The entries in project.pbxproj carry ids that begin A6600002, made by hand like the
 // ones of PrivacyInfo.xcprivacy; `cap sync` leaves them alone.
 const fs = require('fs'), path = require('path');

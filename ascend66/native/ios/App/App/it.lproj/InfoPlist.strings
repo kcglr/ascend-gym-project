@@ -1,3 +1,3 @@
 /* What iOS says when it asks for the camera and the photos. Made by ci/languages.js from lang/ios.json. */
-"NSCameraUsageDescription" = "Better by Day usa la fotocamera quando scatti una foto per il tuo diario.";
-"NSPhotoLibraryUsageDescription" = "Better by Day apre le tue foto quando ne scegli una per il tuo diario.";
+"NSCameraUsageDescription" = "L’app usa la fotocamera solo quando scatti una foto per il tuo diario.";
+"NSPhotoLibraryUsageDescription" = "L’app apre le tue foto solo quando ne scegli una per il tuo diario.";

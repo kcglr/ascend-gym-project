@@ -1,4 +1,4 @@
-// The other languages of Better by Day: the lookup's rules, the tables, and the page in each language.
+// The other languages of Logged In: the lookup's rules, the tables, and the page in each language.
 // Run after a build:   node ascend66/tests/l10n.test.js ["a part of a test's name"]
 // The checks of the tables need no browser. The checks of the page need Playwright with Chromium, and walk the
 // screens of a sample journey once in every language that is offered.
