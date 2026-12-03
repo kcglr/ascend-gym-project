@@ -296,6 +296,26 @@ button.pcard:active { transform: scale(.985); }
 @keyframes ringfill { to { stroke-dashoffset: 0; } }
 .vrow .end .ic { color: var(--or); opacity: 0; transform: scale(.6); transition: opacity var(--t-fast) var(--exit), transform var(--t-base) var(--spring); }
 .vrow.picked .end .ic { opacity: 1; transform: none; }
+/* The tap sounds: ten tiles, two to a row, each a name and what it is like; the picked one is lit and carries the check.
+   Under them the app's own keys, to try it on. */
+.tapg { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.tapt { position: relative; display: grid; align-content: center; gap: 4px; min-width: 0; min-height: 56px; padding: 9px 34px 9px 14px; border-radius: 14px; text-align: left; background: var(--p1); border: 1px solid var(--line);
+  transition: transform var(--t-press) var(--out), border-color var(--t-fast), background-color var(--t-fast); }
+.tapt:active:not(:disabled) { transform: scale(.97); }
+.tapt b { font: 800 16px/1 var(--disp); font-stretch: 100%; letter-spacing: .02em; }
+.tapt small { font: 500 12.5px/1.2 var(--body); color: var(--mut); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.tapt .ic { position: absolute; right: 12px; top: 50%; width: 16px; height: 16px; margin-top: -8px; color: var(--or); opacity: 0; transform: scale(.6); transition: opacity var(--t-fast) var(--exit), transform var(--t-base) var(--spring); }
+.tapt.picked { border-color: rgba(var(--org), .7); background: color-mix(in srgb, var(--or) 11%, var(--p1)); box-shadow: 0 0 20px rgba(var(--org), .16), inset 0 1px 0 rgba(255, 255, 255, .06); }
+.tapt.picked .ic { opacity: 1; transform: none; }
+.taptry { display: grid; grid-template-columns: 1fr auto 1fr; gap: 10px; align-items: center; }
+.taptry .key { min-height: 48px; }
+.taptry .key.wide { grid-column: 1 / -1; }
+.taptry .key.busy { opacity: .6; }
+.taptry .stepper { display: grid; grid-template-columns: 44px 44px 44px; align-items: center; height: 48px; border-radius: 14px; background: var(--p1); border: 1px solid var(--line); }
+.taptry .stepper button { display: grid; place-items: center; width: 44px; height: 46px; color: var(--ink); }
+.taptry .stepper button:active { transform: scale(.9); }
+.taptry .stepper .ic { width: 18px; height: 18px; }
+.taptry .stepper b { font: 800 18px/1 var(--disp); font-stretch: 100%; font-variant-numeric: tabular-nums; text-align: center; }
 
 /* ----- the small print: Privacy, and Credits and licences ----- */
 .legal { padding: 14px 16px; border-radius: 14px; background: var(--p1); border: 1px solid var(--line); }

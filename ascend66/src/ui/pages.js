@@ -237,6 +237,7 @@ PAGES.settings = () => {
     ], P.hard ? 'Hard Mode cannot be switched off.' : 'Hard Mode can only be chosen when a program starts.')}
     ${grp('Sound and feel', [
       srow({ act: 'set:sound', icon: 'sound', name: 'Sound', sw: !!set.sound }),
+      srow({ act: 'page:tap', icon: 'target', name: 'Tap sound', val: !set.sound || tapId() === 'off' ? 'Off' : (TAPS[tapId()] || TAPS.A)[0], end: 'right', cls: set.sound && tapId() !== 'off' ? 'on' : 'unlit' }),
       srow({ act: 'set:haptic', icon: 'hand', name: 'Vibration', sw: !!set.haptic }),
       srow({ act: 'page:voice', icon: 'mic', name: 'Spoken guidance', val: set.voice ? whoName() : 'Off', end: 'right', cls: set.voice ? 'on' : 'unlit' }),
     ], 'Sound is the ticks, chimes and the bell. It stays quiet when the phone is on silent.', 'h-pink')}
@@ -325,6 +326,33 @@ PAGES.voice = () => {
       ${list.map(v => `<div class="rowbtn vrow two${who === v[0] ? ' picked' : ''}" data-key="v-${v[0]}"><button class="vplay${ui.preview === v[0] ? ' playing' : ''}" data-act="voicePlay:${v[0]}" data-key="vp-${v[0]}" style="--dur:${(CLIPS && CLIPS[v[0] + '-hello']) || 3}s" aria-label="Play ${v[1]}’s sample"${on ? '' : ' disabled'}><svg class="vring" viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="18.250"/></svg>${ic('play')}<i class="stopsq"></i></button><button class="vpick" data-act="voicePick:${v[0]}" role="radio" aria-checked="${who === v[0]}"${on ? '' : ' disabled'}><span><b>${v[1]}</b><small>${v[2]}</small></span></button><span class="end">${ic('check')}</span></div>`).join('')}
     </div><p class="fine">${CLIPS ? 'Maren and Edmund are voices made for this app. They play even when the phone is on silent, and other audio pauses while a session runs.' : 'The voice comes from this device.'}</p></section>
   </div>`;
+};
+// The tap sound: which touch the app's keys make, and how present it is. A row picks it and plays it at once; the keys under
+// the list are the app's own, so it is heard the way it will be used. Step, count and undo are made from the same recipe.
+PAGES.tap = () => {
+  const set = S.settings, id = tapId(), vol = set.tapVol || 1, on = !!set.sound;
+  const TAG = { A: 'Dry, no pitch', B: 'Bright', C: 'Warm', D: 'Playful', E: 'Most character', F: 'Dark and soft', G: 'Musical', H: 'The shortest', note: 'The click before', off: 'Touch only' };
+  const tile = (k, name, sub) => `<button class="tapt${id === k ? ' picked' : ''}" data-act="tapPick:${k}" data-key="tap-${k}" role="radio" aria-checked="${id === k}" aria-label="${name}. ${sub}"${on ? '' : ' disabled'}><b>${name}</b><small>${TAG[k]}</small>${ic('check')}</button>`;
+  return `${phead('Tap sound')}<div class="pbody settings">
+    ${on ? '' : `<p class="aim">${ic('sound')}<span>Sound is switched off in Settings, so nothing plays here.</span></p>`}
+    <section class="${on ? '' : 'dimmed'}"><div class="tapg" role="radiogroup" aria-label="Tap sound">${Object.keys(TAPS).map(k => tile(k, TAPS[k][0], TAPS[k][1])).join('')}${tile('off', 'Off', 'No sound on a tap. The touch you feel stays.')}</div></section>
+    <section class="${on && id !== 'off' ? '' : 'dimmed'}"><p class="grp-h">How present</p><div class="seg2 three" role="radiogroup" aria-label="How present">${TAP_VOL.map(v => `<button class="${vol === v[0] ? 'on' : ''}" data-act="tapVol:${v[0]}" role="radio" aria-checked="${vol === v[0]}"${on && id !== 'off' ? '' : ' disabled'}>${v[1]}</button>`).join('')}</div></section>
+    <section class="${on && id !== 'off' ? '' : 'dimmed'}"><p class="grp-h">Try it</p><div class="taptry">
+      <button class="key cr" data-act="tapTry:tap">Tap</button>
+      <div class="stepper" role="group" aria-label="Step"><button data-act="tapTry:down" aria-label="Less">${ic('minus')}</button><b data-key="tapn">${ui.tapN || 5}</b><button data-act="tapTry:up" aria-label="More">${ic('plus')}</button></div>
+      <button class="key" data-act="tapTry:undo">${ic('undo')} Undo</button>
+      <button class="key wide${ui.tapRun ? ' busy' : ''}" data-act="tapTry:ten" data-key="tapten">Ten in a row</button>
+    </div><p class="fine">A step is the same sound a little lower, a count is firmer, and an undo is two that fall. All of them stay quiet when the phone is on silent.</p></section>
+  </div>`;
+};
+acts.tapPick = (t, k) => { S.settings.tap = k; commit(); touch(1, 1); buzz('select'); };
+acts.tapVol = (t, v) => { S.settings.tapVol = Number(v); commit(); sfx.tap(); };
+// Ten taps at the pace of real use, uneven on purpose: a sound that is pleasant once can be tiring the tenth time.
+acts.tapTry = (t, k) => {
+  if (k === 'tap') sfx.tap();
+  else if (k === 'undo') { sfx.undo(); buzz('select'); }
+  else if (k === 'ten') { if (ui.tapRun) return; ui.tapRun = true; render(); let at = 0; for (const gap of [0, 260, 180, 340, 220, 150, 400, 240, 190, 310]) { at += gap; setTimeout(() => sfx.tap(), at); } setTimeout(() => { ui.tapRun = false; render(); }, at + 200); }
+  else { ui.tapN = clamp((ui.tapN || 5) + (k === 'up' ? 1 : -1), 0, 99); sfx.step(); buzz('select'); render(); }
 };
 acts.voicePick = (t, id) => { if (voiceWho() === id) return; S.settings.voiceWho = id; buzz('select'); commit(); };
 acts.voicePlay = (t, id) => { if (ui.preview === id) previewStop(); else previewPlay(id); };
