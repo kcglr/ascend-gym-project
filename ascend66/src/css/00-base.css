@@ -154,8 +154,15 @@ ul { list-style: none; padding: 0; }
 .grab { position: absolute; z-index: 5; top: 0; left: 22%; right: 22%; height: 44px; cursor: pointer; touch-action: none; }
 .grab::after { content: ""; position: absolute; top: 9px; left: 50%; margin-left: -20px; width: 40px; height: 4px; border-radius: 9px; background: rgba(var(--inkr), .45); }
 
-.modal { position: fixed; inset: 0; z-index: 50; display: grid; place-items: center; overflow: auto; padding: calc(var(--sat) + 20px) max(20px, var(--sar)) calc(var(--sab) + 20px) max(20px, var(--sal)); background: rgba(var(--scr), .86); -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); animation: fade .25s both; }
-.modal.out { animation: fadeout .22s both; }
+/* One dim behind all the windows of a moment (.mdim, drawn by render() in core.js): it comes once and goes once, however
+   many windows follow each other. The window itself carries no dark and no fade of its own, only its box moves. The level
+   plate has things moving over it, so its dim is deeper and does not blur what is behind (PERF-10). */
+.mdim { position: fixed; inset: 0; z-index: 49; background: rgba(var(--scr), .86); -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); animation: fade .25s both; transition: background-color .3s; }
+.mdim.deep { background: rgba(var(--scr), .95); -webkit-backdrop-filter: none; backdrop-filter: none; animation-duration: .16s; }
+.mdim.out { animation: fadeout .22s both; }
+.modal { position: fixed; inset: 0; z-index: 50; display: grid; place-items: center; overflow: auto; padding: calc(var(--sat) + 20px) max(20px, var(--sar)) calc(var(--sab) + 20px) max(20px, var(--sal)); }
+/* A layer that is leaving takes no taps: a second tap of a double tap must not reach a key that is already going (QA-17). */
+.modal.out, .sheet.out { pointer-events: none; }
 .modal.out .mbox { animation: boxout .2s var(--io) both; }
 
 #toasts { position: fixed; z-index: 60; left: 0; right: 0; top: calc(var(--sat) + 10px); display: grid; justify-items: center; gap: 8px; padding: 0 max(14px, var(--sar)) 0 max(14px, var(--sal)); pointer-events: none; }
@@ -389,5 +396,5 @@ svg.foe.big { width: 170px; height: 170px; }
   /* Nothing moves, but sheets, pages, windows and tabs still dissolve in and out instead of appearing at once. */
   .sheet, .page, .mbox, .tabview, .toast { animation-name: fade !important; animation-duration: .18s !important; }
   .sheet.out, .page.out, .modal.out .mbox, .toast.out { animation-name: fadeout !important; animation-duration: .18s !important; }
-  .scrim, .modal { animation-duration: .18s !important; }
+  .scrim, .mdim { animation-duration: .18s !important; }
 }

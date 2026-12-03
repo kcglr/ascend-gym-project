@@ -563,7 +563,7 @@ PAGES.deck = () => {
   let on = null;
   const set = e => { const b = on.getBoundingClientRect(), x = clamp((e.clientX - b.left) / b.width, 0, 1), y = clamp((e.clientY - b.top) / b.height, 0, 1); on.style.setProperty('--mx', (x * 100).toFixed(1)); on.style.setProperty('--my', (y * 100).toFixed(1)); on.style.setProperty('--ry', ((x - .5) * 26).toFixed(2) + 'deg'); on.style.setProperty('--rx', ((.5 - y) * 20).toFixed(2) + 'deg'); };
   const end = () => { if (!on) return; on.classList.remove('held'); for (const k of ['--mx', '--my', '--rx', '--ry']) on.style.removeProperty(k); on = null; };
-  document.addEventListener('pointerdown', e => { const c = e.target.closest && e.target.closest('.qcard[data-tilt]'); if (!c || calm.matches) return; on = c; c.classList.add('held'); set(e); }, { passive: true });
+  document.addEventListener('pointerdown', e => { const c = e.target.closest && e.target.closest('[data-tilt]'); if (!c || calm.matches) return; on = c; c.classList.add('held'); set(e); }, { passive: true });
   document.addEventListener('pointermove', e => { if (on) set(e); }, { passive: true });
   document.addEventListener('pointerup', end, { passive: true });
   document.addEventListener('pointercancel', end, { passive: true });
@@ -575,14 +575,35 @@ PAGES.deck = () => {
 MODALS.clear = m => `<div class="mbox clear">
   <p class="pill">${ic('check')} Every task done</p>
   <h2 class="stamp">Day ${dayNo(S.program, Math.min(today(), E.LEN))}<br><em>cleared</em></h2>
-  <div class="tally"><div><b data-roll="${m.xp}" data-from="0" data-delay="420" data-keep>0</b><span>XP today</span></div><div class="fire"><b data-roll="${m.streak}" data-from="0" data-delay="420" data-keep>0</b><span>day streak</span></div><div><b>${E.level(S.xp).n}</b><span>level</span></div></div>
-  ${m.level ? `<p class="line up">${ic('bolt')}<span>Level up. You are now <b>level ${m.level}</b>.</span></p>` : ''}
+  <div class="tally"><div><b data-roll="${m.xp}" data-from="0" data-delay="420" data-keep>0</b><span>XP today</span></div><div class="fire"><b data-roll="${m.streak}" data-from="0" data-delay="420" data-keep>0</b><span>day streak</span></div><div><b>${m.lv}</b><span>level</span></div></div>
   ${m.mile ? `<p class="line up">${ic('flame')}<span><b>${m.mile.n} days</b> in a row.${m.mile.xp ? ` +${m.mile.xp} XP.` : ''}</span></p>` : ''}
   ${m.mend ? `<p class="line up">${ic('undo')}<span><b>Day ${dayNo(S.program, m.mend.day)}</b> counts again.</span></p>` : ''}
   ${m.kill ? `<p class="line">${ic('sword')}<span><b>${esc(m.kill.foe.name)}</b> falls. +${m.kill.xp} XP${m.kill.gear ? `, and it dropped <b>${esc(m.kill.gear.name)}</b>` : ''}.</span></p>` : ''}
   <button class="key or big" data-act="closeModal">Onward</button>
 </div>`;
-MODALS.level = m => `<div class="mbox levelup"><p class="pill">${ic('bolt')} Level up</p><div class="lvring"><i></i><b>${m.n}</b></div><h2 class="mh">Level ${m.n}</h2><p class="mtext">${fmt(E.level(S.xp).need - E.level(S.xp).into)} XP to the next one.</p><button class="key or big" data-act="closeModal">Keep going</button></div>`;
+// Level up: a plate with the new level and the class (the moment's order and times: levelUp in look.js, 30-layers.css).
+// The old level stands in a ring that fills; the plate lands on it with the new number. Three plates by how rare the level
+// is: plum for every level, foil for every fifth, the player's class scene painted on every tenth. At rest the plate turns
+// under a finger like a card of the day. All it shows was read when the level was reached (m).
+MODALS.level = m => { const f = m.art ? focusOf(m.art) : 0; return `<div class="mbox levelup lustage${m.big ? ' big' : ''}${m.art ? ' painted' : m.big ? ' foil' : ''}${m.short ? ' short' : ''}${m.skip ? ' skip' : ''}" style="--lh:${(m.short ? LVT.short : LVT.hit) / 1000}s" data-act="luSkip">
+  <div class="lu-well">
+    <i class="lu-rays"></i><i class="lu-glow"></i><i class="lu-flash"></i><i class="lu-shock"></i>${m.big ? '<i class="lu-shock b"></i>' : ''}<div class="lu-stars" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div>
+    ${m.short ? '' : `<div class="lu-charge" aria-hidden="true"><svg viewBox="0 0 120 120"><defs><linearGradient id="lug" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="var(--sh1)"/><stop offset=".5" stop-color="var(--sh2)"/><stop offset="1" stop-color="var(--sh3)"/></linearGradient></defs><circle class="tr" cx="60" cy="60" r="56"/><circle class="fl" cx="60" cy="60" r="56" pathLength="100"/></svg><small>Level</small><b>${m.from}</b></div>`}
+    <div class="lu-plate"><div class="lup" data-tilt role="img" aria-label="Level ${m.n}, ${esc(m.cls)}">
+      <i class="lup-rim"></i><i class="lup-face"></i>${m.art ? `<i class="lup-art" style="background-image:var(--tint),url(${art(m.art)});background-position:0 0,${f[0]}% ${f[1]}%"></i>` : ''}<i class="lup-catch"></i><i class="lup-foil"></i><i class="lup-glare"></i>
+      <small>Level</small>
+      <b class="lup-n${m.n > 99 ? ' d3' : ''}">${m.n}</b>
+      <svg class="lup-mark" viewBox="0 0 24 24" aria-hidden="true">${ICONS.logo}</svg>
+      <h3>${esc(m.cls)}</h3>
+      <p>${m.when}</p>
+    </div></div>
+  </div>
+  ${m.big ? `<p class="lu-crown">${ic('star')} Milestone level</p>` : ''}
+  <p class="lu-line"><b>${fmt(m.left)} XP</b> to level ${m.n + 1}</p>
+  <button class="key or big" data-act="closeModal">Keep going</button>
+</div>`; };
+// A tap on the stage brings in whatever has not arrived yet; only the key closes the window.
+acts.luSkip = () => { const m = ui.modal; if (m && m.id === 'level' && m.early && performance.now() < m.hold) m.early(); };
 MODALS.kill = m => { const k = m.kill; return `<div class="mbox killbox"><p class="pill">${ic(k.foe.boss ? 'skull' : 'sword')} ${k.foe.boss ? 'Boss defeated' : 'Shadow defeated'}</p><div class="slain">${foeArt(k.foe, 'big')}<i class="slash"></i></div><h2 class="mh">${esc(k.foe.name)}</h2><p class="mtext">${esc(k.foe.line)} Not today. <b>+${k.xp} XP</b></p>${k.gear ? `<div class="loot t${k.gear.tier}">${ic('gift')}<span><small>${D.TIERS[k.gear.tier]} ${D.SLOTS.find(s => s.id === k.gear.slot).name.toLowerCase()}</small><b>${esc(k.gear.name)}</b><em>+${k.gear.n} ${STAT[k.gear.stat].name}</em></span></div>` : ''}<button class="key or big" data-act="closeModal">Take it</button></div>`; };
 MODALS.ach = m => `<div class="mbox achbox t${m.a.tier}"><p class="pill">${ic('trophy')} New achievement${m.of > 1 ? ` · ${m.i + 1} of ${m.of}` : ''}</p><h2 class="mh">${esc(m.a.name)}</h2><div class="achcard">${achArt(m.a, true)}</div><div class="achwhy"><p>${ic('star')}<span>${esc(m.a.desc)}</span></p><small>${D.TIERS[m.a.tier]} · unlocked on ${longDate(S.ach[m.a.id] || E.dayKey(now()))}</small></div><button class="key cr big" data-act="closeModal">Got it</button></div>`;
 // The closing line when nothing was lost: the streak is still there.

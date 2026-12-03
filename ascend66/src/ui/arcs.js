@@ -69,7 +69,7 @@ acts.arcDo = (t, h) => {
   if (!ev.length) return;
   ui.arcPick = null; ui.arcKeep = null; ui.day = 0;
   if (ui.ob && ui.ob.step === 'look') { const k = keepOf(ui.ob.id); if (k) E.seeKeep(S, k.id); ui.ob = null; }
-  sfx.level(); buzz('level');
+  sfx.rise(); buzz('level');
   commit(); closeSheet();
   if (c === 'last') toast(`${ic(hold ? 'shield' : 'trend')} Tomorrow you ${hold ? 'hold' : 'climb into Arc ' + (P.arc + 1)}.`, 'good', 3200);
   else toast(`${ic(hold ? 'shield' : 'trend')} ${hold ? 'You hold.' : 'Arc ' + S.program.arc + ' is a Climb now.'} Your streak stays.`, 'good', 3200);
@@ -237,7 +237,7 @@ function pausePane() {
 acts.pauseOpen = () => { ui.pauseN = 0; sfx.tap(); openSheet('streak', { pause: true }); };
 acts.pauseN = (t, d) => { ui.pauseN = Number(d); sfx.tap(); render(); };
 acts.pauseGo = (t, d) => { if (!E.pause(S, Number(d), now())) return; sfx.skip(); ui.day = 0; ui.seen = E.today(S, now()) + (E.paused(S, now()) ? 'p' : ''); commit(); closeSheet(); toast(`${ic('pause')} Paused. Rest well.`, 'good'); };
-acts.resume = () => { if (!E.resume(S, now())) return; sfx.level(); ui.day = 0; const ev = E.settle(S, now()); ui.seen = E.today(S, now()); commit(); closeSheet(); toast(`${ic('play')} Welcome back. Day ${dayNo(S.program, today())} is yours.`, 'good'); afterSettle(ev); };
+acts.resume = () => { if (!E.resume(S, now())) return; sfx.rise(); ui.day = 0; const ev = E.settle(S, now()); ui.seen = E.today(S, now()); commit(); closeSheet(); toast(`${ic('play')} Welcome back. Day ${dayNo(S.program, today())} is yours.`, 'good'); afterSettle(ev); };
 // Today while paused: the day that waits, one block that says when it ends, and the waiting board.
 function pausedHome(t) {
   const P = S.program, g = E.pauseOf(S, now()), k = E.dayKey(now()), of = E.diffDays(g.to, g.from) + 1, at = E.diffDays(k, g.from) + 1, end = E.addDays(g.to, 1), can = E.resumeOn(S, now()) <= k;
