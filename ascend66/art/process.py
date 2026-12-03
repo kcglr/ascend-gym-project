@@ -58,22 +58,23 @@ for name in SCENES + list(SIZES):
 print('paintings', total)
 
 # ---------- the achievement icons ----------
-# Each achievement has a guardian spirit of its own, a creature in full colour (art/emblem-prompts.md). A sheet
-# (art/src/em-<n>.jpg) holds nine of them, three by three on black, in the order listed here; None is a creature that is not
-# used (a second take that lost). The rows of a sheet are not ruled: a flame may reach over the line into the next cell. So
-# the shapes on the sheet are found first, each one belongs to the cell its middle lies in, and a creature is cut out with
-# its own shapes only. It is set in the middle of a square at one size, and the black around it becomes transparent: its
-# body and all it encloses stay solid, its flames and glow fade out with their own light.
+# Each achievement has a relic of its own, an ancient crafted object in a blazing aura (art/emblem-prompts.md). A sheet
+# (art/src/re-<n>.jpg) holds nine of them, three by three on black, in the order listed here; None is a relic that is not
+# used (a second take that lost, or the war hammer of re-1, which was painted again as an axe). The rows of a sheet are not
+# ruled: a flame may reach over the line into the next cell. So the shapes on the sheet are found first, each one belongs
+# to the cell its middle lies in, and a relic is cut out with its own shapes only. It is set in the middle of a square at
+# one size, and the black around it becomes transparent: its body and all it encloses stay solid, its aura and sparks fade
+# out with their own light.
 ICONS = {
-    'em-0': ['first', 't100', 's3', 'p1', 'd33', None, 'hmed', 'kb', 'q5'],
-    'em-1': [None, 't25', 't50', 't200', 't300', 't400', None, 's7', 's14'],
-    'em-2': ['s21', 's33', 's50', 's66', 'p3', 'p7', 'p14', 'p30', None],
-    'em-3': ['d14', 'd50', 'd66', 'l5', 'l10', 'l20', None, None, 'hwater'],
-    'em-4': ['hrun', 'hpush', 'hread', 'hscreen', 'hcold', None, 'j1', 'j7', 'j30'],
-    'em-5': [None, 'f1', 'f10', 'c1', 'w1', None, 'k1', None, 'hwake'],
-    'em-6': ['b1', None, None, 't10', 'm7', 'hsleep', None, 'd7', 'l30'],
+    're-1': ['first', 't10', 't25', 't50', 't100', 't200', None, 't400', 's3'],
+    're-2': ['s7', 's14', 's21', 's33', 's50', 's66', 'p1', 'p3', 'p7'],
+    're-3': ['p14', 'p30', 'd7', 'd14', 'd33', 'd50', 'd66', 'l5', 'l10'],
+    're-4': ['l20', 'l30', 'hwake', 'hwater', 'hrun', 'hpush', 'hmed', 'hread', 'hscreen'],
+    're-5': ['hcold', 'hsleep', 'j1', 'j7', 'j30', None, 'f1', 'f10', 'c1'],
+    're-6': ['w1', 'b1', 'k1', None, None, None, None, None, None],
+    're-7': ['t300', None, None, None, 'kb', 'q5', None, 'm7', None],
 }
-IC_SIZE, IC_FILL = 320, .90      # the stored square, and how much of it the creature's longest side takes
+IC_SIZE, IC_FILL = 320, .90      # the stored square, and how much of it the relic's longest side takes
 
 # The shapes of a sheet, each marked with the number of the cell its middle lies in (counted from 1; 0 is the black).
 def shapes(v, n=3, step=4, floor=.14):
@@ -92,11 +93,11 @@ def shapes(v, n=3, step=4, floor=.14):
         cell = min(n - 1, int(ys / count * step * n / h)) * n + min(n - 1, int(xs / count * step * n / w)) + 1
         cells.append(cell)
         if count > 300: big[cell] = big.get(cell, 0) + 1
-    assert sorted(big) == list(range(1, n * n + 1)) and set(big.values()) == {1}, 'the sheet does not hold one separate creature in each cell: %s' % big
+    assert sorted(big) == list(range(1, n * n + 1)) and set(big.values()) == {1}, 'the sheet does not hold one separate relic in each cell: %s' % big
     return np.array(cells)[label], step
 
 def smooth(x, a, b): t = np.clip((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t)
-def cut(a, v, own):      # the sheet, its light, and where this creature's own shapes are (soft, 0 to 1)
+def cut(a, v, own):      # the sheet, its light, and where this relic's own shapes are (soft, 0 to 1)
     edge = np.r_[v[:6].ravel(), v[-6:].ravel(), v[:, :6].ravel(), v[:, -6:].ravel()]; bg = float(np.median(edge))     # a sheet's black is not quite black
     ys, xs = np.nonzero((v > .12) & (own > .5)); m = 12
     y0, y1, x0, x1 = max(0, ys.min() - m), min(v.shape[0], ys.max() + m), max(0, xs.min() - m), min(v.shape[1], xs.max() + m)
@@ -122,7 +123,7 @@ for sheet, ids in ICONS.items():
     for k, aid in enumerate(ids):
         if not aid: continue
         own = Image.fromarray(((cell == k + 1) * 255).astype(np.uint8)).resize((cell.shape[1] * step, cell.shape[0] * step), Image.NEAREST)
-        own = np.asarray(own.filter(ImageFilter.MaxFilter(25)).filter(ImageFilter.GaussianBlur(5)), dtype=np.float32) / 255     # the creature and the glow around it
+        own = np.asarray(own.filter(ImageFilter.MaxFilter(25)).filter(ImageFilter.GaussianBlur(5)), dtype=np.float32) / 255     # the relic and the glow around it
         full = np.zeros_like(v); full[:own.shape[0], :own.shape[1]] = own
         to = os.path.join(out, 'a-' + aid + '.webp')
         cut(a, v, full).save(to, 'WEBP', quality=80, alpha_quality=70, method=6)

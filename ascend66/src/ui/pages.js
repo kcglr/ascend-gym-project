@@ -17,8 +17,8 @@ function sure(t, html, gap) {
 }
 
 // ----- achievements -----
-// An achievement as its icon: a guardian spirit of its own (assets/a-<id>.webp) on a light in the colour of its tier. One
-// that is not earned yet shows the same creature unlit, so the page is a window of what there is to win.
+// An achievement as its icon: a relic of its own (assets/a-<id>.webp) on a light in the colour of its tier. One
+// that is not earned yet shows the same relic unlit, so the page is a window of what there is to win.
 function achArt(a, big, locked) {
   return `<span class="aart t${a.tier}${big ? ' big' : ''}${locked ? ' no' : ''}"><i style="background-image:url(${art(`a-${a.id}`)})"></i></span>`;
 }
