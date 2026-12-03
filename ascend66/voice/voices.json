@@ -1,0 +1,282 @@
+{
+ "made": "2026-12-03",
+ "how": "Synthetic speech made for this app with Higgsfield, model seed_audio_1_5, from two of its preset voices and a written description of the delivery. No person was recorded and no voice was copied. Each line is one take; the three cue words are cut from one take (\"Breathe in. Hold. Breathe out.\"). The body scan's minute 5 was read from \"Hold the whole body, in mind, at once.\", so that \"in\" is heard. Levelled by art/voice-master.sh: mono MP3, 64 kbps, 48 kHz, -21 LUFS, peaks under -7 dBTP.",
+ "voices": {
+  "f": {
+   "name": "Maren",
+   "preset": "f6448975-768e-4327-b932-1b7c973d58e9",
+   "style": "An adult woman in her mid-thirties with a naturally low, velvety voice. She guides one person through a slow breathing exercise late in the evening, sitting close beside them in a quiet room. Intimate, warm and quietly alluring, unhurried, a full second of quiet between sentences. Smooth and close to the microphone, a little air in the tone but fully voiced, never a whisper. Each sentence settles gently downward. A slight smile: calm and sure. No sighs, no vocal fry. Studio-dry, no reverb."
+  },
+  "m": {
+   "name": "Edmund",
+   "preset": "d9d5c263-f84e-4752-97b5-3750fcc6fd2f",
+   "style": "A man of about fifty with a warm baritone. Modern standard southern British English, clear and well-spoken, not posh. A composed, discreet, attentive household steward guiding one person through a slow breathing exercise: precise, quietly kind, dry warmth, no hurry. Crisp consonants, even level, a measured pause between sentences. Each sentence ends level or gently downward. Understated: no theatre, no irony, no commanding tone, no robotic effect. Natural human voice, studio-dry, no reverb."
+  }
+ },
+ "clips": {
+  "f-box-0": {
+   "text": "Sit tall. Let your shoulders drop. Follow the square.",
+   "s": 6.55,
+   "bytes": 52608,
+   "job": "cf9dc0bd-d501-4d50-9dbe-88d32d1925f3"
+  },
+  "f-box-1": {
+   "text": "If your mind wanders, that is the exercise. Come back to the count.",
+   "s": 6.34,
+   "bytes": 50880,
+   "job": "1ab183a7-1245-49c1-b67c-29e11d500e4f"
+  },
+  "f-box-2": {
+   "text": "Slow the breath a little more. Nothing to solve right now.",
+   "s": 4.56,
+   "bytes": 36672,
+   "job": "04f14400-b948-4c39-927b-cf6e89c0d2bb"
+  },
+  "f-box-3": {
+   "text": "One minute left. Stay with the edges of each breath.",
+   "s": 5.35,
+   "bytes": 43008,
+   "job": "4d99c13c-3642-49b2-9402-d8d353e503e2"
+  },
+  "f-box-end": {
+   "text": "That is four minutes. Let your breathing go back to normal.",
+   "s": 6.62,
+   "bytes": 53184,
+   "job": "bc24c7b2-267b-4381-a1e1-dde3e7fe9a70"
+  },
+  "f-down-0": {
+   "text": "Lie back or sit. Breathe in through the nose, out slowly through the mouth.",
+   "s": 6.72,
+   "bytes": 53952,
+   "job": "fcf87adb-94cc-407e-8434-7a6da2671116"
+  },
+  "f-down-1": {
+   "text": "Let the out-breath be longer than feels natural.",
+   "s": 3.96,
+   "bytes": 31872,
+   "job": "ba174cea-2ac7-42c9-9e07-fb475ef9ca02"
+  },
+  "f-down-2": {
+   "text": "Unclench the jaw. Let the tongue rest.",
+   "s": 4.01,
+   "bytes": 32256,
+   "job": "cb78be88-663a-4c44-a018-15996ab040a5"
+  },
+  "f-down-3": {
+   "text": "The day is finished. Whatever is undone can wait until morning.",
+   "s": 5.47,
+   "bytes": 43968,
+   "job": "c600c906-cc8e-4dc5-8c09-2c4c73f520e5"
+  },
+  "f-down-4": {
+   "text": "Now let your breathing find its own pace.",
+   "s": 3.7,
+   "bytes": 29760,
+   "job": "0aa2d7de-f92a-4819-bb7a-ba212be38c6c"
+  },
+  "f-down-end": {
+   "text": "That is the session. Stay as you are, as long as you like.",
+   "s": 5.88,
+   "bytes": 47232,
+   "job": "47d35010-f9e6-441d-9b5f-203b92d16777"
+  },
+  "f-scan-0": {
+   "text": "Close your eyes. Breathe in for five, out for five.",
+   "s": 6.17,
+   "bytes": 49536,
+   "job": "c67a7dac-f8e6-4fe4-8c27-9e997275c790"
+  },
+  "f-scan-1": {
+   "text": "Bring your attention to your forehead, your eyes, your jaw. Let them soften.",
+   "s": 7.22,
+   "bytes": 57984,
+   "job": "c6cc0da2-f94e-4a9f-8c8d-e45ec9dc2578"
+  },
+  "f-scan-2": {
+   "text": "Move down to the neck and shoulders. Let them drop away from the ears.",
+   "s": 6.72,
+   "bytes": 53952,
+   "job": "72bce2a3-f2cf-4dcd-93f2-3e35eaed6e03"
+  },
+  "f-scan-3": {
+   "text": "Notice the chest and the belly, rising and falling without help.",
+   "s": 6.0,
+   "bytes": 48192,
+   "job": "d0df20c6-ee19-459a-afcb-1d6965da74bd"
+  },
+  "f-scan-4": {
+   "text": "Feel the hips, the legs, the weight of the feet.",
+   "s": 4.8,
+   "bytes": 38592,
+   "job": "23b03f6a-fc82-49bb-87b5-820d65133d45"
+  },
+  "f-scan-5": {
+   "text": "Hold the whole body in mind at once.",
+   "s": 4.25,
+   "bytes": 34176,
+   "job": "75a5b743-13af-461f-a886-82fb0e967a2a"
+  },
+  "f-scan-end": {
+   "text": "Open your eyes when you are ready. That is the session.",
+   "s": 5.35,
+   "bytes": 43008,
+   "job": "716740ce-61e1-4a02-bd54-194f4e630c7c"
+  },
+  "f-cue-in": {
+   "text": "Breathe in.",
+   "s": 1.13,
+   "bytes": 9216,
+   "job": "9ef14f66-fb62-42b7-a6ea-85840e29a63e"
+  },
+  "f-cue-hold": {
+   "text": "Hold.",
+   "s": 0.91,
+   "bytes": 7488,
+   "job": "9ef14f66-fb62-42b7-a6ea-85840e29a63e"
+  },
+  "f-cue-out": {
+   "text": "Breathe out.",
+   "s": 1.27,
+   "bytes": 10368,
+   "job": "9ef14f66-fb62-42b7-a6ea-85840e29a63e"
+  },
+  "f-hello": {
+   "text": "I’m Maren. Let your shoulders drop, and breathe out slowly with me.",
+   "s": 7.99,
+   "bytes": 64128,
+   "job": "64d451a7-8cbe-45a1-be53-833111aff5ce"
+  },
+  "m-box-0": {
+   "text": "Sit tall. Let your shoulders drop. Follow the square.",
+   "s": 5.23,
+   "bytes": 42048,
+   "job": "1522fa09-fad0-4324-b71a-e3fa63267bdd"
+  },
+  "m-box-1": {
+   "text": "If your mind wanders, that is the exercise. Come back to the count.",
+   "s": 6.22,
+   "bytes": 49920,
+   "job": "b027e64d-a340-47b5-8e5e-42a8236efa96"
+  },
+  "m-box-2": {
+   "text": "Slow the breath a little more. Nothing to solve right now.",
+   "s": 5.52,
+   "bytes": 44352,
+   "job": "13f95e1a-0072-4416-ba01-2f9e384b7bc5"
+  },
+  "m-box-3": {
+   "text": "One minute left. Stay with the edges of each breath.",
+   "s": 4.06,
+   "bytes": 32640,
+   "job": "8943a3a6-a89a-43e6-8d27-9bd95035c1d8"
+  },
+  "m-box-end": {
+   "text": "That is four minutes. Let your breathing go back to normal.",
+   "s": 5.54,
+   "bytes": 44544,
+   "job": "20f02efd-965f-44ea-8798-69d8d2907a04"
+  },
+  "m-down-0": {
+   "text": "Lie back or sit. Breathe in through the nose, out slowly through the mouth.",
+   "s": 6.38,
+   "bytes": 51264,
+   "job": "5d279347-5cb1-48c5-b02a-fd4e3e8ea888"
+  },
+  "m-down-1": {
+   "text": "Let the out-breath be longer than feels natural.",
+   "s": 4.15,
+   "bytes": 33408,
+   "job": "dbf97334-8e61-418f-9e62-69f73bc79866"
+  },
+  "m-down-2": {
+   "text": "Unclench the jaw. Let the tongue rest.",
+   "s": 4.06,
+   "bytes": 32640,
+   "job": "39924ae0-1657-4292-bb4d-3a67b72f27f1"
+  },
+  "m-down-3": {
+   "text": "The day is finished. Whatever is undone can wait until morning.",
+   "s": 5.35,
+   "bytes": 43008,
+   "job": "6d1c15cd-19db-4e2b-b74a-0f86e43896cf"
+  },
+  "m-down-4": {
+   "text": "Now let your breathing find its own pace.",
+   "s": 3.53,
+   "bytes": 28416,
+   "job": "dd1693b4-db72-40ea-91db-fcbcfd7db91c"
+  },
+  "m-down-end": {
+   "text": "That is the session. Stay as you are, as long as you like.",
+   "s": 6.26,
+   "bytes": 50304,
+   "job": "48d3ce1a-f623-438c-ac28-f73966578517"
+  },
+  "m-scan-0": {
+   "text": "Close your eyes. Breathe in for five, out for five.",
+   "s": 5.74,
+   "bytes": 46080,
+   "job": "9bcb8d91-3f54-47fc-91bb-60629811f6bf"
+  },
+  "m-scan-1": {
+   "text": "Bring your attention to your forehead, your eyes, your jaw. Let them soften.",
+   "s": 5.86,
+   "bytes": 47040,
+   "job": "b57a1ff5-2dca-4642-a27b-eacb3cdcb264"
+  },
+  "m-scan-2": {
+   "text": "Move down to the neck and shoulders. Let them drop away from the ears.",
+   "s": 6.72,
+   "bytes": 53952,
+   "job": "661cf07b-92c3-4613-9801-098cd8ada3b1"
+  },
+  "m-scan-3": {
+   "text": "Notice the chest and the belly, rising and falling without help.",
+   "s": 5.88,
+   "bytes": 47232,
+   "job": "ad5e763a-e3d1-4d4d-adb6-8f7f0034f68b"
+  },
+  "m-scan-4": {
+   "text": "Feel the hips, the legs, the weight of the feet.",
+   "s": 4.9,
+   "bytes": 39360,
+   "job": "be82f887-f057-4751-81f7-ef1f4d1db754"
+  },
+  "m-scan-5": {
+   "text": "Hold the whole body in mind at once.",
+   "s": 3.02,
+   "bytes": 24384,
+   "job": "28191ebe-49ca-42cc-a671-812cd3164c46"
+  },
+  "m-scan-end": {
+   "text": "Open your eyes when you are ready. That is the session.",
+   "s": 5.35,
+   "bytes": 43008,
+   "job": "8a655cc8-b1aa-42cf-95c2-b19ddfb78b36"
+  },
+  "m-cue-in": {
+   "text": "Breathe in.",
+   "s": 0.96,
+   "bytes": 7872,
+   "job": "81a539ca-c3e3-4a6a-a49d-afd0c92f3cb0"
+  },
+  "m-cue-hold": {
+   "text": "Hold.",
+   "s": 0.89,
+   "bytes": 7296,
+   "job": "81a539ca-c3e3-4a6a-a49d-afd0c92f3cb0"
+  },
+  "m-cue-out": {
+   "text": "Breathe out.",
+   "s": 1.01,
+   "bytes": 8256,
+   "job": "81a539ca-c3e3-4a6a-a49d-afd0c92f3cb0"
+  },
+  "m-hello": {
+   "text": "I’m Edmund. Sit tall, breathe in, and leave the counting to me.",
+   "s": 6.02,
+   "bytes": 48384,
+   "job": "b99b709e-b9a0-4cc3-9963-b8f1319f1876"
+  }
+ }
+}

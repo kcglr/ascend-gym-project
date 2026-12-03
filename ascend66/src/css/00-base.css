@@ -23,6 +23,8 @@
   /* Controls (what is pressed or picked) are warm white; the main button is a sunrise (.key.or). */
   --ac: #fff4ec; --ac2: #fff; --acd: #b8664a; --onac: #2a1208; --achi: #fff; --acg: 255, 196, 170; --ack: #22131a;
   --bl: #3d8bff; --rd: #f0463a; --gr: #5fd38a; --go: #f0c053; --pu: #a98bff; --cy: #56d3e6;
+  /* Strength's red and Wisdom's violet, lifted for small text and points on the plum ground. */
+  --st-rd: #ff6a5c; --st-pu: #b89bff;
   --disp: "Saira", "Arial Narrow", system-ui, sans-serif;
   --body: "Figtree", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
   --mono: "JetBrains Mono", ui-monospace, "SF Mono", Menlo, Consolas, monospace;
@@ -67,7 +69,7 @@ ul { list-style: none; padding: 0; }
 #view { position: fixed; z-index: 1; left: 0; right: 0; top: var(--vv-top, 0px); bottom: calc(0px - var(--vv-gap, 0px)); display: flex; flex-direction: column;
   overflow: hidden auto; overscroll-behavior-y: contain; -webkit-overflow-scrolling: touch; scrollbar-width: none; }
 #view::-webkit-scrollbar, .page::-webkit-scrollbar, .sheet::-webkit-scrollbar { display: none; }
-#app { flex: 1 0 auto; display: flex; flex-direction: column; width: 100%; max-width: var(--col); margin: 0 auto; padding: calc(var(--sat) + 14px) var(--edge-r) calc(var(--navh) + var(--sab) + 30px) var(--edge-l); }
+#app { flex: 1 0 auto; display: flex; flex-direction: column; width: 100%; max-width: var(--col); margin: 0 auto; padding: calc(var(--sat) + 14px) var(--edge-r) calc(var(--navh) + var(--sab) + 38px) var(--edge-l); }
 .flow #app { padding: 0; }
 /* Every column of blocks is exactly as wide as the screen allows: a long word or a wide button never widens the page. */
 .tabview { display: grid; grid-template-columns: minmax(0, 1fr); animation: fade .18s var(--out) both; }
@@ -75,24 +77,52 @@ ul { list-style: none; padding: 0; }
 .pane { display: contents; }                                       /* the two halves of a tab on a wide screen (70-wide.css); on a phone, one column */
 
 #nav { position: fixed; z-index: 5; left: 0; right: 0; bottom: calc(0px - var(--vv-gap, 0px)); padding: 0 max(10px, var(--sar)) calc(8px + var(--sab)) max(10px, var(--sal)); pointer-events: none; transition: transform .3s var(--out); }
-.typing #nav { transform: translateY(calc(100% + 12px)); }
-.nav-in { pointer-events: auto; max-width: calc(var(--col) - 20px); margin: 0 auto; height: var(--navh); display: grid; grid-template-columns: repeat(5, 1fr); align-items: stretch;
-  background: rgba(var(--p1r), .84); -webkit-backdrop-filter: blur(18px) saturate(1.4); backdrop-filter: blur(18px) saturate(1.4); border: 1px solid var(--line2); border-radius: 22px;
-  box-shadow: 0 12px 34px rgba(0, 0, 0, .6), inset 0 1px 0 rgba(255, 255, 255, .06); }
+.typing #nav { transform: translateY(calc(100% + 34px)); }
+/* What scrolls under the floating bar fades into the ground instead of being cut at its edges. */
+#nav::before { content: ""; position: absolute; z-index: -1; left: 0; right: 0; bottom: 0; height: calc(var(--navh) + var(--sab) + 52px); pointer-events: none; background: linear-gradient(rgba(var(--bgr), 0), rgba(var(--bgr), .78) 55%, rgba(var(--bgr), .94)); }
+/* The bar is one drawn shape (look.js NAV_BG): a pill whose top edge rises over Today to hold the sun key. Nothing is laid on
+   top of the bar and nothing is cut out of it, so the edge and the light run through as one line. It is not see-through: what
+   scrolls under it fades out above it (#nav::before), and a blur under a fixed bar is paid for on every frame of a scroll. */
+.nav-in { position: relative; pointer-events: auto; max-width: calc(var(--col) - 20px); margin: 0 auto; height: var(--navh); display: grid; grid-template-columns: repeat(5, 1fr); align-items: stretch; }
+.nav-bg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none; filter: drop-shadow(0 12px 16px rgba(0, 0, 0, .5)) drop-shadow(0 -2px 10px rgba(0, 0, 0, .3)); }
+.nav-bg .g { fill: url(#nvf); stroke: url(#nve); stroke-width: 1; }
+.nav-bg .f { stroke: none; }
+.nav-bg .e { fill: none; }
+.nav-bg .w { fill: url(#nvw); opacity: 0; transition: opacity .35s; clip-path: path("M-42.53 0A14 14 0 0 0-29.86-8.04A33 33 0 0 1 29.86-8.04A14 14 0 0 0 42.53 0V40H-42.53Z"); }
+.nav-in.home .nav-bg .e { stroke: url(#nvr); stroke-width: 1.500; }
+.nav-in.home .nav-bg .w { opacity: 1; }
+#nvf .a { stop-color: color-mix(in srgb, var(--p3) 94%, var(--ink)); } #nvf .b { stop-color: color-mix(in srgb, var(--p1) 80%, var(--bg)); }
+#nve .a { stop-color: rgba(var(--inkr), .5); } #nve .b { stop-color: rgba(var(--inkr), .26); } #nve .c { stop-color: rgba(var(--inkr), .1); }
+#nvr .a { stop-color: rgba(var(--inkr), .3); } #nvr .b { stop-color: var(--sh1); } #nvr .c { stop-color: var(--sh2); } #nvr .d { stop-color: rgba(var(--inkr), .3); }
+#nvm .a { stop-color: var(--sh1); } #nvm .b { stop-color: var(--sh2); } #nvm .c { stop-color: var(--sh3); }
+#nvw .a { stop-color: rgba(var(--org), .3); } #nvw .b { stop-color: rgba(var(--org), 0); }
 .nv { position: relative; display: grid; justify-items: center; align-content: center; gap: 5px; color: var(--dim); font: 700 10px/1 var(--label); letter-spacing: .08em; text-transform: uppercase; transition: color .2s; }
 .nv .ic { width: 22px; height: 22px; transition: transform .35s var(--spring), color .2s; }
 .nv.on { color: var(--ink); }
 .nv.on .ic { transform: translateY(-1px) scale(1.1); color: var(--ac); filter: drop-shadow(0 0 8px rgba(var(--acg), .7)); }
-.nv:active .ic, .nv:active .logo { transform: scale(.88); }
-.nv.mid { align-content: start; }
-/* The Today button is the app icon, raised out of the bar: the chevrons drawn larger than on the icon, a fine white rim, and the
-   nacre of a pearl at its edges (light from above, sky blue and pink at the sides, lavender at the foot). */
-.nv.mid .logo { --nacre: inset 0 2px 3px rgba(255, 255, 255, .9), inset 0 -7px 12px -5px rgba(150, 160, 255, .45), inset 6px 0 10px -7px rgba(159, 224, 255, .5), inset -6px 0 10px -7px rgba(234, 182, 238, .5);
-  width: 50px; height: 50px; margin-top: -17px; border-radius: 16px; background-size: 132%;
-  box-shadow: 0 0 0 1px rgba(255, 255, 255, .55), 0 0 0 4px var(--bg), 0 10px 18px rgba(0, 0, 0, .65), var(--nacre);
-  filter: brightness(.5) saturate(.5); transition: transform .3s var(--spring), box-shadow .2s, filter .2s; }
-.nv.mid.on .logo { filter: none; box-shadow: 0 0 0 1px rgba(255, 255, 255, .85), 0 0 0 4px var(--bg), 0 10px 18px rgba(0, 0, 0, .6), 0 0 30px 2px rgba(var(--acg), .45), var(--nacre); }
-.dot { position: absolute; top: 11px; left: calc(50% + 9px); width: 7px; height: 7px; border-radius: 50%; background: var(--or); box-shadow: 0 0 0 2px var(--p1), 0 0 8px var(--or); }
+.nv:active .ic { transform: scale(.88); }
+/* Today: its word sits on the line of the other four, the key above it in the rise. A touch anywhere on the rise is Today's. */
+.nv.mid { align-content: end; padding-bottom: 12.500px; }
+.nv.mid::before { content: ""; position: absolute; left: 50%; top: -29px; width: 88px; height: 34px; transform: translateX(-50%); }
+/* The sun key is a key like every other in the app (a face on a hard lower edge that sinks when pressed), made round. At rest it
+   is plum with a fine sunrise rim and the mark in the colours of the icon. On Today it is lit: the sunrise of the main button,
+   the mark dark and engraved in it, light from above, its warmth caught by the rise around it. */
+.sun { --ks: #0c070f; position: absolute; left: 50%; top: -20px; width: 52px; height: 52px; margin-left: -26px; border-radius: 50%; display: grid; place-items: center; border: 1px solid transparent;
+  background: radial-gradient(100% 64% at 50% 0, rgba(255, 255, 255, .17), rgba(255, 255, 255, 0) 64%) padding-box, linear-gradient(color-mix(in srgb, var(--p3) 88%, var(--ink)), var(--p2)) padding-box, linear-gradient(165deg, rgba(255, 210, 122, .85), rgba(255, 154, 139, .45) 52%, rgba(211, 155, 255, .36)) border-box;
+  box-shadow: 0 3px 0 var(--ks), 0 9px 12px -5px rgba(var(--scr), .85);
+  transition: transform .09s var(--out), box-shadow .09s var(--out); }
+.sun::before { content: ""; position: absolute; inset: -1px; border-radius: 50%; border: 1px solid transparent; opacity: 0; transition: opacity .3s;
+  background: radial-gradient(70% 48% at 50% 3%, rgba(255, 255, 255, .78), rgba(255, 255, 255, 0)) padding-box, linear-gradient(165deg, #ffd48a 6%, #ffad8c 50%, #f7a3c4 94%) padding-box, linear-gradient(rgba(255, 255, 255, .95), rgba(255, 236, 214, .5) 40%, rgba(184, 102, 74, .6)) border-box;
+  box-shadow: inset 0 -6px 9px -5px rgba(184, 102, 74, .55); }
+.sun svg { position: relative; width: 33px; height: 33px; margin-top: -2px; fill: none; stroke: url(#nvm); stroke-width: 3.100; stroke-linecap: round; stroke-linejoin: round; overflow: visible; transition: stroke .2s; }
+.nv.mid.on .sun { --ks: var(--acd); box-shadow: 0 3px 0 var(--ks), 0 9px 14px -5px rgba(var(--scr), .7), 0 8px 26px rgba(var(--acg), .34); }
+.nv.mid.on .sun::before { opacity: 1; }
+.nv.mid.on .sun svg { stroke: var(--onac); filter: drop-shadow(0 1px 0 rgba(255, 255, 255, .42)); }
+.nv.mid:active .sun { transform: translateY(3px); box-shadow: 0 0 0 var(--ks), 0 3px 6px -2px rgba(var(--scr), .7); }
+.nv.mid.on:active .sun { box-shadow: 0 0 0 var(--ks), 0 3px 6px -2px rgba(var(--scr), .7), 0 3px 12px rgba(var(--acg), .3); }
+.sun.swell { animation: sunswell .42s var(--spring); }
+@keyframes sunswell { 35% { transform: scale(1.09); } }
+.dot { position: absolute; top: 11px; left: calc(50% + 9px); width: 7px; height: 7px; border-radius: 50%; background: var(--or); box-shadow: 0 0 0 2px var(--p2), 0 0 8px var(--or); }
 
 /* Folding or unfolding the iPhone Duo: the screen clears into its new layout like frosted glass instead of jumping (core.js).
    It starts half seen, never from an empty screen. An open page or sheet keeps its own entrance in the list, so that it does
@@ -267,11 +297,12 @@ button.rowbtn:active:not(:disabled), a.rowbtn:active { transform: scale(.985); b
 .rowbtn:disabled { opacity: .75; }
 .rowbtn.tog { grid-template-columns: 1fr auto; }
 .hardrow > .ic:first-child { color: var(--rd); }
-.sw { position: absolute; top: 16px; right: 16px; flex: none; width: 46px; height: 28px; border-radius: 99px; background: var(--p3); border: 1px solid var(--line2); transition: background .2s, border-color .2s; }
-.sw i { position: absolute; top: 3px; left: 3px; width: 20px; height: 20px; border-radius: 50%; background: var(--mut); transition: transform .28s var(--spring), background .2s; }
+/* The switch, at the size of the phone's own: a dim track with a cream knob, and when on, a track of first light with a white knob. */
+.sw { position: absolute; top: 14px; right: 14px; flex: none; width: 51px; height: 31px; border-radius: 99px; background: rgba(var(--inkr), .16); box-shadow: inset 0 1px 2px rgba(0, 0, 0, .35); transition: background-color var(--t-fast) var(--out), box-shadow var(--t-fast) var(--out); }
+.sw i { position: absolute; top: 2px; left: 2px; width: 27px; height: 27px; border-radius: 50%; background: var(--cream); box-shadow: 0 2px 5px rgba(0, 0, 0, .4), 0 0 0 .5px rgba(0, 0, 0, .12); transition: transform var(--t-base) var(--spring), background-color var(--t-fast); }
 .rowbtn .sw { position: relative; top: auto; right: auto; }
-.on > .sw { background: var(--ac); border-color: var(--ac); }
-.on > .sw i { transform: translateX(18px); background: var(--ack); }
+.on > .sw { background: var(--or); box-shadow: inset 0 1px 2px rgba(168, 90, 60, .5), 0 0 14px rgba(var(--org), .28); }
+.on > .sw i { transform: translateX(20px); background: #fff; }
 .seg2 { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; padding: 4px; border-radius: 14px; background: var(--p1); border: 1px solid var(--line); }
 .seg2.three { grid-template-columns: repeat(3, 1fr); }
 .seg2 button { height: 40px; border-radius: 10px; font: 700 12px/1 var(--disp); font-stretch: 100%; text-transform: uppercase; letter-spacing: .05em; text-align: center; color: var(--mut); transition: background .2s, color .2s; }
@@ -299,16 +330,14 @@ svg.foe.big { width: 170px; height: 170px; }
 .fr-bronze { --fr: #c98450; } .fr-silver { --fr: #c3ccd8; } .fr-gold { --fr: #f6c95a; } .fr-platinum { --fr: #74e5d6; } .fr-diamond { --fr: #86bdff; } .fr-ascendant { --fr: #ffc640; }
 .lg-bronze { --c1: #d08a55; --c2: #2a1a10; } .lg-silver { --c1: #c9d1dc; --c2: #1d2025; } .lg-gold { --c1: #f6c95a; --c2: #2a2110; }
 .lg-platinum { --c1: #74e5d6; --c2: #0f2623; } .lg-diamond { --c1: #86bdff; --c2: #101d30; } .lg-ascendant { --c1: #ffc640; --c2: #2c1206; }
-.crest { display: block; flex: none; width: 44px; height: 44px; }
-.crest .sh { fill: var(--c2); stroke: var(--c1); stroke-width: 1.5; stroke-linejoin: round; }
-.crest .in { fill: color-mix(in srgb, var(--c1) 20%, #1e1525); stroke: color-mix(in srgb, var(--c1) 55%, transparent); stroke-width: 1; }
-.crest .mk { fill: none; stroke: var(--c1); stroke-width: 2.6; stroke-linecap: square; }
-.crest circle { fill: color-mix(in srgb, var(--c1) 28%, transparent); }
-.crest circle.on { fill: var(--c1); }
-.crest path.on { fill: none; stroke: var(--c1); stroke-width: 2; stroke-linecap: round; }
-.crest.sm { width: 28px; height: 28px; }
-.crest.big { width: 84px; height: 84px; filter: drop-shadow(0 0 22px color-mix(in srgb, var(--c1) 55%, transparent)); }
-.crest.huge { width: 136px; height: 136px; filter: drop-shadow(0 0 34px color-mix(in srgb, var(--c1) 60%, transparent)); }
+.crest { position: relative; display: block; flex: none; width: 44px; height: 44px; }
+.crest img { position: absolute; inset: -8%; width: 116%; height: 116%; object-fit: contain; pointer-events: none; }
+.crest .pips { position: absolute; left: 50%; bottom: -5px; transform: translateX(-50%); display: flex; gap: 3px; }
+.crest .pips i { width: 5px; height: 5px; border-radius: 50%; background: color-mix(in srgb, var(--c1) 30%, transparent); }
+.crest .pips i.on { background: var(--c1); box-shadow: 0 0 6px var(--c1); }
+.crest.sm { width: 30px; height: 30px; }
+.crest.big { width: 84px; height: 84px; }
+.crest.huge { width: 148px; height: 148px; }
 .legend { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 10px; font: 700 10.5px/1 var(--label); letter-spacing: .04em; text-transform: uppercase; color: var(--mut); }
 .legend i { width: 10px; height: 10px; border-radius: 3px; margin-left: 8px; }
 .legend i:first-child { margin-left: 0; }

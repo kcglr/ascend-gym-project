@@ -386,6 +386,7 @@ function bridge(opt) {
     await page.waitForSelector('h1.day');
     await settings(page);
     await page.click('.page.p-settings [data-act="wipe"]');
+    await page.waitForTimeout(600);                                         // the second tap counts only after half a second
     await page.click('.page.p-settings [data-act="wipe"]');
     await page.waitForSelector('.ob-welcome', { timeout: 6000 });
     assert.equal(await page.evaluate(k => localStorage.getItem(k), KEY), null);
@@ -412,6 +413,7 @@ function bridge(opt) {
     await page.waitForFunction(k => window.__files[k], A);
     await settings(page);
     await page.click('.page.p-settings [data-act="wipe"]');
+    await page.waitForTimeout(600);                                         // the second tap counts only after half a second
     await page.click('.page.p-settings [data-act="wipe"]');
     await page.waitForSelector('.ob-welcome');
     await page.waitForFunction(() => !Object.keys(window.__files).some(k => /ascend66-save/.test(k)));
@@ -436,6 +438,64 @@ function bridge(opt) {
     await page.waitForSelector('h1.day');
     assert.equal(said.filter(t => /is up/.test(t)).length, 1);
     assert.match(said.find(t => /is up/.test(t)), /, ios, with no native plugins$/);
+    await done();
+  });
+
+  await test('the app carries two recorded voices: a sample plays on the Voice page, the choice is kept, and a session speaks in it', async () => {
+    const heard = [], { ctx, page, errors } = await start();
+    ctx.on('response', r => { const m = /\/voice\/([a-z0-9-]+)\.mp3$/.exec(r.url()); if (m && r.status() < 300) heard.push(m[1]); });
+    await page.waitForSelector('h1.day');
+    const book = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'voice', 'voices.json'), 'utf8'));
+    assert.deepEqual(await page.evaluate(() => Object.keys(window.AppShell.voices).sort()), Object.keys(book.clips).sort(), 'the shell lists every clip');
+    for (const id of Object.keys(book.clips)) assert.equal(fs.statSync(path.join(APP, 'voice', id + '.mp3')).size, book.clips[id].bytes, id + ' is in the folder');
+    assert.match(await page.getAttribute('meta[http-equiv="Content-Security-Policy"]', 'content'), /media-src 'self' capacitor:/);
+    await settings(page);
+    assert.equal((await page.textContent('.page.p-settings [data-act="page:voice"] .end')).trim(), 'Maren', 'Settings names the voice');
+    await page.click('.page.p-settings [data-act="page:voice"]');
+    await page.waitForSelector('.page.p-voice');
+    assert.deepEqual(await page.locator('.page.p-voice .vrow b').allTextContents(), ['Maren', 'Edmund', 'Phone’s own voice']);
+    assert.equal(await page.getAttribute('.page.p-voice .vrow.picked [role="radio"]', 'aria-checked'), 'true');
+    await page.click('.page.p-voice [data-act="voicePlay:m"]');
+    await page.waitForSelector('.page.p-voice [data-act="voicePlay:m"].playing');
+    await page.waitForFunction(() => !document.querySelector('.vplay.playing'), null, { timeout: 12000 });   // a sample ends by itself
+    assert.ok(heard.includes('m-hello'), 'the sample came from the app’s folder');
+    assert.doesNotMatch(await toasts(page), /could not be played/);
+    await page.click('.page.p-voice [data-act="voicePick:m"]');
+    await page.waitForSelector('.page.p-voice [data-key="v-m"].picked');
+    assert.equal(await page.evaluate(k => JSON.parse(localStorage.getItem(k)).settings.voiceWho, KEY), 'm', 'the choice is saved');
+    await page.click('.page.p-voice [data-act="back"]');
+    await page.waitForFunction(() => !document.querySelector('.page.p-voice'));
+    assert.equal((await page.textContent('.page.p-settings [data-act="page:voice"] .end')).trim(), 'Edmund');
+    await page.click('.page.p-settings [data-act="back"]');
+    await page.waitForFunction(() => !document.querySelector('.page'));
+    // A session: the first line a moment after the bell, in the chosen voice.
+    await page.click('[data-act="tab:tools"]');
+    await page.click('[data-act="page:calm"]');
+    await page.click('.page.p-calm [data-act="caStart:box"]');
+    await page.waitForSelector('.calmrun');
+    for (let i = 0; i < 50 && heard.filter(h => h === 'm-box-0').length < 2; i++) await page.waitForTimeout(100);   // fetched in the tap, then played
+    assert.ok(heard.includes('m-box-0'), 'the line is spoken by Edmund: ' + heard.join(' '));
+    assert.equal(await page.textContent('#ca-say'), book.clips['m-box-0'].text, 'and shown as it is spoken');
+    assert.ok(!heard.some(h => h.startsWith('f-')), 'no clip of the other voice was fetched');
+    await page.click('.page.p-calm [data-act="caStop"]');
+    assert.deepEqual(site.missing, []);
+    assert.deepEqual(errors, []);
+    await done();
+  });
+
+  await test('a clip that will not play is read by the phone’s own voice, so a session is never silent', async () => {
+    const { ctx, page, errors } = await start();
+    await ctx.route('**/voice/*.mp3', r => r.abort());
+    await page.waitForSelector('h1.day');
+    await page.evaluate(() => { window.__said = []; speechSynthesis.speak = u => { window.__said.push(u.text); }; speechSynthesis.cancel = () => {}; });
+    await page.click('[data-act="tab:tools"]');
+    await page.click('[data-act="page:calm"]');
+    await page.click('.page.p-calm [data-act="caStart:box"]');
+    await page.waitForSelector('.calmrun');
+    await page.waitForFunction(() => window.__said.length > 0, null, { timeout: 8000 });
+    assert.deepEqual(await page.evaluate(() => window.__said), [require('../src/data.js').CALM[0].say[0][1]], 'the first line, once');
+    await page.click('.page.p-calm [data-act="caStop"]');
+    assert.deepEqual(errors.filter(t => !/Failed to load resource/.test(t)), []);
     await done();
   });
 

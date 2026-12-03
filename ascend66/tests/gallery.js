@@ -70,7 +70,9 @@ const NOW = new Date('2026-03-18T10:30:00'); // a Wednesday in the middle of a m
   await act('page:hero'); await snap('character'); await down('.page', 620); await snap('character-2', 100); await back();
   await act('page:rating'); await snap('rating'); await act('rWhen:day66'); await snap('rating-66', 900); await down('.page', 520); await snap('rating-2', 100); await back();
   await act('page:ach'); await snap('achievements'); await tap('.atile'); await snap('achievement'); await shut(); await back();
-  await act('page:settings'); await snap('settings'); await down('.page', 700); await snap('settings-2', 100); await down('.page', 1500); await snap('settings-3', 100); await back();
+  await act('page:settings'); await snap('settings'); await down('.page', 640); await snap('settings-2', 100); await down('.page', 1280); await snap('settings-3', 100); await down('.page', 0);
+  for (const id of ['profile', 'tasks', 'voice']) { await act('page:' + id); await snap('settings-' + id); await back(); }
+  await back();
   await tap('.check'); await snap('ticked', 1500); await clear();
   await act('filter:done'); await snap('done-list');
   await act('filter:todo');

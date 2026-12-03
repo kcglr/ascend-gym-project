@@ -584,6 +584,8 @@ test('a save survives being written and read, and anything else is turned away',
   const up = E.load(old);
   assert.deepEqual(up.tools, E.fresh(1).tools);
   assert.equal(up.settings.voice, true);
+  assert.equal(up.settings.voiceWho, 'f', 'a save from before the recorded voices gets the first of them');
+  for (const [had, gets] of [['m', 'm'], ['device', 'device'], ['f', 'f'], ['someone', 'f'], [7, 'f']]) assert.equal(E.load(JSON.stringify(Object.assign({}, S, { settings: Object.assign({}, S.settings, { voiceWho: had }) }))).settings.voiceWho, gets);
   assert.deepEqual(up.friends, []);
 });
 

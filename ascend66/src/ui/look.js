@@ -76,10 +76,11 @@ function leftText(ms) {
 const mmss = s => { s = Math.max(0, Math.ceil(s)); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); };
 const tierClass = t => 'lg-' + t.name.toLowerCase();
 
-// The crest of a league: a shield whose colours come from the league, with one pip per division left to climb.
+// The crest of a league: its ink painting (art/badges.md), with one pip per division left to climb under it.
+const BADGE = { bronze: art('lg-bronze'), silver: art('lg-silver'), gold: art('lg-gold'), platinum: art('lg-platinum'), diamond: art('lg-diamond'), ascendant: art('lg-ascendant') };
 function crest(t, cls, bare) {
-  const pips = bare ? '' : t.div ? [1, 2, 3].map(i => `<circle cx="${10 + i * 5.500}" cy="27.500" r="1.500" class="${i > 3 - t.div ? 'on' : ''}"/>`).join('') : '<path class="on" d="M12 27.500l8-3 8 3"/>';
-  return `<svg class="crest ${tierClass(t)} ${cls || ''}" viewBox="0 0 40 40" aria-hidden="true"><path class="sh" d="M20 3l14 5v11c0 9-6 15-14 18C12 34 6 28 6 19V8z"/><path class="in" d="M20 8l9.500 3.400V19c0 6.200-4 10.600-9.500 12.800C14.500 29.600 10.500 25.200 10.500 19v-7.600z"/><path class="mk" d="M14.500 20.500l5.500-5.500 5.500 5.500M14.500 25l5.500-5.500 5.500 5.500" transform="translate(0 -3.500)"/>${pips}</svg>`;
+  const pips = bare || !t.div ? '' : `<i class="pips">${[1, 2, 3].map(i => `<i class="${i > 3 - t.div ? 'on' : ''}"></i>`).join('')}</i>`;
+  return `<span class="crest ${tierClass(t)} ${cls || ''}" aria-hidden="true"><img src="${BADGE[t.name.toLowerCase()] || BADGE.bronze}" alt="" draggable="false">${pips}</span>`;
 }
 
 // A tab in two panes. On a phone they are no boxes at all (display: contents), so the blocks of both stand in one column in this
@@ -89,13 +90,24 @@ function toTop() { const how = { top: 0, behavior: calm.matches ? 'auto' : 'smoo
 
 // The tab bar, which is a rail at the side on a wide screen.
 const NAV = [['insight', 'chart', 'Insight'], ['journal', 'feather', 'Journal'], ['home', 'logo', 'Today'], ['league', 'trophy', 'League'], ['tools', 'grid', 'Tools']];
+// The ground of the tab bar is drawn as one shape: the pill and, over Today, a rise that holds the sun key. The rise is an arc
+// of 33 around the key's centre (0, 6), joined to the top edge by two fillets of 14, so the edge flows over it without a corner.
+const NAV_RISE = 'M-42.53 0A14 14 0 0 0-29.86-8.04A33 33 0 0 1 29.86-8.04A14 14 0 0 0 42.53 0';
+const NAV_BG = `<svg class="nav-bg" aria-hidden="true"><defs><linearGradient id="nvf" gradientUnits="userSpaceOnUse" x1="0" y1="-27" x2="0" y2="62"><stop offset="0" class="a"/><stop offset="1" class="b"/></linearGradient><linearGradient id="nve" gradientUnits="userSpaceOnUse" x1="0" y1="-27" x2="0" y2="62"><stop offset="0" class="a"/><stop offset=".32" class="b"/><stop offset="1" class="c"/></linearGradient><linearGradient id="nvr" gradientUnits="userSpaceOnUse" x1="-43" y1="0" x2="43" y2="0"><stop offset="0" class="a"/><stop offset=".3" class="b"/><stop offset=".62" class="c"/><stop offset="1" class="d"/></linearGradient><linearGradient id="nvm" gradientUnits="userSpaceOnUse" x1="9" y1="4" x2="15" y2="20.500"><stop offset="0" class="a"/><stop offset=".5" class="b"/><stop offset="1" class="c"/></linearGradient><radialGradient id="nvw" gradientUnits="userSpaceOnUse" cx="0" cy="6" r="46"><stop offset=".5" class="a"/><stop offset="1" class="b"/></radialGradient></defs><rect class="g" width="100%" height="100%" rx="24"/><svg class="rise" x="50%" overflow="visible"><path class="g f" d="${NAV_RISE}V3H-42.53Z"/><circle class="w" cx="0" cy="6" r="46"/><path class="g e" d="${NAV_RISE}"/></svg></svg>`;
+// The sun key: the two chevrons of the mark, drawn, so they stay sharp at any size.
+const SUN = `<i class="sun" aria-hidden="true"><svg viewBox="0 0 24 24">${ICONS.logo}</svg></i>`;
 function navHtml() {
   const t = today(), dots = { journal: S.program && t <= S.program.len && !(S.days[t] && S.days[t].mood), league: !S.season, insight: S.program && E.suggestions(S, t).length > 0 && !S.program.hard };
-  return `<div class="nav-in" data-key="nav-in" role="tablist">` + NAV.map(n => `<button class="nv${n[0] === 'home' ? ' mid' : ''}${ui.tab === n[0] ? ' on' : ''}" role="tab" aria-selected="${ui.tab === n[0]}" data-act="tab:${n[0]}" data-key="nv-${n[0]}">${n[0] === 'home' ? logo() : ic(n[1])}<span>${n[2]}</span>${dots[n[0]] ? '<i class="dot"></i>' : ''}</button>`).join('') + '</div>';
+  return `<div class="nav-in${ui.tab === 'home' ? ' home' : ''}" data-key="nav-in" role="tablist">${NAV_BG}` + NAV.map(n => `<button class="nv${n[0] === 'home' ? ' mid' : ''}${ui.tab === n[0] ? ' on' : ''}" role="tab" aria-selected="${ui.tab === n[0]}" data-act="tab:${n[0]}" data-key="nv-${n[0]}">${n[0] === 'home' ? SUN : ic(n[1])}<span>${n[2]}</span>${dots[n[0]] ? '<i class="dot"></i>' : ''}</button>`).join('') + '</div>';
 }
 acts.tab = (t, id) => {
   const open = wide.matches && ui.pages.length;                   // on a wide screen the pages beside the tab belong to it
-  if (ui.tab === id) { if (open) { ui.pages = []; sfx.tap(); render(); return; } toTop(); if (id === 'home' && ui.day) { ui.day = 0; render(); } return; }
+  if (ui.tab === id) {                                           // a tap on the tab you are on still answers: back to the top, and Today back to today
+    if (open) { ui.pages = []; sfx.tap(); render(); return; }
+    sfx.tap(); buzz('select'); toTop();
+    if (id === 'home') { if (ui.day) { ui.day = 0; render(); } const sun = $('#nav .sun'); if (sun && !calm.matches) { sun.classList.remove('swell'); void sun.offsetWidth; sun.classList.add('swell'); } }
+    return;
+  }
   ui.tab = id; ui.day = 0; ui.filter = 'todo'; if (open) ui.pages = []; sfx.tap(); render(); el.view.scrollTop = 0;
 };
 
