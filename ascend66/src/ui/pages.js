@@ -430,7 +430,7 @@ acts.backupSave = async () => {
   if (how === 'saved') { backupDone(); buzz('success'); sfx.done(); if (!onTop('backup')) toast(`${ic('download')} ${viewer ? 'Backup file handed over.' : 'Saved as ' + name}`, 'good', 3600); }
   else if (how === 'copied') ui.bkNote = ['The backup was copied as text. Paste it into a note to keep it; no file was made.', 0];
   else if (how === 'wait') ui.bkNote = ['One moment, then try again.', 0];
-  else if (how === 'failed') { ui.bkNote = ['A file could not be made here. Copy the backup as text instead, under Other ways.', 1]; ui.open.bkways = true; sfx.bad(); }
+  else if (how === 'failed') { const still = !!(Shell || filer); ui.bkNote = [still ? 'A file could not be made here. Copy the backup as text instead, under Other ways.' : 'A file cannot be made here. Copy the backup as text instead.', 1]; if (still) ui.open.bkways = true; sfx.bad(); }
   render();
 };
 acts.backupCopy = async () => {

@@ -484,8 +484,11 @@ async function test(name, fn) {
     assert.doesNotMatch(await said(), /XP|ticked/, 'nothing pops up while the keyboard is up');
     assert.equal(await page.locator('.modal').count(), 0);
     await page.locator('#jnote').evaluate(n => n.blur());
-    await page.waitForFunction(() => Array.from(document.querySelectorAll('.toast'), n => n.textContent).some(s => /XP|ticked/.test(s)));
+    // Once the field is left they come: a window first if one was earned, and the small notes after the last window.
+    const told = () => Array.from(document.querySelectorAll('.toast'), n => n.textContent).some(s => /XP|ticked/.test(s));
+    await page.waitForFunction(told => !!document.querySelector('.modal') || eval(told)(), told.toString());
     await t.modals();
+    await page.waitForFunction(told);
     clean(t);
   });
 
@@ -706,6 +709,7 @@ async function test(name, fn) {
     await t.act('page:settings');
     await skipDay(t);
     assert.equal((await t.saved()).program.settled, 3, 'the Lab closed Day 3');
+    await page.locator('.page [data-act="page:startover"]').click(); await page.waitForSelector('.page.p-startover');
     await page.locator('.page [data-act="newProgram"]').click();
     await answer(page);
     await t.act('obNext');
@@ -840,7 +844,8 @@ async function test(name, fn) {
     const first = await page.getAttribute('.list .task', 'data-id'), title = (await page.textContent('.list .task h3')).trim();
     assert.match(await page.textContent('.board .bd-lead'), new RegExp('Up next\\s*' + title.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'i'), 'the largest panel is the first task still to do');
     assert.equal(await page.locator('.board .bd-lead.next + .rim').count(), 1, 'and it has the lit rim');
-    // The panels lie inside the page and do not cover each other's middle.
+    // The panels lie inside the page and do not cover each other's middle (measured once they have come in).
+    await page.waitForFunction(() => document.querySelector('.board').getAnimations({ subtree: true }).every(a => a.playState !== 'running'));
     const boxes = await page.evaluate(() => { const g = document.querySelector('.board .pg').getBoundingClientRect(); return Array.from(document.querySelectorAll('.board .pn'), e => { const r = e.getBoundingClientRect(); return { l: r.left - g.left, t: r.top - g.top, r: g.right - r.right, b: g.bottom - r.bottom, x: r.left + r.width / 2, y: r.top + r.height / 2 }; }); });
     assert.ok(boxes.every(b => b.l >= -.5 && b.t >= -.5 && b.r >= -.5 && b.b >= -.5), 'a panel leaves the page: ' + JSON.stringify(boxes));
     assert.deepEqual(await page.evaluate(() => Array.from(document.querySelectorAll('.board .pn'), e => { const r = e.getBoundingClientRect(), at = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2); return !!at && at.closest('.pn') === e; }).map((ok, i) => ok ? '' : 'panel ' + i + ' is covered').filter(Boolean)), []);
@@ -1278,30 +1283,46 @@ async function test(name, fn) {
       assert.ok((await t.saved()).days[14].t[id].done > 0);
       await t.act('page:settings');
       assert.equal(await page.locator('.page [data-act="appCheck"]').count(), 0, 'nothing about installing or versions');
-      assert.equal(await page.locator('.page [data-act="backupSave"]').count(), 0, 'an Artifact cannot hand over a file, so none is offered');
+      await t.back();
       assert.deepEqual(await t.wide(), []);
       await page.reload();
       await page.waitForSelector('html.ready');
       assert.equal(await t.day(), 14);
       const before = await t.saved();
       assert.ok(before.days[14].t[id].done > 0, 'the save survives a reload');
-      // The way out of an Artifact is the backup as text. Where copying is refused, the text is shown to be copied by hand.
-      await t.act('page:settings');
-      await page.locator('.page [data-act="backupCopy"]').click();
-      await page.waitForSelector('.sheet.s-bktext');
-      const text = await page.inputValue('#bk-out');
-      assert.deepEqual(JSON.parse(text).state, before);
-      await t.act('bkSelect');
-      assert.deepEqual(await page.evaluate(() => { const f = document.querySelector('#bk-out'); return [f.selectionStart, f.selectionEnd === f.value.length, document.activeElement === f]; }), [0, true, true]);
-      assert.deepEqual(await t.wide(), []);
-      await page.keyboard.press('Escape'); await t.gone('.sheet');
-      await erase(t);
-      await t.act('restore');
-      await page.waitForSelector('.sheet.s-restore');
-      await page.fill('#bk-text', text);
-      await t.act('restorePaste');
-      await page.waitForSelector('h1.day');
-      assert.deepEqual(await t.saved(), before, 'pasted back, it is all there again');
+      // The sample journey has nothing to back up.
+      await t.act('page:settings'); await t.act('page:backup'); await page.waitForSelector('.page.p-backup');
+      assert.match(await page.textContent('.bkcard'), /Nothing of yours to back up yet/);
+      assert.equal(await page.locator('.page .key[data-act="backupCopy"], .page [data-act="backupSave"]').count(), 0);
+      // The way out of an Artifact for a journey of one's own is the backup as text: an Artifact cannot hand over a file.
+      // Where copying is refused, the text is shown to be copied by hand.
+      const u = await start({ url: art.url, seed: own(13), before: async page => { await clipboard(false)(page); await noFonts(page); } }), up = u.page;
+      const mine = await u.saved();
+      await u.act('page:settings'); await u.act('page:backup'); await up.waitForSelector('.page.p-backup');
+      assert.equal(await up.locator('.page [data-act="backupSave"]').count(), 0, 'no file is offered');
+      await up.locator('.page .key[data-act="backupCopy"]').click();
+      await up.waitForSelector('.sheet.s-bktext');
+      const text = await up.inputValue('#bk-out');
+      assert.deepEqual(JSON.parse(text).state, mine);
+      await u.act('bkSelect');
+      assert.deepEqual(await up.evaluate(() => { const f = document.querySelector('#bk-out'); return [f.selectionStart, f.selectionEnd === f.value.length, document.activeElement === f]; }), [0, true, true]);
+      assert.deepEqual(await u.wide(), []);
+      await up.keyboard.press('Escape'); await u.gone('.sheet');
+      await u.back();
+      await erase(u);
+      await u.act('restore');
+      await up.waitForSelector('.sheet.s-restore');
+      await u.act('restoreText');
+      await up.fill('#bk-text', text);
+      await u.act('restorePaste');
+      await up.waitForSelector('.sheet.s-compare');
+      await up.waitForTimeout(650);
+      await up.locator('.sheet.s-compare [data-act="restoreYes"]').click();
+      await up.waitForSelector('h1.day');
+      const back = await u.saved();
+      back.settings.backupAt = mine.settings.backupAt;
+      assert.deepEqual(back, mine, 'pasted back, it is all there again');
+      clean(u);
       assert.deepEqual(art.missing, [], 'every picture the page asked for exists');
       assert.ok(art.asked.includes('/assets/hero.webp'));
       clean(t);
@@ -1317,28 +1338,28 @@ async function test(name, fn) {
         const downloads = Object.freeze({ save: req => { window.saves.push(req); return window.sayNo ? Promise.reject({ code: window.sayNo, message: 'no' }) : Promise.resolve({ status: 'saved' }); } });
         window.claude = { use: name => new Promise(res => setTimeout(() => res(name === 'downloads' ? downloads : null), 60)) };
       });
-      const t = await start({ url: art.url, before: async page => { await viewer(page); await noFonts(page); } }), { page } = t;
-      await t.act('obSample');
-      await page.waitForSelector('h1.day');
-      const before = await t.saved(), save = page.locator('.page [data-act="backupSave"]');
-      await t.act('page:settings');
+      const t = await start({ url: art.url, seed: own(13), before: async page => { await viewer(page); await noFonts(page); } }), { page } = t;
+      const save = page.locator('.page [data-act="backupSave"]'), before = await t.saved();
+      await t.act('page:settings'); await t.act('page:backup'); await page.waitForSelector('.page.p-backup');
       await save.waitFor();                                                // offered once the viewer has answered
+      assert.match(await page.textContent('.bkcard h2'), /No backup file yet/);
       await save.click();
-      await page.waitForSelector('.toast.good');
+      await page.waitForFunction(() => /Backup file made today/.test(document.querySelector('.bkcard h2').textContent));
       const file = await page.evaluate(() => window.saves[0]);
-      assert.equal(file.filename, 'better-by-day-2026-03-18.json');
-      assert.deepEqual(JSON.parse(file.data).state, before);
+      assert.equal(file.filename, 'BetterByDay-Day14-18Mar2026.json');
+      assert.deepEqual(JSON.parse(file.data).state.program, before.program);
+      assert.equal((await t.saved()).settings.backupAt, '2026-03-18', 'the day the file left is kept');
       await page.evaluate(() => { window.sayNo = 'declined'; });
       await save.click();
       await page.waitForFunction(() => window.saves.length === 2);
       await page.waitForTimeout(250);
-      assert.equal(await page.locator('.toast.bad').count(), 0, 'a no is an answer, not an error');
+      assert.equal(await page.locator('.toast.bad, .page .aim.bad').count(), 0, 'a no is an answer, not an error');
       assert.equal(await save.count(), 1);
       await page.evaluate(() => { window.sayNo = 'unavailable'; });
       await save.click();
-      await page.waitForSelector('.toast.bad');
+      await page.waitForSelector('.page .aim.bad');
       await t.gone('.page [data-act="backupSave"]');                       // files cannot be saved in this view, so none is offered any more
-      assert.equal(await page.locator('.page [data-act="backupCopy"]').count(), 1, 'the backup as text stays');
+      assert.equal(await page.locator('.page .key[data-act="backupCopy"]').count(), 1, 'the backup as text stays, as the key');
       assert.deepEqual(await t.wide(), []);
       clean(t);
     } finally { art.close(); }

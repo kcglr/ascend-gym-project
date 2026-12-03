@@ -666,7 +666,7 @@ function usualFoods() {
   const n = {}; for (const k in S.tools.fuel) for (const f of S.tools.fuel[k]) n[f.n] = (n[f.n] || 0) + 1;
   return D.FOODS.map((x, i) => [i, n[x[0]] || 0]).filter(x => x[1] > 1).sort((a, b) => b[1] - a[1]).slice(0, 4).map(x => x[0]);
 }
-const foodChip = i => { const x = D.FOODS[i]; return `<button class="chip" data-act="fuAdd:${i}" data-key="fd-${i}">${x[0]}<small>+${x[2]} g</small></button>`; };
+const foodChip = i => { const x = D.FOODS[i]; return `<button class="chip" data-act="fuAdd:${i}" data-key="fd-${i}"><span>${x[0]}</span><small>+${x[2]} g</small></button>`; };
 PAGES.fuel = () => {
   const f = E.fuel(S, now()), t = liveDay(), tk = t ? E.tasksOn(S, t).find(x => x.habit === 'protein') : null, goal = tk ? E.target(tk, t) : 0, usual = usualFoods(), left = Math.max(0, goal - f.protein);
   return `${phead('Fuel log')}<div class="pbody tool fuel">

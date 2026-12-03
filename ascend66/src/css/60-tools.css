@@ -70,7 +70,9 @@
 .darc, .dgl { fill: none; stroke: url(#dsheen); stroke-linecap: round; stroke-dasharray: 1000; stroke-dashoffset: calc((1 - var(--p)) * 1000); }
 .darc { stroke-width: 6; }
 .dgl { stroke-width: 16; opacity: .2; }
-.darm { position: absolute; inset: 0; transform: rotate(calc(var(--p) * 360deg)); pointer-events: none; }
+/* The arm is a line from the top of the ring to the bottom, not a square: turned, a square would reach past the ring's box
+   and widen the page (a gauge stands at -135 degrees). */
+.darm { position: absolute; left: 50%; top: 0; bottom: 0; width: 0; transform: rotate(calc(var(--p) * 360deg)); pointer-events: none; }
 .dbead { position: absolute; left: 50%; top: 6.33%; width: 4.7cqw; height: 4.7cqw; margin: -2.35cqw 0 0 -2.35cqw; border-radius: 50%; background: radial-gradient(circle at 42% 36%, #fff, var(--sh1) 55%, var(--sh2)); }
 .dbead::before { content: ""; position: absolute; inset: -4.4cqw; border-radius: 50%; background: radial-gradient(closest-side, rgba(var(--org), .7), rgba(var(--org), 0)); animation: dpulse 2.4s ease-in-out infinite; }
 .dread { position: absolute; inset: 0; display: grid; align-content: center; justify-items: center; gap: 2.4cqw; padding-top: 2cqw; }
@@ -274,6 +276,7 @@
 .ffig small { font: 700 11px/1 var(--body); letter-spacing: .08em; text-transform: uppercase; color: var(--mut); }
 .foods { display: flex; flex-wrap: wrap; gap: 8px; }
 .foods .chip { height: 44px; padding: 0 12px; font: 600 14px/1 var(--body); }
+.foods .chip span { min-width: 0; }
 .foods .chip small { font: 700 12px/1 var(--body); color: var(--or2); font-variant-numeric: tabular-nums; }
 .flist { display: grid; gap: 6px; }
 .flist li { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 56px; padding: 8px 14px; border-radius: 12px; background: var(--p1); border: 1px solid var(--line); }
