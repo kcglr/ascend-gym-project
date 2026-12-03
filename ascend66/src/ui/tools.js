@@ -71,20 +71,47 @@ const finStage = (o) => `<div class="pbody stage fin${o.moon ? ' moon' : ''}${o.
 </div>`;
 acts.finDone = () => { tl.fin = null; sfx.tap(); closePage(); };
 
+// Each tool: its painting, today's figure when there is one (`fig`), and its plain line.
 const TOOLS = [
-  { id: 'focus', name: 'Focus timer', art: 'desk', icon: 'timer', sub: () => { const m = todayOnly(S.tools.focus).reduce((n, x) => n + x.min, 0); return m ? E.span(m) + ' today' : 'One block, one task'; } },
-  { id: 'calm', name: 'Guided sessions', art: 'meditate', icon: 'lotus', sub: () => { const n = todayOnly(S.tools.calm).length; return n ? plural(n, 'session') + ' today' : 'Breathing and stillness'; } },
-  { id: 'lift', name: 'Workout tracker', art: 'strength', icon: 'dumbbell', sub: () => { const l = todayOnly(S.tools.lifts); return l.length ? plural(l.reduce((n, x) => n + x.sets, 0), 'set') + ' today' : S.tools.lifts.length ? plural(S.tools.lifts.length, 'workout') + ' logged' : 'Sets, reps and rest'; } },
-  { id: 'counter', name: 'Rep counter', art: 'hero', icon: 'hand', sub: () => { const tk = toolTask('counter'), t = today(); return tk ? E.progressText(tk, t, E.status(S, t, tk).v) : 'One tap for each rep'; } },
-  { id: 'books', name: 'Book summaries', art: 'read', icon: 'book', sub: () => Object.keys(S.tools.books).length + ' of ' + D.BOOKS.length + ' read' },
-  { id: 'lock', name: 'Phone down', art: 'phone', icon: 'phone', sub: () => { const m = todayOnly(S.tools.lock).reduce((n, x) => n + x.min, 0); return m ? E.span(m) + ' today' : 'A timer that notices if you leave'; } },
-  { id: 'fuel', name: 'Fuel log', art: 'meal', icon: 'bowl', sub: () => { const f = E.fuel(S, now()); return f.list.length ? f.protein + ' g protein today' : 'Protein and calories'; } },
+  { id: 'focus', name: 'Focus timer', art: 'desk', icon: 'timer', plain: 'One block, one task', fig: () => { const m = todayOnly(S.tools.focus).reduce((n, x) => n + x.min, 0); return m ? E.span(m) + ' today' : ''; } },
+  { id: 'calm', name: 'Guided sessions', art: 'meditate', icon: 'lotus', plain: 'Breathing and stillness', fig: () => { const n = todayOnly(S.tools.calm).length; return n ? plural(n, 'session') + ' today' : ''; } },
+  { id: 'lift', name: 'Workout tracker', art: 'strength', icon: 'dumbbell', plain: 'Sets, reps and rest', fig: () => { const l = todayOnly(S.tools.lifts); return l.length ? plural(l.reduce((n, x) => n + x.sets, 0), 'set') + ' today' : ''; } },
+  { id: 'counter', name: 'Rep counter', art: 'hero', icon: 'hand', plain: 'One tap for each rep', fig: () => { const tk = toolTask('counter'), t = today(); return tk ? E.progressText(tk, t, E.status(S, t, tk).v) : ''; } },
+  { id: 'books', name: 'Book summaries', art: 'read', icon: 'book', plain: 'Eight old books, five ideas each', fig: () => { const n = Object.keys(S.tools.books).length; return n ? n + ' of ' + D.BOOKS.length + ' read' : ''; } },
+  { id: 'lock', name: 'Phone down', art: 'phone', icon: 'phone', plain: 'A timer that notices if you leave', fig: () => { const m = todayOnly(S.tools.lock).reduce((n, x) => n + x.min, 0); return m ? E.span(m) + ' today' : ''; } },
+  { id: 'fuel', name: 'Fuel log', art: 'meal', icon: 'bowl', plain: 'Protein and calories', fig: () => { const f = E.fuel(S, now()); return f.list.length ? f.protein + ' g protein today' : ''; } },
 ];
-const running = id => (id === 'focus' ? tl.focus : id === 'calm' ? tl.calm : id === 'lock' ? tl.lock : id === 'lift' ? tl.lift : null);
-TABS.tools = () => `<div class="tools" data-key="tools">${panes(`
-  <header class="thead"><h1>Tools</h1><p>Each one counts toward its task</p></header>
-  <div class="tgrid">${TOOLS.map((t, i) => `<button class="tcard${i === 0 ? ' wide' : ''}${running(t.id) ? ' live' : ''}" data-act="page:${t.id}" data-key="tc-${t.id}">${cover(t.art)}<i class="shade"></i>${running(t.id) ? `<em class="livechip">${ic('play')}<span id="lv-${t.id}">running</span></em>` : ''}<i class="tic">${ic(t.icon)}</i><b>${t.name}</b><small>${t.sub()}</small></button>`).join('')}</div>`, toolsAside())}
+// What a tool that is in use says of itself, written into the page as it is drawn so the card never reads "running"
+// while it is paused (UI-39). `still` is a session that waits: paused, or reps counted and not yet added.
+function liveOf(id) {
+  const n = Date.now(), f = tl.focus, c = tl.calm, k = tl.lock, w = tl.lift, r = tl.count;
+  if (id === 'focus' && f) return f.paused ? { still: true, text: 'paused ' + mmss(f.left / 1000) } : { text: mmss((f.end - n) / 1000) };
+  if (id === 'calm' && c) return c.paused ? { still: true, text: 'paused ' + mmss((c.end - c.paused) / 1000) } : { text: mmss((c.end - n) / 1000) };
+  if (id === 'lock' && k) return { text: mmss((k.end - n) / 1000) };
+  if (id === 'lift' && w) return { text: tl.rest > n ? 'rest ' + mmss((tl.rest - n) / 1000) : mmss((n - w.t0) / 1000) };
+  if (id === 'counter' && r && r.n) return { still: true, text: plural(r.n, 'rep') + ' · not added' };
+  return null;
+}
+const toolLine = x => { const tk = toolTask(x.id); return x.fig() || (tk ? 'Counts toward ' + esc(E.title(tk, today())) : x.plain); };
+// What leads the tab: a tool in use; else the tool that the first open task of today's board needs; else nothing.
+function toolNext() {
+  const on = TOOLS.find(x => liveOf(x.id)); if (on) return { x: on, live: liveOf(on.id) };
+  const t = liveDay(), tk = t ? E.tasksOn(S, t).find(k => E.H(k).tool && TOOLS.some(x => x.id === E.H(k).tool) && !(E.entry(S, t, k.id) || {}).done) : null;
+  return tk ? { x: TOOLS.find(x => x.id === E.H(tk).tool), tk } : null;
+}
+const toolCard = (x, wide) => { const lv = liveOf(x.id); return `<button class="tcard${wide ? ' wide' : ''}${lv ? (lv.still ? ' held' : ' live') : ''}" data-act="page:${x.id}" data-key="tc-${x.id}">${cover(x.art)}<i class="shade"></i>${lv ? `<em class="livechip">${ic(lv.still ? 'pause' : 'play')}<span id="lv-${x.id}">${lv.text}</span></em>` : ''}<i class="tic">${ic(x.icon)}</i><b>${x.name}</b><small>${toolLine(x)}</small></button>`; };
+TABS.tools = () => {
+  const nx = toolNext(), lv = nx && nx.live, rest = nx ? TOOLS.filter(x => x !== nx.x) : TOOLS;
+  return `<div class="tools" data-key="tools">${panes(`
+  <header class="thead"><h1>Tools</h1></header>
+  ${nx ? `<button class="thero tnext${lv ? (lv.still ? ' held' : ' live') : ''}" data-act="${lv ? 'page:' + nx.x.id : 'tool:' + nx.x.id + ':' + nx.tk.id}" data-key="tn-${nx.x.id}">${cover(nx.x.art)}<i class="shade"></i>
+    <p class="mono">${lv ? (lv.still ? 'Waiting for you' : 'Running now') : 'Up next'}</p><h2>${nx.x.name}</h2>
+    ${lv ? `<b class="tnow" id="lv-${nx.x.id}">${lv.text}</b>` : `<p class="bkmeta"><span>Counts toward ${esc(E.title(nx.tk, today()))}</span></p>`}
+    <em class="key cr">${ic(lv ? 'right' : 'play')}${lv ? 'Open' : 'Start'}</em></button>`
+    : `<p class="tquiet">None of today's open tasks needs a tool. They are here whenever you want one.</p>`}
+  <div class="tgrid">${rest.map((x, i) => toolCard(x, !nx && i === 0)).join('')}</div>`, toolsAside())}
 </div>`;
+};
 // The right half of Tools on a wide screen, until a tool is opened there: which tools count toward today's tasks.
 function toolsAside() {
   const t = liveDay(), feeds = TOOLS.map(x => [x, toolTask(x.id)]).filter(x => x[1]);
@@ -355,7 +382,7 @@ PAGES.lock = () => {
   const left = Math.max(0, k.end - Date.now());
   return `${phead('Phone down')}<div class="pbody stage run moon${k.rest ? ' resting' : ''}" data-key="st-lk">
     <div class="st-inst">${tdial({ id: 'lk', n: k.min, p: 1 - Math.ceil(left / 1000) * 1000 / (k.min * 60000), art: 'phone', moon: true, big: mmss(left / 1000), small: k.strict ? 'Watching' : 'Running' })}</div>
-    <p class="st-status">${k.strict ? 'Turn the phone face down. Coming back early ends it, and nothing is logged then.' : 'Turn the phone face down. The screen cannot be kept awake here, so the timer simply runs.'}</p>
+    <p class="st-status">${k.strict ? 'Turn the phone face down. Coming back early ends it, and nothing is logged then.' : 'Turn the phone face down and leave it. The timer keeps its own time.'}</p>
     <div class="st-low"><button class="key big gh" data-act="lkStop">Give up</button></div></div>`;
 };
 acts.lkPick = (t, m) => { ui.lmin = Number(m); sfx.tap(); render(); };
@@ -683,7 +710,7 @@ acts.fuDrop = (t, i) => { E.dropFood(S, Number(i), now()); sfx.undo(); buzz('sel
 function toolsTick() {
   const n = Date.now(), f = tl.focus, k = tl.lock, w = tl.lift;
   if (f && !f.paused) { const left = f.end - n; if (left <= 0) focusDone(f.min, true, whenReal(f.end)); else { const t = mmss(left / 1000); setText('#fo-t', t); setDial('#fo', 1 - Math.ceil(left / 1000) * 1000 / (f.min * 60000)); setText('#lv-focus', t); } }
-  if (tl.calm) { setText('#lv-calm', mmss((tl.calm.end - n) / 1000)); calmTick(tl.calm); }
+  if (tl.calm) { if (!tl.calm.paused) setText('#lv-calm', mmss((tl.calm.end - n) / 1000)); calmTick(tl.calm); }
   if (k) {
     const left = k.end - n;
     if (left <= 0) lockEnd('done');

@@ -11,8 +11,21 @@
 .tic { position: absolute; top: 10px; left: 10px; display: grid; place-items: center; width: 34px; height: 34px; border-radius: 10px; background: rgba(var(--bgr), .62); border: 1px solid var(--line2); -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); color: var(--or2); }
 .tic .ic { width: 18px; height: 18px; }
 .tcard.live { border-color: var(--ac); box-shadow: 0 0 0 1px rgba(var(--acg), .4), 0 0 26px rgba(var(--acg), .28); }
-.livechip { position: absolute; top: 12px; right: 10px; display: inline-flex; align-items: center; gap: 4px; padding: 6px 9px; border-radius: 99px; background: var(--ac); color: var(--onac); font: 800 11px/1 var(--mono); font-variant-numeric: tabular-nums; }
+.tcard.held { border-color: var(--line2); }
+.livechip { position: absolute; top: 12px; right: 10px; display: inline-flex; align-items: center; gap: 5px; padding: 6px 9px; border-radius: 99px; background: var(--ac); color: var(--onac); font: 800 11px/1 var(--body); font-style: normal; font-variant-numeric: tabular-nums; }
+.held .livechip { background: var(--p3); color: var(--ink); border: 1px solid var(--line2); }
 .livechip .ic { width: 11px; height: 11px; }
+.tools .tcard { min-height: 136px; }
+.tools .tcard.wide { min-height: 168px; }
+.thero.tnext { width: 100%; min-height: 168px; text-align: left; transition: transform .14s var(--out), border-color .2s, box-shadow .2s; }
+.thero.tnext:active { transform: scale(.985); }
+.thero.tnext h2 { max-width: 64%; font: 800 26px/1 var(--disp); font-stretch: 100%; text-transform: none; }
+.thero.tnext .key { position: absolute; right: 14px; bottom: 14px; min-height: 44px; padding: 0 16px; font-style: normal; }
+.thero.tnext .key .ic { width: 15px; height: 15px; }
+.thero.tnext.live { border-color: var(--ac); box-shadow: 0 0 0 1px rgba(var(--acg), .4), 0 0 26px rgba(var(--acg), .28); }
+.tnow { font: 800 44px/.9 var(--disp); font-stretch: 84%; font-variant-numeric: tabular-nums; }
+.held .tnow { font-size: 26px; line-height: 1.1; color: var(--mut); }
+.tquiet { margin: -4px 2px 0; font-size: 14px; line-height: 1.4; color: var(--mut); }
 
 .tool > .lab { margin-bottom: -6px; }
 .thero { position: relative; isolation: isolate; display: grid; align-content: end; gap: 6px; min-height: 172px; padding: 16px; border-radius: 20px; overflow: hidden; border: 1px solid var(--line); }
@@ -116,7 +129,7 @@
 @keyframes bring { to { transform: rotate(360deg); } }
 @keyframes bbox { 0.00% { translate: 0.00% 81.03%; } 16.89% { translate: 0.00% 18.97%; } 20.95% { translate: 5.55% 5.55%; } 25.00% { translate: 18.97% 0.00%; } 41.89% { translate: 81.03% 0.00%; } 45.95% { translate: 94.45% 5.55%; } 50.00% { translate: 100.00% 18.97%; } 66.89% { translate: 100.00% 81.03%; } 70.95% { translate: 94.45% 94.45%; } 75.00% { translate: 81.03% 100.00%; } 91.89% { translate: 18.97% 100.00%; } 95.95% { translate: 5.55% 94.45%; } 100.00% { translate: 0.00% 81.03%; } }
 @media (prefers-reduced-motion: reduce) { .brun { display: none; } .dial.breath .bs { transition: none; } }
-.rowbtn.sess .smin { flex: none; display: grid; justify-items: center; align-content: center; gap: 2px; width: 46px; height: 46px; border-radius: 13px; background: var(--p3); border: 1px solid var(--line2); font: 700 9.5px/1 var(--body); font-style: normal; letter-spacing: .08em; text-transform: uppercase; color: var(--mut); }
+.rowbtn.sess .smin { flex: none; display: grid; justify-items: center; align-content: center; gap: 2px; width: 48px; height: 48px; border-radius: 13px; background: var(--p3); border: 1px solid var(--line2); font: 700 11px/1 var(--body); font-style: normal; letter-spacing: .04em; text-transform: uppercase; color: var(--mut); }
 .rowbtn.sess .smin b { font: 900 20px/.9 var(--disp); font-stretch: 80%; color: var(--ink); letter-spacing: 0; }
 
 /* workout tracker: a logbook. One move is open, the others are rows; the rest ring waits above the thumb (DES-51, UI-38) */
