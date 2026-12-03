@@ -68,7 +68,7 @@
 .brow .xp small { display: inline-flex; align-items: center; gap: 2px; min-height: 11px; font: 600 10px/1 var(--mono); color: var(--or2); }
 .brow .xp .ic { width: 11px; height: 11px; }
 .brow .xp b .ic { width: 14px; height: 14px; color: var(--or); }
-.brow.you { position: sticky; z-index: 2; top: calc(var(--sat) + 8px); bottom: calc(var(--navh) + var(--sab) + 18px); border-color: var(--or); background: linear-gradient(90deg, color-mix(in srgb, var(--or) 22%, var(--bg)), color-mix(in srgb, var(--or) 9%, var(--bg)) 70%); box-shadow: 0 10px 26px rgba(0, 0, 0, .6), 0 0 22px rgba(var(--org), .22); }
+.brow.you { position: sticky; z-index: 2; top: calc(var(--sat) + 8px); bottom: calc(var(--navh) + var(--sab) + 44px); border-color: var(--or); background: linear-gradient(90deg, color-mix(in srgb, var(--or) 22%, var(--bg)), color-mix(in srgb, var(--or) 9%, var(--bg)) 70%); box-shadow: 0 10px 26px rgba(0, 0, 0, .6), 0 0 22px rgba(var(--org), .22); }
 .brow.you .rk { color: var(--or2); }
 button.frow { width: 100%; grid-template-columns: auto minmax(0, 1fr) auto auto; padding-left: 10px; text-align: left; transition: transform .1s, background .2s; }
 button.frow:active { transform: scale(.985); background: var(--p2); }
