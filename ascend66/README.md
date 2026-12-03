@@ -349,7 +349,7 @@ prompt, each boss, each job id, what was dropped and why, and what every kept pa
 The ten paintings of the level-up card (`lv-*`, 3 Dec 2026, the two models
 of the task paintings, 2 credits a draft, three drafts a scene) show the same young man at night, one for every five levels;
 `art/level-prompts.md` holds the shared prompt, each scene and each job id. The logo inside the app, the small icons,
-the shadows, the crests and the card backs are drawn as SVG in the code. Each of the 50 achievements has an icon
-of its own since 3 Dec 2026, a legendary relic in a blazing aura (model `seedream_5_0_flash`, sheets of nine at 0.5
-credits, six sheets for the set and one of retakes): `art/emblem-prompts.md` holds the shared prompt, each relic,
-each job id, what was not used and what every icon was checked for; `art/process.py` cuts them out of their sheets.
+the shadows, the crests and the card backs are drawn as SVG in the code. Each of the 50 achievements has an icon of its own since 3 Dec 2026, since 4 Dec 2026 a worn relic painted in the
+dark, candlelit look of a dark fantasy action game's item art (model `gpt_image_2_6`, one relic a picture on a
+see-through background at 1.25 credits): `art/emblem-prompts.md` holds the shared prompt, each relic, each job id, what
+was not used and what every icon was checked for; `art/process.py` joins them from their colour and mask atlases.
