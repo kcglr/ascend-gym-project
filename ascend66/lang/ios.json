@@ -14,5 +14,13 @@
 "fr": {
 "camera": "Better by Day utilise l’appareil photo quand tu prends une photo pour ton journal.",
 "photos": "Better by Day ouvre tes photos quand tu en choisis une pour ton journal."
+},
+"de": {
+"camera": "Better by Day nutzt die Kamera, wenn du ein Foto für dein Tagebuch aufnimmst.",
+"photos": "Better by Day öffnet deine Fotos, wenn du eines für dein Tagebuch auswählst."
+},
+"it": {
+"camera": "Better by Day usa la fotocamera quando scatti una foto per il tuo diario.",
+"photos": "Better by Day apre le tue foto quando ne scegli una per il tuo diario."
 }
 }

@@ -12,8 +12,13 @@
 :root:lang(ja) *, :root:lang(ko) *, :root:lang(zh) * { letter-spacing: 0 !important; }
 :root:lang(ko) { word-break: keep-all; }
 :root:lang(ja), :root:lang(zh) { line-break: strict; }
-/* French names the Focus stat with a long word: the name's column of the rating rows gets the room it needs. */
+/* French, German and Italian name a stat with a long word (Concentration, Selbstvertrauen, Concentrazione): the name's column of the rating rows
+   gets the room it needs, and German and Italian set it a little narrower. */
 :root:lang(fr) .stat { grid-template-columns: 34px 108px minmax(0, 1fr) 30px 38px; }
+:root:lang(de) .stat, :root:lang(it) .stat { grid-template-columns: 34px 112px minmax(0, 1fr) 30px 38px; }
+:root:lang(de) .sn, :root:lang(it) .sn { font-stretch: 84%; letter-spacing: 0; }
+/* German's word for a skipped task is long: the three tabs over Today's list are set a little narrower. */
+:root:lang(de) .seg { letter-spacing: .01em; font-stretch: 88%; }
 /* The row of a language in Settings and on the first screen: each in its own letters. */
 .lrow b { font-family: var(--body), "Hiragino Sans", "Apple SD Gothic Neo", "PingFang SC", system-ui, sans-serif; }
 .link.lang { display: inline-flex; align-items: center; gap: 6px; }
