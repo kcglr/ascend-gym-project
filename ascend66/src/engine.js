@@ -1,19 +1,22 @@
 // ---------- Ascend 66: the rules. Pure functions over one state object; nothing here touches the page. ----------
-// The game is played in arcs of ten weeks. The first arc is the program the questions build. Once its ten weeks are done
-// the player holds what they built (Hold: the same goals, a free rest day a week, an arc that rolls on by itself) or climbs
-// into a harder arc (Climb), and the streak comes along. A day starts at 4:00 in the morning. Outside Hard Mode an arc
-// can be paused, a single missed day is repaired by clearing the whole next board, and a week or more away is taken out
-// of the arc and followed by a light Return week. Every function that changes the state takes `now` (a timestamp), so
+// The game is played in arcs. The first arc is the program the questions build, and it is a road: ten chapters, each of
+// six steps and then its boss. A kept day is one step. A day that is not kept is a day the road waits, so a road has no
+// last day until its tenth boss falls. The goals step up when a boss falls and never by the calendar. Once the road is
+// walked the player holds what they built (Hold: the same goals, a free rest day a week, an arc of ten weeks that rolls
+// on by itself) or climbs a harder road (Climb), and the streak comes along. A day starts at 4:00 in the morning. Outside
+// Hard Mode an arc can be paused, a single missed day is repaired by clearing the whole next board, and a week or more
+// away is taken out of the arc and followed by a light Return week. Every function that changes the state takes `now` (a timestamp), so
 // the tests and the sample journey can play days at will. Functions that change something answer with a list of events
 // ({ type, ... }) for the page to celebrate.
 const E66 = (() => {
   const D = typeof D66 !== 'undefined' ? D66 : require('./data.js');
-  // An arc is WEEKS weeks long. Each week is one step of every goal's ladder and ends with its boss, so the tenth step and
-  // the tenth boss have a whole week like the nine before them. OLD_LEN is the length arcs had in saves of format 1: an arc
-  // begun at that length keeps it to its end, so nothing moves under a player in the middle of one (the last boss, the bars,
-  // the day an arc was graduated on). The arc after it, and a run that starts again, are LEN days.
-  // FORMAT 2 is the save with arcs of LEN days and the streak marks that go with them.
-  const WEEKS = 10, LEN = WEEKS * 7, OLD_LEN = 66, DAY = 864e5, CUT = 4 * 36e5, FORMAT = 2;
+  // A road is LEN steps: CHAPTERS chapters of PLACES places, the last place of each its boss's. A Hold arc is LEN days,
+  // WEEKS weeks. OLD_LEN is the length arcs had in saves of format 1: a graduated arc of that length keeps it for its last
+  // day, and a keepsake made at that length says so. FAR is the most days one arc can hold.
+  // FORMAT 2 was the save with arcs of LEN days and the streak marks that go with them. FORMAT 3 is the road: a running
+  // arc that is not a Hold becomes one where it stands (`toRoad`).
+  const WEEKS = 10, LEN = WEEKS * 7, OLD_LEN = 66, DAY = 864e5, CUT = 4 * 36e5, FORMAT = 3;
+  const CHAPTERS = 10, PLACES = LEN / CHAPTERS, FAR = 4000;
   const MY_LEN = 80;                                              // the longest reason a player can write for a task
   const XP = [0, 10, 20, 30], CLEAR = 25, SKIP_COST = 10;
   // The streak's marks fall on boss days: the first and second week, the middle of the arc and its last day.
@@ -26,6 +29,9 @@ const E66 = (() => {
   const OLD_MARKS = n => (n === 33 ? LEN / 2 : n >= OLD_LEN && n % OLD_LEN === 0 ? (n / OLD_LEN) * LEN : n);
   const nextMark = n => { let m = Math.max(0, n) + 1; while (!markXp(m)) m++; return m; };
   const KILL_AT = .75, BOSS_AT = .7, KILL_XP = 15, BOSS_XP = 100, LAST_HIT = 5;
+  // A boss of the road that is not beaten stays where it is. Every kept day there is another try, and after each try
+  // that fails it asks TIRE less of the chapter's work, down to MARK_MIN.
+  const TIRE = .03, MARK_MIN = .4;
   // After the first arc a Climb goal is CLIMB times the goal of the last week. AWAY days in a row with nothing done start a Return:
   // the board comes back over at most BACK days (unless the last Return was under BACK_AGAIN days before). A pause is at
   // PAUSE_MIN to PAUSE_MAX days at a time and at most PAUSE_ARC days in one arc. A missed day is mended by MEND of the next
@@ -87,8 +93,8 @@ const E66 = (() => {
       if (s[k] == null) s[k] = f[k];
       else if (f[k] && typeof f[k] === 'object' && !Array.isArray(f[k])) for (const j of Object.keys(f[k])) if (s[k][j] == null) s[k][j] = f[k][j];
     }
-    const out = clean(s, s.v < 2);
-    if (out) out.v = FORMAT;
+    const was = s.v, out = clean(s, was < 2);
+    if (out) { if (was < 3) toRoad(out); out.v = FORMAT; }
     return out;
   }
   // A save from disk or from a backup is rebuilt field by field, each of its own type and size, so a damaged or hand-made
@@ -106,8 +112,8 @@ const E66 = (() => {
     const id = fid(t.id); if (!id) return null;
     const o = { id, habit: D.HABITS[t.habit] ? t.habit : null, diff: fint(t.diff, 1, 3, 2), freq: fint(t.freq, 1, 7, 7) };
     o.days = Array.isArray(t.days) ? t.days.map(d => fint(d, 0, 6, 0)).filter((d, i, a) => a.indexOf(d) === i) : FREQ_DAYS[o.freq].slice();
-    o.start = fint(t.start, 1, LEN, 1);
-    if (t.end != null) o.end = fint(t.end, 0, LEN, 0);
+    o.start = fint(t.start, 1, FAR, 1);
+    if (t.end != null) o.end = fint(t.end, 0, FAR, 0);
     if (t.from != null) { o.from = fnum(t.from, 0, 1e6, 0); o.to = fnum(t.to, 0, 1e6, o.from); }
     if (t.title != null) o.title = fstr(t.title, 40);
     if (!o.habit) {
@@ -118,12 +124,13 @@ const E66 = (() => {
       o.why = fstr(t.why, 200);
       if (o.kind === 'count') { o.unit = fstr(t.unit || 'times', 8); o.round = fnum(t.round, .001, 1e4, 1); o.step = fnum(t.step, .001, 1e5, 1); if (o.from == null) o.from = o.to = 1; }
     }
-    if (Array.isArray(t.was)) o.was = flist(t.was, w => ({ until: fint(w.until, 0, LEN, 0), freq: fint(w.freq, 1, 7, 7), days: Array.isArray(w.days) ? w.days.map(d => fint(d, 0, 6, 0)) : FREQ_DAYS[7].slice(), diff: fint(w.diff, 1, 3, 2), from: w.from == null ? undefined : fnum(w.from, 0, 1e6, 0), to: w.to == null ? undefined : fnum(w.to, 0, 1e6, 0) })).sort((a, b) => a.until - b.until);
+    if (Array.isArray(t.was)) o.was = flist(t.was, w => ({ until: fint(w.until, 0, FAR, 0), freq: fint(w.freq, 1, 7, 7), days: Array.isArray(w.days) ? w.days.map(d => fint(d, 0, 6, 0)) : FREQ_DAYS[7].slice(), diff: fint(w.diff, 1, 3, 2), from: w.from == null ? undefined : fnum(w.from, 0, 1e6, 0), to: w.to == null ? undefined : fnum(w.to, 0, 1e6, 0) })).sort((a, b) => a.until - b.until);
     if (t.ups != null) o.ups = fint(t.ups, 0, 10, 0);
     if (t.ts != null) o.ts = fint(t.ts, 0, 1e5, 0);
     if (t.pic != null && /^[a-z0-9-]{1,24}$/.test(t.pic)) o.pic = t.pic;
     if (t.my != null) { const m = fstr(t.my, MY_LEN); if (m) o.my = m; }
-    if (isObj(t.ease)) o.ease = { from: fint(t.ease.from, 1, LEN, 1), to: fint(t.ease.to, 1, LEN, 1), at: fint(t.ease.at, 1, LEN, 1), light: fint(t.ease.light, 0, LEN, 0) };
+    if (isObj(t.ease)) o.ease = { from: fint(t.ease.from, 1, FAR, 1), to: fint(t.ease.to, 1, FAR, 1), at: fint(t.ease.at, 1, FAR, 1), light: fint(t.ease.light, 0, FAR, 0) };
+    if (Array.isArray(t.up)) o.up = t.up.slice(0, CHAPTERS - 1).map(d => fint(d, 1, FAR, 1));
     return o;
   }
   // Calendar days that are not days of the arc: a pause, or a stretch away that a Return week took out.
@@ -141,19 +148,22 @@ const E66 = (() => {
       if (!isObj(P) || !Array.isArray(P.tasks) || !fdate(P.start)) return null;
       const tasks = P.tasks.filter(isObj).map(cleanTask);
       if (tasks.some(x => !x)) return null;
-      // An arc of the old length keeps it: stretched, a graduated arc would run on for four more days, and the bars of a
-      // running one would drop on the day of the update. Any other arc is LEN days.
-      s.program = { id: fid(P.id) || 'p0', start: P.start, late: !!P.late, len: Number(P.len) === OLD_LEN ? OLD_LEN : LEN, hard: !!P.hard, char: P.char !== false, tasks,
-        settled: fint(P.settled, 0, LEN, 0), pass: fint(P.pass, 0, LEN, 0), fails: fint(P.fails, 0, 1e4, 0), resets: fint(P.resets, 0, 1e4, 0),
+      // A road is as long as its days so far and the steps still to make (`relen`). An arc by the calendar is LEN days,
+      // or the old length when it was begun at it and has only its graduated last day left. `ch` makes an arc a road:
+      // the day each of its chapters began on, in order.
+      const ch = P.hold || !Array.isArray(P.ch) ? null : P.ch.slice(0, CHAPTERS).map(d => fint(d, 1, FAR, 1)).filter((d, i, a) => !i || d > a[i - 1]);
+      s.program = { id: fid(P.id) || 'p0', start: P.start, late: !!P.late, len: ch && ch.length ? fint(P.len, 1, FAR, LEN) : Number(P.len) === OLD_LEN ? OLD_LEN : LEN, hard: !!P.hard, char: P.char !== false, tasks,
+        ch: ch && ch.length ? ch : null,
+        settled: fint(P.settled, 0, FAR, 0), pass: fint(P.pass, 0, FAR, 0), fails: fint(P.fails, 0, 1e4, 0), resets: fint(P.resets, 0, 1e4, 0),
         marks: cleanMarks(P.marks, old), finished: fdate(P.finished), n: fint(P.n, 0, 1e4, 0),
         arc: fint(P.arc, 1, 1e4, 1), hold: !!P.hold, auto: !!P.auto, held: fint(P.held, 0, LEN, 0), week: fint(P.week, 0, 6, 0), grad: fdate(P.grad),
         carry: fint(P.carry, 0, 1e5, 0), before: fint(P.before, 0, 1e7, 0), cut: P.cut ? fint(P.cut, 1, LEN, LEN) : 0, gaps: cleanGaps(P.gaps),
-        back: isObj(P.back) ? { from: fint(P.back.from, 1, LEN, 1), to: fint(P.back.to, 0, LEN, 0), step: fint(P.back.step, 1, 100, 1), ids: (Array.isArray(P.back.ids) ? P.back.ids : []).map(fid).filter(Boolean).slice(0, 40) } : null, next: cleanNext(P.next) };
+        back: isObj(P.back) ? { from: fint(P.back.from, 1, FAR, 1), to: fint(P.back.to, 0, FAR, 0), step: fint(P.back.step, 1, 100, 1), ids: (Array.isArray(P.back.ids) ? P.back.ids : []).map(fid).filter(Boolean).slice(0, 40) } : null, next: cleanNext(P.next) };
     }
     s.marks = cleanMarks(s.marks, old);
     s.tbest = fmap(s.tbest, fid, v => (isObj(v) ? { n: fint(v.n, 0, 1e5, 0), cur: v.cur ? 1 : 0 } : null));
     if (s.program) for (const k of Object.keys(s.program.marks)) s.marks[k] = 1;
-    s.days = fmap(s.days, k => (/^\d+$/.test(k) && k >= 1 && k <= LEN ? String(Number(k)) : null), r => {
+    s.days = fmap(s.days, k => (/^\d+$/.test(k) && k >= 1 && k <= FAR ? String(Number(k)) : null), r => {
       if (!isObj(r)) return null;
       const o = { t: fmap(r.t, fid, e => { if (!isObj(e)) return null; const x = { v: fnum(e.v, 0, 1e6, 0), done: fint(e.done, 0, TS, 0), skip: fint(e.skip, 0, TS, 0), xp: fint(e.xp, 0, 1e3, 0) }; if (e.pen != null) x.pen = fint(e.pen, 0, 1e3, 0); if (e.mk != null) x.mk = fint(e.mk, 0, 1e5, 0); if (e.nb) x.nb = 1; return x; }) };
       for (const f of ['bonus', 'won', 'mood', 'noted', 'closed', 'photo']) if (r[f] != null) o[f] = fint(r[f], 0, f === 'mood' ? 5 : TS, 0);
@@ -161,7 +171,7 @@ const E66 = (() => {
       return o;
     });
     const L = isObj(s.life) ? s.life : {};
-    s.life = { tasks: fint(L.tasks, 0, 1e7, 0), perfect: fint(L.perfect, 0, 1e7, 0), journal: fint(L.journal, 0, 1e7, 0), mood: fint(L.mood, 0, 1e7, 0), habit: fmap(L.habit, k => (D.HABITS[k] ? k : null), v => fint(v, 0, 1e7, 0)), day: fint(L.day, 0, LEN, 0) , tasks2: fmap(L.tasks2, fid, v => (isObj(v) ? { n: fint(v.n, 0, 1e7, 0), amt: fnum(v.amt, 0, 1e9, 0) } : null)) };
+    s.life = { tasks: fint(L.tasks, 0, 1e7, 0), perfect: fint(L.perfect, 0, 1e7, 0), journal: fint(L.journal, 0, 1e7, 0), mood: fint(L.mood, 0, 1e7, 0), habit: fmap(L.habit, k => (D.HABITS[k] ? k : null), v => fint(v, 0, 1e7, 0)), day: fint(L.day, 0, LEN, 0), tasks2: fmap(L.tasks2, fid, v => (isObj(v) ? { n: fint(v.n, 0, 1e7, 0), amt: fnum(v.amt, 0, 1e9, 0) } : null)) };
     s.ach = fmap(s.ach, k => (D.ACH.some(a => a.id === k) ? k : null), fdate);
     s.seen = isObj(s.seen) ? s.seen : {};
     s.cards = fmap(s.cards, fdate, c => (isObj(c) ? { q: fint(c.q, 0, D.QUOTES.length - 1, 0), r: fint(c.r, 0, D.RARITY.length - 1, 0) } : null));
@@ -180,19 +190,36 @@ const E66 = (() => {
       cap: fmap(T.cap, fdate, c => fmap(c, fid, v => fint(v, 0, 1e3, 0))) };
     s.keeps = flist(s.keeps, k => ({ id: fid(k.id) || 'p0', arc: fint(k.arc, 1, 1e4, 1), hold: !!k.hold, date: fdate(k.date) || '', start: fdate(k.start) || '', name: fstr(k.name, 20), cls: fid(k.cls) || 'all', r0: ratingOf(k.r0), r1: ratingOf(k.r1),
       // `len` is how many days the arc had: a keepsake made before arcs were ten weeks long has none, and was 66 days.
-      len: fint(k.len, 1, LEN, OLD_LEN), kept: fint(k.kept, 0, LEN, 0), clear: fint(k.clear, 0, LEN, 0), best: fint(k.best, 0, 1e5, 0), level: fint(k.level, 1, 1e4, 1), seen: k.seen ? 1 : 0,
-      days: fstr(k.days, LEN).replace(/[^ckmr]/g, 'r'), tot: flist(k.tot, x => (D.HABITS[x.h] ? { h: x.h, n: fnum(x.n, 0, 1e9, 0), d: fint(x.d, 0, LEN, 0) } : null)).slice(0, 20),
-      wk: isObj(k.wk) ? { n: fint(k.wk.n, 1, 10, 1), kept: fint(k.wk.kept, 0, 7, 0), of: fint(k.wk.of, 1, 7, 7), after: fint(k.wk.after, 0, 7, 0), aof: fint(k.wk.aof, 0, 7, 0) } : null,
-      j0: isObj(k.j0) ? { d: fint(k.j0.d, 1, LEN, 1), note: fstr(k.j0.note, 160) } : null, jl: isObj(k.jl) ? { d: fint(k.jl.d, 1, LEN, 1), note: fstr(k.jl.note, 160) } : null,
-      ph: (Array.isArray(k.ph) ? k.ph : []).slice(0, 2).map(d => fint(d, 1, LEN, 1)) })).slice(-50);
-    s.past = flist(s.past, x => ({ id: fid(x.id) || 'p0', start: fdate(x.start) || '', end: fdate(x.end) || '', why: ['new', 'hard', 'restart', 'done'].includes(x.why) ? x.why : 'new', day: fint(x.day, 0, LEN, 0),
+      len: fint(k.len, 1, FAR, OLD_LEN), kept: fint(k.kept, 0, FAR, 0), clear: fint(k.clear, 0, FAR, 0), best: fint(k.best, 0, 1e5, 0), level: fint(k.level, 1, 1e4, 1), seen: k.seen ? 1 : 0,
+      days: fstr(k.days, FAR).replace(/[^ckmr]/g, 'r'), tot: flist(k.tot, x => (D.HABITS[x.h] ? { h: x.h, n: fnum(x.n, 0, 1e9, 0), d: fint(x.d, 0, FAR, 0) } : null)).slice(0, 20),
+      wk: isObj(k.wk) ? { n: fint(k.wk.n, 1, FAR, 1), kept: fint(k.wk.kept, 0, 7, 0), of: fint(k.wk.of, 1, 7, 7), after: fint(k.wk.after, 0, 7, 0), aof: fint(k.wk.aof, 0, 7, 0) } : null,
+      j0: isObj(k.j0) ? { d: fint(k.j0.d, 1, FAR, 1), note: fstr(k.j0.note, 160) } : null, jl: isObj(k.jl) ? { d: fint(k.jl.d, 1, FAR, 1), note: fstr(k.jl.note, 160) } : null,
+      ph: (Array.isArray(k.ph) ? k.ph : []).slice(0, 2).map(d => fint(d, 1, FAR, 1)) })).slice(-50);
+    s.past = flist(s.past, x => ({ id: fid(x.id) || 'p0', start: fdate(x.start) || '', end: fdate(x.end) || '', why: ['new', 'hard', 'restart', 'done'].includes(x.why) ? x.why : 'new', day: fint(x.day, 0, FAR, 0),
       arc: fint(x.arc, 1, 1e4, 1), hold: !!x.hold, paused: fint(x.paused, 0, 1e4, 0),
       tasks: fint(x.tasks, 0, 1e6, 0), perfect: fint(x.perfect, 0, 1e6, 0), best: fint(x.best, 0, 1e4, 0), hard: !!x.hard, habits: fint(x.habits, 0, 100, 0),
-      journal: flist(x.journal, j => ({ d: fint(j.d, 1, LEN, 1), date: fdate(j.date) || '', note: fstr(j.note, 2000), mood: fint(j.mood, 0, 5, 0), photo: j.photo ? 1 : 0, done: fint(j.done, 0, 100, 0), of: fint(j.of, 0, 100, 0) })) }));
+      journal: flist(x.journal, j => ({ d: fint(j.d, 1, FAR, 1), date: fdate(j.date) || '', note: fstr(j.note, 2000), mood: fint(j.mood, 0, 5, 0), photo: j.photo ? 1 : 0, done: fint(j.done, 0, 100, 0), of: fint(j.of, 0, 100, 0) })) }));
     s.dismissed = fmap(s.dismissed, fid, () => 1);
     const st = isObj(s.settings) ? s.settings : {};
     s.settings = { sound: st.sound !== false, haptic: st.haptic !== false, voice: st.voice !== false, voiceWho: ['m', 'device'].includes(st.voiceWho) ? st.voiceWho : 'f', shift: fnum(st.shift, -1e12, 1e12, 0) };
+    if (s.program && s.program.ch) {
+      // On a road every task has its ladder, and no chapter begins after the days the arc has.
+      const P = s.program;
+      for (const t of P.tasks) if (!t.up) t.up = P.ch.slice(1).map(d => Math.max(d, t.start || 1));
+      relen(s);
+    } else if (s.program) for (const t of s.program.tasks) delete t.up;
     return s;
+  }
+  // A save from before the road: a running arc that is not a Hold becomes a road where it stands. Each week it has behind
+  // it is a chapter walked, the goals stay on the rung they were on, and the week it is in is a chapter whose steps are
+  // the days kept in it so far. An arc already graduated ends by the calendar it was begun on.
+  function toRoad(S) {
+    const P = S.program;
+    if (!P || P.hold || P.ch || P.grad || P.cut) return;
+    P.ch = [1];
+    for (let k = 1; k < CHAPTERS && 7 * k + 1 <= P.settled + 1; k++) P.ch.push(7 * k + 1);
+    for (const t of P.tasks) t.up = P.ch.slice(1).map(d => Math.max(d, t.start || 1));
+    relen(S);
   }
   function backup(S, now) {
     const t = today(S, now);
@@ -245,7 +272,8 @@ const E66 = (() => {
   function buildProgram(quiz, habits, opt, now) {
     opt = opt || {};
     const tasks = ramp(habits.filter(h => D.HABITS[h]).map(h => makeTask(h, quiz, quiz.pace, opt.hero)), lateStart(now));
-    return { id: 'p' + now.toString(36), start: dayKey(now), late: lateStart(now), len: LEN, hard: !!opt.hard, char: opt.char !== false, tasks, settled: 0, pass: 0, fails: 0, resets: 0, marks: {}, finished: null, n: 0,
+    for (const t of tasks) t.up = [];
+    return { id: 'p' + now.toString(36), start: dayKey(now), late: lateStart(now), len: LEN, ch: [1], hard: !!opt.hard, char: opt.char !== false, tasks, settled: 0, pass: 0, fails: 0, resets: 0, marks: {}, finished: null, n: 0,
       arc: 1, hold: false, auto: false, held: 0, week: 0, grad: null, carry: 0, before: 0, cut: 0, gaps: [], back: null, next: null };
   }
   function begin(S, quiz, habits, opt, now) {
@@ -282,8 +310,9 @@ const E66 = (() => {
   const weekdayOf = (S, day) => noon(dateOf(S, day)).getDay();
   const pauseOf = (S, now) => { const P = S.program, k = dayKey(now); return (P && (P.gaps || []).find(g => g.why === 'pause' && g.from <= k && k <= g.to)) || null; };
   const paused = (S, now) => !!pauseOf(S, now);
-  // The last day of the arc: the last day of its tenth week, or earlier when a Hold arc was cut short for a Climb that
-  // starts the day after.
+  // The last day of the arc. For a Hold it is the last day of its tenth week, or earlier when it was cut short for a
+  // Climb that starts the day after. For a road it is the day its last step would be made on if every day from here on
+  // were kept: it moves out by a day with every day the road waits, and stands still once the tenth boss has fallen.
   const lastDay = P => (P.cut ? Math.min(P.cut, P.len) : P.len);
   // A task's plan on a given day. An edit applies from the day it is made, so the days before keep the plan they had.
   const sched = (t, day) => { if (t.was) for (const w of t.was) if (day <= w.until) return w; return t; };
@@ -300,14 +329,18 @@ const E66 = (() => {
     const rank = t => P.back.ids.indexOf(t.id), light = list.filter(t => rank(t) >= 0).sort((a, b) => rank(a) - rank(b)).slice(0, backCount(P, day));
     return list.filter(t => rank(t) < 0 || light.includes(t));
   }
-  // What a task asks for on a given day. It steps up once a week and reaches its goal in the last week. For a week after
+  // The rung of its ladder a task stands on on a given day, 0 to 9. On a road a task carries the days it stepped up on
+  // (`up`: the day after a boss fell), so its goal rises when a boss falls and stays where it is while one stands. Off
+  // the road a ladder climbs by the calendar, a rung a week.
+  const rung = (t, day) => (t.up ? t.up.filter(d => d <= day).length : Math.floor((Math.max(1, day) - 1) / 7));
+  // What a task asks for on a given day. It steps up rung by rung and reaches its goal on the last one. For a week after
   // a Return it asks what it asked on the last day the player played, and an amount asks three fifths of that while the
   // board is still coming back.
   function target(t, day) {
     const s = sched(t, day);
     if (s.from == null) return null;
     const e = t.ease && day >= t.ease.from && day <= t.ease.to ? t.ease : null, h = H(t), round = h.round || 1;
-    const d = e ? Math.min(day, e.at) : day, p = Math.min(1, Math.floor((Math.max(1, d) - 1) / 7) / 9);
+    const d = e ? Math.min(day, e.at) : day, p = Math.min(1, rung(t, d) / (CHAPTERS - 1));
     const v = snap(s.from + (s.to - s.from) * p, round);
     return e && day <= (e.light || 0) && h.kind === 'count' ? Math.max(round, snap(v * BACK_EASE, round)) : v;
   }
@@ -315,6 +348,12 @@ const E66 = (() => {
     if (t.title) return t.title;
     const f = TITLES[t.habit];
     return f ? f(target(t, day)) : H(t).name;
+  }
+  // What a task asks for at the top of its ladder: the goal the last chapter holds.
+  function topTitle(t) {
+    if (t.title) return t.title;
+    const f = TITLES[t.habit];
+    return f && t.to != null ? f(t.to) : H(t).name;
   }
   // What the card says about progress: "0 / 5 km". Empty for a task that is simply done or not.
   function progressText(t, day, v) {
@@ -389,6 +428,72 @@ const E66 = (() => {
     }
     return away ? n : n + (P.carry || 0);
   }
+  // ----- the road -----
+  // An arc with `ch` is a road. `ch` lists the day each of its chapters began on: the first is where the road begins
+  // (day 1, or later in a Hold that turned into a Climb), and every next one is the day after a boss fell. Where a day
+  // stands in its chapter is counted and never stored: the days kept before it since the chapter began, each one a
+  // step, up to the boss's place. There the chapter waits until its boss has fallen.
+  const onRoad = P => !!P && Array.isArray(P.ch) && P.ch.length > 0;
+  const chapterOf = (P, day) => { let c = 0; while (c + 1 < P.ch.length && P.ch[c + 1] <= day) c++; return c; };
+  // The day a chapter's boss fell on, 0 while the chapter is open. The tenth falls on the day the arc is graduated.
+  const chapterEnd = (P, c) => (c + 1 < P.ch.length ? P.ch[c + 1] - 1 : P.grad && c === CHAPTERS - 1 ? P.len : 0);
+  const bossOf = c => Object.assign({}, D.BOSSES[c], { n: c + 1, day: null });
+  // Where `day` stands on the road, or null off it. `chapter` and `chapters`; `at`, its place in the chapter (1 to
+  // PLACES, the last the boss's) and `left`, the steps between it and the boss; `step`, its number on the whole road;
+  // `from`, the chapter's first day, and `end`, the day its boss fell on (0 while it stands); `tries`, the kept days
+  // spent at the boss's place before this one without beating it, and `mark`, the share of the chapter's work it asks
+  // on this day. `over` once the road is walked.
+  function road(S, day) {
+    const P = S.program;
+    if (!onRoad(P) || day < P.ch[0]) return null;
+    const c = chapterOf(P, day), from = P.ch[c], end = chapterEnd(P, c), over = !!end && day > end;
+    let k = 0;
+    for (let d = from; d < day; d++) if (keptRaw(S, d) === true) k++;
+    // A chapter walked in exactly its seven days had a step on each of them: so had a week of the calendar this road
+    // took over (`toRoad`), whatever was kept in it.
+    const at = end && end - from === PLACES - 1 ? Math.min(day - from, PLACES - 1) : Math.min(k, PLACES - 1);
+    const atBoss = at === PLACES - 1, tries = atBoss ? Math.max(0, k - (PLACES - 1)) : 0;
+    return { c, chapter: c + 1, chapters: CHAPTERS, from, end, at: at + 1, places: PLACES, left: PLACES - 1 - at, step: over ? LEN : c * PLACES + at + 1, steps: LEN, made: over ? LEN : c * PLACES + at,
+      atBoss, tries, mark: Math.max(MARK_MIN, Math.round((BOSS_AT - TIRE * tries) * 100) / 100), boss: bossOf(c), over };
+  }
+  // The steps made by the end of `day`.
+  const made = (S, day) => { const r = road(S, day + 1); return r ? r.made : 0; };
+  // Which of the road's days up to `upTo` were steps, by day number.
+  function stepDays(S, upTo) {
+    const P = S.program, out = [];
+    let c = 0, k = 0;
+    for (let d = P.ch[0]; d <= upTo; d++) {
+      while (c + 1 < P.ch.length && P.ch[c + 1] <= d) { c++; k = 0; }
+      const end = chapterEnd(P, c), ok = keptRaw(S, d) === true;
+      out[d] = !!end && end - P.ch[c] === PLACES - 1 ? d <= end : ok && (k < PLACES - 1 || d === end);
+      if (ok) k++;
+    }
+    return out;
+  }
+  // A road's last day follows its days: the days closed so far, and a day for each step still to make.
+  function relen(S) {
+    const P = S.program;
+    if (!onRoad(P)) return;
+    const base = Math.max(P.settled || 0, P.ch[0] - 1);
+    P.len = clamp(base + LEN - made(S, base), 1, FAR);
+  }
+  // A chapter ends on `day`: its boss has fallen (or, without Character Mode, its last step is made). The next chapter
+  // begins tomorrow and every goal steps up a rung. The tenth chapter ends the road: the arc is graduated there and
+  // then, and its keepsake is made.
+  function endChapter(S, day, now, ev) {
+    const P = S.program, c = chapterOf(P, day);
+    if (chapterEnd(P, c)) return;
+    if (c < CHAPTERS - 1) {
+      P.ch.push(day + 1);
+      for (const t of P.tasks) if (!t.end && t.up) t.up.push(day + 1);
+      ev.push({ type: 'chapter', n: c + 2, day });
+    } else if (!S.sample) {
+      P.grad = dayKey(now); P.len = day;
+      keepsake(S, now);
+      ev.push({ type: 'graduate', arc: P.arc || 1, hold: false });
+    }
+  }
+
   // ----- the streak of one task -----
   // Each task keeps its own streak: how many of its own days in a row it was done. Its days are the days it is on the board:
   // every day for a daily task, its weekdays for one that runs three times a week, under the plan each day had. A day it is
@@ -505,9 +610,10 @@ const E66 = (() => {
         if (taskMark(n) && en.mk !== n) { en.mk = n; ev.push({ type: 'taskMark', id: e.id, n }); }
         else if (b && !b.cur && b.n >= 3 && n === b.n + 1 && !en.nb) { en.nb = 1; ev.push({ type: 'taskBest', id: e.id, n, was: b.n }); }
       }
-      // The last day of an arc kept: the arc is graduated there and then, and its keepsake is made.
+      // The last day of a Hold arc kept: the arc is graduated there and then, and its keepsake is made. A road is
+      // graduated when its tenth boss falls (`endChapter`).
       const P = S.program;
-      if (!S.sample && !P.grad && !P.cut && t === P.len && keptRaw(S, t) === true) { P.grad = dayKey(now); keepsake(S, now); ev.push({ type: 'graduate', arc: P.arc || 1, hold: !!P.hold }); }
+      if (!S.sample && !onRoad(P) && !P.grad && !P.cut && t === P.len && keptRaw(S, t) === true) { P.grad = dayKey(now); keepsake(S, now); ev.push({ type: 'graduate', arc: P.arc || 1, hold: !!P.hold }); }
     }
     earn(S, now, ev);
     const L1 = level(S.xp).n;
@@ -580,11 +686,14 @@ const E66 = (() => {
   }
 
   // ----- ratings -----
-  // Every completion is worth its difficulty, shared between the stats its habit feeds.
+  // Every completion is worth its difficulty, shared between the stats its habit feeds. The work of an arc is the work
+  // of all its boards. On a road those are the boards of its steps: a day the road waited on is no step, so its board
+  // is not part of the road's work, though whatever was done on it counts as done.
   function points(S, onlyDone) {
     const out = { dis: 0, foc: 0, str: 0, con: 0, wis: 0 }, P = S.program;
     if (!P) return out;
-    for (let d = 1; d <= P.len; d++) for (const t of tasksOn(S, d)) {
+    const steps = !onlyDone && onRoad(P) ? stepDays(S, P.settled) : null;
+    for (let d = 1; d <= P.len; d++) if (!steps || d > P.settled || steps[d]) for (const t of tasksOn(S, d)) {
       if (onlyDone) { const e = entry(S, d, t.id); if (!e || !e.done) continue; }
       const st = H(t).stat || { dis: 1 }, diff = sched(t, d).diff;
       for (const k of Object.keys(st)) out[k] += diff * st[k];
@@ -607,7 +716,7 @@ const E66 = (() => {
     for (const s of D.STATS) {
       const room = later ? (99 - base[s.id]) * .5 : 64;
       const cap = Math.min(99, base[s.id] + Math.round(room * Math.min(1, Math.sqrt(all[s.id] / 170))));
-      out[s.id] = Math.round(base[s.id] + (cap - base[s.id]) * (all[s.id] ? got[s.id] / all[s.id] : 0));
+      out[s.id] = Math.round(base[s.id] + (cap - base[s.id]) * (all[s.id] ? Math.min(1, got[s.id] / all[s.id]) : 0));
     }
     if (when === 'now') { const g = gearBonus(S); for (const k of Object.keys(g)) out[k] = Math.min(99, out[k] + g[k]); }
     return out;
@@ -636,9 +745,10 @@ const E66 = (() => {
       if (r.note && r.note.trim()) c.journal++;
       if (r.mood) c.mood++;
     }
-    // The last day of an arc counts as the last day of week ten, whatever length the arc was begun at.
-    const pl = S.program ? S.program.len : 0, la = S.program ? Math.min(lastActive(S), pl) : 0;
-    c.day = Math.max(S.life.day, la >= pl && pl ? Math.max(pl, LEN) : la);
+    // How far the player has come: the steps made on a road, the days of an arc by the calendar. The last day of such
+    // an arc counts as the last day of week ten, whatever length the arc was begun at.
+    const P = S.program, pl = P ? P.len : 0, la = P ? Math.min(lastActive(S), pl) : 0;
+    c.day = Math.max(S.life.day, onRoad(P) ? made(S, Math.min(Math.max(1, today(S, now)), lastDay(P))) : la >= pl && pl ? Math.max(pl, LEN) : la);
     c.streak = S.best; c.level = level(S.xp).n;
     c.focus = S.tools.focus.length; c.calm = S.tools.calm.length; c.lift = S.tools.lifts.length; c.books = Object.keys(S.tools.books).length;
     c.kills = S.hero.kills + S.hero.bosses; c.bosses = S.hero.bosses; c.cards = Object.keys(S.deck).length;
@@ -655,45 +765,91 @@ const E66 = (() => {
   }
 
   // ----- Character Mode -----
-  // The bosses of an arc and the day each one stands on: the last day of every week, and the last boss on the last day of
-  // the arc (which is the same day, except in an arc that kept the old length). A Hold arc has shadows only: its weeks
-  // end without a boss.
-  const bosses = P => D.BOSSES.map((b, i) => Object.assign({}, b, { n: i + 1, day: i < D.BOSSES.length - 1 ? Math.min((i + 1) * 7, P.len - 1) : P.len }));
-  // Where a day stands in its arc, for the screens: its week and how many weeks the arc has, and in a Climb or a first
-  // arc the boss that week ends with and the days left until it (0 on its day). The screens count an arc in weeks and
-  // bosses and never in a total of days.
-  function place(P, day) {
-    const weeks = Math.ceil(P.len / 7), week = clamp(Math.ceil(day / 7), 1, weeks), b = P.hold ? null : bosses(P).find(x => x.day >= day) || null;
-    return { week, weeks, boss: b, left: b ? b.day - day : null };
+  // Every day has a foe. On a road it is a shadow on the way and the chapter's boss at the boss's place, for as many
+  // days as the boss stands. A Hold arc has shadows only: its weeks end without a boss. An arc by the calendar that is
+  // no Hold (a graduated arc from before the road, on its last day) has its bosses on the last day of every week.
+  const calBosses = P => D.BOSSES.map((b, i) => Object.assign({}, b, { n: i + 1, day: i < D.BOSSES.length - 1 ? Math.min((i + 1) * 7, P.len - 1) : P.len }));
+  // The ten bosses as they stand on `day`: `st` is 'won', 'lost' (it got away, in a week of the calendar), 'now' (the
+  // player stands before it today) or 'next', and `day` the day it fell or got away on, or stands on today.
+  function bosses(S, day) {
+    const P = S.program;
+    if (!P || P.hold) return [];
+    const won = d => !!(S.days[d] && S.days[d].won);
+    if (!onRoad(P)) return calBosses(P).map(b => Object.assign(b, { st: won(b.day) ? 'won' : b.day < day ? 'lost' : b.day === day ? 'now' : 'next' }));
+    const r = road(S, clamp(day, P.ch[0], P.len));
+    return D.BOSSES.map((x, c) => {
+      const end = chapterEnd(P, c), b = bossOf(c);
+      if (end && end <= day) return Object.assign(b, { day: end, st: !P.char || won(end) ? 'won' : 'lost' });
+      return Object.assign(b, { st: r && r.c === c && r.atBoss ? 'now' : 'next', day: r && r.c === c && r.atBoss ? day : null });
+    });
+  }
+  // Where a day stands in its arc, for the screens. On a road: what `road` answers, with `road: true`. Otherwise its
+  // week and how many weeks the arc has, and off a Hold the boss that week ends with and the days left until it.
+  function place(S, day) {
+    const P = S.program, r = road(S, day);
+    if (r) return Object.assign({ road: true }, r);
+    const weeks = Math.ceil(P.len / 7), week = clamp(Math.ceil(day / 7), 1, weeks), b = P.hold ? null : calBosses(P).find(x => x.day >= day) || null;
+    return { road: false, week, weeks, boss: b, left: b ? b.day - day : null };
   }
   const foe = (S, day) => {
-    const b = S.program && S.program.hold ? null : bosses(S.program).find(x => x.day === day);
+    const P = S.program, r = road(S, day);
+    const b = r ? (r.atBoss ? r.boss : null) : P && !P.hold ? calBosses(P).find(x => x.day === day) : null;
     return b ? Object.assign({ boss: true }, b) : Object.assign({ boss: false }, D.SHADOWS[Math.floor(rnd(S.seed, day, 3) * D.SHADOWS.length)]);
   };
+  // The work of one day, by difficulty: [done, due].
+  function work(S, day) {
+    let got = 0, all = 0;
+    for (const t of tasksOn(S, day)) { const w = sched(t, day).diff; all += w; const e = entry(S, day, t.id); if (e && e.done) got += w; }
+    return [got, all];
+  }
   function ratio(S, from, to) {
     let got = 0, all = 0;
-    for (let d = Math.max(1, from); d <= to; d++) for (const t of tasksOn(S, d)) { const w = sched(t, d).diff; all += w; const e = entry(S, d, t.id); if (e && e.done) got += w; }
+    for (let d = Math.max(1, from); d <= to; d++) { const w = work(S, d); got += w[0]; all += w[1]; }
     return all ? got / all : 0;
   }
-  // The shadow of the day falls when three quarters of the day's work is done. A boss looks at the whole week, and
-  // however strong the week was it needs one last hit on its own day: a task done there.
+  // How a chapter's work stands against its boss on `day`: everything done since the chapter began, over the work of
+  // its seven boards. Those are the boards of its first seven kept days; while fewer than seven are behind, `day`
+  // stands for the next one and the rest are taken to be like the ones so far. So a boss that stands keeps its wounds:
+  // every further day adds to what is done and nothing to what is asked.
+  function siege(S, day) {
+    const r = road(S, day);
+    if (!r) return null;
+    let got = 0, all = 0, n = 0;
+    for (let d = r.from; d <= day; d++) {
+      const w = work(S, d);
+      got += w[0];
+      if (n < PLACES && w[1] && (d === day || keptRaw(S, d) === true)) { all += w[1]; n++; }
+    }
+    if (n && n < PLACES) all = all * PLACES / n;
+    return { ratio: all ? got / all : 0, mark: r.mark, tries: r.tries, boards: n };
+  }
+  // The shadow of the day falls when three quarters of the day's work is done. A boss of the road looks at its whole
+  // chapter (`siege`) and falls on a day that is kept: however strong the chapter was, it needs that day's two tasks.
+  // A boss by the calendar looks at its week and needs one task on its day.
   function battle(S, day) {
-    const f = foe(S, day), r = f.boss ? ratio(S, day - 6, day) : ratio(S, day, day), at = f.boss ? BOSS_AT : KILL_AT;
-    const won = !!(S.days[day] && S.days[day].won), floor = f.boss && !doneCount(S, day) ? LAST_HIT : 0;
-    return { foe: f, ratio: r, hp: won ? 0 : Math.max(floor, Math.round(100 - (r / at) * 100)), won, at };
+    const f = foe(S, day), won = !!(S.days[day] && S.days[day].won), g = f.boss ? siege(S, day) : null;
+    const r = g ? g.ratio : f.boss ? ratio(S, day - 6, day) : ratio(S, day, day), at = g ? g.mark : f.boss ? BOSS_AT : KILL_AT;
+    const floor = !f.boss ? 0 : g ? (keptRaw(S, day) === true ? 0 : LAST_HIT) : doneCount(S, day) ? 0 : LAST_HIT;
+    return { foe: f, ratio: r, hp: won ? 0 : Math.max(floor, Math.round(100 - (r / at) * 100)), won, at, tries: g ? g.tries : 0 };
   }
   function power(S) { return level(S.xp).n * 10 + D.SLOTS.reduce((n, s) => { const g = D.GEAR.find(x => x.id === S.hero.on[s.id]); return n + (g ? g.n * 5 : 0); }, 0); }
+  // What a foe leaves behind. A boss: a piece of its tier (the last boss, the second half of the road, the first half).
+  // A shadow: now and then a common piece, and past the twentieth step a better one at times.
   function drop(S, day, boss) {
+    const P = S.program, r = road(S, day);
     let tier = 0;
-    if (boss) tier = day >= S.program.len ? 4 : day >= S.program.len / 2 ? 3 : 2;       // the last boss, the second half, the first half
-    else { const r = rnd(S.seed, day, 9); tier = r < .08 && day > 20 ? 2 : r < .33 ? 1 : 0; }
+    if (boss) tier = r ? (r.c >= CHAPTERS - 1 ? 4 : r.c >= CHAPTERS / 2 - 1 ? 3 : 2) : day >= P.len ? 4 : day >= P.len / 2 ? 3 : 2;
+    else { const x = rnd(S.seed, day, 9); tier = x < .08 && (r ? r.step : day) > 20 ? 2 : x < .33 ? 1 : 0; }
     if (!tier) return null;
     const pool = D.GEAR.filter(g => g.tier === tier && !S.hero.gear.includes(g.id));
     return pool.length ? pool[Math.floor(rnd(S.seed, day, 11) * pool.length)] : null;
   }
   function strike(S, day, now, ev) {
     const P = S.program;
-    if (!P.char || day < 1 || day > lastDay(P)) return;
+    if (day < 1 || day > lastDay(P)) return;
+    const r = road(S, day);
+    // Without Character Mode a chapter has no boss: the kept day at its last place ends it.
+    if (!P.char) { if (r && r.atBoss && !r.end && keptRaw(S, day) === true) endChapter(S, day, now, ev); return; }
     const b = battle(S, day);
     if (b.won || b.hp > 0) return;
     rec(S, day).won = now;
@@ -702,7 +858,8 @@ const E66 = (() => {
     gain(S, xp, dayKey(now));
     const g = drop(S, day, b.foe.boss);
     if (g) { S.hero.gear.push(g.id); const cur = D.GEAR.find(x => x.id === S.hero.on[g.slot]); if (!cur || cur.n < g.n) S.hero.on[g.slot] = g.id; }
-    ev.push({ type: 'kill', foe: b.foe, xp, gear: g });
+    ev.push({ type: 'kill', foe: b.foe, xp, gear: g, tries: b.tries });
+    if (b.foe.boss && r) endChapter(S, day, now, ev);
   }
   function equip(S, id) { const g = D.GEAR.find(x => x.id === id); if (g && S.hero.gear.includes(id)) S.hero.on[g.slot] = id; }
 
@@ -731,7 +888,7 @@ const E66 = (() => {
     S.past.push({ id: P.id, start: P.start, end: dayKey(now), why, day, arc: P.arc || 1, hold: !!P.hold, paused: pausedDays(P), tasks: c.tasks - S.life.tasks, perfect: c.perfect - S.life.perfect, best: S.best, hard: P.hard, habits: P.tasks.filter(t => !t.end).length, journal });
     const tl = Object.assign({}, S.life.tasks2 || {}), now_ = tallies(S);
     for (const k of Object.keys(now_)) { const x = tl[k] || { n: 0, amt: 0 }; tl[k] = { n: x.n + now_[k].n, amt: snap(x.amt + now_[k].amt, .001) }; }
-    S.life = { tasks: c.tasks, perfect: c.perfect, journal: c.journal, mood: c.mood, habit: c.habit, day: Math.max(S.life.day, day), tasks2: tl };
+    S.life = { tasks: c.tasks, perfect: c.perfect, journal: c.journal, mood: c.mood, habit: c.habit, day: Math.min(LEN, Math.max(S.life.day, onRoad(P) ? made(S, day) : day)), tasks2: tl };
   }
   // A run that starts again keeps its tasks, but the plans of its old days, its raises, its pauses and its streak belong
   // to the old run.
@@ -741,9 +898,11 @@ const E66 = (() => {
     S.days = {}; P.id = 'p' + now.toString(36); P.start = dayKey(now); P.late = lateStart(now); P.settled = 0; P.pass = 0; P.marks = {}; P.finished = null;
     P.carry = 0; P.cut = 0; P.gaps = []; P.back = null; P.next = null;
     P.len = LEN; P.grad = null;                                    // a run that starts again is a whole arc that nobody has graduated yet
-    for (const t of P.tasks) { delete t.was; delete t.ups; delete t.ease; }
+    P.ch = P.hold ? null : [1];                                    // and, unless it is a Hold, a road from its first step
+    for (const t of P.tasks) { delete t.was; delete t.ups; delete t.ease; if (P.ch) t.up = []; else delete t.up; }
   }
-  // Hard Mode: a day that did not keep the streak costs the one pass, and after that the run starts over at Day 1.
+  // Hard Mode: a day that did not keep the streak costs the one pass, and after that the run starts over: on a road, at
+  // its first step.
   function hardReset(S, now, ev, day) {
     const P = S.program;
     archive(S, now, 'hard');
@@ -766,11 +925,12 @@ const E66 = (() => {
     return goal >= cap ? goal : Math.min(cap, Math.max(goal + round, snap(goal * CLIMB, round)));
   }
   // A task as the next arc takes it: open from Day 1, starting at what it asked on the last day. Held, it stays there;
-  // climbed, it steps up week by week to its new goal.
+  // climbed, it steps up boss by boss to its new goal.
   function arcTask(t, hold, end) {
     const n = {};
-    for (const k of Object.keys(t)) if (!['was', 'ups', 'ease', 'end', 'start'].includes(k)) n[k] = Array.isArray(t[k]) ? t[k].slice() : isObj(t[k]) ? Object.assign({}, t[k]) : t[k];
+    for (const k of Object.keys(t)) if (!['was', 'ups', 'ease', 'end', 'start', 'up'].includes(k)) n[k] = Array.isArray(t[k]) ? t[k].slice() : isObj(t[k]) ? Object.assign({}, t[k]) : t[k];
     n.start = 1;
+    if (!hold) n.up = [];
     const goal = target(Object.assign({}, t, { ease: null }), end);
     if (goal != null) { n.from = goal; n.to = hold ? goal : climbTo(t, goal); }
     return n;
@@ -826,7 +986,7 @@ const E66 = (() => {
     archive(S, now, 'done');
     S.base = bars;
     const arc = (P.arc || 1) + 1, auto = !!opt.auto;
-    S.program = { id: 'p' + now.toString(36) + 'a' + arc, start: from, late: auto || (from === dayKey(now) && lateStart(now)), len: LEN, hard: P.hard, char: P.char, tasks, settled: 0, pass: 0, fails: 0, resets: 0, marks: {}, finished: null, n: 0,
+    S.program = { id: 'p' + now.toString(36) + 'a' + arc, start: from, late: auto || (from === dayKey(now) && lateStart(now)), len: LEN, ch: opt.hold ? null : [1], hard: P.hard, char: P.char, tasks, settled: 0, pass: 0, fails: 0, resets: 0, marks: {}, finished: null, n: 0,
       arc, hold: !!opt.hold, auto, held: 0, week: opt.hold && P.hold ? ((P.week || 0) + end) % 7 : 0, grad: null, carry, before: (P.before || 0) + end, cut: 0, gaps: [], back: null, next: null };
     S.days = {};
   }
@@ -838,11 +998,12 @@ const E66 = (() => {
   }
   // What the player can choose today: 'auto' in the first week of a Hold that began by itself (Hold, Climb, or new
   // questions, all in place, streak and all), 'last' on the last day of an arc (the next arc then starts tomorrow), or
-  // 'chosen' once that is decided.
+  // 'chosen' once that is decided. The last day of a road is the day its tenth boss fell.
   function choice(S, now) {
     const P = S.program; if (!P || S.sample) return null;
     const t = today(S, now);
     if (P.auto && t >= 1 && t <= 7) return 'auto';
+    if (onRoad(P) && !P.grad) return null;                         // a road ends when its tenth boss has fallen, on that day
     if (t === P.len && !P.cut) return P.next ? 'chosen' : 'last';
     return null;
   }
@@ -858,11 +1019,11 @@ const E66 = (() => {
     if (P.auto && t >= 1 && t <= 7) {
       P.auto = false;
       if (o.keep) { for (const x of live) if (!o.keep.includes(x.id)) dropTask(S, x, t); syncClear(S, t); }
-      if (!o.hold) { P.hold = false; P.held = t - 1; for (const x of P.tasks) if (!x.end && x.from != null) x.to = climbTo(x, x.from); }
+      if (!o.hold) { P.hold = false; P.held = t - 1; P.ch = [t]; for (const x of P.tasks) { x.up = []; if (!x.end && x.from != null) x.to = climbTo(x, x.from); } relen(S); }
       return act(S, now, ev => ev.push({ type: 'arc', arc: P.arc, hold: o.hold, carry: P.carry || 0, was: null, here: true }));
     }
     if (P.hold && !o.hold && t >= 1 && t <= P.len) { P.cut = t; P.next = o; return [{ type: 'next', hold: false, day: t }]; }
-    if (t < lastDay(P)) return [];
+    if (t < lastDay(P) || (onRoad(P) && !P.grad)) return [];
     if (t === lastDay(P)) { P.next = o; return [{ type: 'next', hold: o.hold, day: t }]; }
     const carry = t === lastDay(P) + 1 ? streak(S, lastDay(P), true) : 0;
     const was = { arc: P.arc || 1, hold: !!P.hold };
@@ -921,12 +1082,14 @@ const E66 = (() => {
     P.gaps.push({ from, to, why: 'away' });
     P.gaps.sort((a, b) => (a.from < b.from ? -1 : 1));
     P.settled = Math.min(P.settled, last);
+    relen(S);
     P.back = null;
     for (const tk of P.tasks) delete tk.ease;
     if (!again) {
       const ids = easiest(S, day), step = Math.max(1, Math.ceil((ids.length - 3) / (BACK - 1)));
-      P.back = { from: day, to: Math.min(end, day + Math.ceil(Math.max(0, ids.length - 3) / step) - 1), step, ids };
-      for (const tk of P.tasks) if (!tk.end) tk.ease = { from: day, to: Math.min(end, day + 6), at: Math.max(1, last), light: Math.max(day, P.back.to) };
+      const end1 = lastDay(P);
+      P.back = { from: day, to: Math.min(end1, day + Math.ceil(Math.max(0, ids.length - 3) / step) - 1), step, ids };
+      for (const tk of P.tasks) if (!tk.end) tk.ease = { from: day, to: Math.min(end1, day + 6), at: Math.max(1, last), light: Math.max(day, P.back.to) };
     }
     ev.push({ type: 'back', day, away: t - 1 - last, again, ids: P.back ? P.back.ids.slice(0, 3) : [] });
   }
@@ -952,13 +1115,18 @@ const E66 = (() => {
   function settleArc(S, now, ev) {
     const P = S.program;
     welcomeBack(S, now, ev);
-    const t = today(S, now), end = lastDay(P);
+    const t = today(S, now);
     let reset = false;
-    for (let d = P.settled + 1; d <= Math.min(t - 1, end); d++) {
-      const r = rec(S, d), k = kept(S, d), n = tasksOn(S, d).length;
+    // A road's last day moves out with every day that closes without a step, so the end is read again each time.
+    for (let d = P.settled + 1; d <= Math.min(t - 1, lastDay(P)); d++) {
+      const r = rec(S, d), k = kept(S, d), n = tasksOn(S, d).length, f = P.char && n && !r.won ? foe(S, d) : null;
+      // A shadow that was not beaten is gone with its day. A boss of the road stays: a kept day spent before it was a
+      // try, and it asks a little less at the next one.
+      if (f && !(f.boss && onRoad(P))) ev.push({ type: 'escaped', day: d, foe: f, ratio: battle(S, d).ratio });
+      else if (f && keptRaw(S, d) === true) { const b = battle(S, d); ev.push({ type: 'stands', day: d, foe: f, ratio: b.ratio, tries: b.tries + 1, mark: Math.max(MARK_MIN, Math.round((BOSS_AT - TIRE * (b.tries + 1)) * 100) / 100) }); }
       r.closed = 1; P.settled = d;
+      relen(S);
       taskBest(S, d, true);
-      if (P.char && n && !r.won) ev.push({ type: 'escaped', day: d, foe: foe(S, d), ratio: battle(S, d).ratio });
       if (k === false) {
         // The latest missed day can still be mended today, outside Hard Mode.
         ev.push({ type: 'missed', day: d, done: doneCount(S, d), of: n, mend: d === t - 1 && mendable(S, t) });
@@ -969,6 +1137,7 @@ const E66 = (() => {
         }
       } else if (k === true) P.fails = 0;
     }
+    const end = lastDay(P);
     if (reset || t <= end) return false;
     // The arc is over. The next one starts the day after its last day, with the streak: the one chosen, or else a Hold
     // that begins by itself and can still be changed in its first week. `quiet` when the last week went unplayed.
@@ -1007,6 +1176,7 @@ const E66 = (() => {
       if (kind === 'count') { t.unit = String(what.unit || 'times').slice(0, 8); t.from = t.to = Math.max(1, Number(what.goal) || 1); t.round = 1; t.step = Math.max(1, Math.round(t.to / 10)); }
     }
     t.start = day;
+    if (onRoad(P)) t.up = P.ch.slice(1).map(d => Math.max(d, day));  // on a road it joins on the rung the chapter stands on
     P.tasks.push(t);
     syncClear(S, day);
     return t;
@@ -1274,7 +1444,7 @@ const E66 = (() => {
     return S;
   }
 
-  return { LEN, WEEKS, DAY, XP, CLEAR, DIFF, FREQ_DAYS, MILESTONES, markXp, nextMark, CLIMB, AWAY, BACK, MEND, PAUSE_MIN, PAUSE_MAX, PAUSE_ARC, D, dayKey, addDays, diffDays, dayStart, noon, rnd, hash, clock, span, num, fresh, load, backup, baseRating, suggest, makeTask, buildProgram, begin, task, today, dateOf, weekdayOf, tasksOn, target, title,
+  return { LEN, WEEKS, CHAPTERS, PLACES, TIRE, MARK_MIN, BOSS_AT, KILL_AT, DAY, XP, CLEAR, DIFF, FREQ_DAYS, MILESTONES, markXp, nextMark, CLIMB, AWAY, BACK, MEND, PAUSE_MIN, PAUSE_MAX, PAUSE_ARC, D, dayKey, addDays, diffDays, dayStart, noon, rnd, hash, clock, span, num, fresh, load, backup, baseRating, suggest, makeTask, buildProgram, begin, task, today, dateOf, weekdayOf, tasksOn, target, title, topTitle, rung, onRoad, road, made, siege,
     progressText, freqText, H, entry, status, doneCount, allDone, kept, streak, taskStreak, taskFacts, taskMark, tkey, level, need, complete, setAmount, addAmount, undo, skip, unskip, setMood, setNote, ratings, overall, klass, counts, achievements,
     bosses, place, foe, battle, power, equip, gearBonus, settle, lastActive, leaveHard, restart, canEdit, lastDay, keptRaw, restDay, holding, blockStart, repaired, mendable, mendNeed, mendUsed, fullBoard, paused, pauseOf, planned, pausedDays, pauseLeft, canPause, pause, resume, resumeOn,
     ceiling, climbTo, climbs, keepsake, seeKeep, choice, choose, unchoose, easiest, played, inBack, addTask, removeTask, editTask, setPic, setMine, MY_LEN, seasonId, monthName, seasonXp, tier, joinSeason, board, myCode, readCode, addFriend, card, drawCard,
