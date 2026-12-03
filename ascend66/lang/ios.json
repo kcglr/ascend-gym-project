@@ -2,5 +2,9 @@
 "tr": {
 "camera": "Better by Day, günlüğün için fotoğraf çektiğinde kamerayı kullanır.",
 "photos": "Better by Day, günlüğün için bir fotoğraf seçtiğinde fotoğraflarını açar."
+},
+"es": {
+"camera": "Better by Day usa la cámara cuando tomas una foto para tu diario.",
+"photos": "Better by Day abre tus fotos cuando eliges una para tu diario."
 }
 }

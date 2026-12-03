@@ -135,17 +135,46 @@ function dataTexts() {
       const shut = async () => { await page.keyboard.press('Escape'); await rest(); };
       return { ctx, page, lacks, errors, rest, act, back, shut };
     }
-    // What does not fit: a text on one line that is wider than its box, anywhere on the screen as it stands.
+    // What does not fit: a text on one line that is wider than its box or cut with an ellipsis, a word of the tab
+    // bar wider than its tab, and a text pushed off the side of the screen, anywhere on the screen as it stands. Each is named by its place and its kind, so
+    // what English itself cuts (a long task title) is known and not held against a language.
     const cramped = page => page.evaluate(() => {
       const out = [];
       for (const el of document.querySelectorAll('button, .seg, .pill, .tag, .lab, .eyebrow, .tab, .stone, h1, h2, h3, b, small, em, span, p')) {
-        const cs = getComputedStyle(el); if (cs.whiteSpace !== 'nowrap' || cs.overflow === 'visible' && !el.closest('button')) continue;
-        const r = el.getBoundingClientRect(); if (!r.width || !r.height || r.bottom < 0 || r.top > innerHeight) continue;
-        if (cs.textOverflow === 'ellipsis' || el.closest('[data-l10n-off]')) continue;
-        if (el.scrollWidth > el.clientWidth + 1) out.push((el.className || el.nodeName) + ': ' + el.textContent.trim().slice(0, 50));
+        const cs = getComputedStyle(el), r = el.getBoundingClientRect();
+        if (!r.width || !r.height || r.bottom < 0 || r.top > innerHeight || el.closest('[data-l10n-off]')) continue;
+        const name = (el.className && String(el.className).split(' ')[0]) || el.nodeName, said = el.textContent.trim().slice(0, 50);
+        if (el.parentElement && el.parentElement.classList.contains('nv')) { if (r.width > el.parentElement.clientWidth - 2) out.push(['nav word', said]); continue; }
+        if (r.right > innerWidth + 1 && r.left < innerWidth && !el.children.length && said) {   // pushed off the side of the screen
+          let a = el.parentElement, rolls = false;
+          for (; a && a !== document.body; a = a.parentElement) if (/auto|scroll/.test(getComputedStyle(a).overflowX)) { rolls = true; break; }
+          if (!rolls) { out.push([name + ' off the screen', said]); continue; }
+        }
+        if (cs.whiteSpace !== 'nowrap' || cs.overflow === 'visible' && !el.closest('button')) continue;
+        if (el.scrollWidth > el.clientWidth + 1) out.push([name + (cs.textOverflow === 'ellipsis' ? ' cut' : ''), said]);
       }
       return out;
     });
+    // The walk through the screens of the sample journey, the same for every language.
+    async function walk(lang) {
+      const s = await open({ lang, seen: true }), tight = [];
+      const look = async where => { for (const [kind, said] of await cramped(s.page)) tight.push([where + ' · ' + kind, said]); };
+      await look('welcome');
+      await s.act('obSample', 900); await s.rest(4300); await look('today');
+      await s.page.locator('.task-in').first().click(); await s.rest(); await look('task'); await s.shut();
+      await s.act('sheet:streak'); await look('streak'); await s.shut();
+      await s.act('sheet:add'); await look('add'); await s.act('sheet:add:custom'); await look('own task'); await s.shut();
+      await s.act('card', 1600); await s.rest(700); await look('card'); await s.shut();
+      for (const p of ['hero', 'rating', 'ach']) { await s.act('page:' + p); await look(p); await s.back(); }
+      await s.act('page:settings'); await look('settings');
+      for (const p of ['profile', 'tasks', 'voice', 'lang']) { await s.act('page:' + p); await look(p); await s.back(); }
+      await s.back();
+      for (const t of ['insight', 'journal', 'league', 'tools']) { await s.act('tab:' + t); await s.rest(500); await look(t); }
+      for (const p of ['focus', 'calm', 'lift', 'counter', 'books', 'lock', 'fuel']) { await s.act('page:' + p); await look(p); await s.back(); }
+      await s.ctx.close();
+      return { errors: s.errors, lacks: [...new Set(s.lacks)], tight };
+    }
+    const english = new Set((await walk('en')).tight.map(t => t[0]));
 
     await test('a Turkish phone opens the app in Turkish, and the choice can be changed and is kept', async () => {
       const s = await open({ locale: 'tr-TR' });
@@ -176,24 +205,10 @@ function dataTexts() {
     });
     for (const l of OFFERED) {
       await test(l.id + ': no English is left on the screens, and every label fits', async () => {
-        const s = await open({ lang: l.id, seen: true }), tight = [];
-        const look = async where => { for (const c of await cramped(s.page)) tight.push(where + ' · ' + c); };
-        await look('welcome');
-        await s.act('obSample', 900); await s.rest(4300); await look('today');
-        await s.page.locator('.task-in').first().click(); await s.rest(); await look('task'); await s.shut();
-        await s.act('sheet:streak'); await look('streak'); await s.shut();
-        await s.act('sheet:add'); await look('add'); await s.act('sheet:add:custom'); await look('own task'); await s.shut();
-        await s.act('card', 1600); await s.rest(700); await look('card'); await s.shut();
-        for (const p of ['hero', 'rating', 'ach']) { await s.act('page:' + p); await look(p); await s.back(); }
-        await s.act('page:settings'); await look('settings');
-        for (const p of ['profile', 'tasks', 'voice', 'lang']) { await s.act('page:' + p); await look(p); await s.back(); }
-        await s.back();
-        for (const t of ['insight', 'journal', 'league', 'tools']) { await s.act('tab:' + t); await s.rest(500); await look(t); }
-        for (const p of ['focus', 'calm', 'lift', 'counter', 'books', 'lock', 'fuel']) { await s.act('page:' + p); await look(p); await s.back(); }
-        assert.deepEqual(s.errors, []);
-        assert.deepEqual([...new Set(s.lacks)].slice(0, 15), [], 'texts shown in English');
-        assert.deepEqual([...new Set(tight)].slice(0, 15), [], 'labels wider than their box');
-        await s.ctx.close();
+        const w = await walk(l.id);
+        assert.deepEqual(w.errors, []);
+        assert.deepEqual(w.lacks.slice(0, 15), [], 'texts shown in English');
+        assert.deepEqual([...new Set(w.tight.filter(t => !english.has(t[0])).map(t => t.join(': ')))].slice(0, 15), [], 'labels wider than their box');
       });
     }
     // The opening's questions must not scroll (tests/ui.test.js checks the English ones): longer answers in
