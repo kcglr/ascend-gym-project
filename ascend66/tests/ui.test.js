@@ -437,7 +437,7 @@ async function test(name, fn) {
     assert.match(await page.textContent('.modal .mbox'), hard ? /A day fell short/ : /Yesterday can still count/);
     assert.deepEqual(await t.wide(), []);
     await t.modals();
-    assert.equal(await t.day(), 4);
+    assert.equal(await t.day(), 3, 'a missed day is not a step: the road waits on step 3');
     assert.equal(await t.streak(), hard ? 0 : 2, hard ? 'the streak is gone' : 'the streak stands while the day can be mended');
     assert.equal(await page.locator('.say .mend').count(), hard ? 0 : 1);
     const s = await t.saved();
@@ -574,14 +574,16 @@ async function test(name, fn) {
     await page.waitForFunction(k => JSON.parse(localStorage.getItem(k)).settings.shift > 0, KEY);
     await t.modals();
     await t.back();
-    assert.equal(await t.day(), 4);
+    assert.equal(await t.day(), 3, 'a day skipped with nothing done is not a step: the road waits');
+    assert.equal((await t.saved()).program.settled, 3, 'the day itself has moved on: day 3 is closed');
     assert.equal(await page.locator('[data-key="labbar"]').count(), 1, 'Today says that the clock is ahead');
     assert.notDeepEqual((await t.saved()).days, before.days);
     assert.ok(await page.evaluate(k => !!localStorage.getItem(k + '.lab'), KEY), 'the real save is kept aside');
     await page.reload();                                                   // the skip survives a reload, and so does the way back
     await page.waitForSelector('html.ready');
     await t.modals();
-    assert.equal(await t.day(), 4);
+    assert.equal(await t.day(), 3);
+    assert.equal((await t.saved()).program.settled, 3);
     await page.locator('[data-key="labbar"]').click();
     await page.waitForFunction(() => !document.querySelector('[data-key="labbar"]'));
     await t.modals();
