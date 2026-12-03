@@ -65,8 +65,19 @@ const langs = {}, langKeys = [];
       if (open !== shut) bad.push(l.id + ': "' + k.slice(0, 60) + '" opens ' + open + ' parts and closes ' + shut);
     }
   }
-  // A language is offered whole or not at all: every table that is begun holds every text the others hold.
-  for (const id of Object.keys(langs)) { const lack = langKeys.filter(k => !(k in langs[id])); if (lack.length) bad.push(id + ': ' + lack.length + ' texts the other languages have are missing, the first: "' + lack[0].slice(0, 60) + '"'); }
+  // A language is offered whole or not at all. The first table that is begun (Turkish, which the owner reads) says
+  // which texts the app has: every other table must hold each of them. A table may hold more: the lines of a text
+  // that another branch has reworded and that is not gathered yet. Those are left out of the page and named here.
+  const first = Object.keys(langs)[0];
+  if (first) {
+    langKeys.length = 0; langKeys.push(...Object.keys(langs[first]));
+    for (const id of Object.keys(langs)) {
+      const lack = langKeys.filter(k => !(k in langs[id]));
+      if (lack.length) bad.push(id + ': ' + lack.length + ' texts of lang/' + first + '.json are missing, the first: "' + lack[0].slice(0, 60) + '"');
+      const more = Object.keys(langs[id]).filter(k => !(k in langs[first])).length;
+      if (more) console.log('lang/' + id + '.json holds ' + more + ' texts that lang/' + first + '.json does not have (kept for a branch that is not gathered yet, left out of the page).');
+    }
+  }
   if (bad.length) throw new Error('language problems:\n  ' + bad.slice(0, 40).join('\n  ') + (bad.length > 40 ? '\n  and ' + (bad.length - 40) + ' more' : ''));
 }
 const dataBlock = (id, value) => '<script type="application/json" id="l10n-' + id + '">' + JSON.stringify(value).replace(/</g, '\\u003c') + '</script>';
@@ -83,6 +94,9 @@ for (const c of Object.values(D.CLASSES)) wanted.add(c.art);
 for (const b of D.BOOKS) wanted.add(b.art);
 for (const l of D.LIFTS) wanted.add(l.art);
 for (const n of Object.keys(D.EXTRA_ART).concat(D.CLASSIC_ART)) wanted.add(n);           // the painting picker of a task
+for (const a of D.ACH) wanted.add('a-' + a.id);                                         // the icon of each achievement
+for (const q of D.QUOTES) { const n = 'q-' + String(q.id + 1).padStart(2, '0'); wanted.add(n); wanted.add(n + '-s'); }   // the painting of each card, and its small copy
+for (const b of D.BOSSES) { wanted.add(b.art); wanted.add(b.art + '-s'); }                  // the painting of each boss, and its small copy
 for (const m of app.matchAll(/\bart\(\s*'([a-z0-9-]+)'/g)) wanted.add(m[1]);
 for (const n of wanted) if (!have.has(n)) problems.push('the page asks for assets/' + n + '.webp, which does not exist');
 for (const n of have) if (!wanted.has(n)) problems.push('assets/' + n + '.webp is not used by the page');

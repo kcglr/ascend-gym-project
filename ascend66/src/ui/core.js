@@ -123,6 +123,7 @@ const labSave = {
   peek() { try { const raw = localStorage.getItem(LAB); return raw ? E.load(raw) : null; } catch (e) { return null; } },
   take() { const s = labSave.peek(); labSave.drop(); return s; },
   drop() { try { localStorage.removeItem(LAB); } catch (e) {} },
+  set(k, v) { try { const raw = localStorage.getItem(LAB); if (!raw) return; const o = JSON.parse(raw); if (o && o.settings) { o.settings[k] = v; localStorage.setItem(LAB, JSON.stringify(o)); } } catch (e) {} },
 };
 // The save as it really is. While the Lab's clock is ahead that is the one kept aside, and it is the one a backup holds.
 const realSave = () => (S && S.settings.shift && labSave.peek()) || S;
@@ -284,21 +285,131 @@ function tone(f, at, dur, type, vol, fall) {
   } catch (e) {}
 }
 const run = (fs, gap, dur, type, vol) => fs.forEach((f, i) => tone(f, i * gap, dur, type, vol));
-// One voice: a touch is a sine (soft, a little falling), a reward a triangle, a refusal a saw.
+// A touch needs to arrive in a millisecond or two, which tone() cannot (it always swells for 12 ms), and a real click is
+// mostly a breath of noise with a short struck note under it. hiss, pip and puff make such sounds. All of it is still made
+// here, as it plays: no recording is used for any sound but the voices.
+// White noise, made once from a fixed seed: a tick is the same tick every time and on every phone. A quarter of a second.
+let nzb = null;
+function hiss(a) {
+  if (nzb && nzb.sampleRate === a.sampleRate) return nzb;
+  nzb = a.createBuffer(1, Math.round(a.sampleRate * .25), a.sampleRate);
+  const d = nzb.getChannelData(0); let s = 20261203;
+  for (let i = 0; i < d.length; i++) { s = (s * 48271) % 2147483647; d[i] = s / 1073741823.5 - 1; }
+  return nzb;
+}
+// One sound of several layers is made inside voice(): its layers share one moment (the clock is read once, so no layer starts
+// a few milliseconds after another) and one way out, which may be a gain of their own so the whole sound can be hushed.
+let snd = null;
+function voice(make, out) {
+  const a = audio(); if (!a) return null;
+  const was = snd; snd = { a, t: a.currentTime, out: out || a.destination };
+  try { make(snd); } catch (e) {}
+  snd = was; return a;
+}
+const sounding = () => { if (snd) return snd; const a = audio(); return a ? { a, t: a.currentTime, out: a.destination } : null; };
+// The level of one layer: silence, up to `vol` in `att` seconds, then down to nothing by `att + dec`.
+function shape(c, t, att, vol, dec) {
+  const g = c.a.createGain();
+  g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(vol, t + att); g.gain.exponentialRampToValueAtTime(.0001, t + att + dec);
+  g.connect(c.out); return g;
+}
+// A struck note. `f` is a number, [from, to, seconds] for a pitch that glides, or [from, to, seconds, then, seconds] for one that turns.
+function pip(at, type, f, att, vol, dec) {
+  const c = sounding(); if (!c) return;
+  try {
+    const o = c.a.createOscillator(), t = c.t + at; o.type = type;
+    if (Array.isArray(f)) { o.frequency.setValueAtTime(f[0], t); o.frequency.exponentialRampToValueAtTime(f[1], t + f[2]); if (f.length > 3) o.frequency.exponentialRampToValueAtTime(f[3], t + f[4]); }
+    else o.frequency.setValueAtTime(f, t);
+    o.connect(shape(c, t, att, vol, dec)); o.start(t); o.stop(t + att + dec + .02);
+  } catch (e) {}
+}
+// A breath of noise through one filter. For 'bandpass' q is a plain number; for 'lowpass' and 'highpass' it is decibels of
+// peak, so 0 means none.
+function puff(at, kind, fc, q, att, vol, dec) {
+  const c = sounding(); if (!c) return;
+  try {
+    const n = c.a.createBufferSource(), f = c.a.createBiquadFilter(), t = c.t + at; n.buffer = hiss(c.a); n.loop = true;
+    f.type = kind; f.Q.setValueAtTime(q, t); f.frequency.setValueAtTime(fc, t);
+    n.connect(f); f.connect(shape(c, t, att, vol, dec)); n.start(t); n.stop(t + att + dec + .02);
+  } catch (e) {}
+}
+// ----- the click of a touch -----
+// Eight voices, each a touch with a front edge (it arrives within 1 to 5 ms; the soft note before them took 12 and was heard
+// as a small "boop"). [name, what it is like, the recipe]. K scales a whole recipe, m moves every pitch, at delays it. As
+// written they are about equally loud on a phone's speaker and carry far less than a task tick. `low` marks the two whose
+// body sits low: their family stays higher, or a phone would lose it. The player's choice is settings.tap ('off' is no sound
+// at all, with a light tap to feel instead) and settings.tapVol its level.
+const TAPS = {
+  A: ['Pebble', 'A small stone set down. Dry, no pitch.', (K, m, at) => { puff(at, 'bandpass', 2600 * m, .9, .001, .089 * K, .018); pip(at, 'sine', [520 * m, 340 * m, .03], .002, .036 * K, .045); }],
+  B: ['Glass', 'A fingernail on a glass. Bright.', (K, m, at) => { pip(at, 'sine', 2093 * m, .001, .018 * K, .055); pip(at, 'sine', 5777 * m, .001, .009 * K, .022); puff(at, 'highpass', 7000, 0, .0005, .009 * K, .004); }],
+  C: ['Wood', 'A wooden block. Warm, friendly.', (K, m, at) => { pip(at, 'triangle', [880 * m, 830 * m, .025], .001, .035 * K, .04); pip(at, 'sine', 2390 * m, .001, .014 * K, .016); puff(at, 'bandpass', 1700 * m, 1.5, .0005, .035 * K, .008); }],
+  D: ['Pop', 'A soap bubble that rises. Playful.', (K, m, at) => { pip(at, 'sine', [440 * m, 980 * m, .035], .004, .043 * K, .055); pip(at, 'sine', [880 * m, 1960 * m, .035], .004, .0077 * K, .035); }, 'low'],
+  E: ['Drop', 'A drop of water. The most character.', (K, m, at) => { pip(at, 'sine', [1500 * m, 1050 * m, .012, 2100 * m, .05], .002, .016 * K, .095); }],
+  F: ['Felt', 'A damped key. Dark, the softest.', (K, m, at) => { pip(at, 'sine', [600 * m, 330 * m, .035], .003, .029 * K, .06); puff(at, 'lowpass', 1100 * m, 0, .001, .099 * K, .022); }, 'low'],
+  G: ['Chime', 'A tiny bell, two notes. Musical.', (K, m, at) => { pip(at, 'sine', 1047 * m, .0015, .014 * K, .13); pip(at, 'sine', 1568 * m, .0015, .007 * K, .085); }],
+  H: ['Detent', 'One notch of a fine dial. The shortest.', (K, m, at) => { puff(at, 'bandpass', 3600 * m, 1.2, .0005, .098 * K, .02); pip(at, 'sine', [1900 * m, 1500 * m, .012], .0008, .016 * K, .02); }],
+  note: ['Soft note', 'The click the app had before.', (K, m, at) => { tone(540 * m, at, .09, 'sine', .017 * K, .88); tone(1080 * m, at, .06, 'sine', .003 * K, .88); }],
+};
+const TAP_VOL = [[.63, 'Quiet'], [1, 'Normal'], [1.58, 'Present']];
+// Plain touches are silent unless the player picks a voice (kadir, 3 Dec 2026: "Silent taps, feel only"): a tap is felt,
+// and sound is kept for a task ticked, a level and a win.
+const tapId = () => (S && S.settings.tap) || 'off';
+// One touch in the chosen voice. Answers false when the player chose no sound.
+function touch(K, m, at) {
+  const id = tapId(); if (id === 'off') return false;
+  const v = TAPS[id] || TAPS.A, vol = S && S.settings.tapVol ? S.settings.tapVol : 1;
+  voice(() => v[2](K * vol, m, at || 0)); return true;
+}
+// One voice. A touch is the chosen click, and the other touches are the same object met another way: a step is lighter and
+// a little lower, a count firmer (a rep climbs through its ten, a set or a food sits a fifth up), an undo is two that fall a
+// fifth, the mirror of the task tick, which rises one. A reward is a triangle, a refusal a saw.
 const sfx = {
-  tap: () => { tone(540, 0, .09, 'sine', .017, .88); tone(1080, 0, .06, 'sine', .003, .88); },
+  // A silent tap is felt, unless the same touch asks for a haptic of its own a moment later (a switch, a pick): one touch, one tap.
+  tap: () => { if (touch(1, 1)) return; tapOwed = true; queueMicrotask(() => { if (tapOwed) buzz('select'); }); },
   done: () => { tone(660, 0, .09, 'triangle', .07); tone(990, .07, .18, 'triangle', .07); },
-  undo: () => tone(300, 0, .12, 'sine', .05),
+  undo: () => { const low = (TAPS[tapId()] || [])[3]; touch(.8, 1); touch(1, low ? .75 : .67, .075); },
   skip: () => { tone(280, 0, .1, 'sawtooth', .025); tone(210, .08, .16, 'sawtooth', .025); },
   clear: () => run([523, 659, 784, 1047, 1319], .09, .55, 'triangle', .07),
-  level: () => run([392, 523, 659, 784, 1047], .07, .6, 'square', .028),
+  // A new level, in three parts on the plate's own clock (levelUp in look.js): while the ring fills a chord stacks upward
+  // (G4, D5, G5, D6: fixed notes, no glide, so it builds without sounding like a slide whistle) over air that opens; at `hit`
+  // seconds the plate lands and the chord resolves (C5, G5, C6, with one thin metal partial); then the third arrives last as
+  // a shimmer, each note with a twin a hair sharp. With no time to build (hit under 0.4 s) there is no rise. Every fifth
+  // level is fuller and ends on three falling notes. It answers a function that hushes whatever of it has not sounded yet.
+  level: (big, hit) => {
+    let bus = null;
+    const a = voice(c => {
+      bus = c.a.createGain(); bus.connect(c.out); c.out = bus;
+      const H = hit || 0, t = c.t;
+      if (H >= .4) {
+        [[392, 0, .011], [587, .22, .011], [784, .4, .01], [1175, .54, .009]].forEach(([f, at, v]) => {
+          const o = c.a.createOscillator(), g = c.a.createGain(), s = t + at * H / .7;
+          o.frequency.setValueAtTime(f, s);
+          g.gain.setValueAtTime(0, s); g.gain.linearRampToValueAtTime(v, s + .09); g.gain.exponentialRampToValueAtTime(v * 1.5, t + H); g.gain.linearRampToValueAtTime(0, t + H + .08);
+          o.connect(g); g.connect(bus); o.start(s); o.stop(t + H + .1);
+        });
+        const n = c.a.createBufferSource(), f = c.a.createBiquadFilter(), g = c.a.createGain(); n.buffer = hiss(c.a); n.loop = true;
+        f.type = 'bandpass'; f.Q.setValueAtTime(1.2, t); f.frequency.setValueAtTime(900, t); f.frequency.exponentialRampToValueAtTime(5000, t + H);
+        g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(.003, t + .05); g.gain.exponentialRampToValueAtTime(.012, t + H); g.gain.linearRampToValueAtTime(0, t + H + .04);
+        n.connect(f); f.connect(g); g.connect(bus); n.start(t); n.stop(t + H + .06);
+      }
+      puff(H, 'bandpass', 1800, .7, .001, .06, .09); pip(H, 'sine', [220, 110, .12], .002, .03, .28);
+      pip(H, 'triangle', 523, .003, .065, .7); pip(H, 'triangle', 784, .003, .045, .6); pip(H, 'sine', 1047, .003, .035, .8); pip(H, 'sine', 2890, .001, .012, .25);
+      if (big) { pip(H, 'triangle', 262, .003, .052, .9); pip(H, 'triangle', 659, .003, .045, .7); }
+      (big ? [1319, 1568, 2093, 2637, 3136, 4186] : [1319, 1568, 2093, 2637, 3136]).forEach((f, i) => { const at = H + .09 + i * .06, v = .02 * [1, .9, .8, .65, .5, .35][i]; pip(at, 'sine', f, .004, v, .9); pip(at, 'sine', f * 1.003, .004, v * .6, .9); });
+      puff(H + .06, 'highpass', 6000, 0, .18, .01, .6);
+      if (big) [2637, 2093, 1568].forEach((f, i) => pip(H + .66 + i * .08, 'sine', f, .004, .014, .8));
+    });
+    return () => { if (!a || !bus) return; try { const t = a.currentTime; bus.gain.cancelScheduledValues(t); bus.gain.setValueAtTime(1, t); bus.gain.linearRampToValueAtTime(0, t + .04); } catch (e) {} };
+  },
+  // A step up that is not a level: an arc chosen, a pause ended.
+  rise: () => run([392, 523, 659, 784, 1047], .07, .6, 'triangle', .03),
   ach: () => run([784, 988, 1175, 1568], .08, .7, 'sine', .06),
   hit: () => { tone(150, 0, .12, 'sawtooth', .05); tone(90, .03, .2, 'square', .035); },
   card: () => run([1175, 1397, 1760, 2093], .05, .5, 'sine', .04),
   bell: () => { tone(528, 0, 3.4, 'sine', .09); tone(1056, 0, 2.2, 'sine', .03); tone(1584, 0, 1.4, 'sine', .015); },
-  count: () => { tone(660, 0, .1, 'sine', .03); tone(1320, 0, .07, 'sine', .005); },
+  count: k => { const low = (TAPS[tapId()] || [])[3]; touch(1.5, k ? Math.pow(low ? 1.5 : 2, ((k - 1) % 10) / 8) : 1.5); },
   bad: () => tone(160, 0, .26, 'sawtooth', .045),
-  step: () => tone(440, 0, .07, 'sine', .02, .9),
+  step: () => touch(.7, (TAPS[tapId()] || [])[3] ? .9 : .84),
 };
 // What a moment feels like, by name: [the iPhone's kind of tap, its weight, the vibration pattern a browser gets instead].
 // An iPhone has no vibration for a web page and no motor to run for a number of milliseconds, only taps of a kind, so the
@@ -318,7 +429,9 @@ function nativeTap(h) {
   c.nativePromise('Haptics', h[0], h[0] === 'impact' ? { style: h[1] } : { type: h[1] }).catch(() => {});
   return true;
 }
+let tapOwed = false;
 const buzz = p => {
+  tapOwed = false;
   if ((S && !S.settings.haptic) || !touched()) return;
   const h = typeof p === 'string' ? HAPTIC[p] : null; if (typeof p === 'string' && !h) return;
   const at = performance.now(); if (h && h[1] === 'LIGHT' && at - lastTap < 80) return; lastTap = at;
@@ -359,6 +472,12 @@ const fx = (() => {
       for (let i = 0; i < (n || 18); i++) { const a = Math.random() * 6.283, v = (60 + Math.random() * 220) * pw; out.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 60 * pw, grav: 260, drag: 2.2, life: 0, max: .5 + Math.random() * .6, size: 1.2 + Math.random() * 2.6, color: cs[i % cs.length], shape: 'dot', rot: 0, vr: 0 }); }
       add(out);
     },
+    // Motes drawn in to a point from all around it: for something that is charging, before it lands.
+    gather(x, y, n, colors) {
+      const out = [], cs = colors || ember();
+      for (let i = 0; i < (n || 26); i++) { const a = Math.random() * 6.283, r = 130 + Math.random() * 130, life = .34 + Math.random() * .3; out.push({ x: x + Math.cos(a) * r, y: y + Math.sin(a) * r, vx: -Math.cos(a) * r / life, vy: -Math.sin(a) * r / life, grav: 0, drag: 0, life: 0, max: life, size: 1 + Math.random() * 2.2, color: cs[i % cs.length], shape: 'dot', rot: 0, vr: 0 }); }
+      add(out);
+    },
     // Embers rising across the whole screen: for a cleared day and a new level.
     rise(n, colors) {
       const out = [], cs = colors || ember();
@@ -374,6 +493,11 @@ const fx = (() => {
 })();
 
 // ---------- small messages at the top of the screen ----------
+// A note that belongs to a moment with windows waits until the last of them is closed, so it never lies over one.
+let waiting = [];
+function toastAfter(html, kind, ms) { waiting.push([html, kind, ms]); }
+// The notes that waited come once no window is open or queued: at once when none was opened, a moment after the last one closed.
+function toastsOut(after) { if (ui.modal || ui.queue.length || !waiting.length) return; const w = waiting; waiting = []; const go = () => w.forEach(x => toast(x[0], x[1], x[2])); if (after) setTimeout(go, after); else go(); }
 function toast(html, kind, ms) {
   const n = document.createElement('div');
   n.className = 'toast' + (kind ? ' ' + kind : '');
@@ -423,6 +547,10 @@ function render() {
     into(el.pages, flow ? '' : ui.pages.map((p, i) => `<section class="page p-${p.id}${p.out ? ' out' : ''}" data-key="page-${i}-${p.id}" style="z-index:${10 + i}">${PAGES[p.id](p)}</section>`).join(''));
     let layer = '';
     if (ui.sheet) layer += `<div class="scrim${ui.sheet.out ? ' out' : ''}" data-key="scrim" data-act="closeSheet"></div><section class="sheet s-${ui.sheet.id}${ui.sheet.out ? ' out' : ''}" data-key="sheet-${ui.sheet.id}" role="dialog" aria-modal="true"><i class="grab" data-act="closeSheet"></i>${SHEETS[ui.sheet.id](ui.sheet)}</section>`;
+    // One dim behind all the windows of a moment: it comes once and goes once, however many windows follow each other.
+    // A window that waits while the player types has no dim yet: it comes with the window.
+    const follows = ui.queue.length && !isField(document.activeElement);
+    if (ui.modal || follows) layer += `<div class="mdim${ui.modal && ui.modal.id === 'level' ? ' deep' : ''}${ui.modal && ui.modal.out && !follows ? ' out' : ''}" data-key="mdim"></div>`;
     if (ui.modal) layer += `<section class="modal m-${ui.modal.id}${ui.modal.out ? ' out' : ''}" data-key="modal-${ui.modal.n}" role="dialog" aria-modal="true">${MODALS[ui.modal.id](ui.modal)}</section>`;
     into(el.layer, layer);
     root.classList.toggle('flow', !!flow);
@@ -431,7 +559,6 @@ function render() {
     root.classList.toggle('looking', !!(ui.ob && ui.ob.step === 'look'));
     root.classList.toggle('covered', !!(ui.pages.length || ui.sheet || ui.modal));
     rolls();
-    sunrise();
     for (const img of $$('img[data-photo]')) if (!img.getAttribute('src')) photos.get(img.dataset.photo).then(u => { if (u && img.isConnected) img.src = u; });
     if (typeof afterDraw === 'function') afterDraw();
   } finally { drawing = false; }
@@ -461,11 +588,16 @@ let modalN = 0;
 function showModal(id, p) { ui.queue.push(Object.assign({ id, n: ++modalN }, p || {})); pump(); }
 // A window waits while the player is typing; the clock in main.js lets it in once the field is left.
 function pump() { if (!ui.modal && ui.queue.length && !isField(document.activeElement)) { ui.modal = ui.queue.shift(); render(); if (ui.modal.enter) ui.modal.enter(); } }
+// A window that is still arriving (`hold`, a moment on the page's clock) does not close on a tap: the tap brings the rest of
+// it in (`early`). `leave` lets a window drop what it still had planned.
 async function closeModal() {
   const m = ui.modal; if (!m || m.out) return;
+  if (m.hold && performance.now() < m.hold) { if (m.early) m.early(); return; }
+  if (m.leave) m.leave();
   m.out = true; render(); await wait(220);
   if (ui.modal === m) ui.modal = null;
   render(); pump();
+  toastsOut(300);
 }
 acts.closeSheet = closeSheet; acts.closeModal = closeModal; acts.back = closePage;
 // On a wide screen a page opened from the tab takes the place of the page in the right half, as a list and its detail do;

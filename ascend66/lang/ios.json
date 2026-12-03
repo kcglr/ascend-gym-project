@@ -2,5 +2,25 @@
 "tr": {
 "camera": "Better by Day, günlüğün için fotoğraf çektiğinde kamerayı kullanır.",
 "photos": "Better by Day, günlüğün için bir fotoğraf seçtiğinde fotoğraflarını açar."
+},
+"es": {
+"camera": "Better by Day usa la cámara cuando tomas una foto para tu diario.",
+"photos": "Better by Day abre tus fotos cuando eliges una para tu diario."
+},
+"pt": {
+"camera": "O app Better by Day usa a câmera quando você tira uma foto para o seu diário.",
+"photos": "O app Better by Day abre suas fotos quando você escolhe uma para o seu diário."
+},
+"fr": {
+"camera": "Better by Day utilise l’appareil photo quand tu prends une photo pour ton journal.",
+"photos": "Better by Day ouvre tes photos quand tu en choisis une pour ton journal."
+},
+"de": {
+"camera": "Better by Day nutzt die Kamera, wenn du ein Foto für dein Tagebuch aufnimmst.",
+"photos": "Better by Day öffnet deine Fotos, wenn du eines für dein Tagebuch auswählst."
+},
+"it": {
+"camera": "Better by Day usa la fotocamera quando scatti una foto per il tuo diario.",
+"photos": "Better by Day apre le tue foto quando ne scegli una per il tuo diario."
 }
 }

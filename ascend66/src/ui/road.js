@@ -18,7 +18,8 @@ function roadHead(w, fell) {
   if (w.atBoss) return char ? (w.tries ? `Try ${w.tries + 1} against ${name}` : `${name} stands here`) : `The last step of chapter ${w.chapter}`;
   return char ? `${plural(w.left, 'step')} to ${name}` : `${plural(w.left + 1, 'step')} to the end of chapter ${w.chapter}`;
 }
-const bossDisc = cls => `<i class="${cls}"><i class="pic cover" style="background-image:url(${art('boss')});background-position:54% 18%"></i></i>`;
+// The boss of the chapter on its own painting: the small cut on the strip, the whole painting on the map.
+const bossDisc = (cls, b, small) => `<i class="${cls}"><i class="pic cover" style="background-image:url(${art(b.art ? b.art + (small ? '-s' : '') : 'boss')});background-position:50% 16%"></i></i>`;
 // The dare of a Crossroads in words: the habit as it reads a rung higher.
 function dareText(d, t) {
   const x = d && d.id ? E.task(S, d.id) : null;
@@ -40,7 +41,7 @@ function roadStrip(t) {
   if (!w.road || w.over) return '';
   const fell = w.end === t, char = !!P.char, st = roadSpots(w, fell), pick = char ? E.way(S, t) : null, soon = pick && pick.when === 'next' && pick.c === w.c ? pick : null;
   const spots = st.map((s, i) => {
-    if (i === w.places - 1) return char ? bossDisc('sn boss ' + s) : `<i class="sn end ${s}">${ic(s === 'done' ? 'check' : 'flag')}</i>`;
+    if (i === w.places - 1) return char ? bossDisc('sn boss ' + s, w.boss, true) : `<i class="sn end ${s}">${ic(s === 'done' ? 'check' : 'flag')}</i>`;
     if (!char) return `<i class="sn ${s}">${s === 'done' ? ic('check') : ''}</i>`;
     const k = s === 'now' ? kindOf(w, i) : soon && soon.at - 1 === i ? soon.chosen || soon.offer[0] : null;
     return `<i class="sn ${s}${k ? ' kc k-' + k : ''}">${s === 'done' ? ic('check') : k ? ic(PLACE(k).icon) : ''}</i>`;
@@ -88,7 +89,7 @@ function roadMap(w, fell, t) {
     <svg viewBox="0 0 ${W} ${H}" aria-hidden="true"><defs><linearGradient id="rd-way" x1="0" y1="0" x2="1" y2="0"><stop offset="0" style="stop-color:var(--sh1)"/><stop offset="1" style="stop-color:var(--sh2)"/></linearGradient></defs>
       <g class="rays">${rays}</g><path class="e ahead" d="M-12 ${Y}H${BX - 40}"/><path class="e taken" d="M-12 ${Y}H${at}"/></svg>
     ${spots}
-    ${char ? bossDisc('bossnd ' + last) : `<i class="endnd ${last}" style="left:${pc(BX, W)};top:${pc(Y, H)}">${ic(last === 'done' ? 'check' : 'flag')}</i>`}
+    ${char ? bossDisc('bossnd ' + last, w.boss) : `<i class="endnd ${last}" style="left:${pc(BX, W)};top:${pc(Y, H)}">${ic(last === 'done' ? 'check' : 'flag')}</i>`}
     <p class="bosslab${char ? '' : ' endlab'}" style="left:${pc(BX, W)};top:${pc(Y + 52, H)}"><small>${char ? ic('crown') + 'Boss ' + w.chapter : 'Chapter ' + w.chapter + ' ends'}</small>${last === 'now' ? '<small class="you">Today</small>' : ''}</p></div>`;
 }
 

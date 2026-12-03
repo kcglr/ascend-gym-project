@@ -98,7 +98,7 @@ const E66 = (() => {
       ach: {}, seen: {}, cards: {}, deck: {}, season: null, seasons: [], friends: [],
       hero: { gear: [], on: {}, kills: 0, bosses: 0 },
       tools: { focus: [], calm: [], lifts: [], lock: [], books: {}, fuel: {}, cap: {} },
-      past: [], keeps: [], marks: {}, tbest: {}, dismissed: {}, settings: { sound: true, haptic: true, voice: true, voiceWho: 'f', shift: 0 }, sample: false,
+      past: [], keeps: [], marks: {}, tbest: {}, dismissed: {}, settings: { sound: true, haptic: true, tap: 'off', tapVol: 1, voice: true, voiceWho: 'f', shift: 0, backupAt: '' }, sample: false,
     };
   }
   // Brings a save from disk or from a backup file up to date. Answers null when it is not one of ours.
@@ -115,6 +115,17 @@ const E66 = (() => {
     const was = s.v, out = clean(s, was < 2);
     if (out) { if (was < 3) toRoad(out); out.v = FORMAT; }
     return out;
+  }
+  // Why a text cannot be restored, so the page can say it: '' (it can), 'empty', 'notours' (not this app's backup),
+  // 'newer' (made by a later version of the app: the file is fine) or 'damaged' (ours, but it cannot be used).
+  function why(raw) {
+    const text = String(raw == null ? '' : raw).trim(); if (!text) return 'empty';
+    let o; try { o = JSON.parse(text); } catch (e) { return 'notours'; }
+    if (!o || typeof o !== 'object' || o.app !== 'ascend66') return 'notours';
+    const st = o.state && typeof o.state === 'object' ? o.state : o;
+    if (o.format > FORMAT || st.v > FORMAT) return 'newer';
+    let s = null; try { s = load(text); } catch (e) {}
+    return s && s.program ? '' : 'damaged';
   }
   // A save from disk or from a backup is rebuilt field by field, each of its own type and size, so a damaged or hand-made
   // file can neither break the rules nor put markup on a screen. Answers null when its program cannot be used.
@@ -223,7 +234,9 @@ const E66 = (() => {
       journal: flist(x.journal, j => ({ d: fint(j.d, 1, FAR, 1), date: fdate(j.date) || '', note: fstr(j.note, 2000), mood: fint(j.mood, 0, 5, 0), photo: j.photo ? 1 : 0, done: fint(j.done, 0, 100, 0), of: fint(j.of, 0, 100, 0) })) }));
     s.dismissed = fmap(s.dismissed, fid, () => 1);
     const st = isObj(s.settings) ? s.settings : {};
-    s.settings = { sound: st.sound !== false, haptic: st.haptic !== false, voice: st.voice !== false, voiceWho: ['m', 'device'].includes(st.voiceWho) ? st.voiceWho : 'f', shift: fnum(st.shift, -1e12, 1e12, 0) };
+    s.settings = { sound: st.sound !== false, haptic: st.haptic !== false, tap: ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H', 'note'].includes(st.tap) ? st.tap : 'off', tapVol: [.63, 1.58].includes(st.tapVol) ? st.tapVol : 1,
+      voice: st.voice !== false, voiceWho: ['m', 'device'].includes(st.voiceWho) ? st.voiceWho : 'f', shift: fnum(st.shift, -1e12, 1e12, 0),
+      backupAt: fdate(st.backupAt) || '' };   // the day a backup file last left the app; '' is never
     if (s.program && s.program.ch) {
       // On a road every task has its ladder, and no chapter begins after the days the arc has.
       const P = s.program;
@@ -643,7 +656,7 @@ const E66 = (() => {
     }
     earn(S, now, ev);
     const L1 = level(S.xp).n;
-    if (L1 > L0) ev.push({ type: 'level', n: L1 });
+    if (L1 > L0) ev.push({ type: 'level', n: L1, from: L0 });
     if (S.xp !== xp0) ev.push({ type: 'xp', n: S.xp - xp0 });
     return ev;
   }
@@ -1282,7 +1295,7 @@ const E66 = (() => {
       ev.push({ type: 'seasonEnd', id: old.id, xp, tier: tier(xp).label });
     }
     earn(S, now, ev);
-    if (level(S.xp).n > L0) ev.push({ type: 'level', n: level(S.xp).n });
+    if (level(S.xp).n > L0) ev.push({ type: 'level', n: level(S.xp).n, from: L0 });
     return ev;
   }
   // Closes the days of the arc that are behind. Answers true when the arc ended and the next one began, whose days are
@@ -1624,7 +1637,7 @@ const E66 = (() => {
     return S;
   }
 
-  return { LEN, WEEKS, CHAPTERS, PLACES, TIRE, MARK_MIN, BOSS_AT, KILL_AT, DAY, XP, CLEAR, DIFF, FREQ_DAYS, MILESTONES, markXp, nextMark, CLIMB, AWAY, BACK, MEND, PAUSE_MIN, PAUSE_MAX, PAUSE_ARC, D, dayKey, addDays, diffDays, dayStart, noon, rnd, hash, clock, span, num, fresh, load, backup, baseRating, suggest, makeTask, buildProgram, begin, task, today, dateOf, weekdayOf, tasksOn, target, title, topTitle, rung, onRoad, road, made, siege,
+  return { LEN, WEEKS, CHAPTERS, PLACES, TIRE, MARK_MIN, BOSS_AT, KILL_AT, DAY, XP, CLEAR, DIFF, FREQ_DAYS, MILESTONES, markXp, nextMark, CLIMB, AWAY, BACK, MEND, PAUSE_MIN, PAUSE_MAX, PAUSE_ARC, D, dayKey, addDays, diffDays, dayStart, noon, rnd, hash, clock, span, num, fresh, load, backup, baseRating, suggest, makeTask, buildProgram, begin, task, today, dateOf, weekdayOf, tasksOn, target, title, topTitle, rung, onRoad, road, made, siege, why,
     progressText, freqText, H, entry, status, doneCount, allDone, kept, streak, taskStreak, taskFacts, taskMark, tkey, level, need, complete, setAmount, addAmount, undo, skip, unskip, setMood, setNote, ratings, overall, klass, counts, achievements,
     bosses, place, foe, battle, offers, spot, way, goTo, stay, dareOf, decline, KINDS, QUIET, PACK, CACHE_AT, PAGE_LINES, LONG_XP, CROSS_XP, PAGE_XP, EDGE, TERMS, power, equip, gearBonus, settle, lastActive, leaveHard, restart, canEdit, lastDay, keptRaw, restDay, holding, blockStart, repaired, mendable, mendNeed, mendUsed, fullBoard, paused, pauseOf, planned, pausedDays, pauseLeft, canPause, pause, resume, resumeOn,
     ceiling, climbTo, climbs, keepsake, seeKeep, choice, choose, unchoose, easiest, played, inBack, addTask, removeTask, editTask, setPic, setMine, MY_LEN, seasonId, monthName, seasonXp, tier, joinSeason, board, myCode, readCode, addFriend, card, drawCard,

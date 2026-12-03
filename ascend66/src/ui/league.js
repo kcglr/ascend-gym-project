@@ -82,4 +82,4 @@ SHEETS.friend = p => {
     <div class="row"><button class="key or" data-act="nudge:${f.uid}">${ic('send')}Nudge</button><button class="key gh danger" data-act="friendDrop:${f.uid}">${ic('trash')}Remove</button></div></div>`;
 };
 acts.nudge = (t, uid) => { const f = S.friends.find(x => String(x.uid) === String(uid)); if (f) shareText(L10N.s(`${f.name}, I am on ${E.onRoad(S.program) ? 'step ' + placeOf(today()).step : 'Day ' + dayNo(S.program, Math.min(today(), S.program.len))} with a ${E.streak(S, today())}-day streak. Your move.`)); };
-acts.friendDrop = (t, uid) => { if (!sure(t, ic('trash') + 'Tap again')) return; S.friends = S.friends.filter(x => String(x.uid) !== String(uid)); commit(); closeSheet(); };
+acts.friendDrop = (t, uid) => { const f = S.friends.find(x => String(x.uid) === String(uid)); if (!f) return; ask({ icon: 'users', tone: 'plain', title: 'Remove this friend?', lost: `<b data-l10n-off>${esc(f.name)}</b> leaves your table. Their code can be added again.`, yes: 'Remove', run: () => { S.friends = S.friends.filter(x => String(x.uid) !== String(uid)); commit(); } }); };

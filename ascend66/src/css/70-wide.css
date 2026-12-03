@@ -47,7 +47,6 @@
   .pa .hd .chip { gap: 4px; padding: 0 8px; font-size: 13px; }
   .pa .hd .chip .ic { width: 15px; height: 15px; }
   .pa .chip.hard span { display: none; }
-  .pa .dial .day { font-size: 62px; }
   .pa .hd .when .lg { display: none; }
   .pa .hd .when .sm { display: inline; }
   .pa .stone small .lg { display: none; }
