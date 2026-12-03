@@ -17,9 +17,10 @@ function sure(t, html, gap) {
 }
 
 // ----- achievements -----
-// An achievement as an emblem: a hexagon in the colour of its tier.
+// An achievement as its icon: a relic of its own (assets/a-<id>.webp) on a light in the colour of its tier. One
+// that is not earned yet shows the same relic unlit, so the page is a window of what there is to win.
 function achArt(a, big, locked) {
-  return `<span class="aart t${a.tier}${big ? ' big' : ''}${locked ? ' no' : ''}"><svg viewBox="0 0 64 64" aria-hidden="true"><path class="a1" d="M32 2.5l25.5 14.8v29.400L32 61.500 6.500 46.700V17.300z"/><path class="a2" d="M32 9.500l19.500 11.300v22.400L32 54.500 12.500 43.200V20.800z"/></svg>${locked ? '<b>?</b>' : ic(a.icon)}</span>`;
+  return `<span class="aart t${a.tier}${big ? ' big' : ''}${locked ? ' no' : ''}"><i style="background-image:url(${art(`a-${a.id}`)})"></i></span>`;
 }
 PAGES.ach = () => {
   const list = E.achievements(S, now()), got = list.filter(x => x.got).length;
@@ -181,11 +182,11 @@ acts.jDrop = async t => { if (!sure(t, ic('trash'))) return; const d = today(); 
 // ----- Character Mode -----
 PAGES.hero = () => {
   const P = S.program, t = Math.min(today(), P.len);
-  if (!P.char) return `${phead('Character Mode')}<div class="pbody"><div class="arena boss off">${cover('boss')}<i class="shade"></i><p class="pill">${ic('sword')} Switched off</p><h2>Shadows and bosses</h2><p class="mtext">Every day a shadow of an old habit shows up, and your tasks are the hits. A boss waits at the end of each week.</p></div><button class="key or big" data-act="setChar">Switch it on</button></div>`;
+  if (!P.char) return `${phead('Character Mode')}<div class="pbody"><div class="arena boss off">${cover(D.BOSSES[0].art, 'own')}<i class="shade"></i><p class="pill">${ic('sword')} Switched off</p><h2>Shadows and bosses</h2><p class="mtext">Every day a shadow of an old habit shows up, and your tasks are the hits. A boss waits at the end of each week.</p></div><button class="key or big" data-act="setChar">Switch it on</button></div>`;
   const b = E.battle(S, t), f = b.foe, gearOf = id => D.GEAR.find(g => g.id === id), bag = S.hero.gear.map(gearOf).filter(Boolean).sort((x, y) => y.tier - x.tier || y.n - x.n);
   let week = ''; for (let d = Math.max(1, t - 6); d <= t; d++) { const x = E.foe(S, d), won = !!(S.days[d] && S.days[d].won); week += `<div class="wk${won ? ' won' : d === t ? ' now' : ' lost'}${x.boss ? ' boss' : ''}">${x.boss ? ic('skull') : foeSvg(x.shape, 'mini')}<b>${d}</b><small>${won ? 'Fell' : d === t ? 'Today' : 'Got away'}</small></div>`; }
   return `${phead('Character Mode')}<div class="pbody">
-    <div class="arena${f.boss ? ' boss' : ''}${b.won ? ' won' : ''}">${f.boss ? cover('boss') + '<i class="shade"></i>' : foeSvg(f.shape, 'big')}
+    <div class="arena${f.boss ? ' boss' : ''}${b.won ? ' won' : ''}">${f.boss ? cover(f.art, 'own') + '<i class="shade"></i>' : foeSvg(f.shape, 'big')}
       <p class="pill">${ic(f.boss ? 'skull' : 'eye')} ${f.boss ? 'Boss of week ' + Math.ceil(t / 7) : 'Shadow of Day ' + t}</p><h2>${esc(f.name)}</h2><p class="mtext">${esc(f.line)}</p>
       ${b.won ? `<p class="felled">${ic('check')}Defeated</p>` : `<div class="hpbar">${meter(b.hp / 100, 'fat')}<span><b>${b.hp}</b> HP</span></div>`}
       <p class="fine">${f.boss ? 'A boss looks at the whole week. It falls when 70% of the last seven days of work is done, and the last hit has to land today.' : 'It falls when three quarters of today’s work is done. Harder tasks hit harder.'}</p>
@@ -195,7 +196,7 @@ PAGES.hero = () => {
       ${bag.length ? `<div class="bag">${bag.map(g => { const on = S.hero.on[g.slot] === g.id; return `<button class="gear t${g.tier}${on ? ' on' : ''}" data-act="equip:${g.id}" aria-pressed="${on}"><span><b>${esc(g.name)}</b><small>${D.TIERS[g.tier]} ${D.SLOTS.find(s => s.id === g.slot).name.toLowerCase()} · +${g.n} ${STAT[g.stat].name}</small></span>${on ? `<em data-l10n-as="worn">${ic('check')}On</em>` : '<em>Wear</em>'}</button>`; }).join('')}</div>` : `<p class="fine">Nothing in the bag yet. About one shadow in three drops something. Bosses always do.</p>`}
     </div>
     <div class="panel">${lab('This week')}<div class="wkrow">${week}</div></div>
-    <div class="panel">${lab('Bosses', S.hero.bosses + ' of ' + D.BOSSES.length)}${D.BOSSES.map(x => { const won = !!(S.days[x.day] && S.days[x.day].won), st = won ? 'won' : x.day < t ? 'lost' : x.day === t ? 'now' : 'next'; return `<div class="bossrow ${st}"><b>${x.day}</b><div><b>${st === 'next' && x.day - t > 7 ? '???' : esc(x.name)}</b><small>${st === 'won' ? 'Defeated' : st === 'lost' ? 'Got away' : st === 'now' ? 'Today' : 'Day ' + x.day}</small></div>${ic(st === 'won' ? 'check' : st === 'lost' ? 'x' : st === 'now' ? 'sword' : 'lock')}</div>`; }).join('')}</div>
+    <div class="panel">${lab('Bosses', S.hero.bosses + ' of ' + D.BOSSES.length)}${D.BOSSES.map(x => { const won = !!(S.days[x.day] && S.days[x.day].won), st = won ? 'won' : x.day < t ? 'lost' : x.day === t ? 'now' : 'next'; const far = st === 'next' && x.day - t > 7; return `<div class="bossrow ${st}${far ? ' far' : ''}"><b>${x.day}</b>${foeArt(x, 'row')}<div><b>${far ? '???' : esc(x.name)}</b><small>${st === 'won' ? 'Defeated' : st === 'lost' ? 'Got away' : st === 'now' ? 'Today' : 'Day ' + x.day}</small></div>${ic(st === 'won' ? 'check' : st === 'lost' ? 'x' : st === 'now' ? 'sword' : 'lock')}</div>`; }).join('')}</div>
     <button class="key gh big" data-act="setChar">Switch Character Mode off</button>
   </div>`;
 };

@@ -134,7 +134,7 @@ OB.modes = o => `<section class="ob ob-modes" data-key="ob-modes">
   <div class="ob-body">
     <p class="eyebrow">Last step</p>
     <h1 class="h-q">How do you want to play?</h1>
-    <button class="mode${o.char ? ' on' : ''}" data-act="obMode:char" aria-pressed="${o.char}">${cover('boss')}<i class="shade"></i><span class="sw"><i></i></span><b>Character Mode</b><p>Every day a shadow of an old habit shows up. Your tasks are the hits. Do three quarters of the day and it falls. A boss waits at the end of each week, and what they drop is yours to wear.</p></button>
+    <button class="mode${o.char ? ' on' : ''}" data-act="obMode:char" aria-pressed="${o.char}">${cover(D.BOSSES[0].art, 'own')}<i class="shade"></i><span class="sw"><i></i></span><b>Character Mode</b><p>Every day a shadow of an old habit shows up. Your tasks are the hits. Do three quarters of the day and it falls. A boss waits at the end of each week, and what they drop is yours to wear.</p></button>
     <button class="mode hard${o.hard ? ' on' : ''}" data-act="obMode:hard" aria-pressed="${o.hard}"><span class="sw"><i></i></span><b>${ic('skull')} Hard Mode</b><ul><li>Miss a day and the run starts over at Day 1.</li><li>You get one pass. It is used on your first miss. No pauses, and no mending a missed day.</li><li>The program cannot be edited once it starts.</li><li>Skipping a task costs 10 XP.</li><li>It cannot be switched off.</li></ul></button>
     <p class="why">${ic('clock')}<span>A new day starts at <b>4:00 in the morning</b>. Two tasks a day keep the streak alive. A missed day can be mended the next day, and the program can be paused when life gets in the way.</span></p>
   </div>

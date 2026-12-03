@@ -153,16 +153,13 @@
 .loot small { font: 600 9.5px/1.2 var(--mono); letter-spacing: .08em; text-transform: uppercase; color: var(--tc); }
 .loot b { font: 800 16px/1.2 var(--disp); }
 .loot em { font: 600 11px/1.2 var(--mono); color: var(--mut); }
-.aart { position: relative; display: grid; place-items: center; flex: none; width: 56px; height: 56px; color: var(--tc); }
-.aart > svg:first-child { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
-.aart .a1 { fill: color-mix(in srgb, var(--tc) 15%, #1e1525); stroke: var(--tc); stroke-width: 2; stroke-linejoin: round; }
-.aart .a2 { fill: none; stroke: color-mix(in srgb, var(--tc) 42%, transparent); stroke-width: 1; }
-.aart > .ic { position: relative; width: 42%; height: 42%; filter: drop-shadow(0 0 6px color-mix(in srgb, var(--tc) 70%, transparent)); }
-.aart.no { --tc: #453f37; }
-.aart.no b { position: relative; font: 900 22px/1 var(--disp); color: #7d6875; }
-.aart.big { width: 136px; height: 136px; filter: drop-shadow(0 0 30px color-mix(in srgb, var(--tc) 50%, transparent)); }
+.aart { position: relative; display: grid; place-items: center; flex: none; width: 60px; aspect-ratio: 1; }
+.aart::before { content: ""; position: absolute; inset: 4%; border-radius: 50%; background: radial-gradient(closest-side, color-mix(in srgb, var(--tc) 34%, transparent), transparent); }
+.aart > i { position: relative; width: 100%; height: 100%; background: center / contain no-repeat; }
+.aart.no::before { content: none; }
+.aart.no > i { filter: grayscale(1) brightness(.7); opacity: .4; }
+.aart.big { width: 156px; filter: drop-shadow(0 0 26px color-mix(in srgb, var(--tc) 46%, transparent)); }
 .aart.big.no { filter: none; }
-.aart.big.no b { font-size: 52px; }
 .achbox { border-color: color-mix(in srgb, var(--tc) 60%, transparent); background: radial-gradient(120% 60% at 50% 0%, color-mix(in srgb, var(--tc) 22%, transparent), transparent 62%), linear-gradient(180deg, color-mix(in srgb, var(--tc) 8%, var(--bg)), var(--p1) 62%); }
 .achbox .pill { background: color-mix(in srgb, var(--tc) 14%, transparent); border-color: color-mix(in srgb, var(--tc) 45%, transparent); color: var(--tc); }
 .achcard { position: relative; display: grid; place-items: center; width: 190px; height: 170px; }
@@ -196,9 +193,9 @@
    turn of twenty degrees), and follows it exactly from then on. */
 .qcard.held.meet { transition: --hx .16s ease-out, --hy .16s ease-out, --hmx .16s ease-out, --hmy .16s ease-out; }
 .qart { position: absolute; inset: 0; z-index: -3; background-size: cover; background-repeat: no-repeat; }
-.qart.mir { transform: scaleX(-1); }
-.qveil { position: absolute; inset: 0; z-index: -2; background: linear-gradient(180deg, rgba(var(--bgr), .5), rgba(var(--bgr), 0) 17%, rgba(var(--bgr), 0) var(--clear, 44%), rgba(var(--bgr), .8) calc(var(--clear, 44%) + 20%), rgba(var(--bgr), .96)); }
-.qcard.lg .qveil { --clear: 36%; } .qcard.xl .qveil { --clear: 28%; }
+/* The veil darkens only the band under the two chips. The dark plate of the words hangs on the words themselves (.qtext::before
+   below), so it begins a little above their first line whatever their length, and the painting above it stays clear. */
+.qveil { position: absolute; inset: 0; z-index: -2; background: linear-gradient(180deg, rgba(var(--bgr), .5), rgba(var(--bgr), 0) 17%); }
 .dcard .qveil { background: linear-gradient(180deg, rgba(var(--bgr), 0) 52%, rgba(var(--bgr), .9) 88%); }
 .qfoil { position: absolute; inset: 0; z-index: -1; pointer-events: none; opacity: 0; mix-blend-mode: color-dodge; background-size: 300% 300%; background-position: calc((var(--mx) + var(--hmx)) * 1%) calc((var(--my) + var(--hmy)) * 1%);
   background-image: repeating-linear-gradient(118deg, transparent 0 8%, color-mix(in srgb, var(--rc) 60%, transparent) 13%, transparent 19%, rgba(110, 255, 235, .3) 24%, transparent 30%); }
@@ -220,7 +217,9 @@
 .qtop .ic { width: 4.6cqw; height: 4.6cqw; }
 .qtop em { color: var(--rc); }
 .qtop .gems { gap: 1.1cqw; } .qtop .gems i { width: 2.1cqw; height: 2.1cqw; }
-.qtext { align-self: end; display: grid; gap: 4cqw; padding: 0 6cqw 5.8cqw; }
+.qtext { position: relative; align-self: end; display: grid; gap: 4cqw; padding: 0 6cqw 5.8cqw; }
+.qtext::before { content: ""; position: absolute; z-index: -2; left: 0; right: 0; bottom: 0; top: -22cqw; pointer-events: none;
+  background: linear-gradient(180deg, rgba(var(--bgr), 0), rgba(var(--bgr), .62) 15cqw, rgba(var(--bgr), .86) 24cqw, rgba(var(--bgr), .96)); }
 .qcard blockquote { font: 700 7cqw/1.2 var(--disp); font-stretch: 92%; letter-spacing: -.005em; text-wrap: balance; text-shadow: 0 2px 12px rgba(0, 0, 0, .75); }
 .qcard.lg blockquote { font-size: 5.9cqw; } .qcard.xl blockquote { font-size: 4.9cqw; line-height: 1.25; }
 .qby { display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: 3cqw; row-gap: .7cqw; padding-top: 3.6cqw; border-top: 1px solid color-mix(in srgb, var(--rc) 40%, transparent); }

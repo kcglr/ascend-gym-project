@@ -273,6 +273,7 @@ button.chip:active { transform: scale(.94); }
 .pic { position: absolute; inset: 0; background-repeat: no-repeat; isolation: isolate; }
 .pic::after, .ob-art::after, .ban-pic::after { content: ""; position: absolute; inset: 0; background: var(--tint); mix-blend-mode: color; pointer-events: none; }
 .pic.cover { background-size: cover; }
+.pic.own::after { content: none; }   /* a painting that keeps its own colours: the bosses */
 .shade { position: absolute; inset: 0; pointer-events: none; }
 .bars { display: inline-flex; align-items: flex-end; gap: 2px; height: 11px; }
 .bars i { width: 3px; border-radius: 1px; background: var(--dim); opacity: .4; }
@@ -330,6 +331,7 @@ svg.foe.big { width: 170px; height: 170px; }
 .foe-pic { display: block; background-size: cover; background-position: 50% 16%; border: 1px solid rgba(var(--emb), .45); }
 .foe-pic.mini { width: 46px; height: 46px; border-radius: 12px; }
 .foe-pic.big { width: 170px; height: 170px; border-radius: 26px; }
+.foe-pic.row { width: 44px; height: 56px; border-radius: 10px; }
 .ava { display: grid; place-items: center; flex: none; width: 38px; height: 38px; border-radius: 11px; background: hsl(var(--h) 36% 26%); color: hsl(var(--h) 70% 86%); font: 900 16px/1 var(--disp); box-shadow: 0 0 0 2px var(--fr, var(--line2)); }
 .ava.big { width: 64px; height: 64px; border-radius: 18px; font-size: 28px; }
 .fr-bronze { --fr: #c98450; } .fr-silver { --fr: #c3ccd8; } .fr-gold { --fr: #f6c95a; } .fr-platinum { --fr: #74e5d6; } .fr-diamond { --fr: #86bdff; } .fr-ascendant { --fr: #ffc640; }

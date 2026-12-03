@@ -33,13 +33,14 @@ button.classcard:active { transform: scale(.985); }
 .tiers small { font-size: 11px; font-weight: 600; color: var(--dim); }
 .tiers span { font: 600 9px/1 var(--mono); letter-spacing: .06em; text-transform: uppercase; color: var(--mut); }
 .agrid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
-.atile { position: relative; display: grid; justify-items: center; align-content: start; gap: 6px; min-width: 0; padding: 10px 3px; border-radius: 14px; background: var(--p1); border: 1px solid var(--line); text-align: center; transition: transform .12s; }
+.atile { position: relative; display: grid; justify-items: center; align-content: start; gap: 5px; min-width: 0; padding: 7px 3px 9px; border-radius: 14px; border: 1px solid transparent; text-align: center; transition: transform .12s; }
+.atile .aart { width: min(92%, 84px); }
 .atile:active { transform: scale(.94); }
 .atile > span:not(.aart) { font: 700 10.5px/1.15 var(--body); color: var(--dim); text-wrap: balance; overflow-wrap: anywhere; }
 .atile.got { border-color: color-mix(in srgb, var(--tc) 45%, transparent); background: linear-gradient(180deg, color-mix(in srgb, var(--tc) 11%, var(--p1)), var(--p1)); }
 .atile.got > span:not(.aart) { color: var(--ink); }
 .apg { display: block; width: 68%; height: 3px; border-radius: 9px; background: var(--p3); overflow: hidden; }
-.apg i { display: block; height: 100%; width: calc(var(--p) * 100%); background: var(--mut); }
+.apg i { display: block; height: 100%; width: calc(var(--p) * 100%); background: color-mix(in srgb, var(--tc) 70%, var(--mut)); }
 .achsheet { justify-items: center; text-align: center; }
 .achsheet .meter { width: 100%; --hue: var(--tc); }
 .achsheet > .mono { color: var(--tc); }
@@ -184,7 +185,7 @@ button.classcard:active { transform: scale(.985); }
 .wk.won small { color: var(--gr); }
 .wk.now { border-color: var(--ac); }
 .wk.lost small { color: #ff8a80; }
-.bossrow { display: grid; grid-template-columns: 38px 1fr auto; align-items: center; gap: 10px; padding: 10px 0; border-top: 1px solid var(--line); }
+.bossrow { display: grid; grid-template-columns: 30px 44px 1fr auto; align-items: center; gap: 10px; padding: 10px 0; border-top: 1px solid var(--line); }
 .lab + .bossrow { border-top: 0; padding-top: 0; }
 .bossrow:last-child { padding-bottom: 0; }
 .bossrow > b { font: 900 20px/1 var(--disp); color: var(--dim); }
@@ -192,6 +193,9 @@ button.classcard:active { transform: scale(.985); }
 .bossrow small { display: block; font: 600 10.5px/1.3 var(--mono); color: var(--dim); }
 .bossrow > .ic { width: 18px; height: 18px; color: var(--dim); }
 .bossrow.won > b { color: var(--ink); }
+.bossrow.lost .foe-pic { filter: grayscale(1); opacity: .6; }
+.bossrow.next .foe-pic { opacity: .72; }
+.bossrow.far .foe-pic { filter: brightness(.3) grayscale(1); opacity: 1; }
 .bossrow.won > .ic { color: var(--gr); }
 .bossrow.lost > .ic { color: var(--rd); }
 .bossrow.now > b, .bossrow.now > .ic { color: var(--ac); }

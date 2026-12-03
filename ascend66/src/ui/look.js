@@ -2,13 +2,15 @@
 // Where the subject of each picture sits (x%, y%) and how far a task card zooms in on it.
 const FOCUS = {
   run: [64, 50, 1.75], strength: [38, 40, 1.3], meditate: [56, 46, 1.55], read: [58, 38, 1.3], water: [52, 46, 1.25], wake: [58, 44, 1.45],
-  shower: [44, 36, 1.3], sleep: [42, 52, 1.35], phone: [56, 62, 1.35], desk: [52, 40, 1.3], meal: [60, 62, 1.25], hero: [58, 58, 1], boss: [54, 22, 1],
+  shower: [44, 36, 1.3], sleep: [42, 52, 1.35], phone: [56, 62, 1.35], desk: [52, 40, 1.3], meal: [60, 62, 1.25], hero: [58, 58, 1],
 };
 // The task paintings (t-*) share one frame: the subject just right of centre, the right edge quiet under the check. One
 // focus serves them all, with a few that sit lower.
 const TASK_FOCUS = [62, 40, 1.15];
 Object.assign(FOCUS, { 't-pushups': [66, 56, 1.15], 't-x-swim': [62, 52, 1.15], 't-cold': [70, 40, 1.15], 't-situps': [66, 52, 1.15], 't-squats': [62, 48, 1.15], 't-x-rope': [62, 44, 1.15] });
-const focusOf = name => FOCUS[name] || (name.startsWith('t-') ? TASK_FOCUS : [50, 50, 1.3]);
+// The boss paintings share a frame too: the boss fills the upper two thirds, the one who faces it stands small at the foot.
+const BOSS_FOCUS = [50, 14, 1];
+const focusOf = name => FOCUS[name] || (name.startsWith('t-') ? TASK_FOCUS : name.startsWith('boss-') ? BOSS_FOCUS : [50, 50, 1.3]);
 // A wide card sizes the picture by its width. A tile that is nearly square sizes it by its height (`tall`), so it is always filled.
 const artBg = (name, zoom, tall) => { const f = focusOf(name), z = Math.round(Math.max(tall ? 1 : 0, f[2] * (zoom || 1)) * 100); return `background-image:url(${art(name)});background-position:${f[0]}% ${f[1]}%;background-size:${tall ? 'auto ' + z + '%' : z + '% auto'}`; };
 const pic = (name, cls, zoom, tall) => `<i class="pic ${cls || ''}" style="${artBg(name, zoom, tall)}"></i>`;
@@ -57,8 +59,9 @@ function foeSvg(shape, cls) {
   const s = SHAPES[shape % SHAPES.length];
   return `<svg class="foe ${cls || ''}" viewBox="0 0 120 120" aria-hidden="true"><g filter="url(#smoke)"><path d="${s[0]}" fill="#070605"/><path d="${s[0]}" fill="none" stroke="#2a1608" stroke-width="2"/></g><ellipse cx="${s[1]}" cy="${s[2]}" rx="7" ry="4" fill="url(#eyeglow)"/><ellipse cx="${s[3]}" cy="${s[4]}" rx="7" ry="4" fill="url(#eyeglow)"/></svg>`;
 }
-// What a foe looks like wherever it is shown: a boss wears the painted picture, a shadow is drawn.
-const foeArt = (f, cls) => (f.boss ? `<i class="foe-pic ${cls || ''}" style="background-image:url(${art('boss')})"></i>` : foeSvg(f.shape, cls));
+// What a foe looks like wherever it is shown: a boss wears its own painting, a shadow is drawn.
+// Small places take the small copy of the painting (<art>-s), so a list of ten bosses does not open ten large pictures.
+const foeArt = (f, cls) => (f.art ? `<i class="foe-pic ${cls || ''}" style="background-image:url(${art(f.art + (cls === 'big' ? '' : '-s'))})"></i>` : foeSvg(f.shape, cls));
 const DEFS = '<svg class="defs" width="0" height="0" aria-hidden="true"><defs><filter id="smoke" x="-20%" y="-20%" width="140%" height="140%"><feTurbulence type="fractalNoise" baseFrequency=".045" numOctaves="2" seed="7"/><feDisplacementMap in="SourceGraphic" scale="13"/></filter><linearGradient id="sheen" x1="0" y1="0" x2=".55" y2="1"><stop offset=".08" style="stop-color:var(--sh1)"/><stop offset=".5" style="stop-color:var(--sh2)"/><stop offset=".94" style="stop-color:var(--sh3)"/></linearGradient><radialGradient id="core" cx=".5" cy=".64" r=".56"><stop offset="0" stop-color="#fff"/><stop offset=".5" stop-color="#fff" stop-opacity=".9"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient><radialGradient id="eyeglow"><stop offset="0" stop-color="#fff3d0"/><stop offset=".35" stop-color="#ff9a3a"/><stop offset="1" stop-color="#ff5a00" stop-opacity="0"/></radialGradient></defs></svg>';
 
 // A square with an initial, coloured from the name. The frame comes from the league.
