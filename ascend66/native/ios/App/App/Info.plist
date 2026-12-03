@@ -61,6 +61,8 @@
 	<string>Dark</string>
 	<key>ITSAppUsesNonExemptEncryption</key>
 	<false/>
+	<key>UIPrefersShowingLanguageSettings</key>
+	<true/>
 	<key>NSCameraUsageDescription</key>
 	<string>The app uses the camera only when you take a photo for your journal.</string>
 	<key>NSPhotoLibraryUsageDescription</key>
