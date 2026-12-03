@@ -64,7 +64,7 @@ acts.oathGo = () => {
 };
 acts.lgView = (t, v) => { if (ui.lg === v) return; ui.lg = v; sfx.tap(); render(); };
 acts.codeCopy = () => copyText(E.myCode(S, now()), 'Code copied. Send it to a friend.');
-acts.codeShare = () => shareText(`I am on Day ${Math.min(today(), E.LEN)} of 66 in Better by Day. Add me with this code:\n${E.myCode(S, now())}`);
+acts.codeShare = () => shareText(`I am on Day ${Math.min(today(), E.LEN)} of 66 in Logged In. Add me with this code:\n${E.myCode(S, now())}`);
 acts.friendAdd = () => {
   const f = $('#fcode'); if (!f) return;
   const r = E.addFriend(S, f.value, now());

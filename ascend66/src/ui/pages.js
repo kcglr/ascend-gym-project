@@ -222,7 +222,7 @@ const whoName = () => (VOICES.find(v => v[0] === voiceWho()) || VOICES[VOICES.le
 PAGES.settings = () => {
   const P = S.program, set = S.settings, sh = Shell, native = !!(sh && sh.native), files = !!(sh || filer), before = beforeRestore(), live = P.tasks.filter(x => !x.end).length;
   const install = !sh || native ? '' : sh.standalone ? srow({ key: 'inst', icon: 'check', name: 'Installed', sub: 'You opened this from your home screen.' })
-    : sh.canInstall ? srow({ act: 'appInstall', icon: 'download', name: 'Install the app', sub: 'Puts Better by Day on your home screen, full screen.', end: 'right' })
+    : sh.canInstall ? srow({ act: 'appInstall', icon: 'download', name: 'Install the app', sub: 'Puts Logged In on your home screen, full screen.', end: 'right' })
     : sh.ios ? srow({ key: 'inst', icon: 'share', name: 'Add it to your home screen', sub: 'In Safari, tap Share, then “Add to Home Screen”. It opens full screen and keeps its data longer.' })
     : srow({ key: 'inst', icon: 'download', name: 'Install from the browser menu', sub: 'Look for “Install app” or “Add to Home screen”.' });
   return `${phead('Settings')}<div class="pbody settings">
@@ -268,7 +268,7 @@ PAGES.settings = () => {
       srow({ act: 'restartRun', name: 'Restart from Day 1', sub: 'The same program again. Your XP, level and achievements stay.', cls: 'red' }),
       srow({ act: 'wipe', name: 'Erase everything', sub: 'Removes the journey, the journal and its photos from this device.', cls: 'red' }),
     ], '', 'danger')}
-    <footer class="foot">${logo()}<b>Better by Day</b>${sh ? `<small>version ${sh.version}</small>` : ''}
+    <footer class="foot">${logo()}<b>Logged In</b>${sh ? `<small>version ${sh.version}</small>` : ''}
       <p class="fine center">The pictures and words were made for this app; the quotes are from public-domain books.<br>Not medical advice. Check with a doctor before a new exercise plan.</p></footer>
   </div>`;
 };
@@ -350,7 +350,7 @@ acts.restartRun = t => {
 };
 // The backup as a file where one can be saved, and always as text: copied, or shown to be copied by hand.
 acts.backupSave = async () => {
-  const name = 'better-by-day-' + E.dayKey(Date.now()) + '.json', viewer = !!filer || !!(Shell && Shell.native), how = await saveFile(name, backupText());
+  const name = 'logged-in-' + E.dayKey(Date.now()) + '.json', viewer = !!filer || !!(Shell && Shell.native), how = await saveFile(name, backupText());
   if (how === 'saved') toast(`${ic('download')} ${viewer ? 'Backup file handed over. Keep it somewhere safe.' : 'Saved as ' + name}`, 'good', 3600);
   else if (how === 'wait') toast(`${ic('clock')} One moment, then try again.`, '', 2600);
   else if (how === 'failed') toast(`${ic('ban')} A file could not be saved here. Copy it as text instead.`, 'bad', 3600);

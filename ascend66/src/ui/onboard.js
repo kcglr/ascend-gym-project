@@ -44,7 +44,7 @@ function obDraft(o) {
 
 OB.welcome = () => `<section class="ob ob-welcome" data-key="ob-welcome">
   <i class="ob-art" style="background-image:url(${art('hero')})"></i><i class="ob-shade"></i><i class="embers"></i>
-  <div class="ob-brand">${logo()}<span>Better by <b>Day</b></span></div>
+  <div class="ob-brand">${logo()}<span>Logged <b>In</b></span></div>
   <div class="ob-copy">
     <p class="eyebrow">A 66-day program</p>
     <h1 class="poster">Sixty-six days.<br><em>One new baseline.</em></h1>
@@ -199,7 +199,7 @@ const BEFORE = KEY + '.before-restore';
 const runDay = (s, at) => clamp(E.today(s, at), 1, s.program.len);
 function applyBackup(raw, sure) {
   const text = String(raw == null ? '' : raw).trim(), s = E.load(text);
-  if (!s || !s.program) { toast(`${ic('ban')} That is not a backup from Better by Day, or it is damaged.`, 'bad', 3600); sfx.bad(); return false; }
+  if (!s || !s.program) { toast(`${ic('ban')} That is not a backup from Logged In, or it is damaged.`, 'bad', 3600); sfx.bad(); return false; }
   const was = realSave(), real = was && was.program && !was.sample;
   if (real && !sure) {
     let at = null; try { const o = JSON.parse(text); if (o && typeof o.exportedAt === 'string' && /^\d{4}-\d{2}-\d{2}/.test(o.exportedAt)) at = o.exportedAt.slice(0, 10); } catch (e) {}

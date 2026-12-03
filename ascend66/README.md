@@ -1,9 +1,15 @@
-# Better by Day
+# Logged In
 
-The app was called Ascend 66 until 2 Dec 2026. Its folder, its address (`66/`), its save key
-(`ascend66.v1`) and the `app` field of its backups keep the old name on purpose: changing any of
-them would lose players' saves or old backups. The iPhone app started afresh under a new identifier,
-`com.kcglr.betterbyday`, on the same day.
+The app was called Ascend 66 until 2 Dec 2026 and Better by Day until 3 Dec 2026. Its folder, its
+address (`66/`), its save key (`ascend66.v1`) and the `app` field of its backups keep the first name
+on purpose: changing any of them would lose players' saves or old backups. The iPhone app started
+afresh under a new identifier, `com.kcglr.betterbyday`, on 2 Dec 2026, and keeps it: a phone treats
+another identifier as another app.
+
+The name is always written as two words, "Logged In": never as one word, never with a capital in
+the middle, and never set in blue. In the wordmark the first word carries the colour. The build's
+own names (the certificate and profile names, the sealed copy's file name and the workflow's
+artifacts) still say Better by Day, so that the builds keep finding what earlier builds made.
 
 Sixty-six days, one new baseline. A habit program in which your habits are daily quests: you answer
 eleven questions, get a rating in five stats, and a program is built from the answers that starts
@@ -125,7 +131,7 @@ build of the app.
   nobody, collects nothing, and reads file dates inside its own folder (the file plugin does).
   `Info.plist` says the app uses no encryption of its own, and why it asks for the camera and
   the photos.
-- **Name and identifier.** `capacitor.config.json` says `Better by Day` and `com.kcglr.betterbyday`,
+- **Name and identifier.** `capacitor.config.json` says `Logged In` and `com.kcglr.betterbyday`,
   the identifier of the app in the owner's Apple developer account. The identifier is also in
   `ios/App/App.xcodeproj/project.pbxproj` and in `android/app/build.gradle` (`applicationId`; the
   Java package stays `com.kcglr.ascend66`). The first three TestFlight builds were `Ascend 66` under
