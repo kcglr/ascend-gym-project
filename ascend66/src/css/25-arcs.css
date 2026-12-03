@@ -64,7 +64,7 @@
 .krows em { color: var(--ink); }
 .kfoot { display: flex; justify-content: space-between; gap: 3cqw; margin-top: 1.8cqw; padding-top: 2.4cqw; border-top: 1px solid color-mix(in srgb, var(--rc) 40%, transparent); font: 700 3.3cqw/1 var(--mono); letter-spacing: .08em; text-transform: uppercase; color: var(--rc); }
 .kflip { width: min(100%, 330px, 52dvh); }
-.lkcard { justify-self: center; width: min(100%, 360px); }
+.lkcard { justify-self: center; width: min(100%, 360px); perspective: 1100px; }
 .dcard.kd b { position: absolute; left: 8px; right: 8px; bottom: 8px; }
 
 /* ----- the look back: the opening's frame, played backwards ----- */

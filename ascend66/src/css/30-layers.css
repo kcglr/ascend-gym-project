@@ -180,23 +180,32 @@
 @property --my { syntax: "<number>"; inherits: true; initial-value: 30; }
 @property --rx { syntax: "<angle>"; inherits: true; initial-value: 0deg; }
 @property --ry { syntax: "<angle>"; inherits: true; initial-value: 0deg; }
+/* What a finger adds to the sway while it holds a card (home.js): a turn toward it, and the place of the light. They are added to
+   the sway and ease back to nothing when the finger lifts, so the sway itself is only ever paused and never started again. */
+@property --hx { syntax: "<angle>"; inherits: true; initial-value: 0deg; }
+@property --hy { syntax: "<angle>"; inherits: true; initial-value: 0deg; }
+@property --hmx { syntax: "<number>"; inherits: true; initial-value: 0; }
+@property --hmy { syntax: "<number>"; inherits: true; initial-value: 0; }
 .qcard, .dcard { position: relative; aspect-ratio: 5 / 7; overflow: hidden; isolation: isolate; text-align: left; border: 2px solid transparent;
   background: linear-gradient(#17111d, #17111d) padding-box, linear-gradient(150deg, color-mix(in srgb, var(--rc) 50%, #fff), var(--rc) 28%, color-mix(in srgb, var(--rc) 38%, #000) 52%, var(--rc) 76%, color-mix(in srgb, var(--rc) 55%, #fff)) border-box; }
 .qcard { container-type: inline-size; display: grid; grid-template-rows: auto minmax(0, 1fr); width: 100%; border-radius: 20px; touch-action: pan-y;
-  box-shadow: 0 16px 36px rgba(0, 0, 0, .55), 0 0 30px color-mix(in srgb, var(--rc) 30%, transparent); transform: rotateX(var(--rx)) rotateY(var(--ry)); transition: transform .5s var(--out); }
+  box-shadow: 0 16px 36px rgba(0, 0, 0, .55), 0 0 30px color-mix(in srgb, var(--rc) 30%, transparent); transform: rotateX(calc(var(--rx) + var(--hx))) rotateY(calc(var(--ry) + var(--hy))); transition: --hx .5s var(--out), --hy .5s var(--out), --hmx .5s var(--out), --hmy .5s var(--out); }
 .qcard.big { animation: sway 9s ease-in-out infinite; }
-.qcard.held { transition: none; animation: none !important; }
+.qcard.held { transition: none; animation-play-state: paused; }
+/* The first sixth of a second of a touch: the card comes to the finger instead of jumping to it (a touch at a corner is a
+   turn of twenty degrees), and follows it exactly from then on. */
+.qcard.held.meet { transition: --hx .16s ease-out, --hy .16s ease-out, --hmx .16s ease-out, --hmy .16s ease-out; }
 .qart { position: absolute; inset: 0; z-index: -3; background-size: cover; background-repeat: no-repeat; }
 .qart.mir { transform: scaleX(-1); }
 .qveil { position: absolute; inset: 0; z-index: -2; background: linear-gradient(180deg, rgba(var(--bgr), .5), rgba(var(--bgr), 0) 17%, rgba(var(--bgr), 0) var(--clear, 44%), rgba(var(--bgr), .8) calc(var(--clear, 44%) + 20%), rgba(var(--bgr), .96)); }
 .qcard.lg .qveil { --clear: 36%; } .qcard.xl .qveil { --clear: 28%; }
 .dcard .qveil { background: linear-gradient(180deg, rgba(var(--bgr), 0) 52%, rgba(var(--bgr), .9) 88%); }
-.qfoil { position: absolute; inset: 0; z-index: -1; pointer-events: none; opacity: 0; mix-blend-mode: color-dodge; background-size: 300% 300%; background-position: calc(var(--mx) * 1%) calc(var(--my) * 1%);
+.qfoil { position: absolute; inset: 0; z-index: -1; pointer-events: none; opacity: 0; mix-blend-mode: color-dodge; background-size: 300% 300%; background-position: calc((var(--mx) + var(--hmx)) * 1%) calc((var(--my) + var(--hmy)) * 1%);
   background-image: repeating-linear-gradient(118deg, transparent 0 8%, color-mix(in srgb, var(--rc) 60%, transparent) 13%, transparent 19%, rgba(110, 255, 235, .3) 24%, transparent 30%); }
 .r-r .qfoil { opacity: .28; } .r-e .qfoil { opacity: .4; }
 .r-m .qfoil { opacity: .46; background-image: repeating-linear-gradient(118deg, transparent 0 5%, rgba(255, 110, 140, .3) 10%, rgba(255, 214, 90, .42) 15%, rgba(120, 255, 200, .3) 20%, rgba(120, 190, 255, .32) 25%, rgba(200, 140, 255, .3) 30%, transparent 36%); }
 .dcard .qfoil { opacity: .22; }
-.qglare { position: absolute; inset: 0; z-index: -1; pointer-events: none; mix-blend-mode: soft-light; opacity: .45; background: radial-gradient(circle at calc(var(--mx) * 1%) calc(var(--my) * 1%), rgba(255, 255, 255, .9), transparent 46%); transition: opacity .3s; }
+.qglare { position: absolute; inset: 0; z-index: -1; pointer-events: none; mix-blend-mode: soft-light; opacity: .45; background: radial-gradient(circle at calc((var(--mx) + var(--hmx)) * 1%) calc((var(--my) + var(--hmy)) * 1%), rgba(255, 255, 255, .9), transparent 46%); transition: opacity .3s; }
 .qcard.held .qglare { opacity: 1; }
 .qframe { position: absolute; inset: 5px; z-index: -1; border-radius: 14px; border: 1px solid color-mix(in srgb, var(--rc) 45%, transparent); pointer-events: none; }
 .qspark { position: absolute; inset: 0; z-index: -1; pointer-events: none; }
@@ -227,12 +236,18 @@
 .cback .chev { fill: none; stroke: var(--or2); stroke-width: 9; stroke-linecap: square; filter: drop-shadow(0 0 8px rgba(var(--org), .9)); }
 .flip { position: relative; width: min(100%, 310px, 37dvh); perspective: 1100px; }
 .flip .back { position: absolute; inset: 0; border-radius: 20px; overflow: hidden; border: 2px solid var(--or); box-shadow: 0 0 30px rgba(var(--org), .35); -webkit-backface-visibility: hidden; backface-visibility: hidden; transform: rotateY(180deg); opacity: 0; animation: none; }
+/* The face turns in on a holder of its own (.turn). The card inside keeps its sway and follows a finger, and nothing a touch
+   does reaches the turn, so the turn plays once. It used to be an animation of the card itself, which a touch took away and put
+   back: the card then turned in again from its hidden side, and for a moment there was no card on the screen. */
+.flip .turn { perspective: 1100px; -webkit-backface-visibility: hidden; backface-visibility: hidden; }
 .flip .qcard { -webkit-backface-visibility: hidden; backface-visibility: hidden; }
-.flip.go .qcard { animation: flipin 1.1s var(--out) backwards, sway 9s 1.1s ease-in-out infinite; }
-.flip.go .back { opacity: 1; animation: flipback 1.1s var(--out) both; }
+/* The turn waits until the window has landed (.45s): it is the reward of the draw, and it used to be half over before the
+   window could be seen. Until then the back faces the player. The sound, the taps and the burst wait with it (acts.card). */
+.flip.go .turn { animation: flipin 1.1s .45s var(--out) backwards; }
+.flip.go .back { opacity: 1; animation: flipback 1.1s .45s var(--out) both; }
 .flip .burst { position: absolute; inset: -42%; z-index: -1; border-radius: 50%; pointer-events: none; opacity: 0; background: repeating-conic-gradient(color-mix(in srgb, var(--rc) 60%, transparent) 0 4deg, transparent 4deg 14deg);
   -webkit-mask: radial-gradient(closest-side, #000 30%, transparent 78%); mask: radial-gradient(closest-side, #000 30%, transparent 78%); }
-.flip.go .burst { animation: burst 1.9s .5s var(--out) both; }
+.flip.go .burst { animation: burst 1.9s .95s var(--out) both; }
 .cardbox { gap: 12px; overflow: hidden; }
 .decksec { display: grid; gap: 4px; }
 .deck { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 9px; }
