@@ -120,6 +120,7 @@ top, that holds words of its own: `<b>4</b> quests` is one text and its table en
 | `{n}` to `{z}` | An open place that is kept as it is: what the player typed. |
 | `<1>…</1>`, `<1/>` | A part with its own look (bold, a line break). A translation may move it. |
 | `"Hold [breath]"` | The same English word with a second meaning. The screen says which with `data-l10n-as="breath"`. |
+| `"Today [tab]"` | The same word in a tighter place: the tab under the sun key. A language whose word for today is too wide for a tab names the tab differently (French: Accueil). |
 
 A text that is not found whole is tried as facts joined by ` · `, then sentence by sentence, then as two
 things joined by a comma. What the player typed is marked `data-l10n-off` in the screen and never touched.

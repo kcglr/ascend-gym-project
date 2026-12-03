@@ -36,6 +36,7 @@
 		A6600002000000000000C001 /* tr */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = tr; path = tr.lproj/InfoPlist.strings; sourceTree = "<group>"; };
 		A6600002000000000000C002 /* es */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = es; path = es.lproj/InfoPlist.strings; sourceTree = "<group>"; };
 		A6600002000000000000C003 /* pt-BR */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = "pt-BR"; path = "pt-BR.lproj/InfoPlist.strings"; sourceTree = "<group>"; };
+		A6600002000000000000C004 /* fr */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = fr; path = fr.lproj/InfoPlist.strings; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -134,6 +135,7 @@
 				tr,
 				es,
 				"pt-BR",
+				fr,
 			);
 			mainGroup = 504EC2FB1FED79650016851F;
 			packageReferences = (
@@ -201,6 +203,7 @@
 				A6600002000000000000C001 /* tr */,
 				A6600002000000000000C002 /* es */,
 				A6600002000000000000C003 /* pt-BR */,
+				A6600002000000000000C004 /* fr */,
 			);
 			name = InfoPlist.strings;
 			sourceTree = "<group>";

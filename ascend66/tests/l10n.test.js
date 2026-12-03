@@ -101,7 +101,7 @@ function dataTexts() {
     });
     await test(l.id + ': the homonyms are told apart', () => {
       const t = table(l.id);
-      for (const k of ['Hold [breath]', 'Read [done]', 'On [worn]', 'Done [close]']) assert.ok(t[k], k + ' is missing');
+      for (const k of ['Hold [breath]', 'Read [done]', 'On [worn]', 'Done [close]', 'Today [tab]']) assert.ok(t[k], k + ' is missing');
     });
     await test(l.id + ': no translation is left in English by mistake', () => {
       // A long text that is the same as its English is almost always one that was pasted and never translated.
@@ -214,7 +214,10 @@ function dataTexts() {
         const w = await walk(l.id);
         assert.deepEqual(w.errors, []);
         assert.deepEqual(w.lacks.slice(0, 15), [], 'texts shown in English');
-        assert.deepEqual([...new Set(w.tight.filter(t => !english.has(t[0])).map(t => t.join(': ')))].slice(0, 15), [], 'labels wider than their box');
+        // Each label once, with the first screen it was found on, so that one word of the tab bar is one line of the report.
+        const tight = new Map();
+        for (const [at, said] of w.tight.filter(t => !english.has(t[0]))) { const [where, kind] = at.split(' · '); if (!tight.has(kind + ': ' + said)) tight.set(kind + ': ' + said, where); }
+        assert.deepEqual([...tight].map(([what, where]) => what + ' (' + where + ')').slice(0, 20), [], 'labels wider than their box');
       });
     }
     // The opening's questions must not scroll (tests/ui.test.js checks the English ones): longer answers in
