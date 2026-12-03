@@ -30,5 +30,13 @@
 "ja": {
 "camera": "Better by Dayは、日記の写真を撮るときにカメラを使います。",
 "photos": "Better by Dayは、日記に使う写真を選ぶときに写真を開きます。"
+},
+"zh": {
+"camera": "为日记拍照时，Better by Day 会使用相机。",
+"photos": "为日记选择照片时，Better by Day 会打开你的照片。"
+},
+"ko": {
+"camera": "일지에 넣을 사진을 찍을 때 Better by Day 앱이 카메라를 사용해요.",
+"photos": "일지에 넣을 사진을 고를 때 Better by Day 앱이 사진을 열어요."
 }
 }
