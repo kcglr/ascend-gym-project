@@ -139,7 +139,7 @@ async function keepGive(k, share) {
 }
 acts.keepSave = (t, id) => { const k = keepOf(id); if (k) keepGive(k, false); };
 acts.keepShare = (t, id) => { const k = keepOf(id); if (k) keepGive(k, true); };
-MODALS.keep = m => { const k = keepOf(m.id); return k ? `<div class="mbox cardbox"><p class="pill">${ic('crown')} Keepsake · Arc ${k.arc}</p><div class="flip kflip">${keepFace(k, true)}</div><div class="row"><button class="key gh" data-act="keepSave:${k.id}">${ic('download')}Save</button><button class="key gh" data-act="keepShare:${k.id}">${ic('share')}Share</button></div><button class="key gh" data-act="look:${k.id}">Look back again</button><button class="key or big" data-act="closeModal">Close</button></div>` : ''; };
+MODALS.keep = m => { const k = keepOf(m.id); return k ? `<div class="mbox cardbox"><p class="pill">${ic('crown')} Keepsake · Arc ${k.arc}</p><div class="flip kflip"><div class="turn">${keepFace(k, true)}</div></div><div class="row"><button class="key gh" data-act="keepSave:${k.id}">${ic('download')}Save</button><button class="key gh" data-act="keepShare:${k.id}">${ic('share')}Share</button></div><button class="key gh" data-act="look:${k.id}">Look back again</button><button class="key or big" data-act="closeModal">Close</button></div>` : ''; };
 acts.keepOpen = (t, id) => { if (keepOf(id)) { sfx.tap(); showModal('keep', { id }); } };
 
 // ----- the look back: the opening played backwards, one thing per step -----

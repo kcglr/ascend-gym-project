@@ -88,14 +88,19 @@ ul { list-style: none; padding: 0; }
 .nav-bg .g { fill: url(#nvf); stroke: url(#nve); stroke-width: 1; }
 .nav-bg .f { stroke: none; }
 .nav-bg .e { fill: none; }
-.nav-bg .w { fill: url(#nvw); opacity: 0; transition: opacity .35s; clip-path: path("M-42.53 0A14 14 0 0 0-29.86-8.04A33 33 0 0 1 29.86-8.04A14 14 0 0 0 42.53 0V40H-42.53Z"); }
-.nav-in.home .nav-bg .e { stroke: url(#nvr); stroke-width: 1.500; }
-.nav-in.home .nav-bg .w { opacity: 1; }
+/* The warmth of the lit key on the bar around it: the bar's own outline under the rise, filled with a round glow that has
+   faded out before it reaches the outline's edges. (It was a circle cut to that outline, and before that a circle cut by a
+   CSS path(), which is measured from the circle's own box: that left the glow as a square at the key's top left.) The lit
+   rim of the rise is a second line over the plain one, so rim, glow and key light up and go out together. */
+.nav-bg .w { fill: url(#nvw); stroke: none; opacity: 0; transition: opacity .3s; }
+.nav-bg .r { fill: none; stroke: url(#nvr); stroke-width: 1.500; opacity: 0; transition: opacity .3s; }
+.nav-in.home .nav-bg .w, .nav-in.home .nav-bg .r { opacity: 1; }
+.nav-in.home:has(.nv.mid:active) .nav-bg .w { opacity: .6; }
 #nvf .a { stop-color: color-mix(in srgb, var(--p3) 94%, var(--ink)); } #nvf .b { stop-color: color-mix(in srgb, var(--p1) 80%, var(--bg)); }
 #nve .a { stop-color: rgba(var(--inkr), .5); } #nve .b { stop-color: rgba(var(--inkr), .26); } #nve .c { stop-color: rgba(var(--inkr), .1); }
-#nvr .a { stop-color: rgba(var(--inkr), .3); } #nvr .b { stop-color: var(--sh1); } #nvr .c { stop-color: var(--sh2); } #nvr .d { stop-color: rgba(var(--inkr), .3); }
+#nvr .a { stop-color: rgba(var(--inkr), .3); } #nvr .b { stop-color: var(--sh2); } #nvr .c { stop-color: var(--sh1); }
 #nvm .a { stop-color: var(--sh1); } #nvm .b { stop-color: var(--sh2); } #nvm .c { stop-color: var(--sh3); }
-#nvw .a { stop-color: rgba(var(--org), .3); } #nvw .b { stop-color: rgba(var(--org), 0); }
+#nvw .a { stop-color: rgba(var(--org), .3); } #nvw .m { stop-color: rgba(var(--org), .11); } #nvw .b { stop-color: rgba(var(--org), 0); }
 .nv { position: relative; display: grid; justify-items: center; align-content: center; gap: 5px; color: var(--dim); font: 700 10px/1 var(--label); letter-spacing: .08em; text-transform: uppercase; transition: color .2s; }
 .nv .ic { width: 22px; height: 22px; transition: transform .35s var(--spring), color .2s; }
 .nv.on { color: var(--ink); }
@@ -108,11 +113,11 @@ ul { list-style: none; padding: 0; }
    is plum with a fine sunrise rim and the mark in the colours of the icon. On Today it is lit: the sunrise of the main button,
    the mark dark and engraved in it, light from above, its warmth caught by the rise around it. */
 .sun { --ks: #0c070f; position: absolute; left: 50%; top: -20px; width: 52px; height: 52px; margin-left: -26px; border-radius: 50%; display: grid; place-items: center; border: 1px solid transparent;
-  background: radial-gradient(100% 64% at 50% 0, rgba(255, 255, 255, .17), rgba(255, 255, 255, 0) 64%) padding-box, linear-gradient(color-mix(in srgb, var(--p3) 88%, var(--ink)), var(--p2)) padding-box, linear-gradient(165deg, rgba(255, 210, 122, .85), rgba(255, 154, 139, .45) 52%, rgba(211, 155, 255, .36)) border-box;
+  background: radial-gradient(100% 64% at 50% 0, rgba(255, 255, 255, .17), rgba(255, 255, 255, 0) 64%) padding-box, linear-gradient(color-mix(in srgb, var(--p3) 88%, var(--ink)), var(--p2)) padding-box, linear-gradient(180deg, rgba(255, 210, 122, .85), rgba(255, 154, 139, .45) 52%, rgba(211, 155, 255, .36)) border-box;
   box-shadow: 0 3px 0 var(--ks), 0 9px 12px -5px rgba(var(--scr), .85);
   transition: transform .09s var(--out), box-shadow .09s var(--out); }
 .sun::before { content: ""; position: absolute; inset: -1px; border-radius: 50%; border: 1px solid transparent; opacity: 0; transition: opacity .3s;
-  background: radial-gradient(70% 48% at 50% 3%, rgba(255, 255, 255, .78), rgba(255, 255, 255, 0)) padding-box, linear-gradient(165deg, #ffd48a 6%, #ffad8c 50%, #f7a3c4 94%) padding-box, linear-gradient(rgba(255, 255, 255, .95), rgba(255, 236, 214, .5) 40%, rgba(184, 102, 74, .6)) border-box;
+  background: radial-gradient(70% 48% at 50% 3%, rgba(255, 255, 255, .78), rgba(255, 255, 255, 0)) padding-box, linear-gradient(180deg, #ffd48a 6%, #ffad8c 50%, #f7a3c4 94%) padding-box, linear-gradient(rgba(255, 255, 255, .95), rgba(255, 236, 214, .5) 40%, rgba(184, 102, 74, .6)) border-box;
   box-shadow: inset 0 -6px 9px -5px rgba(184, 102, 74, .55); }
 .sun svg { position: relative; width: 33px; height: 33px; margin-top: -2px; fill: none; stroke: url(#nvm); stroke-width: 3.100; stroke-linecap: round; stroke-linejoin: round; overflow: visible; transition: stroke .2s; }
 .nv.mid.on .sun { --ks: var(--acd); box-shadow: 0 3px 0 var(--ks), 0 9px 14px -5px rgba(var(--scr), .7), 0 8px 26px rgba(var(--acg), .34); }
@@ -266,7 +271,7 @@ button.chip:active { transform: scale(.94); }
 .fl.three { grid-template-columns: minmax(0, 1.5fr) minmax(0, .9fr) minmax(0, 1.2fr) auto; gap: 6px; }
 .fl.three .field { padding: 0 9px; }
 .pic { position: absolute; inset: 0; background-repeat: no-repeat; isolation: isolate; }
-.pic::after, .ob-art::after { content: ""; position: absolute; inset: 0; background: var(--tint); mix-blend-mode: color; pointer-events: none; }
+.pic::after, .ob-art::after, .ban-pic::after { content: ""; position: absolute; inset: 0; background: var(--tint); mix-blend-mode: color; pointer-events: none; }
 .pic.cover { background-size: cover; }
 .shade { position: absolute; inset: 0; pointer-events: none; }
 .bars { display: inline-flex; align-items: flex-end; gap: 2px; height: 11px; }

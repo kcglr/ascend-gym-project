@@ -2,15 +2,38 @@
 const QN = D.QUIZ.length;
 const obNew = step => ({ step: step || 'welcome', q: 0, quiz: {}, name: (S && !S.sample && S.name) || '', picks: null, hero: false, hard: false, char: true, when: 'day1', scan: 0, again: !!(S && S.program && !S.sample) });
 const OB = {};
-function obView() { const o = ui.ob || (ui.ob = obNew()); return OB[o.step](o); }
-const OB_STEPS = ['name', 'quiz', 'scan', 'rating', 'pick', 'modes'];
-// The painting beside the opening on a wide screen: each question shows what it asks about, the rest show the poster.
-const QUIZ_ART = { wake: 't-wake', water: 't-water', move: 't-run', sleep: 't-sleep', phone: 't-screen', read: 't-read', focus: 't-deepwork', grit: 't-journal', self: 't-meditate', pace: 't-workout' };
-const obArt = o => (o.step === 'quiz' && QUIZ_ART[D.QUIZ[o.q].id]) || (o.step === 'pick' ? 't-walk' : 'hero');
-// The bar at the top of every step after the poster: a way back and how far along this is.
+// A step is drawn under two parts that outlast it: the bar at the top (a way back, how far along this is) and, behind a
+// question, its painting. Each question is a new part and comes in afresh; the bar and the painting stay where they are,
+// so the line glides on and one painting dissolves into the next instead of the whole top blinking eleven times.
+const OB_STEPS = ['name', 'quiz', 'scan', 'rating', 'pick', 'modes'], OB_BAR = new Set(['name', 'quiz', 'rating', 'pick', 'modes']);
+function obView() { const o = ui.ob || (ui.ob = obNew()); if (o.step !== 'quiz') o.pic = o.old = null; return (o.step === 'quiz' ? obBan(o) : '') + (OB_BAR.has(o.step) ? obTop(o) : '') + OB[o.step](o); }
+// The painting of each step of the opening. A question shows what it asks about: across the top of a phone, and filling the
+// upright left half of an open Duo. That half shows a picture two and a half times larger than a task card does, so these
+// eleven are kept a second time (`big`): at their full height, cut to the upright part around the subject. `x` is where
+// across the painting the subject stands (percent): the phone places the small painting by it, and art/opening.py, which
+// makes the large ones, cuts by the same number. A phone never loads the large ones.
+const OB_ART = {
+  wake: { art: 't-wake', big: art('big-t-wake'), x: 84 }, water: { art: 't-water', big: art('big-t-water'), x: 60 }, move: { art: 't-run', big: art('big-t-run'), x: 84 },
+  sleep: { art: 't-sleep', big: art('big-t-sleep'), x: 62 }, phone: { art: 't-screen', big: art('big-t-screen'), x: 50 }, read: { art: 't-read', big: art('big-t-read'), x: 91 },
+  focus: { art: 't-deepwork', big: art('big-t-deepwork'), x: 68 }, grit: { art: 't-journal', big: art('big-t-journal'), x: 64 }, self: { art: 't-meditate', big: art('big-t-meditate'), x: 88 },
+  pace: { art: 't-workout', big: art('big-t-workout'), x: 76 },
+};
+// The step that picks the quests, and every other step: the welcome painting, which is upright already (`at` is where it is
+// held in the Duo's half, `top` how far down it is held in a phone's band).
+const OB_PICK = { art: 't-walk', big: art('big-t-walk'), x: 70 }, OB_HERO = { art: 'hero', big: art('hero'), x: 58, top: 40, at: '58% 30%' };
+const obArt = o => (o.step === 'quiz' && OB_ART[D.QUIZ[o.q].id]) || (o.step === 'pick' ? OB_PICK : OB_HERO);
+// The bar at the top of every step after the poster: a way back and how far along this is. Over a painting it has no ground.
 function obTop(o) {
   const at = o.step === 'name' ? 0 : o.step === 'quiz' ? 1 + o.q : o.step === 'scan' || o.step === 'rating' ? QN + 1 : o.step === 'pick' ? QN + 2 : QN + 3;
-  return `<header class="ob-top"><button class="key sq" data-act="obBack" aria-label="Back">${ic('back')}</button>${meter(at / (QN + 3), 'thin')}</header>`;
+  return `<header class="ob-top${o.step === 'quiz' ? ' over' : ''}" data-key="ob-top"><button class="key sq" data-act="obBack" aria-label="Back">${ic('back')}</button>${meter(at / (QN + 3), 'thin')}</header>`;
+}
+// The painting across the top of a question, on a phone (an open Duo shows it in its left half instead). The one before
+// stays underneath while the new one fades in over it.
+function obBan(o) {
+  const a = obArt(o);
+  if (o.pic !== a) { o.old = o.pic; o.pic = a; }
+  const layer = (p, cls) => (p ? `<i class="ban-pic${cls}" data-key="ban-${p.art}" style="background-image:url(${art(p.art)});background-position:${p.x}% ${p.top || 0}%"></i>` : '');
+  return `<div class="ob-ban" data-key="ob-ban" aria-hidden="true"><div class="ban-move">${layer(o.old, '')}${layer(o.pic, ' in')}</div><i class="ban-shade"></i></div>`;
 }
 // The program the answers point at, built on the side so the rating screen can show where it leads.
 function obDraft(o) {
@@ -32,7 +55,7 @@ OB.welcome = () => `<section class="ob ob-welcome" data-key="ob-welcome">
   </div>
 </section>`;
 
-OB.name = o => `<section class="ob ob-name" data-key="ob-name">${obTop(o)}
+OB.name = o => `<section class="ob ob-name" data-key="ob-name">
   <div class="ob-body">
     <p class="eyebrow">First things first</p>
     <h1 class="h-q">What should we call you?</h1>
@@ -45,12 +68,12 @@ OB.name = o => `<section class="ob ob-name" data-key="ob-name">${obTop(o)}
 
 OB.quiz = o => {
   const q = D.QUIZ[o.q], sel = o.quiz[q.id];
-  return `<section class="ob ob-quiz" data-key="ob-quiz-${o.q}">${obTop(o)}
+  return `<section class="ob ob-quiz" data-key="ob-quiz-${o.q}">
   <div class="ob-body">
     <p class="eyebrow">Question ${o.q + 1} of ${QN}</p>
     <h1 class="h-q">${esc(q.q)}</h1>
     <p class="lead">${esc(q.sub)}</p>
-    <div class="opts">${q.a.map((a, i) => `<button class="opt${sel === i ? ' on' : ''}" data-act="obAns:${i}"><i>${'ABCDE'[i]}</i><span>${esc(a)}</span>${ic('right')}</button>`).join('')}</div>
+    <div class="opts${q.a.length > 4 ? ' many' : ''}">${q.a.map((a, i) => `<button class="opt${sel === i ? ' on' : ''}" data-act="obAns:${i}"><i>${'ABCDE'[i]}</i><span>${esc(a)}</span>${ic('right')}</button>`).join('')}</div>
   </div>
 </section>`;
 };
@@ -75,7 +98,7 @@ function statRows(r, from, opt) {
 OB.rating = o => {
   const base = E.baseRating(o.quiz), T = obDraft(o), top = E.ratings(T, 'top'), r = o.when === 'day1' ? base : top;
   const ids = D.STATS.map(s => s.id), hi = ids.reduce((a, b) => (base[b] > base[a] ? b : a)), lo = ids.reduce((a, b) => (base[b] < base[a] ? b : a));
-  return `<section class="ob ob-rating" data-key="ob-rating">${obTop(o)}
+  return `<section class="ob ob-rating" data-key="ob-rating">
   <div class="ob-body">
     <p class="eyebrow">${esc(o.name.trim() || 'Player')}, here is where you start</p>
     <div class="seg2"><button class="${o.when === 'day1' ? 'on' : ''}" data-act="obWhen:day1">Day 1 rating</button><button class="${o.when === 'top' ? 'on' : ''}" data-act="obWhen:top">${lastWeek()} potential</button></div>
@@ -94,7 +117,7 @@ OB.pick = o => {
     const h = D.HABITS[id], t = E.makeTask(id, o.quiz, o.quiz.pace, o.hero), on = o.picks.includes(id);
     return `<button class="htile${on ? ' on' : ''}" data-act="obPick:${id}" data-key="ht-${id}" aria-pressed="${on}">${pic(h.art, '', .8, true)}<i class="shade"></i>${sug.includes(id) ? '<span class="tag">For you</span>' : ''}<i class="tick">${ic('check')}</i><b>${h.name}</b><small>${esc(E.title(t, E.LEN))} · ${E.freqText(t)}</small></button>`;
   };
-  return `<section class="ob ob-pick" data-key="ob-pick">${obTop(o)}
+  return `<section class="ob ob-pick" data-key="ob-pick">
   <div class="ob-body">
     <p class="eyebrow">Your program</p>
     <h1 class="h-q">Pick your quests</h1>
@@ -106,7 +129,7 @@ OB.pick = o => {
 </section>`;
 };
 
-OB.modes = o => `<section class="ob ob-modes" data-key="ob-modes">${obTop(o)}
+OB.modes = o => `<section class="ob ob-modes" data-key="ob-modes">
   <div class="ob-body">
     <p class="eyebrow">Last step</p>
     <h1 class="h-q">How do you want to play?</h1>

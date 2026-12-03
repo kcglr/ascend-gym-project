@@ -541,11 +541,13 @@ function cardFace(q, r, big) {
 // The card of today, or with `m.q` one card out of the collection.
 MODALS.card = m => {
   const own = m.q != null, c = own ? null : E.card(S, now(), false), q = own ? D.QUOTES[m.q] : c.quote, r = own ? (S.deck[m.q] || 1) - 1 : c.r;
-  return `<div class="mbox cardbox"><p class="pill">${ic('cards')} ${own ? 'From your collection' : 'Card of the day'}</p><div class="flip r-${D.RARITY[r].id}${m.flip ? ' go' : ''}"><i class="burst"></i><div class="back">${CARD_BACK}</div>${cardFace(q, r, true)}</div><p class="mtext small">${own ? 'Drag across the card to turn it in the light.' : 'One draw a day. A new card arrives at 4:00.'}</p><div class="row"><button class="key gh" data-act="shareCard${own ? ':' + m.q : ''}">${ic('share')}Share</button>${own ? '' : `<button class="key gh" data-act="deck">${ic('cards')}Collection</button>`}</div><button class="key or big" data-act="closeModal">${own ? 'Close' : 'Keep it'}</button></div>`;
+  return `<div class="mbox cardbox"><p class="pill">${ic('cards')} ${own ? 'From your collection' : 'Card of the day'}</p><div class="flip r-${D.RARITY[r].id}${m.flip ? ' go' : ''}"><i class="burst"></i><div class="back">${CARD_BACK}</div><div class="turn">${cardFace(q, r, true)}</div></div><p class="mtext small">${own ? 'Drag across the card to turn it in the light.' : 'One draw a day. A new card arrives at 4:00.'}</p><div class="row"><button class="key gh" data-act="shareCard${own ? ':' + m.q : ''}">${ic('share')}Share</button>${own ? '' : `<button class="key gh" data-act="deck">${ic('cards')}Collection</button>`}</div><button class="key or big" data-act="closeModal">${own ? 'Close' : 'Keep it'}</button></div>`;
 };
+// A first draw of the day turns the card over. The turn starts once the window has landed (.flip.go in 30-layers.css), and
+// its sound, its taps and the confetti of a rare card wait with it.
 acts.card = () => {
   const had = E.card(S, now(), false).drawn;
-  if (!had) { const ev = E.drawCard(S, now()); save(); render(); showModal('card', { flip: true, enter: () => { sfx.card(); buzz('card'); setTimeout(() => buzz('card'), 40); const c = E.card(S, now(), false); if (c.r >= 2) setTimeout(() => fx.confetti(), 700); } }); celebrate(ev, { quiet: true }); }
+  if (!had) { const ev = E.drawCard(S, now()); save(); render(); showModal('card', { flip: true, enter: () => { const c = E.card(S, now(), false), wait = calm.matches ? 0 : 450; setTimeout(() => { sfx.card(); buzz('card'); setTimeout(() => buzz('card'), 40); }, wait); if (c.r >= 2) setTimeout(() => fx.confetti(), 700 + wait); } }); celebrate(ev, { quiet: true }); }
   else showModal('card', {});
 };
 acts.cardOpen = (t, id) => { if (S.deck[id]) { sfx.tap(); showModal('card', { q: Number(id) }); } };
@@ -558,12 +560,25 @@ PAGES.deck = () => {
     ${S.keeps.length ? `<div class="decksec h-go">${lab(ic('crown') + ' Arcs', plural(S.keeps.length, 'keepsake'))}<div class="deck">${S.keeps.map(k => `<button class="dcard kd r-m" data-act="keepOpen:${k.id}" data-key="dk-${k.id}" aria-label="Arc ${k.arc} keepsake"><i class="qart" style="background-image:url(${art('keepsake')})"></i><i class="qveil"></i><i class="qfoil"></i>${gems(3)}<b>Arc ${k.arc}${k.hold ? ' · Hold' : ''}</b></button>`).join('')}</div></div>` : ''}
     ${D.STATS.map(s => { const all = D.QUOTES.filter(q => q.s === s.id); return `<div class="decksec h-${s.hue}">${lab(ic(s.icon) + ' ' + s.name, all.filter(q => S.deck[q.id]).length + ' / ' + all.length)}<div class="deck">${all.map(mini).join('')}</div></div>`; }).join('')}</div>`;
 };
-// A card that is held turns toward the finger, and its foil and glare follow.
+// A card that is held turns toward the finger, and its foil and glare follow. The sway is paused, not taken away: the finger's
+// turn is added to where the sway stood (--hx, --hy, --hmx, --hmy), and eases back to nothing when the finger lifts.
 (() => {
-  let on = null;
-  const set = e => { const b = on.getBoundingClientRect(), x = clamp((e.clientX - b.left) / b.width, 0, 1), y = clamp((e.clientY - b.top) / b.height, 0, 1); on.style.setProperty('--mx', (x * 100).toFixed(1)); on.style.setProperty('--my', (y * 100).toFixed(1)); on.style.setProperty('--ry', ((x - .5) * 26).toFixed(2) + 'deg'); on.style.setProperty('--rx', ((.5 - y) * 20).toFixed(2) + 'deg'); };
-  const end = () => { if (!on) return; on.classList.remove('held'); for (const k of ['--mx', '--my', '--rx', '--ry']) on.style.removeProperty(k); on = null; };
-  document.addEventListener('pointerdown', e => { const c = e.target.closest && e.target.closest('.qcard[data-tilt]'); if (!c || calm.matches) return; on = c; c.classList.add('held'); set(e); }, { passive: true });
+  let on = null, base = null, meet = 0;
+  const num = (c, k) => parseFloat(c.getPropertyValue(k)) || 0;
+  const set = e => {
+    if (!on.isConnected) { on = null; return; }
+    on.classList.add('held');                                                // a redraw of the window writes the card's classes afresh
+    const b = on.getBoundingClientRect(), x = clamp((e.clientX - b.left) / b.width, 0, 1), y = clamp((e.clientY - b.top) / b.height, 0, 1);
+    on.style.setProperty('--hmx', (x * 100 - base.mx).toFixed(1)); on.style.setProperty('--hmy', (y * 100 - base.my).toFixed(1));
+    on.style.setProperty('--hy', ((x - .5) * 26 - base.ry).toFixed(2) + 'deg'); on.style.setProperty('--hx', ((.5 - y) * 20 - base.rx).toFixed(2) + 'deg');
+  };
+  const end = () => { clearTimeout(meet); if (!on) return; on.classList.remove('held', 'meet'); for (const k of ['--hmx', '--hmy', '--hx', '--hy']) on.style.removeProperty(k); on = null; };
+  document.addEventListener('pointerdown', e => {
+    const c = e.target.closest && e.target.closest('.qcard[data-tilt]'); if (!c || calm.matches) return;
+    end(); on = c; c.classList.add('held', 'meet'); meet = setTimeout(() => c.classList.remove('meet'), 160);   // it comes to the finger, then follows it
+    const cs = getComputedStyle(c); base = { rx: num(cs, '--rx'), ry: num(cs, '--ry'), mx: num(cs, '--mx'), my: num(cs, '--my') };   // where the sway stands, now that it is paused
+    set(e);
+  }, { passive: true });
   document.addEventListener('pointermove', e => { if (on) set(e); }, { passive: true });
   document.addEventListener('pointerup', end, { passive: true });
   document.addEventListener('pointercancel', end, { passive: true });
