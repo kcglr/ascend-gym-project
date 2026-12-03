@@ -1,0 +1,64 @@
+# The paintings of the ten bosses
+
+Ten paintings, one for each boss of Character Mode, generated on 3 Dec 2026 with the Higgsfield connector: model
+`seedream_5_0_flash`, 3:4 at 2k (1776 x 2368), 0.5 credits each. Seventeen were made and ten kept (8.5 credits). Each was
+saved at 960 x 1280 in `src/boss-<name>.jpg`; `process.py` writes the WebP the app shows and a small copy
+(`boss-<name>-s.webp`, 180 x 240) for the Today tile and the list of bosses. The name of a boss's picture is its `art`
+in `D66.BOSSES` (`../src/data.js`), so a boss can move to another day without its painting changing.
+
+The bosses are one family: beings of black smoke and ash with ember cracks and glowing orange eyes, each with a
+silhouette of its own, under a pale dusty sky, with the one who faces them small at the foot of the frame, seen from
+behind (the last boss is the exception: it stands eye to eye). They keep their own colours in the app. The scenes and
+task paintings are stored in grey and take the theme's tint, but under a tint the embers go out.
+
+No prompt names a game, a show, an app, an artist or a person. The one painting they replace (`boss`, 28 Nov 2026) was
+a single picture shared by all ten bosses.
+
+## What every prompt shares
+
+> Anime film still, modern Japanese animation, flat muted colours, clean linework, simple cel shading, soft haze, fine
+> film grain. Dramatic low camera angle from the street. (The boss, below.) It (stands where, below) and fills the upper
+> two thirds of the frame, backlit by a pale dusty sky, one strong dark silhouette. At the bottom centre, small and seen
+> from behind, stands a slight young person in a black hooded jacket with thin orange-gold trim, feet planted, facing
+> it, empty hands at their sides, no glow around them. Warm sepia palette. No text, no letters, no numbers, no logos, no
+> watermark.
+
+## The bosses
+
+| File | Boss | The boss and where it stands | Job |
+| --- | --- | --- | --- |
+| `boss-king` | The Comfort King | A colossal shadow being of black smoke and ash, with glowing ember cracks across its chest and two glowing orange eyes, in the shape of a huge heavy king slouched deep in a throne of piled pillows and mattresses, a tilted crown of embers on its head, its eyes heavy-lidded and half closed, a long cloak of smoke spilling over the rooftops like a blanket, one enormous hand reaching down toward the street, palm up, inviting. Over a quiet street of small houses at dawn. | `b0c328a5-2051-46bf-b883-4029a673dca2` |
+| `boss-crowd` | The Hollow Crowd | A towering tidal wave made of hundreds of faceless shadow people pressed shoulder to shoulder, all of black smoke and ash, rising over a narrow city street and curling forward at the top like a breaking wave. No single head and no single body: countless small pairs of glowing orange eyes, faint ember cracks between the figures. No teeth, no open mouths. | `67d23b98-fc6e-475c-9f9d-f34cda8aedb0` |
+| `boss-engine` | The Tomorrow Engine | A colossal shadow machine of black iron, smoke and ash with glowing ember cracks: a monstrous stationary steam engine as tall as a tower, with one enormous spoked flywheel beside its boiler, two long piston arms folded like the forelegs of a beast, giant gears and blank round clock faces that have no numerals, tall chimneys pouring black smoke, a round furnace door glowing like an open mouth, two round lamps glowing like orange eyes above it, loose blank pages swirling around it like sparks. Bolted to a huge plinth in a wide empty factory yard at dusk, low sheds and thin chimneys far behind. The ground is bare cracked concrete only: no rails, no railway tracks, no train, no signals. | `612b2366-b534-434e-8418-7c41d5fbaad2` |
+| `boss-quitter` | The Quiet Quitter | A very tall, thin, long-limbed shadow figure of black smoke and ash sitting hunched on a park bench that is far too small for it, elbows on its knees, long hands hanging loose, head tilted, patiently waiting; faint ember cracks, two half-closed glowing orange eyes, no other face, no mask; fog pooling around its feet. Over a quiet empty street at dusk. | `f3fcb803-809a-4cd8-8b18-f3282f0e5d15` |
+| `boss-wall` | The Halfway Wall | A titanic wall of black stone and ash that blocks a long straight road from side to side and rises out of the top of the frame, with one tall sealed gate in its middle. The wall itself is alive: two huge glowing orange eyes open in the stone high above the gate, ember cracks run down the two shut doors like veins. No arms, no body, no figure behind it. | `921e7f2f-10da-44d3-9a3f-f2d9ea2d5fd7` |
+| `boss-appetite` | The Old Appetite | A colossal shadow beast of black smoke and ash, gaunt and hunched like a starved hound, with a long neck, sharp shoulder blades, a wide furnace mouth glowing with ember light, two glowing orange eyes and six long thin arms reaching forward with open grasping hands. Crouched over a night street of shuttered shop fronts with blank dark windows. No blood, no food, no bottles. | `f89d2763-af1a-4b86-98ab-bd80aec31013` |
+| `boss-god` | The Bored God | A colossal giant made only of stacked rough boulders, like a cairn that came alive, held together by black smoke and ash, an invented being that belongs to no real culture. It sits slumped on a bare mountain top as if on a stool, back bent, elbows on its knees, the side of its head propped on one boulder fist, while its other hand idly lets a thin stream of sand run through its fingers. Its head is one tall rough standing stone with a flat top: no nose, no mouth, no ears, only two heavy half-closed glowing orange eyes. Bare rock everywhere: no cloth, no robe, no crown, no ring of light, no hair, no ornaments, no armour, no moss. | `ea10c64b-48d4-42b3-818a-a0f0b846f78f` |
+| `boss-mirror` | The Mirror | A colossal upright mirror in a heavy plain dark frame, in an empty square of wet paving stones. Its glass is cracked with glowing ember lines. Inside the glass a huge shadow reflection of black smoke and ash, with the outline of a hooded figure, leans forward with both hands pressed against the inside of the glass, two glowing orange eyes under the hood; black smoke leaks out through the cracks. | `29fe06ed-a6df-4bff-b077-eadbf5d27249` |
+| `boss-doubt` | The Last Doubt | A vast limbless serpent of fog, black smoke and ash coiled twice around a tall finish-line gantry of bare steel trusses that spans a mountain road, with no banner and no sign. Its blunt head hangs low under the top beam and has one single large glowing orange eye and no mouth; faint ember cracks along its coils; soft dawn light behind. No temple, no shrine, no stone gate. | `fb838f86-a21d-4088-8f98-1bf46e9ea6e9` |
+| `boss-self` | The One You Were | An empty road at sunrise, two figures of exactly the same height face to face, in profile. On the left the young person, hood down, messy black hair, standing straight, empty hands. On the right their double: the same outline and jacket, made entirely of black smoke and ash, shoulders slumped, hands in its pockets, ember cracks across its chest, two glowing orange eyes. From the double's back a huge column of smoke rises and forms the looming outline of the same slumped figure across the sky. No weapons. | `3957a9e7-7377-486e-882d-1f797b32148c` |
+
+## What was made and not kept
+
+- **First drafts on `z_image`** (ten jobs, 0.15 credits each, counted with the samples of the card paintings): too
+  literal and too soft, and one draft showed a white mask on a dark body. All dropped.
+- **The Hollow Crowd, first painting** (`c23c64d3-f711-4fd8-b0e9-3972bf4667ed`): one bald giant made of small figures.
+  Dropped because a single steaming giant looming over a town is a picture other works are known for; the crowd is now
+  a wave with no head.
+- **The Bored God, first two paintings** (`234a2d83-e39e-41b3-86f7-208518bb7bf7`, `85a87706-b135-4b66-b429-71d0402ee980`)
+  and a third (`461a4f0c-679c-4ded-a253-1deced563430`): the first had a ring of embers behind its head that read as a
+  halo, the second leaned over a cliff edge like a giant over a wall, the third wore what looked like a robe. A boss
+  called a god must carry no sign of a real faith.
+- **The Last Doubt, first painting** (`62ce3987-f815-4d95-90c0-e2a43dad502a`): the arch came out as the gate of a shrine.
+- **The Tomorrow Engine, first painting** (`852b287b-0ba0-401c-b6a0-9d358f8bc3ba`): a locomotive rearing up in a rail
+  yard, with rail tracks running to the feet of the one who faces it. A picture of a person on a track is dropped by
+  the screening (`../store/README.md`), so the engine became a stationary one with a flywheel, bolted to a plinth. Of
+  the two redraws the other (`388c2bbb-112c-46c4-af89-b6aad7ff8de2`) was not kept.
+
+## What every kept painting was checked for
+
+At full size, before it was kept: no letters, numerals or pretend-writing (the Tomorrow Engine's clock faces carry
+ticks only, and four of its loose pages, which came out with lines like writing, were made blank by hand: the pixels
+inside four small boxes were smoothed, nothing was added); no mark, flag or sign on clothes, shop fronts or vehicles; no real person, place or product; no religious
+symbol; no blood, wound or weapon (the one who faces the boss holds nothing, has no aura and no glowing eyes); and
+nothing that could be taken for a character or a scene of an existing work.

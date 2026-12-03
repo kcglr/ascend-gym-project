@@ -27,6 +27,7 @@ const NOW = new Date('2026-03-18T10:30:00'); // a Wednesday in the middle of a m
   const tap = async (sel, ms) => { await page.locator(sel).first().click(); await rest(ms == null ? 450 : ms); };
   const act = (a, ms) => tap(`[data-act="${a}"]`, ms);
   const back = async () => { await page.locator('.page [data-act="back"]').last().click(); await rest(420); };
+  const yes = async () => { await page.locator('.sheet.s-sure [data-act="sureYes"]').waitFor(); await rest(650); await page.locator('.sheet.s-sure [data-act="sureYes"]').click(); await rest(700); };
   const shut = async () => { await page.keyboard.press('Escape'); await rest(450); };
   // Closes whatever celebration came up (a level, an achievement), so the walk can go on.
   const clear = async () => { for (let i = 0; i < 6 && await page.locator('.modal').count(); i++) { await page.locator('.modal [data-act="closeModal"]').last().click(); await rest(420); } };
@@ -90,10 +91,10 @@ const NOW = new Date('2026-03-18T10:30:00'); // a Wednesday in the middle of a m
   await act('tab:tools'); await snap('tools'); await down('#view', 400); await snap('tools-2', 100);
   await act('page:focus'); await snap('focus'); await act('foStart'); await snap('focus-running', 1500); await act('foStop'); await back();
   await act('page:calm'); await snap('sessions'); await act('caStart:box'); await snap('session-running', 2600); await act('caStop'); await back();
-  await act('page:lift'); await snap('workout'); await act('liStart:push'); await act('liLog:0'); await snap('workout-running', 700); await act('liDrop'); await act('liDrop'); await back();
+  await act('page:lift'); await snap('workout'); await act('liStart:push'); await act('liLog:0'); await snap('workout-running', 700); await act('liDrop'); await snap('confirm-sheet', 500); await yes();
   await act('page:counter'); for (let i = 0; i < 7; i++) await act('ctTap', 90); await snap('counter'); await back();
   await act('page:books'); await snap('books'); await tap('.bcard'); await snap('book'); await down('.page:last-child', 700); await snap('book-2', 100); await back(); await back();
-  await act('page:lock'); await snap('phone-down'); await act('lkStart'); await snap('phone-down-running', 1200); await act('lkStop'); await act('lkStop'); await back();
+  await act('page:lock'); await snap('phone-down'); await act('lkStart'); await snap('phone-down-running', 1200); await act('lkStop'); await yes(); await snap('phone-down-given-up', 300); await back();
   await act('page:fuel'); await act('fuAdd:0'); await act('fuAdd:3'); await snap('fuel'); await back();
   await ctx.close();
 
@@ -111,7 +112,7 @@ const NOW = new Date('2026-03-18T10:30:00'); // a Wednesday in the middle of a m
   };
   for (let i = 0; i < 12 && await page.locator('.list .task.todo .check').count(); i++) { await page.locator('.list .task.todo .check').first().click(); await rest(1300); await moments(); }
   await snap('board-cleared');
-  await act('page:settings'); await down('.page', 3000); await act('lab:1', 700); await act('lab:1', 900); await moments();
+  await act('page:settings'); await down('.page', 3000); await act('lab:1', 700); await yes(); await moments();
   await back().catch(() => {});
   await snap('next-day');
   await page.evaluate(() => { const s = JSON.parse(localStorage.getItem('ascend66.v1')); s.settings.shift = (s.settings.shift || 0) + 60 * 864e5; localStorage.setItem('ascend66.v1', JSON.stringify(s)); Storage.prototype.setItem = () => {}; }); // the page saves as it closes: that save must not undo this one

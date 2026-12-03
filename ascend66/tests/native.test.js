@@ -85,6 +85,15 @@ function bridge(opt) {
   const forget = page => page.evaluate(() => { (window.__calls || []).length = 0; window.__buzz.length = 0; });
   const toasts = page => page.textContent('#toasts');
   async function settings(page) { await page.click('[data-act="page:settings"]'); await page.waitForSelector('.page.p-settings'); return page.textContent('.page.p-settings'); }
+  // Settings, Backup: its own page.
+  async function backupPage(page) { await page.click('.page.p-settings [data-act="page:backup"]'); await page.waitForSelector('.page.p-backup'); await page.waitForTimeout(350); return page.textContent('.page.p-backup'); }
+  // Erase everything, from Settings: the Start over page, its last card, and the red key held.
+  async function erase(page) {
+    await page.click('.page.p-settings [data-act="page:startover"]');
+    await page.click('.page.p-startover [data-act="wipe"]');
+    const k = page.locator('.sheet.s-sure:not(.out) [data-act="sureYes"]'); await k.waitFor(); await page.waitForTimeout(650);
+    const b = await k.boundingBox(); await page.mouse.move(b.x + b.width / 2, b.y + b.height / 2); await page.mouse.down(); await page.waitForTimeout(1350); await page.mouse.up();
+  }
 
   await test('the page runs from the app’s own folder: no worker, no manifest, nothing fetched from outside', async () => {
     const outside = [], { ctx, page, errors } = await start({ seed: null });
@@ -201,16 +210,17 @@ function bridge(opt) {
     await page.waitForSelector('h1.day');
     const text = await settings(page);
     assert.match(text, /Installed app/);
-    assert.match(text, /lives in this app on this device/);
     assert.doesNotMatch(text, /Check for a new version|home screen|Works offline|this browser on this device/);
     assert.equal(await page.locator('.page.p-settings [data-act="appCheck"], .page.p-settings [data-act="appInstall"], .page.p-settings [data-act="appUpdate"]').count(), 0);
     assert.match(text, new RegExp('version ' + await page.evaluate(() => window.AppShell.version)));
+    // The Backup page: no word of a browser, and one key that makes a file.
+    assert.doesNotMatch(await backupPage(page), /browser/);
     await forget(page);
-    await page.click('.page.p-settings [data-act="backupSave"]');
+    await page.click('.page.p-backup [data-act="backupSave"]');
     await page.waitForFunction(() => (window.__calls || []).some(c => c.plugin === 'Share'));
     const [write] = (await calls(page, 'Filesystem')).filter(c => c.options.directory === 'CACHE'), [share] = await calls(page, 'Share');
     assert.equal(write.method, 'writeFile');
-    assert.match(write.options.path, /^logged-in-backup-\d{4}-\d{2}-\d{2}\.json$/);
+    assert.match(write.options.path, /^Logged-In-Day\d+-\d{1,2}[A-Z][a-z]{2}\d{4}\.json$/, 'the file is named for the day of the journey and the date');
     assert.equal(write.options.directory, 'CACHE');
     assert.equal(write.options.encoding, 'utf8');
     const kept = JSON.parse(write.options.data);
@@ -219,7 +229,8 @@ function bridge(opt) {
     assert.ok(E.load(JSON.stringify(kept.state)), 'and the save in it can be read back');
     assert.equal(share.method, 'share');
     assert.deepEqual(share.options.files, ['file:///cache/' + write.options.path]);
-    await page.waitForFunction(() => /handed over/.test(document.querySelector('#toasts').textContent));
+    // The page itself says so: the card tells the day a file was made (no note on top of the page that says it).
+    await page.waitForFunction(() => /Backup file made today/.test(document.querySelector('.page.p-backup .bkcard').textContent));
     assert.deepEqual(errors, []);
     await done();
   });
@@ -227,18 +238,20 @@ function bridge(opt) {
   await test('closing the share sheet is not an error, and a file that cannot be written says so', async () => {
     let { page, errors } = await start({ fail: { 'Share.share': 'Share canceled' } });
     await page.waitForSelector('h1.day');
-    await settings(page);
-    await page.click('.page.p-settings [data-act="backupSave"]');
+    await settings(page); await backupPage(page);
+    await page.click('.page.p-backup [data-act="backupSave"]');
     await page.waitForFunction(() => (window.__calls || []).some(c => c.plugin === 'Share'));
     await page.waitForTimeout(300);
-    assert.doesNotMatch(await toasts(page), /could not be saved|handed over/);
+    assert.doesNotMatch(await toasts(page), /could not|handed over/);
+    assert.equal(await page.locator('.page.p-backup .aim.bad').count(), 0, 'a closed share sheet is not an error');
+    assert.match(await page.textContent('.page.p-backup .bkcard'), /No backup file yet/, 'and no file is counted as made');
     assert.deepEqual(errors, []);
     await done();
     ({ page, errors } = await start({ fail: { 'Filesystem.writeFile': 'No space left' } }));
     await page.waitForSelector('h1.day');
-    await settings(page);
-    await page.click('.page.p-settings [data-act="backupSave"]');
-    await page.waitForFunction(() => /could not be saved/.test(document.querySelector('#toasts').textContent));
+    await settings(page); await backupPage(page);
+    await page.click('.page.p-backup [data-act="backupSave"]');
+    await page.waitForFunction(() => /could not be made/.test((document.querySelector('.page.p-backup .aim.bad') || {}).textContent));
     assert.deepEqual(await calls(page, 'Share'), [], 'nothing is shared when the file was not written');
     assert.deepEqual(errors, []);
     await done();
@@ -249,10 +262,12 @@ function bridge(opt) {
     await page.waitForSelector('h1.day');
     // The backup comes first: the first tick of a day opens a reward window a moment later, and that window
     // would lie over Settings just as the button is pressed.
-    await settings(page);
-    await page.click('.page.p-settings [data-act="backupSave"]');
-    await page.waitForFunction(() => /could not be saved/.test(document.querySelector('#toasts').textContent));
-    assert.equal(await page.locator('.page.p-settings [data-act="backupCopy"]').count(), 1, 'the backup as text is still offered');
+    await settings(page); await backupPage(page);
+    await page.click('.page.p-backup [data-act="backupSave"]');
+    await page.waitForFunction(() => /could not be made/.test((document.querySelector('.page.p-backup .aim.bad') || {}).textContent));
+    assert.equal(await page.locator('.page.p-backup [data-act="backupCopy"]').count(), 1, 'the backup as text is still offered');
+    await page.click('.page.p-backup [data-act="back"]');
+    await page.waitForSelector('.page.p-backup', { state: 'detached' });
     await page.click('.page.p-settings [data-act="back"]');
     await page.waitForSelector('.page.p-settings', { state: 'detached' });
     await page.click('.list .task .check');
@@ -385,9 +400,7 @@ function bridge(opt) {
     ({ page, errors } = await start({ hang: ['Filesystem.readdir'] }));
     await page.waitForSelector('h1.day');
     await settings(page);
-    await page.click('.page.p-settings [data-act="wipe"]');
-    await page.waitForTimeout(600);                                         // the second tap counts only after half a second
-    await page.click('.page.p-settings [data-act="wipe"]');
+    await erase(page);
     await page.waitForSelector('.ob-welcome', { timeout: 6000 });
     assert.equal(await page.evaluate(k => localStorage.getItem(k), KEY), null);
     assert.deepEqual(errors, []);
@@ -401,7 +414,8 @@ function bridge(opt) {
     // the Lab moves the clock ahead in a sandbox: the copy stays the save as it really is
     await settings(page);
     await page.click('.page.p-settings [data-act="lab:1"]');
-    await page.click('.page.p-settings [data-act="lab:1"]');               // it asks to be tapped twice
+    await page.waitForSelector('.sheet.s-sure [data-act="sureYes"]'); await page.waitForTimeout(650);   // it asks first
+    await page.click('.sheet.s-sure [data-act="sureYes"]');
     await page.waitForFunction(k => JSON.parse(localStorage.getItem(k)).settings.shift > 0, KEY);
     await page.waitForTimeout(1900);
     const c = await copies(page);
@@ -412,9 +426,7 @@ function bridge(opt) {
     await page.waitForSelector('h1.day');
     await page.waitForFunction(k => window.__files[k], A);
     await settings(page);
-    await page.click('.page.p-settings [data-act="wipe"]');
-    await page.waitForTimeout(600);                                         // the second tap counts only after half a second
-    await page.click('.page.p-settings [data-act="wipe"]');
+    await erase(page);
     await page.waitForSelector('.ob-welcome');
     await page.waitForFunction(() => !Object.keys(window.__files).some(k => /ascend66-save/.test(k)));
     await page.waitForTimeout(1900);                                        // and nothing that was still waiting writes it back

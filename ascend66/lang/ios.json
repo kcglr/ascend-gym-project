@@ -2,5 +2,25 @@
 "tr": {
 "camera": "Uygulama kamerayı yalnızca günlüğün için fotoğraf çektiğinde kullanır.",
 "photos": "Uygulama fotoğraflarını yalnızca günlüğün için bir fotoğraf seçtiğinde açar."
+},
+"es": {
+"camera": "La app usa la cámara solo cuando tomas una foto para tu diario.",
+"photos": "La app abre tus fotos solo cuando eliges una para tu diario."
+},
+"pt": {
+"camera": "O app usa a câmera só quando você tira uma foto para o seu diário.",
+"photos": "O app abre suas fotos só quando você escolhe uma para o seu diário."
+},
+"fr": {
+"camera": "L’application utilise l’appareil photo seulement quand tu prends une photo pour ton journal.",
+"photos": "L’application ouvre tes photos seulement quand tu en choisis une pour ton journal."
+},
+"de": {
+"camera": "Die App nutzt die Kamera nur, wenn du ein Foto für dein Tagebuch aufnimmst.",
+"photos": "Die App öffnet deine Fotos nur, wenn du eines für dein Tagebuch auswählst."
+},
+"it": {
+"camera": "L’app usa la fotocamera solo quando scatti una foto per il tuo diario.",
+"photos": "L’app apre le tue foto solo quando ne scegli una per il tuo diario."
 }
 }

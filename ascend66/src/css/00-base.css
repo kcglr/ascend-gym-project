@@ -17,6 +17,10 @@
   --or: #ffb08a; --or2: #ffd0b0; --orhi: #fff1e6; --ord: #a85a3c; --onor: #2a1208; --org: 255, 168, 130; --or2g: 255, 208, 176;
   --sh1: #ffd27a; --sh2: #ff9a8b; --sh3: #d39bff; --sheen: linear-gradient(100deg, var(--sh1), var(--sh2) 46%, var(--sh3));
   --cream: #fff4ec; --creamd: #a8908f; --oncr: #22131a; --emb: 255, 150, 60;
+  /* The cool end of first light is waiting and rest (Phone Down, the rest between sets): cream to lilac, and a night tint for
+     the painting behind it. Effort stays warm (--sh1 to --sh2). */
+  --moon1: #fff4ec; --moon2: #b9a4ff; --moonr: 190, 170, 255;
+  --tintm: linear-gradient(165deg, rgba(210, 196, 255, .72), rgba(168, 150, 240, .72) 52%, rgba(120, 130, 220, .72));
   /* The paintings are stored in grey (art/process.py) and take their colour from the theme: --tint is laid over each one
      in the "color" blend, so it keeps the painting's light and gives it this hue. Its alpha is how strongly. */
   --tint: linear-gradient(165deg, rgba(255, 207, 143, .72), rgba(255, 159, 140, .72) 52%, rgba(184, 140, 240, .72));
@@ -159,8 +163,15 @@ ul { list-style: none; padding: 0; }
 .grab { position: absolute; z-index: 5; top: 0; left: 22%; right: 22%; height: 44px; cursor: pointer; touch-action: none; }
 .grab::after { content: ""; position: absolute; top: 9px; left: 50%; margin-left: -20px; width: 40px; height: 4px; border-radius: 9px; background: rgba(var(--inkr), .45); }
 
-.modal { position: fixed; inset: 0; z-index: 50; display: grid; place-items: center; overflow: auto; padding: calc(var(--sat) + 20px) max(20px, var(--sar)) calc(var(--sab) + 20px) max(20px, var(--sal)); background: rgba(var(--scr), .86); -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); animation: fade .25s both; }
-.modal.out { animation: fadeout .22s both; }
+/* One dim behind all the windows of a moment (.mdim, drawn by render() in core.js): it comes once and goes once, however
+   many windows follow each other. The window itself carries no dark and no fade of its own, only its box moves. The level
+   plate has things moving over it, so its dim is deeper and does not blur what is behind (PERF-10). */
+.mdim { position: fixed; inset: 0; z-index: 49; background: rgba(var(--scr), .86); -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); animation: fade .25s both; transition: background-color .3s; }
+.mdim.deep { background: rgba(var(--scr), .95); -webkit-backdrop-filter: none; backdrop-filter: none; animation-duration: .16s; }
+.mdim.out { animation: fadeout .22s both; }
+.modal { position: fixed; inset: 0; z-index: 50; display: grid; place-items: center; overflow: auto; padding: calc(var(--sat) + 20px) max(20px, var(--sar)) calc(var(--sab) + 20px) max(20px, var(--sal)); }
+/* A layer that is leaving takes no taps: a second tap of a double tap must not reach a key that is already going (QA-17). */
+.modal.out, .sheet.out { pointer-events: none; }
 .modal.out .mbox { animation: boxout .2s var(--io) both; }
 
 #toasts { position: fixed; z-index: 60; left: 0; right: 0; top: calc(var(--sat) + 10px); display: grid; justify-items: center; gap: 8px; padding: 0 max(14px, var(--sar)) 0 max(14px, var(--sal)); pointer-events: none; }
@@ -273,6 +284,7 @@ button.chip:active { transform: scale(.94); }
 .pic { position: absolute; inset: 0; background-repeat: no-repeat; isolation: isolate; }
 .pic::after, .ob-art::after, .ban-pic::after { content: ""; position: absolute; inset: 0; background: var(--tint); mix-blend-mode: color; pointer-events: none; }
 .pic.cover { background-size: cover; }
+.pic.own::after { content: none; }   /* a painting that keeps its own colours: the bosses */
 .shade { position: absolute; inset: 0; pointer-events: none; }
 .bars { display: inline-flex; align-items: flex-end; gap: 2px; height: 11px; }
 .bars i { width: 3px; border-radius: 1px; background: var(--dim); opacity: .4; }
@@ -330,6 +342,7 @@ svg.foe.big { width: 170px; height: 170px; }
 .foe-pic { display: block; background-size: cover; background-position: 50% 16%; border: 1px solid rgba(var(--emb), .45); }
 .foe-pic.mini { width: 46px; height: 46px; border-radius: 12px; }
 .foe-pic.big { width: 170px; height: 170px; border-radius: 26px; }
+.foe-pic.row { width: 44px; height: 56px; border-radius: 10px; }
 .ava { display: grid; place-items: center; flex: none; width: 38px; height: 38px; border-radius: 11px; background: hsl(var(--h) 36% 26%); color: hsl(var(--h) 70% 86%); font: 900 16px/1 var(--disp); box-shadow: 0 0 0 2px var(--fr, var(--line2)); }
 .ava.big { width: 64px; height: 64px; border-radius: 18px; font-size: 28px; }
 .fr-bronze { --fr: #c98450; } .fr-silver { --fr: #c3ccd8; } .fr-gold { --fr: #f6c95a; } .fr-platinum { --fr: #74e5d6; } .fr-diamond { --fr: #86bdff; } .fr-ascendant { --fr: #ffc640; }
@@ -394,5 +407,5 @@ svg.foe.big { width: 170px; height: 170px; }
   /* Nothing moves, but sheets, pages, windows and tabs still dissolve in and out instead of appearing at once. */
   .sheet, .page, .mbox, .tabview, .toast { animation-name: fade !important; animation-duration: .18s !important; }
   .sheet.out, .page.out, .modal.out .mbox, .toast.out { animation-name: fadeout !important; animation-duration: .18s !important; }
-  .scrim, .modal { animation-duration: .18s !important; }
+  .scrim, .mdim { animation-duration: .18s !important; }
 }
