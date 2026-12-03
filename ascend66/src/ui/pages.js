@@ -17,9 +17,10 @@ function sure(t, html, gap) {
 }
 
 // ----- achievements -----
-// An achievement as an emblem: a hexagon in the colour of its tier.
+// An achievement as its icon: a guardian spirit of its own (assets/a-<id>.webp) on a light in the colour of its tier. One
+// that is not earned yet shows the same creature unlit, so the page is a window of what there is to win.
 function achArt(a, big, locked) {
-  return `<span class="aart t${a.tier}${big ? ' big' : ''}${locked ? ' no' : ''}"><svg viewBox="0 0 64 64" aria-hidden="true"><path class="a1" d="M32 2.5l25.5 14.8v29.400L32 61.500 6.500 46.700V17.300z"/><path class="a2" d="M32 9.500l19.500 11.300v22.400L32 54.500 12.500 43.200V20.800z"/></svg>${locked ? '<b>?</b>' : ic(a.icon)}</span>`;
+  return `<span class="aart t${a.tier}${big ? ' big' : ''}${locked ? ' no' : ''}"><i style="background-image:url(${art(`a-${a.id}`)})"></i></span>`;
 }
 PAGES.ach = () => {
   const list = E.achievements(S, now()), got = list.filter(x => x.got).length;

@@ -302,4 +302,7 @@ since 3 Dec 2026 (model `seedream_5_0_flash`, 0.5 credits each, seventeen made a
 smoke, ash and ember, each with a silhouette that shows its name; `art/boss-prompts.md` holds the shared
 prompt, each boss, each job id, what was dropped and why, and what every kept painting was checked for.
 The logo inside the app, the small icons,
-the shadows, the crests, the card backs and the achievement emblems are drawn as SVG in the code.
+the shadows, the crests and the card backs are drawn as SVG in the code. Each of the 50 achievements has an icon
+of its own since 3 Dec 2026, a guardian spirit in full colour (model `seedream_5_0_flash`, sheets of nine at 0.5
+credits, six sheets for the set after one sample sheet): `art/emblem-prompts.md` holds the shared prompt, each
+creature, each job id and what every icon was checked for; `art/process.py` cuts them out of their sheets.

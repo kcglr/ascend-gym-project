@@ -153,16 +153,13 @@
 .loot small { font: 600 9.5px/1.2 var(--mono); letter-spacing: .08em; text-transform: uppercase; color: var(--tc); }
 .loot b { font: 800 16px/1.2 var(--disp); }
 .loot em { font: 600 11px/1.2 var(--mono); color: var(--mut); }
-.aart { position: relative; display: grid; place-items: center; flex: none; width: 56px; height: 56px; color: var(--tc); }
-.aart > svg:first-child { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
-.aart .a1 { fill: color-mix(in srgb, var(--tc) 15%, #1e1525); stroke: var(--tc); stroke-width: 2; stroke-linejoin: round; }
-.aart .a2 { fill: none; stroke: color-mix(in srgb, var(--tc) 42%, transparent); stroke-width: 1; }
-.aart > .ic { position: relative; width: 42%; height: 42%; filter: drop-shadow(0 0 6px color-mix(in srgb, var(--tc) 70%, transparent)); }
-.aart.no { --tc: #453f37; }
-.aart.no b { position: relative; font: 900 22px/1 var(--disp); color: #7d6875; }
-.aart.big { width: 136px; height: 136px; filter: drop-shadow(0 0 30px color-mix(in srgb, var(--tc) 50%, transparent)); }
+.aart { position: relative; display: grid; place-items: center; flex: none; width: 60px; aspect-ratio: 1; }
+.aart::before { content: ""; position: absolute; inset: 4%; border-radius: 50%; background: radial-gradient(closest-side, color-mix(in srgb, var(--tc) 34%, transparent), transparent); }
+.aart > i { position: relative; width: 100%; height: 100%; background: center / contain no-repeat; }
+.aart.no::before { content: none; }
+.aart.no > i { filter: grayscale(1) brightness(.7); opacity: .4; }
+.aart.big { width: 156px; filter: drop-shadow(0 0 26px color-mix(in srgb, var(--tc) 46%, transparent)); }
 .aart.big.no { filter: none; }
-.aart.big.no b { font-size: 52px; }
 .achbox { border-color: color-mix(in srgb, var(--tc) 60%, transparent); background: radial-gradient(120% 60% at 50% 0%, color-mix(in srgb, var(--tc) 22%, transparent), transparent 62%), linear-gradient(180deg, color-mix(in srgb, var(--tc) 8%, var(--bg)), var(--p1) 62%); }
 .achbox .pill { background: color-mix(in srgb, var(--tc) 14%, transparent); border-color: color-mix(in srgb, var(--tc) 45%, transparent); color: var(--tc); }
 .achcard { position: relative; display: grid; place-items: center; width: 190px; height: 170px; }

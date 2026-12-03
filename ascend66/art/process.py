@@ -3,18 +3,19 @@
 # Every picture in art/src is original art made for this app. The habit scenes and the task paintings are 16:9, the welcome
 # picture is 9:16, the ten bosses are 3:4, and the fifty card paintings (one for each line) and the keepsake are 5:7, the
 # shape of a card. The app crops them with CSS, so each one is stored once; the bosses and the cards get a small copy too.
+# The fifty achievement icons are cut out of sheets of nine (the last part of this file).
 import os, json, subprocess
 import numpy as np
-from PIL import Image
+from PIL import Image, ImageFilter, ImageDraw
 
 here = os.path.dirname(os.path.abspath(__file__))
 src = os.path.join(here, 'src')
 out = os.path.join(here, '..', 'assets')
 os.makedirs(out, exist_ok=True)
 
-# What the app itself knows (src/data.js): its bosses and how many cards there are.
+# What the app itself knows (src/data.js): its bosses, how many cards there are, and its achievements.
 DATA = json.loads(subprocess.check_output(['node', '-e',
-    "const D = require(process.argv[1]); console.log(JSON.stringify({ bosses: D.BOSSES.map(b => b.art), cards: D.QUOTES.length }))",
+    "const D = require(process.argv[1]); console.log(JSON.stringify({ bosses: D.BOSSES.map(b => b.art), cards: D.QUOTES.length, ach: D.ACH.map(a => a.id) }))",
     os.path.join(here, '..', 'src', 'data.js')]))
 
 SCENES = ['run', 'strength', 'meditate', 'read', 'water', 'wake', 'shower', 'sleep', 'phone', 'desk', 'meal']
@@ -54,4 +55,78 @@ for name in SCENES + list(SIZES):
         to = os.path.join(out, name + '-s.webp')
         im.resize((180, 240) if name in BOSSES else (360, 504), Image.LANCZOS).save(to, 'WEBP', quality=80, method=6)
         total += os.path.getsize(to)
-print('total', total)
+print('paintings', total)
+
+# ---------- the achievement icons ----------
+# Each achievement has a guardian spirit of its own, a creature in full colour (art/emblem-prompts.md). A sheet
+# (art/src/em-<n>.jpg) holds nine of them, three by three on black, in the order listed here; None is a creature that is not
+# used (a second take that lost). The rows of a sheet are not ruled: a flame may reach over the line into the next cell. So
+# the shapes on the sheet are found first, each one belongs to the cell its middle lies in, and a creature is cut out with
+# its own shapes only. It is set in the middle of a square at one size, and the black around it becomes transparent: its
+# body and all it encloses stay solid, its flames and glow fade out with their own light.
+ICONS = {
+    'em-0': ['first', 't100', 's3', 'p1', 'd33', None, 'hmed', 'kb', 'q5'],
+    'em-1': [None, 't25', 't50', 't200', 't300', 't400', None, 's7', 's14'],
+    'em-2': ['s21', 's33', 's50', 's66', 'p3', 'p7', 'p14', 'p30', None],
+    'em-3': ['d14', 'd50', 'd66', 'l5', 'l10', 'l20', None, None, 'hwater'],
+    'em-4': ['hrun', 'hpush', 'hread', 'hscreen', 'hcold', None, 'j1', 'j7', 'j30'],
+    'em-5': [None, 'f1', 'f10', 'c1', 'w1', None, 'k1', None, 'hwake'],
+    'em-6': ['b1', None, None, 't10', 'm7', 'hsleep', None, 'd7', 'l30'],
+}
+IC_SIZE, IC_FILL = 320, .90      # the stored square, and how much of it the creature's longest side takes
+
+# The shapes of a sheet, each marked with the number of the cell its middle lies in (counted from 1; 0 is the black).
+def shapes(v, n=3, step=4, floor=.14):
+    h, w = v.shape
+    small = v[:h - h % step, :w - w % step].reshape(h // step, step, w // step, step).max(axis=(1, 3)) > floor
+    label = np.zeros(small.shape, dtype=np.int32); cells = [0]; big = {}
+    for y0, x0 in zip(*np.nonzero(small)):
+        if label[y0, x0]: continue
+        k = len(cells); label[y0, x0] = k; stack = [(y0, x0)]; ys = xs = count = 0
+        while stack:
+            y, x = stack.pop(); ys += y; xs += x; count += 1
+            for dy in (-1, 0, 1):
+                for dx in (-1, 0, 1):
+                    yy, xx = y + dy, x + dx
+                    if 0 <= yy < small.shape[0] and 0 <= xx < small.shape[1] and small[yy, xx] and not label[yy, xx]: label[yy, xx] = k; stack.append((yy, xx))
+        cell = min(n - 1, int(ys / count * step * n / h)) * n + min(n - 1, int(xs / count * step * n / w)) + 1
+        cells.append(cell)
+        if count > 300: big[cell] = big.get(cell, 0) + 1
+    assert sorted(big) == list(range(1, n * n + 1)) and set(big.values()) == {1}, 'the sheet does not hold one separate creature in each cell: %s' % big
+    return np.array(cells)[label], step
+
+def smooth(x, a, b): t = np.clip((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t)
+def cut(a, v, own):      # the sheet, its light, and where this creature's own shapes are (soft, 0 to 1)
+    edge = np.r_[v[:6].ravel(), v[-6:].ravel(), v[:, :6].ravel(), v[:, -6:].ravel()]; bg = float(np.median(edge))     # a sheet's black is not quite black
+    ys, xs = np.nonzero((v > .12) & (own > .5)); m = 12
+    y0, y1, x0, x1 = max(0, ys.min() - m), min(v.shape[0], ys.max() + m), max(0, xs.min() - m), min(v.shape[1], xs.max() + m)
+    o = own[y0:y1, x0:x1]; a = bg + (a[y0:y1, x0:x1] - bg) * o[..., None]; v = bg + (v[y0:y1, x0:x1] - bg) * o; h, w = v.shape
+    solid = Image.fromarray(((v > .24) * 255).astype(np.uint8)).filter(ImageFilter.MaxFilter(3))
+    pad = Image.new('L', (w + 2, h + 2), 0); pad.paste(solid, (1, 1)); ImageDraw.floodfill(pad, (0, 0), 128)      # the black that reaches the outside
+    inside = (np.asarray(pad)[1:-1, 1:-1] != 128).astype(np.uint8) * 255                                            # the body and what it encloses
+    inside = np.asarray(Image.fromarray(inside).filter(ImageFilter.MinFilter(3)).filter(ImageFilter.GaussianBlur(1.1)), dtype=np.float32) / 255
+    alpha = np.maximum(inside, smooth(v, bg + .03, bg + .32))
+    col = np.clip((a - bg * (1 - alpha[..., None])) / np.maximum(alpha, .06)[..., None], 0, 1)
+    ys, xs = np.nonzero(v > .12)
+    side = int(max(xs.max() - xs.min(), ys.max() - ys.min()) / IC_FILL + .5); cx, cy = (xs.min() + xs.max()) // 2, (ys.min() + ys.max()) // 2
+    rgba = Image.fromarray((np.dstack([col, alpha]) * 255 + .5).astype(np.uint8), 'RGBA')
+    sq = Image.new('RGBA', (side, side), (0, 0, 0, 0)); sq.paste(rgba, (side // 2 - cx, side // 2 - cy))
+    return sq.resize((IC_SIZE, IC_SIZE), Image.LANCZOS)
+
+listed = [i for ids in ICONS.values() for i in ids if i]
+assert sorted(listed) == sorted(DATA['ach']), 'the sheets must hold every achievement of src/data.js once: %s' % sorted(set(listed) ^ set(DATA['ach']))
+icons = 0
+for sheet, ids in ICONS.items():
+    a = np.asarray(Image.open(os.path.join(src, sheet + '.jpg')).convert('RGB'), dtype=np.float32) / 255; v = a.max(axis=2)
+    cell, step = shapes(v)
+    for k, aid in enumerate(ids):
+        if not aid: continue
+        own = Image.fromarray(((cell == k + 1) * 255).astype(np.uint8)).resize((cell.shape[1] * step, cell.shape[0] * step), Image.NEAREST)
+        own = np.asarray(own.filter(ImageFilter.MaxFilter(25)).filter(ImageFilter.GaussianBlur(5)), dtype=np.float32) / 255     # the creature and the glow around it
+        full = np.zeros_like(v); full[:own.shape[0], :own.shape[1]] = own
+        to = os.path.join(out, 'a-' + aid + '.webp')
+        cut(a, v, full).save(to, 'WEBP', quality=80, alpha_quality=70, method=6)
+        icons += os.path.getsize(to)
+        print('%-14s %4dx%-4d %6d bytes' % ('a-' + aid, IC_SIZE, IC_SIZE, os.path.getsize(to)))
+print('icons', icons)
+print('total', total + icons)

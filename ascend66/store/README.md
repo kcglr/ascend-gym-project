@@ -26,7 +26,7 @@ The app is iPhone only, so App Store Connect needs one set of screenshots (6.9 i
   translator only if the translator did too. Otherwise the line is translated from the original for this app
   and no translator is named. `tests/engine.test.js` holds the list of translators that pass.
 - **Pictures.** Generated for this app, or drawn in code. Keep the prompt and the job id of every generated
-  picture, in the same change that adds it (`../art/card-prompts.md`, `task-prompts.md`, `boss-prompts.md`,
+  picture, in the same change that adds it (`../art/card-prompts.md`, `task-prompts.md`, `boss-prompts.md`, `emblem-prompts.md`,
   `badges.md`, `icon.md`; the Art section of `../README.md` says which is which). A prompt describes a scene,
   a palette and a way of drawing, and names nothing and nobody.
 - **Before a new picture is kept** it is looked at in full size, and dropped on the first of these:
