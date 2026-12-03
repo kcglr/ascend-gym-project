@@ -833,35 +833,39 @@ async function test(name, fn) {
     assert.ok(seen[0] <= 50 && seen.every((s, i) => !i || s > seen[i - 1]), 'the flame grows: ' + seen);
   });
 
-  // The top of Today: the storyboard (the player's own day as panels, one painting per task) and its four stones.
-  await test('the storyboard shows the day as panels with what is next the largest, a tick colours its panel, and the stones open their places', async () => {
+  // The top of Today: the episode (the next task is the scene, the player's name the title, their reason the subtitle) and
+  // its four stones.
+  await test('the episode shows the next task as its scene with the player as the title, a tick moves it on, and the stones open their places', async () => {
     const seed = own(13, {}, null, i => i === 9 || i === 10), t = await start({ seed }), { page } = t;
     assert.equal(await t.day(), 12, 'on a road the page counts steps: day 14 is step 12');
-    assert.equal(await page.locator('.hd .dial, .hd .sun, .hd svg .t').count(), 0, 'nothing of the sun is left at the top of Today');
+    assert.equal(await page.locator('.hd .dial, .hd .sun, .hd svg .t, .board .pn').count(), 0, 'nothing of the sun or the storyboard is left at the top of Today');
     const n = await page.locator('.list .task').count();
-    assert.equal(await page.locator('.board .pn').count(), Math.min(n, 5), 'one panel for each task, at most five');
-    assert.match(await page.textContent('.board h1.day'), /Step\s*12\s*Chapter 2 of 10/);
-    assert.match(await page.textContent('.board .bd-who'), /Mika · \w+/, 'the page says whose day it is');
-    assert.match(await page.textContent('.board .cnt'), new RegExp('^0/' + n));
+    assert.equal(await page.locator('.episode .ep-seg i').count(), n, 'one bar for each task of the day');
+    assert.match(await page.textContent('.episode h1.day'), /Step\s*12\s*Chapter 2 of 10/);
+    assert.equal((await page.textContent('.episode .ep-nm')).trim(), 'Mika', 'the title is the player');
+    assert.match(await page.textContent('.episode .ep-cls'), /\w+\s*Lv \d+/, 'with class and level above it');
+    assert.match(await page.textContent('.episode .cnt'), new RegExp('^0/' + n));
     const first = await page.getAttribute('.list .task', 'data-id'), title = (await page.textContent('.list .task h3')).trim();
-    assert.match(await page.textContent('.board .bd-lead'), new RegExp('Up next\\s*' + title.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'i'), 'the largest panel is the first task still to do');
-    assert.equal(await page.locator('.board .bd-lead.next + .rim').count(), 1, 'and it has the lit rim');
-    // The panels lie inside the page and do not cover each other's middle (measured once they have come in).
-    await page.waitForFunction(() => document.querySelector('.board').getAnimations({ subtree: true }).every(a => a.playState !== 'running'));
-    const boxes = await page.evaluate(() => { const g = document.querySelector('.board .pg').getBoundingClientRect(); return Array.from(document.querySelectorAll('.board .pn'), e => { const r = e.getBoundingClientRect(); return { l: r.left - g.left, t: r.top - g.top, r: g.right - r.right, b: g.bottom - r.bottom, x: r.left + r.width / 2, y: r.top + r.height / 2 }; }); });
-    assert.ok(boxes.every(b => b.l >= -.5 && b.t >= -.5 && b.r >= -.5 && b.b >= -.5), 'a panel leaves the page: ' + JSON.stringify(boxes));
-    assert.deepEqual(await page.evaluate(() => Array.from(document.querySelectorAll('.board .pn'), e => { const r = e.getBoundingClientRect(), at = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2); return !!at && at.closest('.pn') === e; }).map((ok, i) => ok ? '' : 'panel ' + i + ' is covered').filter(Boolean)), []);
-    // A tap on a panel opens its task. The sheet is closed by its own handle: the middle of the scrim lies under a sheet that has landed.
-    await page.locator('.board .bd-lead').click(); await page.waitForSelector('.sheet.s-task'); await page.locator('.sheet:not(.out) .grab').click(); await t.gone('.sheet');
-    // A tick: the next task takes the large panel and the done one its colour and a check.
+    const esc = x => x.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    assert.match(await page.textContent('.episode .ep-nx'), new RegExp('Next\\s*' + esc(title), 'i'), 'what is next is the first task still to do');
+    assert.equal(await page.getAttribute('.episode .ep-c', 'data-key'), 'ep-' + first, 'and it is the scene');
+    assert.ok((await page.textContent('.episode .ep-sub')).trim().length > 8, 'the subtitle gives a reason for it');
+    assert.equal(await page.locator('.episode .ep-c.next').count(), 1, 'it has the lit rim');
+    assert.equal(await page.locator('.episode .ep-seg i.nx').count(), 1, 'and its bar glows');
+    // Everything inside the card, nothing cut off (measured once it has come in).
+    await page.waitForFunction(() => document.querySelector('.episode').getAnimations({ subtree: true }).every(a => a.playState !== 'running' || a.effect.getTiming().iterations === Infinity));
+    assert.deepEqual(await page.evaluate(() => { const c = document.querySelector('.episode .ep-c').getBoundingClientRect(); return Array.from(document.querySelectorAll('.episode .ep-top, .episode .ep-low, .episode .ep-sub, .episode .ep-seg'), e => { const r = e.getBoundingClientRect(); return r.left >= c.left - .5 && r.right <= c.right + .5 && r.top >= c.top - .5 && r.bottom <= c.bottom + .5 ? '' : e.className + ' leaves the card'; }).filter(Boolean); }), []);
+    // A tap on the scene opens its task. The sheet is closed by its own handle: the middle of the scrim lies under a sheet that has landed.
+    await page.locator('.episode .ep-c').click(); await page.waitForSelector('.sheet.s-task'); await page.locator('.sheet:not(.out) .grab').click(); await t.gone('.sheet');
+    // A tick: the next task becomes the scene, and the done one's bar is lit.
     await t.tick(first);
-    await page.waitForFunction(id => !document.querySelector(`.board .bd-lead[data-key="lead-${id}"]`) && !!document.querySelector(`.board .pn.done[data-key="pn-${id}"] .st`), first);
-    assert.match(await page.textContent('.board .cnt'), new RegExp('^1/' + n));
+    await page.waitForFunction(id => document.querySelector('.episode .ep-c').dataset.key !== 'ep-' + id && document.querySelectorAll('.episode .ep-seg i.on').length === 1, first);
+    assert.match(await page.textContent('.episode .cnt'), new RegExp('^1/' + n));
     // Another day: how it went, without the rim; "Today" comes back.
     await t.act('day:-1');
     await page.waitForFunction(() => document.querySelector('h1.day b').dataset.roll === '11');
-    assert.equal(await page.locator('.board.off').count(), 1);
-    assert.equal(await page.locator('.board .bd-lead.next').count(), 0);
+    assert.equal(await page.locator('.episode.off').count(), 1);
+    assert.equal(await page.locator('.episode .ep-c.next').count(), 0);
     await t.act('day:0');
     await page.waitForFunction(() => document.querySelector('h1.day b').dataset.roll === '12');
     // The stones: the streak sheet, the rating (level and XP), the achievements.
@@ -881,7 +885,7 @@ async function test(name, fn) {
     const seed = own(13, {}, null, i => i === 9 || i === 10), t = await start({ seed }), { page } = t;
     const w = E.place(E.load(await t.saved()), 14, 14);
     assert.deepEqual([w.road, w.chapter, w.at, w.step, w.left], [true, 2, 5, 12, 2]);
-    assert.match(await page.textContent('.board h1.day'), /Step\s*12\s*Chapter 2 of 10/);
+    assert.match(await page.textContent('.episode h1.day'), /Step\s*12\s*Chapter 2 of 10/);
     assert.equal(await page.textContent('.tile.rd .rd-top b'), '2 steps to The Hollow Crowd');
     assert.deepEqual([await page.locator('.rline .sn.done').count(), await page.locator('.rline .sn.now').count(), await page.locator('.rline .sn.boss').count()], [4, 1, 1]);
     const lit = await page.evaluate(() => getComputedStyle(document.querySelector('.rline')).getPropertyValue('--lit').trim());
@@ -989,7 +993,7 @@ async function test(name, fn) {
     assert.deepEqual(await t.wide(), []);
     const edge = await page.evaluate(() => Math.max.apply(null, Array.from(document.querySelectorAll('.hd .chips > *'), n => n.getBoundingClientRect().right)) - document.querySelector('.hd').getBoundingClientRect().right);
     assert.ok(edge <= .5, 'the row ends ' + edge + 'px past its column');
-    // The four stones under the storyboard hold their numbers and words without pressing on their edges.
+    // The four stones under the episode hold their numbers and words without pressing on their edges.
     const tight = await page.evaluate(() => Array.from(document.querySelectorAll('.stone'), n => { const pad = parseFloat(getComputedStyle(n).paddingRight), r = n.getBoundingClientRect(); return Math.max.apply(null, Array.from(n.querySelectorAll('.r > *, small'), k => k.getBoundingClientRect().right)) - (r.right - pad); }));
     assert.ok(tight.length === 4 && tight.every(d => d <= .5), 'a stone is too narrow for what it shows: ' + tight);
     clean(t);
@@ -1050,7 +1054,7 @@ async function test(name, fn) {
     assert.match(await page.textContent('h1.day'), /Hold/i);
     assert.equal(await t.streak(), E.LEN);
     assert.equal(await page.locator('.arccard .kpill').count(), 1);
-    assert.ok(await page.locator('.board .pn').count() >= 1, 'a Hold shows its day as panels');
+    assert.equal(await page.locator('.episode .ep-c').count(), 1, 'a Hold shows its day as an episode');
     let s = await t.saved();
     assert.deepEqual([s.program.arc, s.program.hold, s.program.auto, s.program.carry], [2, true, true, E.LEN]);
     assert.equal(s.past.length, 1);

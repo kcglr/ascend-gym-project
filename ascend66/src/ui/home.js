@@ -77,54 +77,51 @@ function rail(t) {
 // Each stat's colour for small text and marks on the plum ground (Strength's red and Wisdom's violet are lifted).
 const STAT_HUE = { bl: 'var(--bl)', cy: 'var(--cy)', rd: 'var(--st-rd)', gr: 'var(--gr)', pu: 'var(--st-pu)' };
 
-// ----- the storyboard -----
-// The top of Today is the player's own day as a page of panels (the owner, 3 Dec 2026: nothing of the sun, "more
-// personalized and anime based"). One painting for each task, in the order of the day. The large panel is what is next
-// and wears the theme's colour inside a lit rim; a small panel is grey and dim until its task is done, then it takes its
-// colour and a check. Over the page: whose day it is (name and class), the day, and how much of it is done. A tap on a
-// panel opens its task. A day that is not today shows how it went or what it will ask; a paused day waits (`still`).
-// The large panel is 56% of the page wide and its right edge leans in by 12% of its own width; the small ones follow that
-// edge. Everything is measured in % of the page, so the page keeps its shape at any width.
-const BOARD = { big: 56, lean: 6.72, gap: 1.5, rows: { 1: [[0, 1]], 2: [[0, .484], [.516, 1]], 3: [[0, .312], [.344, .656], [.688, 1]] } };
-function boardBoxes(k) {
-  const G = BOARD, f = v => v.toFixed(2), edge = y => G.big - G.lean * y + G.gap, out = [];
-  const box = (l, w, y0, y1, cut) => `left:${f(l)}%;width:${f(w)}%;top:${f(y0 * 100)}%;height:${f((y1 - y0) * 100)}%${cut == null ? '' : `;clip-path:polygon(${f(cut)}% 0,100% 0,100% 100%,0 100%)`}`;
-  (G.rows[Math.min(k, 3)] || []).forEach((r, i) => {
-    const l = edge(r[1]), w = 100 - l, cut = (edge(r[0]) - l) / w * 100;
-    if (i === 2 && k > 3) { const w4 = (w - G.gap) / 2; out.push(box(l, w4, r[0], r[1], (edge(r[0]) - l) / w4 * 100), box(l + w4 + G.gap, w - w4 - G.gap, r[0], r[1])); }
-    else out.push(box(l, w, r[0], r[1], cut));
-  });
-  return out;
-}
-function board(day, t, still) {
+// ----- the episode -----
+// The top of Today is the player's day told as an episode of their own series (the owner, 4 Dec 2026, "switch the today
+// with episode design", after the storyboard was on his phone). The next task is the scene: its painting fills the card.
+// The player's name is the title, their class and level above it, and the subtitle is their own reason for that task (the
+// reason the habit gives when they wrote none). Along the top: the day (or the step of the road) and where it stands, and
+// what is next. Along the bottom: one bar for each task of the day, lit when done, the next one glowing. A tick changes the
+// scene to the next task. A tap opens the task in the scene. Another day shows how it went; a paused day waits (`still`).
+function episode(day, t, still) {
   const P = S.program, live = day === t && !still, all = E.tasksOn(S, day).map(x => ({ t: x, s: E.status(S, day, x) })), n = all.length, done = all.filter(x => x.s.st === 'done').length;
-  // The large panel: today, the first task still to do (when none is left, the last one done); on another day, the first of the day.
+  // The scene: today, the first task still to do (when none is left, the last one done); on another day, the first of the day.
   const lead = !n ? null : !live ? all[0] : all.find(x => x.s.st === 'todo') || all.slice().reverse().find(x => x.s.st === 'done') || all[0];
-  const rest = all.filter(x => x !== lead), show = rest.slice(0, 4), more = rest.length - show.length, boxes = boardBoxes(show.length);
-  const word = x => (still ? 'Waiting' : x.s.st === 'done' ? 'Done' : x.s.st === 'skip' ? 'Skipped' : day < t ? 'Missed' : day > t ? 'Planned' : 'To do');
-  const head = !lead ? '' : still ? 'Waiting' : !live ? word(lead) : lead.s.st === 'todo' ? 'Up next' : done >= n ? 'Day complete' : 'Nothing left to do';
-  const mark = x => (x.s.st === 'done' ? `<span class="st">${ic('check')}</span>` : x.s.st === 'skip' ? `<span class="st no">${ic('ban')}</span>` : day < t && !still ? `<span class="st no">${ic('x')}</span>` : '');
-  const tag = still ? 'div' : 'button', lit = x => (x.s.st === 'done' ? ' done' : x.s.st === 'skip' ? ' skip' : ' todo');
-  const pn = (x, i) => `<${tag} class="pn${lit(x)}${show.length > 3 && i >= 2 ? ' q' : ''}" ${still ? '' : `data-act="task:${x.t.id}" `}data-key="pn-${x.t.id}" style="${boxes[i]}" aria-label="${word(x)}: ${esc(E.title(x.t, day))}">${cover(taskArt(x.t))}${mark(x)}<span class="pl">${esc(E.title(x.t, day))}</span>${i === show.length - 1 && more > 0 ? `<span class="more" aria-hidden="true">+${more}</span>` : ''}</${tag}>`;
-  const who = String(S.name || '').trim(), kl = E.klass(E.ratings(S, 'now')), here = placeOf(day);
-  return `<div class="board${day !== t ? ' off' : ''}${n && done >= n ? ' full' : ''}${boardEnter(P.id + ':' + day) ? ' enter' : ''}" data-key="board">
-    <div class="bd-h">
-      <div class="bd-w"><p class="bd-who">${who && who !== 'Player' ? `<b data-l10n-off>${esc(who)}</b> · ` : ''}${esc(kl.name)}</p>
-        <h1 class="day"><span>${here.road ? 'Step' : 'Day'}</span> <b data-roll="${here.road ? here.step : dayNo(P, day)}" data-keep>${here.road ? here.step : dayNo(P, day)}</b> <em>${P.hold ? 'Hold' : `${(P.arc || 1) > 1 ? `Arc ${P.arc} · ` : ''}${here.road ? stageOf(day) : 'of ' + P.len}`}</em></h1></div>
-      ${n ? `<p class="cnt" aria-label="${done} of ${n} done"><b><span data-roll="${done}" data-keep>${done}</span><i>/${n}</i></b><small>done</small></p>` : ''}
-    </div>
-    <div class="pg n${show.length}" data-key="pg-${day}">
-      ${lead ? `<${tag} class="pn bd-lead${lead.s.st === 'todo' && live ? ' next' : lit(lead)}" ${still ? '' : `data-act="task:${lead.t.id}" `}data-key="lead-${lead.t.id}" aria-label="${head}: ${esc(E.title(lead.t, day))}">${cover(taskArt(lead.t))}${live && lead.s.st === 'todo' ? '' : mark(lead)}<span class="pl"><small>${head}</small>${esc(E.title(lead.t, day))}${live && lead.t.my ? `<em data-l10n-off>${esc(lead.t.my)}</em>` : ''}</span></${tag}><i class="rim" aria-hidden="true"></i>`
-        : `<div class="pn bd-lead free" data-key="lead-free">${cover('desk')}<span class="pl">A free day</span></div>`}
-      ${show.map(pn).join('')}
-    </div>
+  const full = n > 0 && done >= n, word = x => (x.s.st === 'done' ? 'Done' : x.s.st === 'skip' ? 'Skipped' : day < t ? 'Missed' : day > t ? 'Planned' : 'To do');
+  const head = !lead ? '' : still ? 'Paused' : !live ? word(lead) : lead.s.st === 'todo' ? 'Next' : full ? 'Day complete' : 'Nothing left to do';
+  const who = String(S.name || '').trim(), named = who && who !== 'Player', kl = E.klass(E.ratings(S, 'now')), here = placeOf(day), lv = E.level(S.xp).n;
+  const title = named ? who : kl.name, size = title.length > 12 ? ' xl' : title.length > 9 ? ' l' : title.length > 6 ? ' m' : '';
+  // The subtitle: the player's own words for the task in the scene, or the habit's reason; a finished day says so.
+  const own = lead && lead.t.my, why = lead && !own ? E.H(lead.t).why : '';
+  const sub = !lead ? 'Nothing is scheduled today. Rest counts too.' : live && full ? 'Every task was done.' : own ? `<span data-l10n-off>“${esc(own)}”</span>` : why ? `<span>${esc(why)}</span>` : '';
+  const tag = still || !lead ? 'div' : 'button', act = tag === 'button' ? ` data-act="task:${lead.t.id}"` : '';
+  const seg = x => `<i class="${x.s.st === 'done' ? 'on' : x.s.st === 'skip' ? 'no' : live && x === lead ? 'nx' : ''}"></i>`;
+  const num = here.road ? here.step : dayNo(P, day);
+  return `<div class="episode${day !== t ? ' off' : ''}${full ? ' full' : ''}${boardEnter(P.id + ':' + day) ? ' enter' : ''}" data-key="episode">
+    <${tag} class="ep-c${live && lead && lead.s.st === 'todo' ? ' next' : ''}"${act} data-key="ep-${lead ? lead.t.id : 'free'}"${lead ? ` aria-label="${head === 'Next' ? 'Up next' : head === 'Paused' ? 'Waiting' : head}: ${esc(E.title(lead.t, day))}"` : ''}>
+      ${cover(lead ? taskArt(lead.t) : 'desk', 'ep-art')}<i class="ep-sh" aria-hidden="true"></i>
+      <div class="ep-top">
+        <h1 class="day"><i class="ep-n"><span>${here.road ? 'Step' : 'Day'}</span> <b data-roll="${num}" data-keep>${num}</b></i> <em>${P.hold ? 'Hold' : `${(P.arc || 1) > 1 ? `Arc ${P.arc} · ` : ''}${here.road ? stageOf(day) : 'of ' + P.len}`}</em></h1>
+        ${lead ? `<span class="ep-nx${(full && live) || still ? ' fin' : ''}"><small>${head}</small>${(full && live) || still ? '' : `<b>${esc(E.title(lead.t, day))}</b>`}${still ? ic('pause') : !live ? '' : ic(full ? 'check' : 'play')}</span>` : ''}
+      </div>
+      <div class="ep-low">
+        <div class="ep-who">
+          <p class="ep-cls">${ic('shield')}${named ? `<span>${esc(kl.name)}</span>` : ''}<span>Lv ${lv}</span></p>
+          <p class="ep-nm${size}"${named ? ' data-l10n-off' : ''}>${esc(title)}</p>
+        </div>
+        ${n ? `<p class="cnt" aria-label="${done} of ${n} done"><b><span data-roll="${done}" data-keep>${done}</span><i>/${n}</i></b><small>done</small></p>` : ''}
+      </div>
+      ${sub ? `<p class="ep-sub">${sub}</p>` : ''}
+      ${n ? `<div class="ep-seg" aria-hidden="true">${all.map(seg).join('')}</div>` : ''}
+    </${tag}>
   </div>`;
 }
-// The panels come in one after another when the page is new (the first draw, another day) and for the 900 ms after,
-// never when Today is drawn again.
+// The episode comes in when the page is new (the first draw, another day) and for the 900 ms after, never when Today is
+// drawn again.
 let boardKey = null, boardAt = 0;
 function boardEnter(k) { if (k !== boardKey) { boardKey = k; boardAt = performance.now(); } return performance.now() - boardAt < 900; }
-// The four stones under the storyboard: the streak, the level with its way to the next one, all XP (where flying XP lands) and the
+// The four stones under the episode: the streak, the level with its way to the next one, all XP (where flying XP lands) and the
 // achievements. Each opens its own place.
 function stones(streak, ach) {
   const L = E.level(S.xp), left = L.need - L.into, wide = fmt(S.xp).length;
@@ -164,7 +161,7 @@ TABS.home = () => {
         <div class="arrows"><button class="key sq" data-act="day:-1" aria-label="Previous day"${day <= 1 ? ' disabled' : ''}>${ic('left')}</button><button class="key sq" data-act="day:1" aria-label="Next day"${day >= P.len ? ' disabled' : ''}>${ic('right')}</button></div>
         <button class="key sq" data-act="page:settings" aria-label="Settings">${ic('gear')}</button>
       </div>
-      ${board(day, t)}
+      ${episode(day, t)}
       ${stones(streak, ach)}
       <p class="say">${live ? '' : `<button class="backnow" data-act="day:0">${ic('undo')}Today</button>`}<span class="sayl" aria-live="polite">${sayLine(day, t, tasks.length, tasks.filter(x => x.s.st === 'done').length)}</span></p>
     </header>
