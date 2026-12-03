@@ -29,6 +29,7 @@ OB.welcome = () => `<section class="ob ob-welcome" data-key="ob-welcome">
     <button class="key or big" data-act="obStart">Begin ${ic('right')}</button>
     <button class="link" data-act="obSample">${ic('eye')} Look around first with a sample Day 14</button>
     <button class="link dim" data-act="restore">Restore a backup</button>
+    ${langLink()}
   </div>
 </section>`;
 

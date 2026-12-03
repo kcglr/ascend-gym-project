@@ -240,6 +240,7 @@ PAGES.settings = () => {
       srow({ act: 'set:haptic', icon: 'hand', name: 'Vibration', sw: !!set.haptic }),
       srow({ act: 'page:voice', icon: 'mic', name: 'Spoken guidance', val: set.voice ? whoName() : 'Off', end: 'right', cls: set.voice ? 'on' : 'unlit' }),
     ], 'Sound is the ticks, chimes and the bell. It stays quiet when the phone is on silent.', 'h-pink')}
+    ${grp('', [langRow()], '', 'h-plain')}
     <section>${saveOk ? '' : `<p class="aim bad">${ic('ban')}<span>This browser is not letting the app save (private mode does that). Keep a backup.</span></p>`}
       <p class="grp-h">Your data</p><div class="grp h-lilac">
       ${files ? srow({ act: 'backupSave', icon: 'download', name: 'Save a backup file' }) : ''}
@@ -318,12 +319,12 @@ PAGES.runs = () => {
 };
 // The voice of the guided sessions: on or off, then who speaks. The row picks; the round button plays a sample.
 PAGES.voice = () => {
-  const on = !!S.settings.voice, who = voiceWho(), list = CLIPS ? VOICES : VOICES.filter(v => v[0] === 'device');
+  const on = !!S.settings.voice, who = voiceWho(), list = clipsOn() ? VOICES : VOICES.filter(v => v[0] === 'device');
   return `${phead('Spoken guidance')}<div class="pbody settings">
     ${grp('', [srow({ act: 'set:voice', icon: 'mic', name: 'Spoken guidance', sw: on })], speech || CLIPS ? 'A voice reads each line of a guided session. The lines are shown as well.' : 'This browser has no voice, so the lines are shown instead.', 'h-pink')}
     <section class="${on ? '' : 'dimmed'}"><p class="grp-h">Voice</p><div class="grp h-pink" role="radiogroup">
       ${list.map(v => `<div class="rowbtn vrow two${who === v[0] ? ' picked' : ''}" data-key="v-${v[0]}"><button class="vplay${ui.preview === v[0] ? ' playing' : ''}" data-act="voicePlay:${v[0]}" data-key="vp-${v[0]}" style="--dur:${(CLIPS && CLIPS[v[0] + '-hello']) || 3}s" aria-label="Play ${v[1]}’s sample"${on ? '' : ' disabled'}><svg class="vring" viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="18.250"/></svg>${ic('play')}<i class="stopsq"></i></button><button class="vpick" data-act="voicePick:${v[0]}" role="radio" aria-checked="${who === v[0]}"${on ? '' : ' disabled'}><span><b>${v[1]}</b><small>${v[2]}</small></span></button><span class="end">${ic('check')}</span></div>`).join('')}
-    </div><p class="fine">${CLIPS ? 'Maren and Edmund are voices made for this app. They play even when the phone is on silent, and other audio pauses while a session runs.' : 'The voice comes from this device.'}</p></section>
+    </div><p class="fine">${clipsOn() ? 'Maren and Edmund are voices made for this app. They play even when the phone is on silent, and other audio pauses while a session runs.' : L10N.mute ? 'This phone has no voice for this language, so the lines are shown without one. A voice can be added in the phone’s settings, under Accessibility, Spoken Content.' : CLIPS ? 'The two recorded voices of the guided sessions speak English. In another language your phone’s own voice reads the lines.' : 'The voice comes from this device.'}</p></section>
   </div>`;
 };
 acts.voicePick = (t, id) => { if (voiceWho() === id) return; S.settings.voiceWho = id; buzz('select'); commit(); };

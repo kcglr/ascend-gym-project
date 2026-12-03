@@ -11,7 +11,7 @@ function feedsLine(kind) {
   return `<p class="aim">${ic('target')}<span>Counts toward <b>${esc(E.title(tk, t))}</b>${s.kind === 'count' ? ' (' + E.progressText(tk, t, s.v) + ')' : ''}.</span></p>`;
 }
 const ring = (id, p, big, small) => `<div class="ring" id="${id}" style="--p:${clamp(p, 0, 1).toFixed(4)}"><svg viewBox="0 0 120 120" aria-hidden="true"><circle class="rt" cx="60" cy="60" r="54"/><circle class="rp" cx="60" cy="60" r="54" pathLength="100"/></svg><div><b id="${id}-t">${big}</b><small id="${id}-s">${small || ''}</small></div></div>`;
-const setText = (sel, text) => { const n = $(sel); if (n && n.textContent !== text) n.textContent = text; };
+const setText = (sel, text) => { const n = $(sel); text = L10N.s(text); if (n && n.textContent !== text) n.textContent = text; };
 const setRing = (sel, p) => { const n = $(sel); if (n) n.style.setProperty('--p', clamp(p, 0, 1).toFixed(4)); };
 const todayOnly = list => { const k = E.dayKey(now()); return list.filter(x => E.dayKey(x.at) === k); };
 const thero = (name, over, title) => `<div class="thero">${cover(name)}<i class="shade"></i><p class="mono">${over}</p><h2>${title}</h2></div>`;
@@ -77,15 +77,18 @@ acts.foStop = () => {
 // voice and the line, 'f-box-0'. Anywhere else, and whenever a clip will not play, the device's own voice reads the line.
 const VOICES = [['f', 'Maren', 'Warm and low'], ['m', 'Edmund', 'Calm and British'], ['device', 'Phone’s own voice', 'The voice set on this device']];
 const CLIPS = (Shell && Shell.voices) || null;
-const voiceWho = () => (CLIPS && S.settings.voiceWho !== 'device' ? S.settings.voiceWho : 'device');
+// The recorded voices speak English. In another language the phone's own voice reads the translated line.
+const clipsOn = () => !!CLIPS && L10N.lang === 'en';
+const voiceWho = () => (clipsOn() && S.settings.voiceWho !== 'device' ? S.settings.voiceWho : 'device');
 // How the app shares the phone's sound. At rest it is "ambient": its ticks mix with the player's music and obey the silent
 // switch. While a recorded voice speaks (a session, a sample) it is "playback", so a guided session is heard on silent too.
 const asess = navigator.audioSession || null;
 function sessType(type) { try { if (asess && asess.type !== type) asess.type = type; } catch (e) {} }
 sessType('ambient');
+let spoken = null;                               // the line being spoken is held here: a browser may forget one nobody holds, and never say it ended
 function speak(text, done) {
-  if (!speech) { if (done) done(); return; }
-  try { const u = new SpeechSynthesisUtterance(text); u.rate = .86; u.pitch = .92; u.volume = .9; u.lang = 'en-US'; if (done) u.onend = u.onerror = done; speechSynthesis.cancel(); speechSynthesis.speak(u); } catch (e) { if (done) done(); }
+  if (!speech || L10N.mute) { if (done) done(); return; }
+  try { const u = spoken = new SpeechSynthesisUtterance(L10N.s(text)), v = L10N.voice; u.rate = .86; u.pitch = .92; u.volume = .9; u.lang = L10N.say; if (v) u.voice = v; if (done) u.onend = u.onerror = done; speechSynthesis.cancel(); speechSynthesis.speak(u); } catch (e) { if (done) done(); }
 }
 // One audio element plays every clip. A clip that is refused, fails to load or has not started after a second and a half
 // counts as failed, and `fail` is told once; a clip cut off by the next one does not.
@@ -123,7 +126,7 @@ function previewPlay(id) {
   previewStop();
   const end = () => { if (ui.preview !== id) return; ui.preview = ''; if (!tl.calm) sessType('ambient'); render(); };
   ui.preview = id; render();
-  if (id === 'device' || !CLIPS || !CLIPS[id + '-hello']) { if (speech) speak('This is your phone’s own voice.', end); else { end(); toast(`${ic('ban')} This device has no voice of its own.`, 'bad'); } return; }
+  if (id === 'device' || !clipsOn() || !CLIPS[id + '-hello']) { if (speech) speak('This is your phone’s own voice.', end); else { end(); toast(`${ic('ban')} This device has no voice of its own.`, 'bad'); } return; }
   sessType('playback');
   playClip(id + '-hello', () => { end(); toast(`${ic('ban')} That sample could not be played.`, 'bad'); }, end);
 }

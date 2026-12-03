@@ -395,7 +395,7 @@ SHEETS.task = p => {
     <section class="record" data-key="record-${tk.id}">
       <p class="run${f.n >= 2 ? ' on' : ''}">${ic('flame')}<span>${run}</span></p>
       ${facts.length ? `<p class="tfacts">${facts.join(' · ')}</p>` : ''}
-      <div class="week">${week.map(w => `<i class="${!w.on ? 'off' : w.done ? 'ok' : w.day === t ? 'now' : w.day > 0 ? 'no' : 'off'}"><b>${w.day > 0 ? WD[E.weekdayOf(S, w.day)].charAt(0) : ''}</b></i>`).join('')}</div>
+      <div class="week">${week.map(w => `<i class="${!w.on ? 'off' : w.done ? 'ok' : w.day === t ? 'now' : w.day > 0 ? 'no' : 'off'}"><b>${w.day > 0 ? L10N.wd1(E.weekdayOf(S, w.day)) : ''}</b></i>`).join('')}</div>
       ${call ? `<p class="call">${call}</p>` : ''}
     </section>
     <section class="whys">
@@ -549,7 +549,7 @@ acts.card = () => {
   else showModal('card', {});
 };
 acts.cardOpen = (t, id) => { if (S.deck[id]) { sfx.tap(); showModal('card', { q: Number(id) }); } };
-acts.shareCard = (t, id) => { const q = id != null ? D.QUOTES[id] : (E.card(S, now(), false).quote); if (q) shareText(`“${q.text.replace(/ \/ /g, ' ')}”\n${q.who}, ${q.book}`); };
+acts.shareCard = (t, id) => { const q = id != null ? D.QUOTES[id] : (E.card(S, now(), false).quote); if (q) shareText(`“${L10N.lines(q.text)}”\n${L10N.s(q.who)}, ${L10N.s(q.book)}`); };
 acts.deck = () => { closeModal(); openPage('deck'); };
 PAGES.deck = () => {
   const have = Object.keys(S.deck).length;

@@ -25,9 +25,9 @@ function fillIn(name, template, parts) {
 }
 
 // The page is one script: what the app knows, its rules, then the screens in the order they build on each other.
-const UI = ['core', 'look', 'onboard', 'home', 'arcs', 'pages', 'league', 'tools', 'main'];
+const UI = ['core', 'i18n', 'look', 'onboard', 'home', 'arcs', 'pages', 'league', 'tools', 'main'];
 const cut = f => read(f).split('if (typeof module')[0].trimEnd();
-const app = [cut('src/data.js'), cut('src/engine.js'), '(() => {\n"use strict";\n' + UI.map(f => read('src/ui/' + f + '.js').trimEnd()).join('\n\n') + '\n})();'].join('\n\n');
+const app = [cut('src/data.js'), cut('src/engine.js'), cut('src/l10n.js'), '(() => {\n"use strict";\n' + UI.map(f => read('src/ui/' + f + '.js').trimEnd()).join('\n\n') + '\n})();'].join('\n\n');
 // The screens share one scope, so a name declared twice or a slip of the pen stops the build here, not in the browser.
 try { new (require('vm').Script)(app, { filename: 'ascend66-app.js' }); }
 catch (e) { const at = /ascend66-app\.js:(\d+)/.exec(e.stack || ''), n = at ? Number(at[1]) : 0; throw new Error('the page script does not parse: ' + e.message + (n ? '\n  near: ' + app.split('\n').slice(Math.max(0, n - 2), n + 1).join('\n        ').slice(0, 600) : '')); }
@@ -39,7 +39,35 @@ const css = list('src/css', '.css').map(f => read('src/css/' + f).trimEnd()).joi
   if (!seen.size) throw new Error('the styles have no :root block of tokens');
   if (twice.length) throw new Error('set twice in :root, so the second quietly replaces the first: ' + twice.join(', '));
 }
-const body = read('src/body.html').trimEnd();
+// ---------- the other languages ----------
+// lang/<code>.json maps each English text to its translation (src/l10n.js says how a text is looked up). The page
+// carries them as data beside its script: the English texts once, then one list of translations per language in the
+// same order, so a language costs its own words and nothing more. They are data blocks, not scripts: nothing in them
+// runs, and the page reads only the one it shows. A table that does not fit its English text stops the build.
+const L = require('./src/l10n.js');
+const langs = {}, langKeys = [];
+{
+  const seen = new Set(), bad = [];
+  const marks = s => (s.match(/<\/?\d+\/?>/g) || []).sort().join(' ');
+  for (const l of L.LANGS) {
+    if (l.id === 'en') continue;
+    if (!fs.existsSync(here('lang', l.id + '.json'))) { bad.push('lang/' + l.id + '.json is missing'); continue; }
+    const t = langs[l.id] = JSON.parse(read('lang/' + l.id + '.json'));
+    for (const [k, v] of Object.entries(t)) {
+      if (!seen.has(k)) { seen.add(k); langKeys.push(k); }
+      if (typeof v !== 'string' || !v.trim()) { bad.push(l.id + ': "' + k.slice(0, 60) + '" has no translation'); continue; }
+      // A translation may leave out a part with its own look, but not invent one, and each number it names has to be in the English.
+      const have = new Set(k.match(/<\/?\d+\/?>|\{(?:\d+|[a-z])\}/g) || []);
+      for (const m of v.match(/<\/?\d+\/?>|\{(?:\d+|[a-z])(?:\|[^{}]*)?\}/g) || []) { const x = m.replace(/\|[^{}]*\}$/, '}'); if (!have.has(x)) bad.push(l.id + ': "' + k.slice(0, 60) + '" is translated with ' + x + ', which the English does not have'); }
+      const open = (v.match(/<\d+>/g) || []).length, shut = (v.match(/<\/\d+>/g) || []).length;
+      if (open !== shut) bad.push(l.id + ': "' + k.slice(0, 60) + '" opens ' + open + ' parts and closes ' + shut);
+    }
+  }
+  if (bad.length) throw new Error('language problems:\n  ' + bad.slice(0, 40).join('\n  ') + (bad.length > 40 ? '\n  and ' + (bad.length - 40) + ' more' : ''));
+}
+const dataBlock = (id, value) => '<script type="application/json" id="l10n-' + id + '">' + JSON.stringify(value).replace(/</g, '\\u003c') + '</script>';
+const langBlocks = [dataBlock('keys', langKeys)].concat(Object.keys(langs).map(id => dataBlock(id, langKeys.map(k => langs[id][k] || '')))).join('\n');
+const body = read('src/body.html').trimEnd() + '\n' + langBlocks;
 
 // ---------- every picture and icon the page asks for has to exist ----------
 const have = new Set(list('assets', '.webp').map(f => f.slice(0, -5)));

@@ -104,30 +104,30 @@ async function keepPicture(k) {
   g.lineWidth = 14; g.strokeStyle = edge; rr(7, 7, W - 14, H - 14, 54); g.stroke();
   g.lineWidth = 2; g.strokeStyle = 'rgba(240,192,83,.5)'; rr(30, 30, W - 60, H - 60, 38); g.stroke();
   g.textBaseline = 'alphabetic';
-  g.font = '600 30px "JetBrains Mono", monospace'; g.fillStyle = gold; g.textAlign = 'right'; g.fillText('◆◆◆◆ MYTHIC', W - 70, 100);
-  g.textAlign = 'left'; g.fillStyle = pearl; g.fillText(clsName(k.cls).toUpperCase(), 70, 100);
+  g.font = '600 30px "JetBrains Mono", monospace'; g.fillStyle = gold; g.textAlign = 'right'; g.fillText('◆◆◆◆ ' + L10N.up(L10N.s('Mythic')), W - 70, 100);
+  g.textAlign = 'left'; g.fillStyle = pearl; g.fillText(L10N.up(L10N.s(clsName(k.cls))), 70, 100);
   let y = 760;
   g.font = '900 190px Saira, "Arial Narrow", sans-serif'; g.fillStyle = ink; const n = String(k.kept === 66 ? 66 : k.kept);
   const sheen = g.createLinearGradient(70, 0, 70 + g.measureText(n).width, 0); sheen.addColorStop(0, tok('--sh1') || '#ffd27a'); sheen.addColorStop(.5, tok('--sh2') || '#ff9a8b'); sheen.addColorStop(1, tok('--sh3') || '#d39bff');
   g.fillStyle = sheen; g.fillText(n, 70, y); const w = g.measureText(n + ' ').width; g.fillStyle = ink; g.fillText('/ 66', 70 + w, y);
-  y += 92; g.font = '800 84px Saira, sans-serif'; g.fillStyle = ink; g.fillText((k.name || 'Player').toUpperCase(), 70, y);
-  y += 52; g.font = '500 28px "JetBrains Mono", monospace'; g.fillStyle = mut; g.fillText(((k.start ? longDate(k.start) + ' – ' : '') + (k.date ? longDate(k.date) : '')).toUpperCase(), 70, y);
+  y += 92; g.font = '800 84px Saira, sans-serif'; g.fillStyle = ink; g.fillText(L10N.up(k.name || L10N.s('Player')), 70, y);
+  y += 52; g.font = '500 28px "JetBrains Mono", monospace'; g.fillStyle = mut; g.fillText(L10N.up((k.start ? L10N.s(longDate(k.start)) + ' – ' : '') + (k.date ? L10N.s(longDate(k.date)) : '')), 70, y);
   y += 40;
   for (const s of D.STATS) {
-    y += 64; g.font = '700 40px Figtree, sans-serif'; g.fillStyle = tok('--' + s.hue) || ink; g.textAlign = 'left'; g.fillText(s.name, 70, y);
+    y += 64; g.font = '700 40px Figtree, sans-serif'; g.fillStyle = tok('--' + s.hue) || ink; g.textAlign = 'left'; g.fillText(L10N.s(s.name), 70, y);
     g.textAlign = 'right'; g.font = '800 44px Saira, sans-serif'; const a = (k.r0[s.id] != null ? k.r0[s.id] : '–') + ' → ', b = String(k.r1[s.id] != null ? k.r1[s.id] : '–');
     g.fillStyle = ink; g.fillText(b, W - 70, y); g.fillStyle = mut; g.fillText(a, W - 70 - g.measureText(b).width, y);
   }
   y += 70; g.strokeStyle = 'rgba(240,192,83,.4)'; g.lineWidth = 2; g.beginPath(); g.moveTo(70, y - 44); g.lineTo(W - 70, y - 44); g.stroke();
-  g.font = '600 30px "JetBrains Mono", monospace'; g.textAlign = 'left'; g.fillStyle = gold; g.fillText(`OVERALL ${overallOf(k.r0)} → ${overallOf(k.r1)}`, 70, y);
-  g.textAlign = 'right'; g.fillText(`${k.hold ? 'HOLD · ' : ''}ARC ${k.arc}${appName() ? ' · ' + appName().toUpperCase() : ''}`, W - 70, y);
+  g.font = '600 30px "JetBrains Mono", monospace'; g.textAlign = 'left'; g.fillStyle = gold; g.fillText(L10N.up(L10N.s(`Overall ${overallOf(k.r0)} → ${overallOf(k.r1)}`)), 70, y);
+  g.textAlign = 'right'; g.fillText(L10N.up(L10N.s(`${k.hold ? 'Hold · ' : ''}Arc ${k.arc}`)) + (appName() ? ' · ' + appName().toUpperCase() : ''), W - 70, y);
   return new Promise(res => c.toBlob(b => res(b), 'image/png'));
 }
 // The app's name as the page's head gives it, so the keepsake follows a rename of the app without its own copy.
 const appName = () => ((document.querySelector('meta[name="application-name"]') || {}).content || document.title || '').trim();
 async function keepGive(k, share) {
   const blob = await keepPicture(k); if (!blob) { toast('Could not make the picture.', 'bad'); return; }
-  const app = appName(), line = `${k.kept} of 66 days kept. Arc ${k.arc}${app ? ' of ' + app : ''}.`;
+  const app = appName(), line = L10N.s(`${k.kept} of 66 days kept. Arc ${k.arc}${app ? ' of ' + app : ''}.`);
   const name = (app.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'keepsake') + '-arc' + k.arc + '.png', file = typeof File === 'function' ? new File([blob], name, { type: 'image/png' }) : null;
   try { if (file && navigator.canShare && navigator.canShare({ files: [file] })) { await navigator.share({ files: [file], title: app || undefined, text: share ? line : undefined }); return; } } catch (e) { if (e && e.name === 'AbortError') return; }
   if (share) { shareText(line); return; }
