@@ -47,7 +47,7 @@ function tdial(o) {
   let ticks = '';
   for (let i = 0; i < n; i++) { const a = i / n * 2 * Math.PI, long = i % 5 === 0, r = long ? 137 : 140; ticks += `<line class="${long ? 'l' : ''}${i < lit ? ' on' : ''}" x1="${(150 + r * Math.sin(a)).toFixed(1)}" y1="${(150 - r * Math.cos(a)).toFixed(1)}" x2="${(150 + 148 * Math.sin(a)).toFixed(1)}" y2="${(150 - 148 * Math.cos(a)).toFixed(1)}"/>`; }
   const ring = 'M150 19A131 131 0 1 1 149.9 19';
-  return `<div class="dial${o.moon ? ' moon' : ''}${o.cls ? ' ' + o.cls : ''}" id="${o.id}" style="--p:${p.toFixed(4)}">
+  return `<div class="tinst${o.moon ? ' moon' : ''}${o.cls ? ' ' + o.cls : ''}" id="${o.id}" style="--p:${p.toFixed(4)}">
     <div class="dwin">${pic(o.art, '', 1, true)}<i class="dsc"></i></div>
     <svg viewBox="0 0 300 300" aria-hidden="true"><circle class="dtr" cx="150" cy="150" r="131"/><g class="dtk">${ticks}</g><path class="dgl" d="${ring}" pathLength="1000"/><path class="darc" d="${ring}" pathLength="1000"/></svg>
     <i class="darm"><i class="dbead"></i></i>
@@ -62,7 +62,7 @@ function setDial(sel, p) {
   for (let i = 0; i < tk.length; i++) tk[i].classList.toggle('on', i < lit);
 }
 // The round keys under a running session: the small one ends it, the cream one in the middle pauses it.
-const rkey = (act, icon, name, cls) => `<button class="rk${cls ? ' ' + cls : ''}" data-act="${act}" data-key="rk-${act}"><i>${ic(icon)}</i>${name}</button>`;
+const rkey = (act, icon, name, cls) => `<button class="rkey${cls ? ' ' + cls : ''}" data-act="${act}" data-key="rk-${act}"><i>${ic(icon)}</i>${name}</button>`;
 // The session that has just ended, on its own page: the closed ring, what was done and what it earned, and two keys.
 const finStage = (o) => `<div class="pbody stage fin${o.moon ? ' moon' : ''}${o.bad ? ' bad' : ''}" data-key="st-${o.id}">
   <div class="st-inst">${tdial({ id: o.id, n: o.n, p: o.bad ? 0 : 1, art: o.art, moon: o.moon, big: o.big, small: o.small, cls: 'done' })}</div>
@@ -104,7 +104,7 @@ TABS.tools = () => {
   const nx = toolNext(), lv = nx && nx.live, rest = nx ? TOOLS.filter(x => x !== nx.x) : TOOLS;
   return `<div class="tools" data-key="tools">${panes(`
   <header class="thead"><h1>Tools</h1></header>
-  ${nx ? `<button class="thero tnext${lv ? (lv.still ? ' held' : ' live') : ''}" data-act="${lv ? 'page:' + nx.x.id : 'tool:' + nx.x.id + ':' + nx.tk.id}" data-key="tn-${nx.x.id}">${cover(nx.x.art)}<i class="shade"></i>
+  ${nx ? `<button class="thero tnext${lv ? (lv.still ? ' held' : ' live') : ''}" data-act="page:${nx.x.id}" data-key="tn-${nx.x.id}">${cover(nx.x.art)}<i class="shade"></i>
     <p class="mono">${lv ? (lv.still ? 'Waiting for you' : 'Running now') : 'Up next'}</p><h2>${nx.x.name}</h2>
     ${lv ? `<b class="tnow" id="lv-${nx.x.id}">${lv.text}</b>` : `<p class="bkmeta"><span>Counts toward ${esc(E.title(nx.tk, today()))}</span></p>`}
     <em class="key cr">${ic(lv ? 'right' : 'play')}${lv ? 'Open' : 'Start'}</em></button>`
@@ -265,7 +265,7 @@ function breathShape(c, s) {
     br.forEach((x, i) => { if (!x) return; const a0 = a + gap, a1 = a + x / ph.cyc * 2 * Math.PI - gap, s0 = pt(a0), s1 = pt(a1); a += x / ph.cyc * 2 * Math.PI;
       parts += `<path class="bs${i === ph.i ? ' on' : ''}${i % 2 ? ' hold' : ''}" data-ph="${i}" d="M${s0[0]} ${s0[1]}A122 122 0 ${a1 - a0 > Math.PI ? 1 : 0} 1 ${s1[0]} ${s1[1]}"/>`; });
   }
-  return `<div class="dial breath ${box ? 'box' : 'ring'}" id="ca" data-keep data-key="ca-${c.rev || 0}-${ph.free ? 'f' : 'c'}">
+  return `<div class="tinst breath ${box ? 'box' : 'ring'}" id="ca" data-keep data-key="ca-${c.rev || 0}-${ph.free ? 'f' : 'c'}">
     <div class="dwin">${pic('meditate', '', 1, true)}<i class="dsc"></i></div>
     <svg viewBox="0 0 300 300" aria-hidden="true">${parts}</svg>
     <i class="brun" style="animation-duration:${ph.cyc}s;animation-delay:${(-ph.pos).toFixed(2)}s"><i class="dbead"></i></i>
@@ -564,13 +564,13 @@ PAGES.counter = p => {
   const o = ctOf(c), tk = o.tk, all = o.v + c.n, undo = c.was && Date.now() - c.wasAt < 4000;
   return `${phead('Rep counter')}<div class="pbody stage counter" data-key="st-ct">
     ${list.length ? `<div class="pickn">${list.map(x => `<button class="${x.id === c.tid ? 'on' : ''}" data-act="ctPick:${x.id}">${esc(E.H(x).name)}</button>`).join('')}<button class="${c.tid ? '' : 'on'}" data-act="ctPick:">Free count</button></div>` : ''}
-    <div class="st-inst"><div class="dial gauge${tk ? '' : ' free'}${tk && all >= o.goal ? ' over' : ''}" id="ct" data-key="ct-${c.tid || 'free'}" style="--p:${tk ? clamp(all / o.goal, 0, 1).toFixed(4) : 0}">
+    <div class="st-inst"><div class="tinst gauge${tk ? '' : ' free'}${tk && all >= o.goal ? ' over' : ''}" id="ct" data-key="ct-${c.tid || 'free'}" style="--p:${tk ? clamp(all / o.goal, 0, 1).toFixed(4) : 0}">
       ${tk ? gauge(o.goal, all) : ''}
       <button class="pad" data-act="ctTap" aria-label="Count one rep"><i></i><b id="ct-n">${c.n}</b><small>${tk ? 'this set' : 'tap for each rep'}</small>${tk ? '' : `<span class="pips" id="ct-tens">${tens(c.n)}</span>`}</button>
       ${tk ? `<p class="gcap"><b id="ct-of">${E.num(all)}</b> of ${E.num(o.goal)} ${esc(E.H(tk).unit)}</p>` : ''}
     </div></div>
     <p class="st-status" id="ct-say">${S.dismissed.padhint ? '' : 'Put the phone on the floor under your chest and tap it with your nose, or count as you go.'}</p>
-    <div class="st-low"><div class="ctrow"><button class="key gh" data-act="ctAdj:-1">${ic('minus')}1</button><button class="key gh" data-act="ctAdj:5">${ic('plus')}5</button><button class="rk sm" data-act="${undo ? 'ctBack' : 'ctAdj:0'}" data-key="ct-reset" aria-label="${undo ? 'Bring the count back' : 'Reset the count'}"><i>${ic(undo ? 'undo' : 'refresh')}</i>${undo ? 'Undo' : 'Reset'}</button></div>
+    <div class="st-low"><div class="ctrow"><button class="key gh" data-act="ctAdj:-1">${ic('minus')}1</button><button class="key gh" data-act="ctAdj:5">${ic('plus')}5</button><button class="rkey sm" data-act="${undo ? 'ctBack' : 'ctAdj:0'}" data-key="ct-reset" aria-label="${undo ? 'Bring the count back' : 'Reset the count'}"><i>${ic(undo ? 'undo' : 'refresh')}</i>${undo ? 'Undo' : 'Reset'}</button></div>
       <button class="key or big" data-act="ctSave" data-key="ct-save"${c.n ? '' : ' disabled'}>${ic('check')}<span id="ct-key">${ctKey(c, tk)}</span></button></div></div>`;
 };
 acts.ctPick = (t, id) => { if (tl.count) tl.count.tid = id || ''; sfx.tap(); render(); };
@@ -671,7 +671,7 @@ PAGES.fuel = () => {
   const f = E.fuel(S, now()), t = liveDay(), tk = t ? E.tasksOn(S, t).find(x => x.habit === 'protein') : null, goal = tk ? E.target(tk, t) : 0, usual = usualFoods(), left = Math.max(0, goal - f.protein);
   return `${phead('Fuel log')}<div class="pbody tool fuel">
     <div class="fuelcard${goal ? '' : ' plain'}" data-key="fuelcard">
-      ${goal ? `<div class="dial gauge${f.protein >= goal ? ' over' : ''}" style="--p:${clamp(f.protein / goal, 0, 1).toFixed(4)}">${gauge(goal, f.protein)}<div class="dread"><b data-roll="${f.protein}" data-keep>${f.protein}</b></div><p class="gcap">of ${E.num(goal)} g</p></div>`
+      ${goal ? `<div class="tinst gauge${f.protein >= goal ? ' over' : ''}" style="--p:${clamp(f.protein / goal, 0, 1).toFixed(4)}">${gauge(goal, f.protein)}<div class="dread"><b data-roll="${f.protein}" data-keep>${f.protein}</b></div><p class="gcap">of ${E.num(goal)} g</p></div>`
         : `<div class="ffig"><b data-roll="${f.protein}" data-keep>${f.protein}</b><small>g protein today</small></div>`}
       <div class="fside">${goal ? `<p class="fleft">${left ? `<b>${E.num(left)} g</b> protein to go` : `${ic('check')}<b>Protein goal reached</b>`}</p>` : ''}<div class="ffig sm"><b data-roll="${f.kcal}" data-keep>${fmt(f.kcal)}</b><small>kcal today</small></div></div>
     </div>

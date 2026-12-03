@@ -58,11 +58,11 @@
 .st-today i + span { margin-left: 2px; }
 .st-today b { color: var(--ink); font-weight: 700; }
 /* the dial: the tool's painting seen through a ring of time */
-.dial { --p: 0; position: relative; width: min(100cqw, 100cqh); aspect-ratio: 1; container-type: inline-size; isolation: isolate; }
+.tinst { --p: 0; position: relative; width: min(100cqw, 100cqh); aspect-ratio: 1; container-type: inline-size; isolation: isolate; }
 .dwin { position: absolute; inset: 8.5%; border-radius: 50%; overflow: hidden; background: var(--p1); box-shadow: inset 0 0 0 1px rgba(255, 244, 236, .1); }
 .dwin .pic { background-size: cover !important; }
 .dsc { position: absolute; inset: 0; border-radius: 50%; background: radial-gradient(circle at 50% 50%, rgba(var(--bgr), calc(.5 - .22 * var(--p))) 30%, rgba(var(--bgr), calc(.78 - .34 * var(--p))) 100%); box-shadow: inset 0 0 0 1px rgba(255, 244, 236, .08), inset 0 -18cqw 22cqw -12cqw rgba(var(--bgr), .7); }
-.dial svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+.tinst svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
 .dtr { fill: none; stroke: rgba(var(--inkr), .1); stroke-width: 6; }
 .dtk line { stroke: rgba(var(--inkr), .2); stroke-width: 1.4; stroke-linecap: round; }
 .dtk line.l { stroke: rgba(var(--inkr), .34); stroke-width: 2; }
@@ -79,56 +79,56 @@
 .stage.set .darm, .stage.set .dgl, .stage.set .darc { display: none; }
 .stage.paused .dbead::before { animation: none; opacity: .5; }
 .stage.paused .dread b { opacity: .55; }
-.dial.done .darm { display: none; }
+.tinst.done .darm { display: none; }
 .stage.fin .dread b { background: var(--sheen); -webkit-background-clip: text; background-clip: text; color: transparent; text-shadow: none; }
 .stage.fin.bad .dread b { background: none; color: var(--mut); }
 .stage.fin.bad .dtk line.on, .stage.fin.bad .darc, .stage.fin.bad .dgl { display: none; }
 .stage.fin .st-status { font-size: 16px; color: var(--ink); }
 /* the night dial of Phone Down: the same instrument in moonlight */
-.dial.moon .dtk line.on, .dial.moon .darc, .dial.moon .dgl { stroke: url(#dmoon); }
-.dial.moon .dbead { background: radial-gradient(circle at 42% 36%, #fff, var(--moon1) 50%, var(--moon2)); }
-.dial.moon .dbead::before { background: radial-gradient(closest-side, rgba(var(--moonr), .7), rgba(var(--moonr), 0)); }
-.dial.moon .dread small { color: var(--moon2); }
-.dial.moon .pic::after { background: var(--tintm); }
+.tinst.moon .dtk line.on, .tinst.moon .darc, .tinst.moon .dgl { stroke: url(#dmoon); }
+.tinst.moon .dbead { background: radial-gradient(circle at 42% 36%, #fff, var(--moon1) 50%, var(--moon2)); }
+.tinst.moon .dbead::before { background: radial-gradient(closest-side, rgba(var(--moonr), .7), rgba(var(--moonr), 0)); }
+.tinst.moon .dread small { color: var(--moon2); }
+.tinst.moon .pic::after { background: var(--tintm); }
 .stage.moon.fin .dread b { background: linear-gradient(120deg, var(--moon1), var(--moon2)); -webkit-background-clip: text; background-clip: text; }
-.stage.resting .dial svg, .stage.resting .darm, .stage.resting .dread { opacity: .4; }
+.stage.resting .tinst svg, .stage.resting .darm, .stage.resting .dread { opacity: .4; }
 /* the keys under a running session */
 .dock { display: grid; grid-template-columns: 1fr auto 1fr; align-items: start; column-gap: 30px; padding-bottom: 4px; }
-.dock .rk:not(.cr):first-child { justify-self: end; }
-.dock .rk.cr, .dock .rk.solo { grid-column: 2; }
-.dock .rk.cr + .rk { justify-self: start; }
-.rk { display: grid; justify-items: center; gap: 8px; min-width: 68px; font: 700 11px/1 var(--body); letter-spacing: .08em; text-transform: uppercase; color: var(--mut); }
-.rk i { display: grid; place-items: center; width: 54px; height: 54px; margin-top: 8px; border-radius: 50%; border: 1px solid var(--line2); background: linear-gradient(color-mix(in srgb, var(--p3) 88%, var(--ink)), var(--p2)); box-shadow: 0 3px 0 #0c070f, 0 9px 12px -5px rgba(14, 9, 18, .85); transition: transform .09s var(--out), box-shadow .09s var(--out); }
-.rk i .ic { width: 20px; height: 20px; }
-.rk.cr i { width: 70px; height: 70px; margin-top: 0; background: var(--cream); border-color: #fff; color: var(--oncr); box-shadow: 0 3px 0 var(--creamd), 0 9px 14px -5px rgba(14, 9, 18, .7); }
-.rk.cr i .ic { width: 26px; height: 26px; }
-.rk:active i { transform: translateY(3px); box-shadow: 0 0 0 #0c070f; }
-.rk.solo i { width: 60px; height: 60px; margin-top: 0; }
+.dock .rkey:not(.cr):first-child { justify-self: end; }
+.dock .rkey.cr, .dock .rkey.solo { grid-column: 2; }
+.dock .rkey.cr + .rkey { justify-self: start; }
+.rkey { display: grid; justify-items: center; gap: 8px; min-width: 68px; font: 700 11px/1 var(--body); letter-spacing: .08em; text-transform: uppercase; color: var(--mut); }
+.rkey i { display: grid; place-items: center; width: 54px; height: 54px; margin-top: 8px; border-radius: 50%; border: 1px solid var(--line2); background: linear-gradient(color-mix(in srgb, var(--p3) 88%, var(--ink)), var(--p2)); box-shadow: 0 3px 0 #0c070f, 0 9px 12px -5px rgba(14, 9, 18, .85); transition: transform .09s var(--out), box-shadow .09s var(--out); }
+.rkey i .ic { width: 20px; height: 20px; }
+.rkey.cr i { width: 70px; height: 70px; margin-top: 0; background: var(--cream); border-color: #fff; color: var(--oncr); box-shadow: 0 3px 0 var(--creamd), 0 9px 14px -5px rgba(14, 9, 18, .7); }
+.rkey.cr i .ic { width: 26px; height: 26px; }
+.rkey:active i { transform: translateY(3px); box-shadow: 0 0 0 #0c070f; }
+.rkey.solo i { width: 60px; height: 60px; margin-top: 0; }
 @keyframes dpulse { 50% { opacity: .45; transform: scale(.8); } }
 @media (prefers-reduced-motion: reduce) { .dbead::before { animation: none; } }
 /* the shape of a breath: a square for four equal parts, a ring for any other breath, and a bead that goes round once a round */
-.dial.breath .bs { fill: none; stroke: rgba(var(--inkr), .16); stroke-width: 6; stroke-linecap: round; transition: stroke .5s, opacity .5s; }
-.dial.breath .bs.on { stroke: url(#dsheen); }
-.dial.breath .bs.hold.on { stroke: var(--cream); opacity: .8; }
-.dial.breath .bt { fill: none; stroke: rgba(var(--inkr), .16); stroke-width: 6; }
-.dial.breath.box .bs { stroke-linecap: butt; }
-.dial.breath.box .bs:not(.on) { stroke: transparent; }
-.dial.breath.box .dwin { inset: 15.5%; border-radius: 11%; }
-.dial.breath.box .dsc { border-radius: 11%; }
-.dial.breath.ring .dwin { inset: 12.5%; }
+.tinst.breath .bs { fill: none; stroke: rgba(var(--inkr), .16); stroke-width: 6; stroke-linecap: round; transition: stroke .5s, opacity .5s; }
+.tinst.breath .bs.on { stroke: url(#dsheen); }
+.tinst.breath .bs.hold.on { stroke: var(--cream); opacity: .8; }
+.tinst.breath .bt { fill: none; stroke: rgba(var(--inkr), .16); stroke-width: 6; }
+.tinst.breath.box .bs { stroke-linecap: butt; }
+.tinst.breath.box .bs:not(.on) { stroke: transparent; }
+.tinst.breath.box .dwin { inset: 15.5%; border-radius: 11%; }
+.tinst.breath.box .dsc { border-radius: 11%; }
+.tinst.breath.ring .dwin { inset: 12.5%; }
 .brun { position: absolute; pointer-events: none; animation: bring linear infinite; }
-.dial.breath.ring .brun { inset: 0; }
-.dial.breath.ring .dbead { top: 9.33%; }
-.dial.breath.box .brun { left: 11.33%; top: 11.33%; width: 77.33%; height: 77.33%; animation-name: bbox; }
-.dial.breath.box .dbead { left: 0; top: 0; }
+.tinst.breath.ring .brun { inset: 0; }
+.tinst.breath.ring .dbead { top: 9.33%; }
+.tinst.breath.box .brun { left: 11.33%; top: 11.33%; width: 77.33%; height: 77.33%; animation-name: bbox; }
+.tinst.breath.box .dbead { left: 0; top: 0; }
 .stage.paused .brun { animation-play-state: paused; }
-.stage.paused .dial.breath .dread b { opacity: .55; }
-.dial.breath .dread b { font-size: 30cqw; }
-.dial.breath .dread small { font-size: 12px; color: var(--cream); }
+.stage.paused .tinst.breath .dread b { opacity: .55; }
+.tinst.breath .dread b { font-size: 30cqw; }
+.tinst.breath .dread small { font-size: 12px; color: var(--cream); }
 .st-status.said { min-height: 4.1em; font-size: 16px; line-height: 1.4; }
 @keyframes bring { to { transform: rotate(360deg); } }
 @keyframes bbox { 0.00% { translate: 0.00% 81.03%; } 16.89% { translate: 0.00% 18.97%; } 20.95% { translate: 5.55% 5.55%; } 25.00% { translate: 18.97% 0.00%; } 41.89% { translate: 81.03% 0.00%; } 45.95% { translate: 94.45% 5.55%; } 50.00% { translate: 100.00% 18.97%; } 66.89% { translate: 100.00% 81.03%; } 70.95% { translate: 94.45% 94.45%; } 75.00% { translate: 81.03% 100.00%; } 91.89% { translate: 18.97% 100.00%; } 95.95% { translate: 5.55% 94.45%; } 100.00% { translate: 0.00% 81.03%; } }
-@media (prefers-reduced-motion: reduce) { .brun { display: none; } .dial.breath .bs { transition: none; } }
+@media (prefers-reduced-motion: reduce) { .brun { display: none; } .tinst.breath .bs { transition: none; } }
 .rowbtn.sess .smin { flex: none; display: grid; justify-items: center; align-content: center; gap: 2px; width: 48px; height: 48px; border-radius: 13px; background: var(--p3); border: 1px solid var(--line2); font: 700 11px/1 var(--body); font-style: normal; letter-spacing: .04em; text-transform: uppercase; color: var(--mut); }
 .rowbtn.sess .smin b { font: 900 20px/.9 var(--disp); font-stretch: 80%; color: var(--ink); letter-spacing: 0; }
 
@@ -197,27 +197,27 @@
 .counter .pickn { align-self: stretch; margin-bottom: 6px; }
 .counter .st-inst { max-height: 330px; }
 .gtr { fill: none; stroke: rgba(var(--inkr), .1); stroke-width: 6; stroke-linecap: round; }
-.dial.gauge .darc, .dial.gauge .dgl { stroke-dasharray: 1000 2000; transition: stroke-dashoffset .16s var(--out); }
-.dial.gauge .darm { transform: rotate(calc((var(--p) * 270 - 135) * 1deg)); transition: transform .16s var(--out); }
-.dial.gauge .dbead { top: 3.33%; }
-.dial.gauge .dtk line { stroke-width: 1.6; }
+.tinst.gauge .darc, .tinst.gauge .dgl { stroke-dasharray: 1000 2000; transition: stroke-dashoffset .16s var(--out); }
+.tinst.gauge .darm { transform: rotate(calc((var(--p) * 270 - 135) * 1deg)); transition: transform .16s var(--out); }
+.tinst.gauge .dbead { top: 3.33%; }
+.tinst.gauge .dtk line { stroke-width: 1.6; }
 .pad { position: absolute; inset: 14.5%; display: grid; place-content: center; justify-items: center; gap: 2.4cqw; border-radius: 50%; text-align: center; touch-action: none; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none;
   background: radial-gradient(circle at 50% 28%, #4b3b56, #2f2539 72%); border: 1px solid var(--line2); box-shadow: 0 7px 0 #000, 0 20px 40px rgba(0, 0, 0, .55), inset 0 2px 0 rgba(255, 255, 255, .08); }
-.dial.gauge.free .pad { inset: 6%; }
+.tinst.gauge.free .pad { inset: 6%; }
 .pad b { font: 900 33cqw/.86 var(--disp); font-stretch: 72%; font-variant-numeric: tabular-nums; }
 .pad small { font: 700 11px/1.2 var(--body); letter-spacing: .1em; text-transform: uppercase; color: var(--mut); }
 .pad > i { position: absolute; inset: -2px; border-radius: 50%; border: 2px solid var(--or); opacity: 0; pointer-events: none; }
 .pad.hit > i { animation: padring .5s var(--out); }
 .pad .pips { min-height: 9px; }
-.dial.gauge.over .pad { border-color: rgba(var(--org), .8); box-shadow: 0 7px 0 #000, 0 20px 40px rgba(0, 0, 0, .55), 0 0 0 1px rgba(var(--org), .45), 0 0 30px rgba(var(--org), .35), inset 0 2px 0 rgba(255, 255, 255, .08); }
+.tinst.gauge.over .pad { border-color: rgba(var(--org), .8); box-shadow: 0 7px 0 #000, 0 20px 40px rgba(0, 0, 0, .55), 0 0 0 1px rgba(var(--org), .45), 0 0 30px rgba(var(--org), .35), inset 0 2px 0 rgba(255, 255, 255, .08); }
 .gcap { position: absolute; left: 0; right: 0; bottom: 1.5%; font-size: 15px; line-height: 1.2; color: var(--mut); text-align: center; pointer-events: none; }
 .gcap b { color: var(--ink); font-weight: 700; font-variant-numeric: tabular-nums; }
 .counter .st-status { min-height: 2.7em; }
 .ctrow { display: grid; grid-template-columns: auto auto 1fr; align-items: center; gap: 8px; }
 .ctrow .key { min-width: 72px; padding: 0 12px; border: 1px solid var(--line2); }
-.ctrow .rk { justify-self: end; grid-auto-flow: column; align-items: center; min-width: 0; gap: 10px; }
-.rk.sm i { width: 44px; height: 44px; margin-top: 0; }
-.rk.sm i .ic { width: 18px; height: 18px; }
+.ctrow .rkey { justify-self: end; grid-auto-flow: column; align-items: center; min-width: 0; gap: 10px; }
+.rkey.sm i { width: 44px; height: 44px; margin-top: 0; }
+.rkey.sm i .ic { width: 18px; height: 18px; }
 @keyframes padring { from { opacity: .95; transform: scale(.95); } to { opacity: 0; transform: scale(1.15); } }
 
 /* book summaries: which book is next comes first; a thin bar fills while a summary is read (DES-52) */
@@ -258,12 +258,12 @@
 /* fuel log: an open gauge for protein beside the calories; foods in small groups; anything else on a sheet (DES-52) */
 .fuelcard { display: grid; grid-template-columns: 168px minmax(0, 1fr); align-items: center; gap: 16px; padding: 14px 16px 14px 14px; border-radius: 20px; background: var(--p1); border: 1px solid var(--line); }
 .fuelcard.plain { grid-template-columns: 1fr 1fr; padding: 18px 16px; }
-.fuelcard .dial { width: 168px; }
+.fuelcard .tinst { width: 168px; }
 .fuelcard .dread { padding-top: 0; }
 .fuelcard .dread b { font: 900 56px/.9 var(--disp); font-stretch: 76%; text-shadow: none; }
 .fuelcard .gcap { bottom: 0; font-size: 13px; }
-.fuelcard .dial.gauge .dbead { width: 9px; height: 9px; margin: -4.5px 0 0 -4.5px; }
-.fuelcard .dial.gauge .dbead::before { inset: -7px; }
+.fuelcard .tinst.gauge .dbead { width: 9px; height: 9px; margin: -4.5px 0 0 -4.5px; }
+.fuelcard .tinst.gauge .dbead::before { inset: -7px; }
 .fside { display: grid; gap: 14px; min-width: 0; }
 .fleft { font-size: 15px; line-height: 1.3; color: var(--mut); }
 .fleft b { color: var(--ink); font-weight: 700; }

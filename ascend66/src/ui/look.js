@@ -121,12 +121,16 @@ acts.tab = (t, id) => {
 // same time (--lh on .lustage), so what is seen, heard and felt cannot drift apart. `arm` is how long after the landing the
 // key starts to close the window: before that, any tap only brings the rest in at once.
 const LVT = { hit: 560, short: 120, arm: 420 };
-// The paintings of the level-up card: the app's own hero, in colour. Every level, every fifth, every tenth.
-const LV_ART = { roof: art('lv-roof'), stairs: art('lv-stairs'), hill: art('lv-hill') };
+// The paintings of the level-up card: the app's own hero, in colour. Ten scenes in the order of his road, a new one every
+// five levels (levels 1 to 4 the first, 5 to 9 the second), and after the tenth the road begins again.
+// (The build reads the names of the pictures from this list, so each one is written out.)
+const LV_ART = { roof: art('lv-roof'), stairs: art('lv-stairs'), hill: art('lv-hill'), bag: art('lv-bag'), rain: art('lv-rain'), track: art('lv-track'), bar: art('lv-bar'), bridge: art('lv-bridge'), path: art('lv-path'), edge: art('lv-edge') };
+const LV_SCENES = Object.keys(LV_ART);
+const lvScene = n => LV_SCENES[Math.floor(Math.max(1, n) / 5) % LV_SCENES.length];
 function levelUp(level, short) {
   const L = E.level(S.xp), P = S.program, kl = E.klass(E.ratings(S, 'now')), big = level.n % 5 === 0, hit = calm.matches ? 0 : short ? LVT.short : LVT.hit;
   // Everything the window shows is read now, so a later level, a restore or the day turning cannot change it under the player.
-  showModal('level', { n: level.n, from: clamp(level.from || level.n - 1, 1, level.n - 1), big, grand: level.n % 10 === 0, art: level.n % 10 === 0 ? 'hill' : big ? 'stairs' : 'roof', short: !!short, cls: kl.name, left: L.need - L.into,
+  showModal('level', { n: level.n, from: clamp(level.from || level.n - 1, 1, level.n - 1), big, grand: level.n % 10 === 0, art: lvScene(level.n), short: !!short, cls: kl.name, left: L.need - L.into,
     when: P ? `Reached on Day ${dayNo(P, Math.min(today(), P.len))}` : `Reached on ${longDate(E.dayKey(now()))}`,
     enter: () => {
       const m = ui.modal, here = () => ui.modal === m && !m.out && !m.skip, cues = [];

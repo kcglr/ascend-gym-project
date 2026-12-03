@@ -20,7 +20,8 @@ SCENES += TASKS
 SIZES = {'hero': (1008, 1792), 'boss': (960, 1280)}
 SIZES.update({'card-' + s + n: (800, 1120) for s in ('dis', 'foc', 'str', 'con', 'wis') for n in ('', '-2')})
 SIZES['keepsake'] = (800, 1120)   # the keepsake card of a finished arc, 5:7
-SIZES.update({'lv-' + k: (750, 1000) for k in ('roof', 'stairs', 'hill')})   # the level-up card's paintings, 3:4, in colour
+# The level-up card's ten paintings, 3:4, in colour. Their prompts and jobs are in art/level-prompts.md.
+SIZES.update({'lv-' + k: (750, 1000) for k in ('roof', 'stairs', 'hill', 'bag', 'rain', 'track', 'bar', 'bridge', 'path', 'edge')})
 
 # Colour-free (kadir, 2 Dec 2026: "make images color free so that they would fit to most of the color themes"): the scenes,
 # the task paintings, the welcome picture and the boss are kept as light alone, in grey. The app lays its theme's own light

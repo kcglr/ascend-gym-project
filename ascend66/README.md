@@ -68,7 +68,7 @@ a bar while the clock is ahead, and "Back to real time" puts everything back.
 | `src/native.html`, `src/native.js` | The document and the shell of the native app. This `window.AppShell` has no worker, no manifest and no updates to fetch; it gives the page the phone's haptics and the share sheet, through the bridge the native app puts into the page. |
 | `native/` | The native project (Capacitor 8): `ios/` for Xcode, `android/` for Gradle, `capacitor.config.json` with the app's name and identifier, `package.json` with the exact versions of the bridge and its three plugins, and `ci/` with the scripts the build on GitHub runs. |
 | `assets/` | The 53 paintings as WebP: 13 scenes, the keepsake painting, the ten pictures on the cards of the day, two per stat, and the 29 task paintings (`t-*`), one for each of the 21 habits and eight more a player can give a task of their own. Eleven task paintings are there a second time, large and upright (`big-t-*`): the ones the opening shows in the left half of an open Duo. |
-| `art/` | `src/` holds the paintings as they were made, `process.py` turns them into `assets/`, `opening.py` makes the large upright ones of the opening from the full-size masters, `card-prompts.md` keeps the prompt and job id of each card picture and of the keepsake, `task-prompts.md` those of the task paintings, `icon.md` says how the app icon was made (`src/icon.png`, recoloured by `icon-colour.py`), and `icons.js` scales that picture into the home-screen icons and sets it on the 13 iPhone launch pictures, and with `native` into the icons (light and dark) and launch pictures inside the native project. |
+| `art/` | `src/` holds the paintings as they were made, `process.py` turns them into `assets/`, `opening.py` makes the large upright ones of the opening from the full-size masters, `card-prompts.md` keeps the prompt and job id of each card picture and of the keepsake, `task-prompts.md` those of the task paintings, `level-prompts.md` those of the level-up card's ten paintings, `icon.md` says how the app icon was made (`src/icon.png`, recoloured by `icon-colour.py`), and `icons.js` scales that picture into the home-screen icons and sets it on the 13 iPhone launch pictures, and with `native` into the icons (light and dark) and launch pictures inside the native project. |
 | `voice/` | The two recorded voices of the guided sessions: 44 short MP3 clips (a clip is named for the voice and the line, `f-box-0`) and `voices.json`, which says how they were made and holds every clip's line, length and job. `art/voice-master.sh` levels a take. Only the native app carries them. |
 | `fonts/`, `icons/`, `splash/` | Saira, Figtree and JetBrains Mono (SIL Open Font License), the icons and the launch pictures. |
 | `build.js` | Builds `dist/site/66/` (the web app), `dist/artifact66/` (the same page as a Claude Artifact) and `dist/native66/` (the folder the native app carries). It stops if the script does not parse, if a picture, an icon or a file is missing or unused, if a token of the look is set twice, or if a voice clip is missing or its line was reworded after it was recorded. |
@@ -281,7 +281,7 @@ npx cap open ios                       # or: npx cap open android
 
 ## Art
 
-All 53 paintings were generated for this app with the Higgsfield connector. The 13 scenes came
+All 63 paintings were generated for this app with the Higgsfield connector. The 13 scenes came
 first (model `z_image`, 1.95 credits in total). The ten pictures on the cards of the day, two per
 stat, were made on 1 Dec 2026 in the same look (model `z_image` again, 0.15 credits each);
 `art/card-prompts.md` holds their prompts and job ids. The keepsake painting, the dawn at the
@@ -294,5 +294,7 @@ and the best of the four was kept):
 one for each habit, so no two tasks in a list share a picture, and eight more for tasks a player
 writes; `art/task-prompts.md` holds the shared prompt, each scene and each job id. The eleven large paintings of the opening
 (`big-t-*`, 3 Dec 2026) are the same task paintings, cut from their full-size masters by `art/opening.py`: nothing was
-generated for them and they cost nothing. The logo inside the app, the small icons,
+generated for them and they cost nothing. The ten paintings of the level-up card (`lv-*`, 3 Dec 2026, the same two
+models, 2 credits a draft, three drafts a scene) show the same young man at night, one for every five levels;
+`art/level-prompts.md` holds the shared prompt, each scene and each job id. The logo inside the app, the small icons,
 the shadows, the crests, the card backs and the achievement emblems are drawn as SVG in the code.

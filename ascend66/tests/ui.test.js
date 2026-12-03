@@ -126,20 +126,27 @@ async function test(name, fn) {
     await page.waitForSelector('.ob-rating', { timeout: 15000 });
     return quiz;
   }
-  // Two taps on "Skip to tomorrow" in Settings, which has to be open.
+  // The key of the confirm sheet, which takes no tap in its first 600 ms.
+  async function yes(t) { const k = t.page.locator('.sheet.s-sure:not(.out) [data-act="sureYes"]'); await k.waitFor(); await t.page.waitForTimeout(650); await k.click(); }
+  // The key that must be held for what cannot be undone.
+  async function hold(t) {
+    const k = t.page.locator('.sheet.s-sure:not(.out) [data-act="sureYes"]'); await k.waitFor(); await t.page.waitForTimeout(650);
+    const b = await k.boundingBox(); await t.page.mouse.move(b.x + b.width / 2, b.y + b.height / 2); await t.page.mouse.down(); await t.page.waitForTimeout(1350); await t.page.mouse.up();
+  }
+  // "Skip to tomorrow" in Settings, which has to be open. On a real journey it asks first.
   async function skipDay(t) {
     const was = (await t.saved()).settings.shift || 0;
     await t.page.locator('.page [data-act="lab:1"]').click();
-    if (!(await t.saved()).sample) await t.page.locator('.page [data-act="lab:1"]').click();
+    if (!(await t.saved()).sample) await yes(t);
     await t.page.waitForFunction(([k, w]) => JSON.parse(localStorage.getItem(k)).settings.shift > w, [KEY, was]);
     await t.modals();
   }
-  // Erases everything from Settings and waits for the poster. It takes two taps, and the second counts only after half a
-  // second, so a double tap erases nothing.
+  // Erases everything from Settings, which has to be open, and waits for the poster: the Start over page, its last card,
+  // and the red key held.
   async function erase(t) {
-    await t.page.locator('.page [data-act="wipe"]').click();
-    await t.page.waitForTimeout(600);
-    await t.page.locator('.page [data-act="wipe"]').click();
+    await t.page.locator('.page.p-settings [data-act="page:startover"]').click();
+    await t.page.locator('.page.p-startover [data-act="wipe"]').click();
+    await hold(t);
     await t.page.waitForSelector('.ob-welcome');
   }
   // The Artifact takes its fonts from Google Fonts. The tests do not depend on that host being reachable.
@@ -297,8 +304,8 @@ async function test(name, fn) {
       await page.locator(`.page [data-act="sheet:edit:${id}"]`).click();
       await page.waitForSelector('.sheet.s-edit');
       await page.locator(`.sheet [data-act="eDrop:${id}"]`).click();
-      assert.equal(await page.locator('.sheet').count(), 1, 'the first tap only asks');
-      await page.locator(`.sheet [data-act="eDrop:${id}"]`).click();
+      await page.waitForSelector('.sheet.s-sure');                           // it asks on the confirm sheet
+      await yes(t);
       await t.gone('.sheet');
     }
     await t.back(); await t.back();
@@ -373,7 +380,7 @@ async function test(name, fn) {
     await page.waitForSelector('.sheet.s-friend');
     assert.deepEqual(await t.wide(), []);
     await page.locator('.sheet [data-act^="friendDrop"]').click();
-    await page.locator('.sheet [data-act^="friendDrop"]').click();
+    await yes(t);
     await t.gone('.sheet');
     assert.equal((await t.saved()).friends.length, 0);
     clean(t);
@@ -395,8 +402,9 @@ async function test(name, fn) {
     assert.equal((await t.saved()).tools.focus.length, 0, 'nothing is logged before the block is over');
     assert.match(await page.textContent('#fo-t'), /^1:[0-5]\d$/);
     await page.clock.fastForward(91000);
-    await page.waitForSelector('.modal .mbox.tdone');
-    assert.match(await page.textContent('.modal .mbox'), new RegExp(goal + ' minutes of focus'));
+    await page.waitForSelector('.pbody.stage.fin');                         // the block ends in its own page: the ring closed, what it earned
+    assert.match(await page.textContent('.pbody.stage.fin'), new RegExp(goal + '\\s*minutes done'));
+    await page.waitForTimeout(1000);                                        // a window it earned comes a beat later
     await t.modals();
     let s = await t.saved();
     assert.equal(s.tools.focus.length, 1);
@@ -407,6 +415,7 @@ async function test(name, fn) {
     await t.act('page:counter');
     for (let i = 0; i < 7; i++) await t.act('ctTap');
     assert.equal(await page.textContent('#ct-n'), '7');
+    await page.waitForTimeout(450);                                         // the keys under the pad rest for a moment after a count
     await t.act('ctSave');
     await t.gone('.page');
     s = await t.saved();
@@ -482,41 +491,55 @@ async function test(name, fn) {
 
   await test('a restore over real progress asks first, and what was there can be brought back', async () => {
     const seed = own(3), t = await start({ seed }), { page } = t;
-    const mine = await t.saved(), other = own(9);
-    other.name = 'Ren';
-    await t.act('page:settings');
+    const mine = await t.saved(), other = own(9), third = own(5);
+    other.name = 'Ren'; third.name = 'Ada';
+    const backup = async () => { await t.act('page:settings'); await t.act('page:backup'); await page.waitForSelector('.page.p-backup'); };
+    const paste = async o => {
+      if (!await page.locator('.page.p-backup [data-act="restore"]').count()) await t.act('fold:bkways');
+      await page.locator('.page.p-backup [data-act="restore"]').click();
+      await page.waitForSelector('.sheet.s-restore');
+      await page.fill('#bk-text', JSON.stringify(E.backup(o, NOW)));
+      await t.act('restorePaste');
+      await page.waitForSelector('.sheet.s-compare');
+    };
+    const restoreYes = async () => { const k = page.locator('.sheet.s-compare [data-act="restoreYes"]'); await page.waitForTimeout(650); await k.click(); await k.click({ timeout: 300 }).catch(() => {}); await t.gone('.page'); await t.gone('.sheet'); await page.waitForTimeout(1300); await t.modals(); };
+    await backup();
     assert.equal(await page.locator('.page [data-act="unrestore"]').count(), 0);
-    await t.act('restore');
-    await page.waitForSelector('.sheet.s-restore');
-    await page.fill('#bk-text', JSON.stringify(E.backup(other, NOW)));
-    await t.act('restorePaste');
-    await page.waitForSelector('.modal .mbox.replace');
-    const ask = await page.textContent('.modal .mbox');
-    assert.match(ask, /Day 4, level \d+/);
-    assert.match(ask, /Ren, Day 10, level \d+/);
-    assert.match(ask, /18 Mar 2026/);
+    await paste(other);
+    const ask = await page.textContent('.sheet.s-compare');
+    assert.match(ask, /MikaDay 4Level \d+/, 'what is on the phone');
+    assert.match(ask, /RenDay 10Level \d+/, 'beside what is in the backup');
+    assert.match(ask, /saved today/);
     assert.deepEqual(await t.wide(), []);
-    await page.locator('.modal [data-act="closeModal"]').click();
-    await t.gone('.modal');
-    assert.deepEqual(await t.saved(), mine, 'Cancel changes nothing');
-    await t.act('restorePaste');
-    await page.locator('.modal [data-act="restoreYes"]').click();
-    await page.waitForSelector('h1.day');
+    await page.evaluate(() => document.querySelector('.sheet.s-compare [data-act="restoreYes"]').click());   // inside its first 600 ms the key does nothing
+    await page.locator('.sheet .key[data-act="closeSheet"]').click();
     await t.gone('.sheet');
-    await t.modals();
+    assert.deepEqual(await t.saved(), mine, 'Cancel changes nothing');
+    await paste(other);
+    await restoreYes();                                                     // two quick taps: it runs once
     assert.equal(await t.day(), 10);
     assert.equal((await t.saved()).name, 'Ren');
-    await t.act('page:settings');
+    assert.equal(JSON.parse(await page.evaluate(k => localStorage.getItem(k + '.before-restore'), KEY)).name, 'Mika');
+    // A second restore over a restore nobody has played keeps the first copy aside: the player's own journey.
+    await backup();
+    await paste(third);
+    assert.doesNotMatch(await page.textContent('.sheet.s-compare'), /is replaced/);
+    await restoreYes();
+    assert.equal((await t.saved()).name, 'Ada');
+    assert.equal(JSON.parse(await page.evaluate(k => localStorage.getItem(k + '.before-restore'), KEY)).name, 'Mika', 'the copy kept aside is still the journey that was the player’s own');
+    await backup();
     const row = page.locator('.page [data-act="unrestore"]');
     assert.match(await row.textContent(), /Mika, Day 4/);
     await row.click();
-    await row.click();
+    await yes(t);
     await page.waitForFunction(() => !document.querySelector('.page'));
+    await page.waitForTimeout(1300);
     await t.modals();
     assert.equal(await t.day(), 4);
     assert.deepEqual(await t.saved(), mine, 'what was here before is back as it was');
-    await t.act('page:settings');
-    assert.match(await page.locator('.page [data-act="unrestore"]').textContent(), /Ren, Day 10/, 'and the restored one can be had again');
+    await backup();
+    assert.match(await page.locator('.page [data-act="unrestore"]').textContent(), /Ada, Day 6/, 'and the restored one can be had again');
+    await t.back();
     await erase(t);
     assert.equal(await page.evaluate(k => localStorage.getItem(k + '.before-restore'), KEY), null, 'erasing everything erases the copy too');
     clean(t);
@@ -542,8 +565,9 @@ async function test(name, fn) {
     const before = await t.saved();
     await t.act('page:settings');
     await page.locator('.page [data-act="lab:1"]').click();
+    await page.waitForSelector('.sheet.s-sure');
     assert.equal((await t.saved()).settings.shift, 0, 'the first tap only asks');
-    await page.locator('.page [data-act="lab:1"]').click();
+    await yes(t);
     await page.waitForFunction(k => JSON.parse(localStorage.getItem(k)).settings.shift > 0, KEY);
     await t.modals();
     await t.back();
@@ -569,37 +593,63 @@ async function test(name, fn) {
     const seed = own(3), t = await start({ seed }), { page } = t;
     const before = await t.saved();
     await t.act('page:settings');
+    assert.match(await page.textContent('.page.p-settings [data-act="page:backup"]'), /Never/);
+    await t.act('page:backup'); await page.waitForSelector('.page.p-backup');
+    assert.match(await page.textContent('.bkcard'), /No backup file yet/);
+    assert.deepEqual(await t.wide(), []);
     const [down] = await Promise.all([page.waitForEvent('download'), page.locator('.page [data-act="backupSave"]').click()]);
-    assert.equal(down.suggestedFilename(), 'better-by-day-2026-03-18.json');
+    assert.equal(down.suggestedFilename(), 'BetterByDay-Day4-18Mar2026.json');
     const file = path.join(tmp, 'backup.json');
     await down.saveAs(file);
     const kept = JSON.parse(fs.readFileSync(file, 'utf8'));
     assert.equal(kept.app, 'ascend66');
     assert.deepEqual(kept.state, before);
-    await page.locator('.page [data-act="wipe"]').click();
-    assert.ok(await page.evaluate(k => !!localStorage.getItem(k), KEY), 'the first tap only asks');
-    await page.locator('.page [data-act="wipe"]').click();
-    assert.ok(await page.evaluate(k => !!localStorage.getItem(k), KEY), 'and a double tap erases nothing: the second tap counts after half a second');
-    await page.waitForTimeout(600);
-    await page.locator('.page [data-act="wipe"]').click();
+    // The save keeps the day a file left the app, and the page is the receipt.
+    await page.waitForFunction(k => JSON.parse(localStorage.getItem(k)).settings.backupAt === '2026-03-18', KEY);
+    assert.match(await page.textContent('.bkcard'), /Backup file made today/);
+    await t.back();
+    assert.match(await page.textContent('.page.p-settings [data-act="page:backup"]'), /Today/);
+    await page.locator('.page.p-settings [data-act="page:startover"]').click();
+    await page.locator('.page.p-startover [data-act="wipe"]').click();
+    const red = page.locator('.sheet.s-sure [data-act="sureYes"]');
+    await red.waitFor();
+    assert.equal(await page.locator('.sheet [data-act="backupFirst"]').count(), 0, 'a backup was made today, so none is offered first');
+    await page.waitForTimeout(650);
+    await red.click();
+    await page.waitForTimeout(300);
+    assert.ok(await page.evaluate(k => !!localStorage.getItem(k), KEY), 'a tap on the key that must be held erases nothing');
+    await hold(t);
     await page.waitForSelector('.ob-welcome');
     assert.equal(await page.evaluate(k => localStorage.getItem(k), KEY), null);
-    const wrong = path.join(tmp, 'wrong.json');
+    const wrong = path.join(tmp, 'wrong.json'), big = path.join(tmp, 'big.json');
     fs.writeFileSync(wrong, '{"app":"something else","state":{}}');
+    fs.writeFileSync(big, 'x'.repeat(8.5e6));
     await t.act('restore');
     await page.waitForSelector('.sheet.s-restore');
     assert.deepEqual(await t.wide(), []);
     let [chooser] = await Promise.all([page.waitForEvent('filechooser'), t.act('restoreFile')]);
     await chooser.setFiles(wrong);
-    await page.waitForSelector('.toast.bad');
+    await page.waitForSelector('.sheet.s-badfile');
+    assert.match(await page.textContent('.sheet.s-badfile'), /This is not a Better by Day backup\s*wrong\.json/, 'the file and the reason are named');
     assert.equal(await page.locator('.ob-welcome').count(), 1, 'a file that is not a backup changes nothing');
     assert.equal(await page.evaluate(k => localStorage.getItem(k), KEY), null);
-    [chooser] = await Promise.all([page.waitForEvent('filechooser'), t.act('restoreFile')]);
+    [chooser] = await Promise.all([page.waitForEvent('filechooser'), page.locator('.sheet.s-badfile [data-act="restoreFile"]').click()]);
+    await chooser.setFiles(big);
+    await page.waitForFunction(() => /too big/.test((document.querySelector('.sheet.s-badfile') || {}).textContent || ''));
+    [chooser] = await Promise.all([page.waitForEvent('filechooser'), page.locator('.sheet.s-badfile [data-act="restoreFile"]').click()]);
     await chooser.setFiles(file);
+    await page.waitForSelector('.sheet.s-compare');
+    assert.match(await page.textContent('.sheet.s-compare'), /Nothing of yours is on this device yet/);
+    assert.equal(await page.locator('.sheet.s-compare .cmp-c').count(), 1);
+    await page.waitForTimeout(650);
+    await page.locator('.sheet.s-compare [data-act="restoreYes"]').click();
     await page.waitForSelector('h1.day');
     await t.gone('.sheet');
     assert.equal(await t.day(), 4);
-    assert.deepEqual(await t.saved(), before);
+    const after = await t.saved();
+    assert.equal(after.settings.backupAt, '2026-03-18', 'the restored save takes the file’s own date as its last backup');
+    after.settings.backupAt = '';
+    assert.deepEqual(after, before);
     clean(t);
   });
 
@@ -609,31 +659,44 @@ async function test(name, fn) {
     await t.act('page:settings');
     await skipDay(t);
     assert.notDeepEqual((await t.saved()).days, before.days, 'the Lab has changed the save that is in use');
+    await t.act('page:backup'); await page.waitForSelector('.page.p-backup');
+    await t.act('fold:bkways');
     await page.locator('.page [data-act="backupCopy"]').click();
     await page.waitForFunction(() => !!window.copied);
     const text = await page.evaluate(() => window.copied), kept = JSON.parse(text);
     assert.deepEqual(kept.state, before, 'the backup holds the save from before the first skip');
     assert.equal(kept.day, 4);
     assert.equal(await page.locator('.sheet').count(), 0, 'copied: nothing more to show');
+    assert.equal((await t.saved()).settings.backupAt, '', 'a copied text is not a backup file: no date is written');
+    await t.back();
     await erase(t);
     assert.equal(await page.evaluate(k => localStorage.getItem(k + '.lab'), KEY), null);
-    await t.act('restore');
-    await page.waitForSelector('.sheet.s-restore');
+    const box = async () => { await t.act('restore'); await page.waitForSelector('.sheet.s-restore'); assert.equal(await page.locator('#bk-text').count(), 0, 'a file first: the box comes only when it is asked for'); await t.act('restoreText'); await page.waitForSelector('#bk-text'); };
+    await box();
     await t.act('restorePaste');                                           // nothing pasted yet
     await page.waitForSelector('.toast');
     assert.equal(await page.locator('.sheet.s-restore:not(.out)').count(), 1);
     await page.fill('#bk-text', '{"app":"ascend66","state":{"app":"something else"}}');
     await t.act('restorePaste');
-    await page.waitForSelector('.toast.bad');
+    await page.waitForSelector('.sheet.s-badfile');
+    assert.match(await page.textContent('.sheet.s-badfile'), /damaged/);
     assert.equal(await page.locator('.ob-welcome').count(), 1, 'text that is not a backup changes nothing');
-    assert.equal(await page.inputValue('#bk-text'), '{"app":"ascend66","state":{"app":"something else"}}', 'and stays in the box to be corrected');
+    await page.locator('.sheet.s-badfile .key[data-act="closeSheet"]').click();
+    await t.gone('.sheet');
+    await box();
     await page.fill('#bk-text', '  ' + text + '\n');
     await t.act('restorePaste');
+    await page.waitForSelector('.sheet.s-compare');
+    await page.waitForTimeout(650);
+    await page.locator('.sheet.s-compare [data-act="restoreYes"]').click();
     await page.waitForSelector('h1.day');
     await t.gone('.sheet');
     assert.equal(await t.day(), 4);
     assert.equal(await page.locator('[data-key="labbar"]').count(), 0, 'what comes back is in real time');
-    assert.deepEqual(await t.saved(), before);
+    const back = await t.saved();
+    assert.equal(back.settings.backupAt, '2026-03-18', 'the text carries its own date');
+    back.settings.backupAt = '';
+    assert.deepEqual(back, before);
     clean(t);
   });
 
@@ -691,7 +754,7 @@ async function test(name, fn) {
   await test('Settings is grouped rows with a page for each kind of thing: switches answer, the name is typed on the profile, and a page that leaves puts the keyboard away', async () => {
     const t = await start({ seed: own(3) }), { page } = t;
     await t.act('page:settings'); await page.waitForSelector('.page.p-settings');
-    assert.deepEqual(await page.locator('.page.p-settings .grp-h').allTextContents(), ['Program', 'Sound and feel', 'Your data', 'App', 'Lab', 'About', 'Start over']);
+    assert.deepEqual(await page.locator('.page.p-settings .grp-h').allTextContents(), ['Program', 'Sound and feel', 'Your data', 'App', 'Lab', 'About']);
     // A switch is a button that says its state, and flips on one tap.
     const sound = page.locator('.page.p-settings [data-act="set:sound"]');
     assert.equal(await sound.getAttribute('aria-pressed'), 'true');
@@ -703,10 +766,17 @@ async function test(name, fn) {
     // Every row is at least 44 px tall, and nothing dangerous acts on its first tap.
     assert.deepEqual(await page.locator('.page.p-settings .grp > .rowbtn').evaluateAll(l => l.filter(e => e.getBoundingClientRect().height < 44).map(e => e.dataset.key)), [], 'no row is too small to tap');
     const before = await t.saved();
-    await page.locator('.page.p-settings [data-act="restartRun"]').click();
-    await page.locator('.page.p-settings [data-act="wipe"]').click();      // arming one disarms the other
-    assert.equal(await page.locator('.page.p-settings .sure').count(), 1, 'only one row is armed at a time');
+    // Starting over is a page of its own, the mildest way first, and each way asks on the confirm sheet. Every way out of that sheet is a no.
+    await page.locator('.page.p-settings [data-act="page:startover"]').click(); await page.waitForSelector('.page.p-startover');
+    assert.deepEqual(await page.locator('.page.p-startover .socard b').allTextContents(), ['Retake the questions', 'Restart from Day 1', 'Erase everything']);
+    await page.locator('.page.p-startover [data-act="restartRun"]').click();
+    await page.waitForSelector('.sheet.s-sure');
+    await page.evaluate(() => document.querySelector('.sheet.s-sure [data-act="sureYes"]').click());   // inside its first 600 ms the key does nothing
     assert.deepEqual((await t.saved()).program, before.program);
+    await page.keyboard.press('Escape'); await t.gone('.sheet');
+    assert.deepEqual((await t.saved()).program, before.program, 'Escape is a no');
+    assert.equal(await page.locator('.sure').count(), 0, 'no row renames itself any more');
+    await t.back();
     // The profile: the card shows the name as it is typed, and Done on the keyboard leaves the field.
     await page.locator('.page.p-settings .pcard').click(); await page.waitForSelector('.page.p-profile');
     const name = page.locator('.page.p-profile .namein');
@@ -968,7 +1038,7 @@ async function test(name, fn) {
     for (const tab of ['insight', 'journal', 'league', 'tools']) { await t.act('tab:' + tab); await page.waitForSelector('.tabview.t-' + tab); await look(tab); }
     for (const id of ['focus', 'calm', 'lift', 'counter', 'books', 'lock', 'fuel']) { await t.act('page:' + id); await page.waitForSelector('.page.p-' + id); await look(id); await t.back(); }
     await t.act('page:lift'); await t.act('liStart:push'); await t.act('liLog:0'); await look('a running workout');
-    await page.locator('.page [data-act="liDrop"]').click(); await page.locator('.page [data-act="liDrop"]').click(); await t.back();
+    await page.locator('.page [data-act="liDrop"]').click(); await yes(t); await t.gone('.page');   // a set is logged, so the bin asks; then the page leaves
     await t.act('page:books'); await page.locator('.bcard').first().click(); await page.waitForSelector('.page.p-book'); await look('book'); await t.back(); await t.back();
     await t.act('tab:league'); await t.act('lgView:friends'); await look('friends');
     assert.deepEqual(bad, []);

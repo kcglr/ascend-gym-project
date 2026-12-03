@@ -85,6 +85,13 @@ function bridge(opt) {
   const forget = page => page.evaluate(() => { (window.__calls || []).length = 0; window.__buzz.length = 0; });
   const toasts = page => page.textContent('#toasts');
   async function settings(page) { await page.click('[data-act="page:settings"]'); await page.waitForSelector('.page.p-settings'); return page.textContent('.page.p-settings'); }
+  // Erase everything, from Settings: the Start over page, its last card, and the red key held.
+  async function erase(page) {
+    await page.click('.page.p-settings [data-act="page:startover"]');
+    await page.click('.page.p-startover [data-act="wipe"]');
+    const k = page.locator('.sheet.s-sure:not(.out) [data-act="sureYes"]'); await k.waitFor(); await page.waitForTimeout(650);
+    const b = await k.boundingBox(); await page.mouse.move(b.x + b.width / 2, b.y + b.height / 2); await page.mouse.down(); await page.waitForTimeout(1350); await page.mouse.up();
+  }
 
   await test('the page runs from the app’s own folder: no worker, no manifest, nothing fetched from outside', async () => {
     const outside = [], { ctx, page, errors } = await start({ seed: null });
@@ -385,9 +392,7 @@ function bridge(opt) {
     ({ page, errors } = await start({ hang: ['Filesystem.readdir'] }));
     await page.waitForSelector('h1.day');
     await settings(page);
-    await page.click('.page.p-settings [data-act="wipe"]');
-    await page.waitForTimeout(600);                                         // the second tap counts only after half a second
-    await page.click('.page.p-settings [data-act="wipe"]');
+    await erase(page);
     await page.waitForSelector('.ob-welcome', { timeout: 6000 });
     assert.equal(await page.evaluate(k => localStorage.getItem(k), KEY), null);
     assert.deepEqual(errors, []);
@@ -401,7 +406,8 @@ function bridge(opt) {
     // the Lab moves the clock ahead in a sandbox: the copy stays the save as it really is
     await settings(page);
     await page.click('.page.p-settings [data-act="lab:1"]');
-    await page.click('.page.p-settings [data-act="lab:1"]');               // it asks to be tapped twice
+    await page.waitForSelector('.sheet.s-sure [data-act="sureYes"]'); await page.waitForTimeout(650);   // it asks first
+    await page.click('.sheet.s-sure [data-act="sureYes"]');
     await page.waitForFunction(k => JSON.parse(localStorage.getItem(k)).settings.shift > 0, KEY);
     await page.waitForTimeout(1900);
     const c = await copies(page);
@@ -412,9 +418,7 @@ function bridge(opt) {
     await page.waitForSelector('h1.day');
     await page.waitForFunction(k => window.__files[k], A);
     await settings(page);
-    await page.click('.page.p-settings [data-act="wipe"]');
-    await page.waitForTimeout(600);                                         // the second tap counts only after half a second
-    await page.click('.page.p-settings [data-act="wipe"]');
+    await erase(page);
     await page.waitForSelector('.ob-welcome');
     await page.waitForFunction(() => !Object.keys(window.__files).some(k => /ascend66-save/.test(k)));
     await page.waitForTimeout(1900);                                        // and nothing that was still waiting writes it back
