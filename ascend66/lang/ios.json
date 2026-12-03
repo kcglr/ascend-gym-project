@@ -22,5 +22,9 @@
 "it": {
 "camera": "L’app usa la fotocamera solo quando scatti una foto per il tuo diario.",
 "photos": "L’app apre le tue foto solo quando ne scegli una per il tuo diario."
+},
+"ru": {
+"camera": "Приложение использует камеру, только когда ты делаешь фото для дневника.",
+"photos": "Приложение открывает твои фото, только когда ты выбираешь одно для дневника."
 }
 }
