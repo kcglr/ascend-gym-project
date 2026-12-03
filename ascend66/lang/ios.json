@@ -22,5 +22,9 @@
 "it": {
 "camera": "Better by Day usa la fotocamera quando scatti una foto per il tuo diario.",
 "photos": "Better by Day apre le tue foto quando ne scegli una per il tuo diario."
+},
+"ru": {
+"camera": "Better by Day использует камеру, когда ты делаешь фото для дневника.",
+"photos": "Better by Day открывает твои фото, когда ты выбираешь одно для дневника."
 }
 }
