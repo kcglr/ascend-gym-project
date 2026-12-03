@@ -2,7 +2,7 @@
 // A running session lives here, not in the save: it is measured against the real clock, and the ticker in
 // main.js moves its numbers on the page without redrawing the page. `fin` is the session that has just ended, shown on
 // its own page until the page is left.
-const tl = { focus: null, calm: null, lock: null, lift: null, count: null, rest: 0, restOf: 0, wl: null, fin: null };
+const tl = { focus: null, calm: null, lock: null, lift: null, count: null, rest: 0, restOf: 0, go: 0, rsec: 0, wl: null, fin: null };
 const speech = 'speechSynthesis' in window && typeof SpeechSynthesisUtterance !== 'undefined';
 const liveDay = () => { if (!S || !S.program) return 0; const t = today(); return t <= S.program.len ? t : 0; };
 const toolTask = kind => { const t = liveDay(); return (t && E.tasksOn(S, t).find(x => E.H(x).tool === kind && !(E.entry(S, t, x.id) || {}).done)) || null; };
@@ -31,7 +31,7 @@ const afterTool = ev => { const rest = ev.filter(e => e.type !== 'fed' && e.type
 MODALS.tdone = m => `<div class="mbox tdone"><p class="pill">${ic(m.icon)} ${m.pill}</p><h2 class="mh">${esc(m.title)}</h2><p class="mtext">${m.text}</p><button class="key or big" data-act="closeModal">Done</button></div>`;
 // Everything that is running stops. An erase, a restore and its undo call this, so that no session sounds on over the
 // first screen or is logged into another journey (QA-16).
-function stopTools() { tl.focus = tl.calm = tl.lock = tl.lift = tl.count = tl.fin = null; tl.rest = tl.restOf = 0; voiceStop(); wake(false); sessType('ambient'); }
+function stopTools() { tl.focus = tl.calm = tl.lock = tl.lift = tl.count = tl.fin = null; tl.rest = tl.restOf = tl.go = 0; voiceStop(); wake(false); sessType('ambient'); }
 // A timer says three things and nothing while it runs: a soft strike when it starts, the bell when it has finished, and a
 // falling pair when a session was left. A step down when it is paused, a touch when it goes on (AUD-34).
 sfx.set = () => { tone(528, 0, 1.2, 'sine', .04); tone(1056, 0, .6, 'sine', .012); };
@@ -67,7 +67,7 @@ const rkey = (act, icon, name, cls) => `<button class="rk${cls ? ' ' + cls : ''}
 const finStage = (o) => `<div class="pbody stage fin${o.moon ? ' moon' : ''}${o.bad ? ' bad' : ''}" data-key="st-${o.id}">
   <div class="st-inst">${tdial({ id: o.id, n: o.n, p: o.bad ? 0 : 1, art: o.art, moon: o.moon, big: o.big, small: o.small, cls: 'done' })}</div>
   <p class="st-status">${o.line}</p>
-  <div class="st-low"><div class="row"><button class="key big" data-act="${o.again[0]}">${o.again[1]}</button><button class="key or big" data-act="finDone">Done</button></div></div>
+  <div class="st-low"><div class="row${o.again ? '' : ' one'}">${o.again ? `<button class="key big" data-act="${o.again[0]}">${o.again[1]}</button>` : ''}<button class="key or big" data-act="finDone">Done</button></div></div>
 </div>`;
 acts.finDone = () => { tl.fin = null; sfx.tap(); closePage(); };
 
@@ -398,67 +398,121 @@ document.addEventListener('visibilitychange', () => {
 document.addEventListener('pointerdown', () => { const k = tl.lock; if (!k) return; k.seen = Date.now(); if (k.rest) { k.rest = false; render(); } }, { passive: true });
 
 // ----- workout tracker -----
+// A logbook, not a stage: one move is open and the others are rows, so the eye has one place to go. The rest between two
+// sets is a small cool ring in a dock that stays above the thumb (DES-51, UI-38).
 const isBody = name => /push-up|sit-up|pull-up|dip|plank|lunge|bridge|squat|calf/i.test(name);
-function moveCard(m, i) {
-  const unit = /\(sec\)/.test(m.name) ? 'sec' : 'reps';
-  return `<div class="move${m.plan && m.sets.length >= m.plan ? ' full' : ''}" data-key="mv-${i}">
-    <div class="mv-h"><b>${esc(m.name.replace(' (sec)', ''))}</b><small>${m.plan ? m.sets.length + ' / ' + m.plan + ' sets' : plural(m.sets.length, 'set')}</small></div>
-    ${m.sets.length ? `<div class="sets">${m.sets.map(s => `<span>${s.reps}${s.kg ? ' × ' + E.num(s.kg) + ' kg' : unit === 'sec' ? ' s' : ''}</span>`).join('')}<button class="link dim" data-act="liUndo:${i}" aria-label="Remove the last set">${ic('undo')}</button></div>` : ''}
-    <div class="steprow"><div class="stepper"><button data-act="liSet:${i}:reps:-1" aria-label="Fewer">${ic('minus')}</button><b>${m.reps}<small>${unit}</small></b><button data-act="liSet:${i}:reps:1" aria-label="More">${ic('plus')}</button></div>
-      <div class="stepper"><button data-act="liSet:${i}:kg:-2.5" aria-label="Lighter">${ic('minus')}</button><b>${m.kg ? E.num(m.kg) : '–'}<small>kg</small></b><button data-act="liSet:${i}:kg:2.5" aria-label="Heavier">${ic('plus')}</button></div>
-      <button class="key cr" data-act="liLog:${i}">${ic('check')}Set</button></div></div>`;
+const LIFT_ART = { push: 't-pushups', pull: 'strength', legs: 't-squats', hero: 't-workout', home: 't-situps' };
+const REST = 90000;
+const unitOf = m => (/\(sec\)/.test(m.name) ? 'sec' : 'reps');
+const mvName = m => esc(m.name.replace(' (sec)', ''));
+const liftSum = w => { let sets = 0, plan = 0, vol = 0; for (const m of w.moves) { sets += m.sets.length; plan += Math.max(m.plan, m.sets.length); for (const s of m.sets) vol += s.reps * (s.kg || 0); } return { sets, plan, vol }; };
+const pips = m => `<i class="pips">${Array.from({ length: Math.min(12, Math.max(m.plan, m.sets.length)) }, (x, i) => `<i${i < m.sets.length ? ' class="on"' : ''}></i>`).join('')}</i>`;
+const stepper = (i, k, v, unit, by, less, more) => `<div class="stepper"><button data-rep="liSet:${i}:${k}:${-by}" aria-label="${less}">${ic('minus')}</button><b><span id="mv-${k}">${v}</span><small>${unit}</small></b><button data-rep="liSet:${i}:${k}:${by}" aria-label="${more}">${ic('plus')}</button></div>`;
+function moveCard(m, i, open) {
+  const unit = unitOf(m), full = m.plan && m.sets.length >= m.plan;
+  if (!open) return `<button class="mvrow${full ? ' full' : ''}" data-act="liOpen:${i}" data-key="mv-${i}"><b>${mvName(m)}</b>${m.sets.length || m.plan ? pips(m) : '<small>no sets yet</small>'}</button>`;
+  return `<div class="move${full ? ' full' : ''}" data-key="mv-${i}">
+    <div class="mv-h"><b>${mvName(m)}</b>${pips(m)}</div>
+    ${m.sets.length ? `<div class="sets">${m.sets.map(s => `<span>${s.reps}${s.kg ? ' × ' + E.num(s.kg) + ' kg' : unit === 'sec' ? ' s' : ''}</span>`).join('')}<button class="setundo" data-act="liUndo:${i}" aria-label="Remove the last set">${ic('undo')}</button></div>` : ''}
+    <div class="steprow">${stepper(i, 'reps', m.reps, unit, 1, 'Fewer', 'More')}${stepper(i, 'kg', m.kg ? E.num(m.kg) : '–', 'kg', 2.5, 'Lighter', 'Heavier')}</div>
+    <button class="key cr big" data-act="liLog:${i}" data-key="mv-log">${ic('check')}Log set ${m.sets.length + 1}${m.plan ? ' of ' + Math.max(m.plan, m.sets.length + 1) : ''}</button>
+  </div>`;
+}
+const restText = ms => { const s = Math.max(0, Math.ceil(ms / 1000)); return s < 60 ? String(s) : mmss(s); };
+function restDock(w) {
+  const left = tl.rest - Date.now(), go = !tl.rest, m = w.moves[w.open];
+  return `<div class="restdock${go ? ' go' : ''}" data-key="rest"><i class="rring" id="li-ring" style="--p:${go ? 1 : clamp(left / (tl.restOf || REST), 0, 1).toFixed(3)}"><svg viewBox="0 0 300 300" aria-hidden="true"><circle class="rt" cx="150" cy="150" r="131"/><circle class="ra" cx="150" cy="150" r="131" pathLength="100"/></svg><b id="li-rest">${go ? 'Go' : restText(left)}</b></i>
+    <span><b>Rest</b><small>${m ? `Next: ${mvName(m)}, set ${m.sets.length + 1}` : 'Then the next set'}</small></span>
+    ${go ? '' : `<button class="key gh" data-act="liRest:15">+15 s</button><button class="key gh" data-act="liRest:0">Skip</button>`}</div>`;
 }
 PAGES.lift = () => {
-  const w = tl.lift;
+  const w = tl.lift, fin = tl.fin && tl.fin.kind === 'lift' ? tl.fin : null;
+  if (fin && !w) return `${phead(esc(fin.name))}${finStage({ id: 'li', n: clamp(fin.sets, 1, 60), art: fin.art, big: fin.sets, small: fin.sets === 1 ? 'set' : 'sets', line: fin.line })}`;
   if (!w) {
-    const hist = S.tools.lifts.slice(-5).reverse();
+    const hist = S.tools.lifts.slice(-3).reverse(), last = hist[0] ? hist[0].name : '';
     return `${phead('Workout tracker')}<div class="pbody tool">${thero('strength', 'Sets, reps, rest', 'Train')}
       ${feedsLine('lift')}
-      ${lab('Start from a plan')}
-      ${D.LIFTS.map(l => `<button class="rowbtn" data-act="liStart:${l.id}">${ic('dumbbell')}<span><b>${l.name}</b><small>${l.line || l.moves.map(m => m[0].replace(' (sec)', '')).join(' · ')}</small></span>${ic('play')}</button>`).join('')}
-      <button class="rowbtn" data-act="liStart:free">${ic('plus')}<span><b>Empty session</b><small>Add your own moves as you go.</small></span>${ic('play')}</button>
-      ${hist.length ? lab('Last sessions') + hist.map(h => `<div class="rowbtn static">${ic('calendar')}<span><b>${esc(h.name)}</b><small>${dateText(E.dayKey(h.at))} · ${plural(h.sets, 'set')} · ${h.min} min${h.vol ? ' · ' + fmt(h.vol) + ' kg moved' : ''}</small></span></div>`).join('') : ''}</div>`;
+      <section>${lab('Start from a plan')}
+      ${D.LIFTS.map(l => `<button class="plan${l.name === last ? ' last' : ''}" data-act="liStart:${l.id}" data-key="pl-${l.id}"><i class="plan-pic">${cover(LIFT_ART[l.id] || 'strength')}</i><span><b>${l.name}</b><small>${l.line || `${plural(l.moves.length, 'move')} · ${l.moves.reduce((n, m) => n + m[1], 0)} sets`}</small></span>${ic('play')}</button>`).join('')}
+      <button class="rowbtn" data-act="liStart:free">${ic('plus')}<span><b>Empty session</b><small>Add your own moves as you go.</small></span>${ic('play')}</button></section>
+      ${hist.length ? `<section>${lab('Last sessions')}<ul class="lhist">${hist.map(h => `<li><b>${esc(h.name)}</b><small>${dateText(E.dayKey(h.at))} · ${plural(h.sets, 'set')} · ${h.min} min${h.vol ? ' · ' + fmt(h.vol) + ' kg' : ''}</small></li>`).join('')}</ul></section>` : ''}</div>`;
   }
-  const resting = tl.rest > Date.now();
-  return `${phead(esc(w.name), `<b class="clockchip" id="li-time">${mmss((Date.now() - w.t0) / 1000)}</b>`)}<div class="pbody tool lifting">
-    ${w.moves.map(moveCard).join('')}
+  const sum = liftSum(w), resting = tl.rest > Date.now() || tl.go > Date.now();
+  return `${phead(esc(w.name), `<button class="key sq gh" data-act="liDrop" aria-label="Discard the session">${ic('trash')}</button>`)}<div class="pbody tool lifting" data-key="lifting">
+    <div class="listrip" data-key="li-strip"><span><b id="li-time">${mmss((Date.now() - w.t0) / 1000)}</b><small>time</small></span><span><b>${sum.sets}${sum.plan ? `<i> / ${sum.plan}</i>` : ''}</b><small>sets</small></span><span><b>${fmt(sum.vol)}</b><small>kg moved</small></span></div>
+    ${w.moves.map((m, i) => moveCard(m, i, i === w.open)).join('')}
     <div class="row addmove"><input class="field" id="li-new" placeholder="Add a move" maxlength="30" data-enter="liAdd" autocomplete="off"><button class="key gh sq" data-act="liAdd" aria-label="Add the move">${ic('plus')}</button></div>
-    ${resting ? `<div class="restbar" data-key="rest"><span>Rest</span><b id="li-rest">${mmss((tl.rest - Date.now()) / 1000)}</b><button class="key gh" data-act="liRest:15">+15 s</button><button class="key gh" data-act="liRest:0">Skip</button></div>` : ''}
-    <button class="key or big" data-act="liFinish">${ic('check')}Finish the session</button>
-    <button class="key gh big danger" data-act="liDrop">Discard</button></div>`;
+    ${resting ? restDock(w) : ''}
+    <button class="key or big" data-act="liFinish" data-key="li-fin">${ic('check')}Finish the session</button></div>`;
 };
 acts.liStart = (t, id) => {
   const l = D.LIFTS.find(x => x.id === id);
-  tl.lift = { name: l ? l.name : 'Workout', t0: Date.now(), moves: l ? l.moves.map(m => ({ name: m[0], plan: m[1], reps: m[2], kg: isBody(m[0]) ? 0 : 20, sets: [] })) : [] };
-  tl.rest = 0; sfx.done(); buzz('tick'); render();
+  tl.fin = null;
+  tl.lift = { id: l ? l.id : 'free', name: l ? l.name : 'Workout', t0: Date.now(), open: 0, at: 0, moves: l ? l.moves.map(m => ({ name: m[0], plan: m[1], reps: m[2], kg: isBody(m[0]) ? 0 : 20, sets: [] })) : [] };
+  tl.rest = tl.go = 0; sfx.set(); buzz('select'); render();
 };
-acts.liSet = (t, i, k, by) => { const m = tl.lift && tl.lift.moves[i]; if (!m) return; m[k] = Math.max(k === 'reps' ? 1 : 0, Math.round((m[k] + Number(by)) * 10) / 10); sfx.step(); render(); };
-acts.liLog = (t, i) => {
+acts.liOpen = (t, i) => { const w = tl.lift; if (!w || !w.moves[i]) return; w.open = Number(i); sfx.tap(); render(); };
+// A step changes one number on the page and nothing else, so a held key can run (UI-38).
+acts.liSet = (t, i, k, by) => {
   const m = tl.lift && tl.lift.moves[i]; if (!m) return;
+  const v = Math.max(k === 'reps' ? 1 : 0, Math.round((m[k] + Number(by)) * 10) / 10); if (v === m[k]) return;
+  m[k] = v; sfx.step(); buzz('step');
+  if (Number(i) === tl.lift.open && $('#mv-' + k)) setText('#mv-' + k, k === 'kg' ? (v ? E.num(v) : '–') : String(v)); else render();
+};
+(() => {
+  let run = null;
+  const stop = () => { if (run) { clearTimeout(run.timer); run = null; } };
+  const step = b => { const p = b.dataset.rep.split(':'), fn = acts[p[0]]; if (fn) fn.apply(null, [b].concat(p.slice(1))); };
+  document.addEventListener('pointerdown', e => {
+    const b = e.target.closest && e.target.closest('[data-rep]'); stop(); if (!b) return;
+    step(b);
+    const r = run = { b, n: 0, at: Date.now(), timer: 0 };
+    const again = () => { if (run !== r || !b.isConnected) return; step(b); r.n++; r.timer = setTimeout(again, r.n > 8 ? 60 : 120); };
+    r.timer = setTimeout(again, 380);
+  }, { passive: true });
+  for (const ev of ['pointerup', 'pointercancel', 'pointerleave', 'blur']) window.addEventListener(ev, stop, true);
+  // A key pressed from a keyboard or by a screen reader sends a click and no finger: it steps once.
+  let down = 0; document.addEventListener('pointerdown', () => { down = Date.now(); }, true);
+  document.addEventListener('click', e => { const b = e.target.closest && e.target.closest('[data-rep]'); if (b && Date.now() - down > 700) step(b); });
+})();
+acts.liLog = (t, i) => {
+  const w = tl.lift, m = w && w.moves[i]; if (!m || Date.now() - w.at < 500) return;      // a tired thumb taps twice: one set
+  w.at = Date.now();
   m.sets.push({ reps: m.reps, kg: m.kg });
-  tl.rest = Date.now() + 90000; sfx.count(); buzz('tick');
+  // Its planned sets are done: it folds, and the next move that still has sets to do opens.
+  if (m.plan && m.sets.length >= m.plan) { const n = w.moves.findIndex((x, j) => j > i && !(x.plan && x.sets.length >= x.plan)), any = w.moves.findIndex(x => !(x.plan && x.sets.length >= x.plan)); w.open = n >= 0 ? n : any >= 0 ? any : Number(i); }
+  tl.rest = Date.now() + REST; tl.restOf = REST; tl.go = 0; tl.rsec = 0; sfx.count(); buzz('tick');
   const p = fx.at(t); fx.burst(p[0], p[1], 10);
   render();
 };
-acts.liUndo = (t, i) => { const m = tl.lift && tl.lift.moves[i]; if (m && m.sets.length) { m.sets.pop(); sfx.undo(); render(); } };
+acts.liUndo = (t, i) => { const m = tl.lift && tl.lift.moves[i]; if (m && m.sets.length) { m.sets.pop(); sfx.undo(); buzz('select'); render(); } };
 acts.liAdd = () => {
-  const f = $('#li-new'), name = f ? f.value.trim().slice(0, 30) : ''; if (!name || !tl.lift) return;
-  tl.lift.moves.push({ name, plan: 0, reps: 10, kg: isBody(name) ? 0 : 20, sets: [] });
-  f.value = ''; sfx.tap(); render();
+  const f = $('#li-new'), name = f ? f.value.trim().slice(0, 30) : '', w = tl.lift; if (!name || !w) return;
+  w.moves.push({ name, plan: 0, reps: 10, kg: isBody(name) ? 0 : 20, sets: [] }); w.open = w.moves.length - 1;
+  f.value = ''; if (f.blur) f.blur(); sfx.tap(); render();
 };
-acts.liRest = (t, by) => { tl.rest = Number(by) ? Math.max(tl.rest, Date.now()) + Number(by) * 1000 : 0; sfx.step(); render(); };
+acts.liRest = (t, by) => {
+  if (Number(by)) { const left = Math.max(tl.rest, Date.now()) - Date.now() + Number(by) * 1000; tl.rest = Date.now() + left; tl.restOf = Math.max(tl.restOf || REST, left); } else tl.rest = tl.go = 0;
+  sfx.step(); buzz('select'); render();
+};
 acts.liFinish = () => {
   const w = tl.lift; if (!w) return;
-  const sets = w.moves.reduce((n, m) => n + m.sets.length, 0), vol = w.moves.reduce((n, m) => n + m.sets.reduce((a, s) => a + s.reps * (s.kg || 0), 0), 0);
-  if (!sets) { toast('Log at least one set first, or discard the session.', 'bad'); sfx.bad(); return; }
+  const sum = liftSum(w);
+  if (!sum.sets) { toast('Log a set first. The bin at the top discards the session.', 'bad'); sfx.bad(); return; }
   const min = Math.max(1, Math.round((Date.now() - w.t0) / 60000));
-  tl.lift = null; tl.rest = 0;
+  tl.lift = null; tl.rest = tl.go = 0;
   const ev = E.logLift(S, { name: w.name, min, moves: w.moves.map(m => ({ name: m.name, sets: m.sets })) }, now()); commit();
   sfx.clear(); buzz('success');
-  showModal('tdone', { icon: 'dumbbell', pill: 'Workout logged', title: w.name, text: `${plural(sets, 'set')} in ${min} min${vol ? ', ' + fmt(vol) + ' kg moved' : ''}. Eat, drink, sleep.` });
-  celebrate(ev);
+  tl.fin = { kind: 'lift', name: w.name, sets: sum.sets, art: LIFT_ART[w.id] || 'strength', line: `${min} min${sum.vol ? ' · ' + fmt(sum.vol) + ' kg moved' : ''}. ${earned(ev)}` };
+  render(); afterTool(ev);
 };
-acts.liDrop = t => { if (!sure(t, 'Tap again to discard it')) return; tl.lift = null; tl.rest = 0; sfx.undo(); render(); };
+// Nothing logged yet: it goes without a question. With sets on it, the sheet says what would be lost.
+acts.liDrop = () => {
+  const w = tl.lift; if (!w) return;
+  const drop = () => { tl.lift = null; tl.rest = tl.go = 0; sfx.over(); closePage(); }, n = liftSum(w).sets;
+  if (!n) { drop(); return; }
+  ask({ title: 'Discard this workout?', lost: `${plural(n, 'logged set')} will not be saved.`, yes: 'Discard', no: 'Keep training', run: drop });
+};
 
 // ----- rep counter -----
 PAGES.counter = p => {
@@ -545,7 +599,12 @@ function toolsTick() {
     else { const t = mmss(left / 1000); setText('#lk-t', t); setDial('#lk', 1 - Math.ceil(left / 1000) * 1000 / (k.min * 60000)); setText('#lv-lock', t); if (!k.rest && n - k.seen > 10000 && onTop('lock')) { k.rest = true; render(); } }
   }
   if (w) {
-    setText('#li-time', mmss((n - w.t0) / 1000)); setText('#lv-lift', mmss((n - w.t0) / 1000));
-    if (tl.rest) { if (tl.rest <= n) { tl.rest = 0; sfx.count(); setTimeout(() => sfx.count(), 200); buzz('success'); render(); } else setText('#li-rest', mmss((tl.rest - n) / 1000)); }
+    setText('#li-time', mmss((n - w.t0) / 1000)); setText('#lv-lift', tl.rest > n ? 'rest ' + mmss((tl.rest - n) / 1000) : mmss((n - w.t0) / 1000));
+    // The rest: a light tap at three, two and one; at nought the ring is full and says Go for a moment, then the dock leaves.
+    if (tl.rest) {
+      const left = tl.rest - n, sec = Math.ceil(left / 1000);
+      if (left <= 0) { tl.rest = 0; tl.go = n + 900; sfx.count(); setTimeout(() => sfx.count(), 200); buzz('success'); render(); }
+      else if (sec !== tl.rsec) { tl.rsec = sec; setText('#li-rest', restText(left)); const r = $('#li-ring'); if (r) r.style.setProperty('--p', clamp(left / (tl.restOf || REST), 0, 1).toFixed(3)); if (sec <= 3 && onTop('lift')) buzz('step'); }
+    } else if (tl.go && tl.go <= n) { tl.go = 0; render(); }
   }
 }
