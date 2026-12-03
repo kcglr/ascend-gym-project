@@ -103,7 +103,9 @@ The app is written in English and speaks the languages whose table in `lang/` is
 Turkish. The list of languages it can speak is in `src/l10n.js` (`LANGS`): English, Turkish, Spanish,
 Portuguese (Brazil), French, German, Italian, Russian, Japanese, Korean and Chinese (simplified). A language
 is offered, on the Language page of Settings and to a phone set to it, once its table is begun, and the build
-only takes a table that is whole: every table holds every text the others hold.
+only takes a table that is whole: every table holds every text of the first one, `lang/tr.json`. A table may
+hold more (the lines of a text another branch has reworded and that is not gathered yet); the build names them
+and leaves them out of the page.
 
 **How it works.** The screens, the rules, the save and a friend code stay English. Just before a screen is
 compared with the page, every text in it is looked up by its English words and exchanged (`src/ui/i18n.js`),
@@ -123,7 +125,8 @@ A text that is not found whole is tried as facts joined by ` · `, then sentence
 things joined by a comma. What the player typed is marked `data-l10n-off` in the screen and never touched.
 `L10N.s(text)` translates a finished text that does not go through the page (a share text, a spoken line).
 
-**A new text.** Write it in English in the screen, then add it to every table in `lang/`. The build stops
+**A new text.** Write it in English in the screen, then add it to `lang/tr.json` and to every other table in
+`lang/` (a reworded text: add the new line and leave the old one until the branches have met). The build stops
 while a table lacks it, `tests/l10n.test.js` fails while a screen shows English, and with
 `localStorage['ascend66.lang.seen']` set the page logs each text it looks up and each one it misses.
 

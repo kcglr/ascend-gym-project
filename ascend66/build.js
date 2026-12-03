@@ -65,8 +65,19 @@ const langs = {}, langKeys = [];
       if (open !== shut) bad.push(l.id + ': "' + k.slice(0, 60) + '" opens ' + open + ' parts and closes ' + shut);
     }
   }
-  // A language is offered whole or not at all: every table that is begun holds every text the others hold.
-  for (const id of Object.keys(langs)) { const lack = langKeys.filter(k => !(k in langs[id])); if (lack.length) bad.push(id + ': ' + lack.length + ' texts the other languages have are missing, the first: "' + lack[0].slice(0, 60) + '"'); }
+  // A language is offered whole or not at all. The first table that is begun (Turkish, which the owner reads) says
+  // which texts the app has: every other table must hold each of them. A table may hold more: the lines of a text
+  // that another branch has reworded and that is not gathered yet. Those are left out of the page and named here.
+  const first = Object.keys(langs)[0];
+  if (first) {
+    langKeys.length = 0; langKeys.push(...Object.keys(langs[first]));
+    for (const id of Object.keys(langs)) {
+      const lack = langKeys.filter(k => !(k in langs[id]));
+      if (lack.length) bad.push(id + ': ' + lack.length + ' texts of lang/' + first + '.json are missing, the first: "' + lack[0].slice(0, 60) + '"');
+      const more = Object.keys(langs[id]).filter(k => !(k in langs[first])).length;
+      if (more) console.log('lang/' + id + '.json holds ' + more + ' texts that lang/' + first + '.json does not have (kept for a branch that is not gathered yet, left out of the page).');
+    }
+  }
   if (bad.length) throw new Error('language problems:\n  ' + bad.slice(0, 40).join('\n  ') + (bad.length > 40 ? '\n  and ' + (bad.length - 40) + ' more' : ''));
 }
 const dataBlock = (id, value) => '<script type="application/json" id="l10n-' + id + '">' + JSON.stringify(value).replace(/</g, '\\u003c') + '</script>';

@@ -108,6 +108,12 @@ function dataTexts() {
       const t = table(l.id), same = Object.keys(t).filter(k => t[k] === k && /[a-z]{4,} [a-z]{4,} [a-z]{4,}/.test(k));
       assert.deepEqual(same.slice(0, 8), []);
     });
+    await test(l.id + ': the app’s name is never translated', () => {
+      // The name stays in its own letters in every language, whichever name the app carries.
+      const t = table(l.id), lost = [];
+      for (const name of ['Better by Day', 'Logged In']) for (const k of Object.keys(t)) if (k.includes(name) && !t[k].includes(name)) lost.push(k.slice(0, 60));
+      assert.deepEqual(lost, []);
+    });
   }
   await test('the iPhone project lists exactly the languages that are offered', () => {
     execFileSync(process.execPath, [here('native', 'ci', 'languages.js'), 'check'], { stdio: 'pipe' });
@@ -183,7 +189,7 @@ function dataTexts() {
       await s.act('sheet:lang'); await s.act('lang:en');
       assert.equal(await s.page.getAttribute('html', 'lang'), 'en');
       assert.match(await s.page.locator('[data-act="obStart"]').innerText(), /begin/i);
-      await s.act('lang:tr'); await s.act('closeSheet');
+      await s.act('lang:tr'); await s.shut();
       await s.page.reload(); await s.page.waitForSelector('html.ready');
       assert.equal(await s.page.getAttribute('html', 'lang'), 'tr', 'the choice outlives a reload');
       await s.ctx.close();
