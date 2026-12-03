@@ -23,5 +23,4 @@
 .lrow b { font-family: var(--body), "Hiragino Sans", "Apple SD Gothic Neo", "PingFang SC", system-ui, sans-serif; }
 .link.lang { display: inline-flex; align-items: center; gap: 6px; }
 .link.lang .ic { width: 15px; height: 15px; }
-/* Japanese and Korean put the word for a day after its number (14日目, 14일차): the day on Today is drawn number first. */
-:root:lang(ja) .episode .ep-n span, :root:lang(ko) .episode .ep-n span { order: 1; margin-left: -4px; }
+/* Japanese and Korean put the word for a day after its number (14日目, 14일차): on Today the word stands over the number, so either order reads. */
