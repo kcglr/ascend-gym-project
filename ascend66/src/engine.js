@@ -1301,7 +1301,7 @@ const E66 = (() => {
       // A shadow that was not beaten is gone with its day. A boss of the road stays: a kept day spent before it was a
       // try, and it asks a little less at the next one.
       if (f && !f.quiet && !(f.boss && onRoad(P))) ev.push({ type: 'escaped', day: d, foe: f, ratio: battle(S, d).ratio });
-      else if (f && keptRaw(S, d) === true) { const b = battle(S, d); ev.push({ type: 'stands', day: d, foe: f, ratio: b.ratio, tries: b.tries + 1, mark: Math.max(MARK_MIN, Math.round((BOSS_AT - TIRE * (b.tries + 1)) * 100) / 100) }); }
+      else if (f && f.boss && keptRaw(S, d) === true) { const b = battle(S, d); ev.push({ type: 'stands', day: d, foe: f, ratio: b.ratio, tries: b.tries + 1, mark: Math.max(MARK_MIN, Math.round((BOSS_AT - TIRE * (b.tries + 1) - edge(S, road(S, d).c)) * 100) / 100) }); }
       r.closed = 1; P.settled = d;
       relen(S);
       taskBest(S, d, true);

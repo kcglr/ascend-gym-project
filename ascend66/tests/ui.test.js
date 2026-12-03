@@ -802,10 +802,15 @@ async function test(name, fn) {
     assert.deepEqual([await page.locator('.rline .sn.done').count(), await page.locator('.rline .sn.now').count(), await page.locator('.rline .sn.boss').count()], [4, 1, 1]);
     const lit = await page.evaluate(() => getComputedStyle(document.querySelector('.rline')).getPropertyValue('--lit').trim());
     assert.ok(Math.abs(Number(lit) - 4 / 6) < .001, 'the line is lit up to today: ' + lit);
-    await page.locator('.tile.rd').click(); await page.waitForSelector('.page.p-road');
+    // Nothing is done today, so today's pick is open under the line: the two places the road offers at step 12.
+    const S = E.load(await t.saved()), two = E.offers(S, 1)[4], k = E.spot(S, 14);
+    assert.deepEqual(await page.locator('.tile.rd .pick .pk b').allTextContents(), two.map(x => D.PLACES[x].name));
+    assert.equal(k, two[0], 'until one is picked, the first is the place');
+    await page.locator('.tile.rd .rline').click(); await page.waitForSelector('.page.p-road');
     assert.match(await page.textContent('.rhead'), /Chapter 2 of 10\s*Toward The Hollow Crowd\s*4 \/ 7\s*steps/);
     assert.deepEqual([await page.locator('.rband .nd.done').count(), await page.locator('.rband .nd.now').count(), await page.locator('.rband .bossnd.next').count()], [4, 1, 1]);
-    assert.match(await page.textContent('[data-key="rd-here"]'), /step 5 of 7\s*A shadow/i);
+    assert.equal(await page.locator('.rband .ndo').count(), 2 * 1, 'the one place ahead shows the two it offers');
+    assert.match(await page.textContent('[data-key="rd-here"]'), new RegExp('step 5 of 7\\s*A ' + D.PLACES[k].name));
     assert.match(await page.textContent('[data-key="rd-boss"]'), /Boss 2 of 10\s*Do 70% of this chapter’s work/);
     assert.ok(await page.locator('[data-key="rd-ups"] .uprow').count() >= 3, 'the goals that rise are listed');
     assert.deepEqual([await page.locator('.chs .ch.won').count(), await page.locator('.chs .ch.cur').count()], [1, 1]);
@@ -828,6 +833,60 @@ async function test(name, fn) {
     assert.match(await page.textContent('[data-key="rd-here"]'), /The boss’s place/);
     assert.match(await page.textContent('[data-key="rd-boss"] .term.tired'), /It has stood 2 tries[\s\S]*−6/);
     assert.match(await page.textContent('[data-key="rd-boss"]'), /Do 64% of this chapter’s work/);
+    assert.deepEqual(await t.wide(), []);
+    clean(t);
+  });
+
+  // Day 2 of a road with nothing done yet: the road offers a Shadow or a Cache. The pick changes Today and holds from the
+  // first task; the Cache opens a card the collection does not have at half the board; a kept day opens tomorrow's pick.
+  await test('the road offers two places before every step: the pick changes Today and holds from the first task, and a Cache gives a new card', async () => {
+    const t = await start({ seed: own(1) }), { page } = t;
+    assert.equal(await page.textContent('.pick .pk-h b'), 'Pick today’s place');
+    assert.deepEqual(await page.locator('.tile.rd .pick .pk b').allTextContents(), ['Shadow', 'Cache']);
+    assert.equal(await page.textContent('.pk.on b'), 'Shadow', 'until one is picked, the first is lit');
+    assert.equal(await page.locator('.tile.foe.place').count(), 0);
+    await t.act('way:cache'); await page.waitForSelector('.pk.on.k-cache');
+    assert.equal(await page.textContent('.tile.foe.place b'), 'Cache');
+    assert.equal(await page.locator('.rline .sn.now.k-cache').count(), 1);
+    assert.equal((await t.saved()).program.way[1], 'cache');
+    const ids = await page.locator('.list .task').evaluateAll(n => n.map(x => x.dataset.id));
+    await t.tick(ids[0]); await t.gone('.pick');
+    const seen = [];
+    for (let i = 1; i < ids.length && !seen.includes('cardbox'); i++) seen.push(...await t.tick(ids[i]));
+    assert.ok(seen.includes('cardbox'), 'the Cache opened its window: ' + seen);
+    const save = await t.saved();
+    assert.equal(save.program.got[1], 2, 'it paid on day 2');
+    assert.equal(Object.keys(save.deck).length, 1, 'one card, new to the collection');
+    assert.ok(await page.locator('.list .task').count() > 0, 'before the whole board was done');
+    assert.match(await page.textContent('.tile.foe.place'), /Found/);
+    // The day is kept: tomorrow's pick is open, and it can still change.
+    assert.equal(await page.textContent('.pick .pk-h b'), 'Where to tomorrow?');
+    assert.deepEqual(await page.locator('.pick .pk b').allTextContents(), ['Shadow', 'Page']);
+    await t.act('way:page'); await page.waitForSelector('.pk.on.k-page');
+    assert.equal(await page.locator('.rline .sn.next.k-page').count(), 1, 'the strip shows where tomorrow goes');
+    assert.deepEqual(await t.wide(), []);
+    clean(t);
+  });
+
+  // Day 5 is a Crossroads: one habit a rung higher than today's goal. Met from the road's page, it pays and takes five
+  // points off the boss of the chapter.
+  await test('a Crossroads dares one habit a rung higher: the habit says so, and the dare met takes five points off the boss', async () => {
+    const t = await start({ seed: own(4) }), { page } = t;
+    assert.deepEqual(await page.locator('.pick .pk b').allTextContents(), ['Shadow', 'Crossroads']);
+    await t.act('way:cross'); await page.waitForSelector('.tile.foe.place.k-cross');
+    const S = E.load(await t.saved()), d = E.dareOf(S, 5), x = E.task(S, d.id);
+    assert.ok(d.to > d.from, 'a rung higher');
+    assert.equal(await page.locator(`.list .task[data-id="${d.id}"] .tp.dare`).count(), 1, 'the habit carries the dare');
+    await page.locator('.tile.foe.place').click(); await page.waitForSelector('.page.p-road');
+    assert.match(await page.textContent('[data-key="rd-here"]'), /A Crossroads/);
+    assert.match(await page.textContent('[data-key="rd-here"] .term.dare'), new RegExp('Today’s goal is ' + E.title(x, 5)));
+    assert.match(await page.textContent('[data-key="rd-here"]'), /Your pack holds 1 rest day/, 'the Camp of day 4 packed a rest day');
+    await page.locator('.page [data-act="dare"]').click();
+    await page.waitForSelector('[data-key="rd-here"] .term.dare.ok');
+    const save = await t.saved();
+    assert.equal(save.program.got[4], 5);
+    assert.equal(save.days[5].t[d.id].v, d.to);
+    assert.match(await page.textContent('[data-key="rd-boss"]'), /Do 65% of this chapter’s work[\s\S]*Your dares took 5 points off/);
     assert.deepEqual(await t.wide(), []);
     clean(t);
   });

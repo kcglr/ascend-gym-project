@@ -138,6 +138,13 @@ function celebrate(ev, opt) {
     else if (mile) toast(`${ic('flame')} ${mile.n}-day streak.${mile.xp ? ` +${mile.xp} XP` : ''}`, 'xp', 3200);
     else if (streak && streak.n > 1) toast(`${ic('flame')} Streak safe: <b>${streak.n} days</b>`, 'fire', 2600);
   }
+  // The places of the road: the pick said back in a line, a card found in its own window, the rest as lines.
+  const way = one('way'), found = one('cache') || one('page'), camp = one('camp'), dare = one('dare');
+  if (way) toast(`${ic(D.PLACES[way.kind].icon)} ${way.when === 'today' ? 'Today' : 'Tomorrow'}: <b>${D.PLACES[way.kind].name}</b>`, '', 1800);
+  if (found) showModal('found', { e: found, enter: () => { const wait = calm.matches ? 0 : 450; setTimeout(() => { sfx.card(); buzz('card'); }, wait); if (found.card.r >= 2) setTimeout(() => fx.confetti(), 700 + wait); } });
+  if (camp) { sfx.done(); toast(`${ic('bed')} Camp made. Your pack holds <b>${plural(camp.pack, 'rest day')}</b>.`, 'good', 3200); }
+  if (dare) { sfx.done(); buzz('success'); toast(`${ic('fork')} Dare met. +${dare.xp} XP${dare.edge ? ', and the boss asks 5 points less' : ''}.`, 'xp', 3200); }
+  if (one('declined')) toast(`${ic('fork')} Not today. Keep the day, and the step is still yours.`, '', 2600);
   // A chapter of the road ended: the next begins tomorrow, a rung up.
   const ch = one('chapter');
   if (ch && !grad) toast(`${ic('trend')} Chapter ${ch.n - 1} is walked. Your goals step up tomorrow.`, 'good', 4200);

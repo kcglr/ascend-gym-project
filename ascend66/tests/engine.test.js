@@ -366,7 +366,8 @@ test('each quiet place asks something of the same board and pays once', () => {
   assert.ok(S.deck[c[0].card.q] >= 1);
   assert.equal(E.stay(S, 2).got, true);
   E.undo(S, list[0].id, on(S, 2, 12)); assert.equal(types(E.complete(S, list[0].id, on(S, 2, 12.5))).includes('cache'), false, 'not twice');
-  assert.equal(E.settle(S, on(S, 3, 5)).filter(e => e.type === 'escaped').length, 0, 'a place does not get away');
+  const gone = E.settle(S, on(S, 3, 5));
+  assert.equal(gone.filter(e => e.type === 'escaped' || e.type === 'stands').length, 0, 'a place neither gets away nor stands');
   // Day 3, a Page: three lines in the journal.
   E.goTo(S, 'page', on(S, 3, 6));
   const xp = S.xp;

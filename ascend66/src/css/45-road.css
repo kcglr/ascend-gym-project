@@ -98,3 +98,92 @@ small.you { padding: 3px 6px; border-radius: 6px; background: var(--cream); colo
 .ch.won { border-color: rgba(var(--or2g), .5); color: var(--or2); background: color-mix(in srgb, var(--or) 14%, var(--p1)); }
 .ch.lost { color: var(--dim); border-style: dashed; }
 .ch.cur { border-color: var(--cream); color: var(--ink); box-shadow: 0 0 12px rgba(var(--org), .45); }
+
+/* ---------- the places of the road ---------- */
+/* Each kind of place has its colour (--kc): a Shadow violet, a Long Shadow red, a Cache gold, a Camp green, a Crossroads
+   cyan, a Page blue. Its icon sits on a disc of that colour; what is lit glows in it. */
+.k-shadow { --kc: var(--st-pu); } .k-long { --kc: var(--st-rd); } .k-cache { --kc: var(--go); }
+.k-camp { --kc: var(--gr); } .k-cross { --kc: var(--cy); } .k-page { --kc: color-mix(in srgb, var(--bl) 68%, #fff); }
+.plc { display: grid; place-items: center; width: 44px; height: 44px; border-radius: 13px; color: color-mix(in srgb, var(--kc) 78%, #fff); background: radial-gradient(90% 90% at 50% 12%, color-mix(in srgb, var(--kc) 36%, transparent), color-mix(in srgb, var(--kc) 7%, var(--p2))); border: 1px solid color-mix(in srgb, var(--kc) 55%, transparent); box-shadow: 0 0 14px color-mix(in srgb, var(--kc) 24%, transparent), inset 0 1px 0 rgba(255, 255, 255, .12); }
+.plc .ic { width: 24px; height: 24px; }
+.plc.mini { width: 46px; height: 46px; }
+.plc.big { width: 112px; height: 112px; margin: 6px 0 2px; border-radius: 32px; box-shadow: 0 0 0 8px color-mix(in srgb, var(--kc) 12%, transparent), 0 0 46px color-mix(in srgb, var(--kc) 45%, transparent); }
+.plc.big .ic { width: 58px; height: 58px; stroke-width: 1.5; }
+.pl-ico[class*="k-"] { border-color: color-mix(in srgb, var(--kc) 60%, transparent); background: radial-gradient(90% 90% at 50% 14%, color-mix(in srgb, var(--kc) 38%, transparent), color-mix(in srgb, var(--kc) 8%, var(--p2))); color: color-mix(in srgb, var(--kc) 78%, #fff); box-shadow: 0 0 16px color-mix(in srgb, var(--kc) 26%, transparent); }
+
+/* The pick: two places side by side, the one that will be walked lit in its colour with a tick in its corner. */
+.tile.rd.picking { display: grid; gap: 12px; }
+.tile.rd.picking:active { transform: none; }
+.rd-go { display: grid; gap: 10px; width: 100%; padding: 0; text-align: left; color: inherit; background: none; border: 0; transition: transform var(--t-press) var(--spring); }
+.rd-go:active { transform: scale(.98); }
+.pick { display: grid; gap: 9px; }
+.tile.rd .pick { padding-top: 12px; border-top: 1px solid var(--line); }
+.pk-h { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; }
+.pk-h b { font: 800 15px/1.1 var(--disp); font-stretch: 92%; -webkit-line-clamp: 1; }
+.pk-h small { flex: none; font: 600 11px/1.2 var(--body); letter-spacing: 0; text-transform: none; color: var(--mut); }
+.pk-two { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.pk { position: relative; display: grid; align-content: start; gap: 4px; min-width: 0; padding: 11px 11px 12px; border-radius: 16px; text-align: left; color: var(--ink); background: color-mix(in srgb, var(--kc) 6%, var(--p2)); border: 1.5px solid var(--line2); transition: transform var(--t-press) var(--spring), border-color .2s, box-shadow .25s, background .25s; }
+.pk:active { transform: scale(.96); }
+.pk-t { position: relative; display: flex; align-items: center; gap: 9px; min-width: 0; margin-bottom: 5px; }
+.pk .plc { flex: none; width: 34px; height: 34px; border-radius: 10px; }
+.pk .plc .ic { width: 19px; height: 19px; }
+.pk b { display: block; min-width: 0; font: 800 14.5px/1.1 var(--disp); font-stretch: 92%; -webkit-line-clamp: unset; overflow-wrap: break-word; hyphens: auto; }
+.pk small { display: block; font: 600 12px/1.3 var(--body); letter-spacing: 0; text-transform: none; white-space: normal; color: var(--mut); }
+.pk em { display: block; margin-top: 1px; font: 700 12px/1.3 var(--body); font-style: normal; white-space: normal; color: color-mix(in srgb, var(--kc) 72%, #fff); }
+.pk.on { border-color: color-mix(in srgb, var(--kc) 78%, #fff); background: linear-gradient(160deg, color-mix(in srgb, var(--kc) 22%, var(--p2)), color-mix(in srgb, var(--kc) 5%, var(--p1)) 80%); box-shadow: 0 0 0 3px color-mix(in srgb, var(--kc) 18%, transparent), 0 10px 24px color-mix(in srgb, var(--kc) 22%, transparent); }
+.pk-tick { position: absolute; top: 4px; left: 34px; display: grid; place-items: center; width: 19px; height: 19px; box-shadow: 0 0 0 2px var(--p2); border-radius: 50%; background: var(--kc); color: #1b1221; opacity: 0; transform: scale(.5); transition: opacity .2s, transform .35s var(--spring); }
+.pk-tick .ic { width: 11px; height: 11px; stroke-width: 3.2; }
+.pk.on .pk-tick { opacity: 1; transform: none; }
+.pickp .pk-h b { font-size: 16px; }
+
+/* Today's place on the strip, and tomorrow's once it is picked. */
+.sn.kc.now { color: #fff; border-color: color-mix(in srgb, var(--kc) 70%, #fff); background: radial-gradient(90% 90% at 50% 20%, color-mix(in srgb, var(--kc) 55%, var(--p2)), color-mix(in srgb, var(--kc) 22%, var(--p2))); box-shadow: 0 0 0 4px color-mix(in srgb, var(--kc) 22%, transparent), 0 0 18px color-mix(in srgb, var(--kc) 60%, transparent); }
+.sn.kc.next { border-style: dashed; border-color: color-mix(in srgb, var(--kc) 70%, transparent); color: color-mix(in srgb, var(--kc) 75%, #fff); }
+
+/* On the map: where the player stood in the colour of what stood there, today's place large, and ahead a small mark on
+   the way with the two places it offers above and below it. */
+.nd.kc.done { color: color-mix(in srgb, var(--kc) 75%, #fff); border-color: color-mix(in srgb, var(--kc) 55%, transparent); background: color-mix(in srgb, var(--kc) 14%, var(--p1)); box-shadow: 0 0 12px color-mix(in srgb, var(--kc) 28%, transparent); }
+.nd.kc.now { color: #1b1221; background: linear-gradient(color-mix(in srgb, var(--kc) 55%, #fff), var(--kc)) padding-box, linear-gradient(120deg, #fff, var(--kc)) border-box; box-shadow: 0 0 0 6px color-mix(in srgb, var(--kc) 22%, transparent), 0 0 30px color-mix(in srgb, var(--kc) 70%, transparent); }
+.nd.fork { width: 10px; height: 10px; border: 0; background: rgba(var(--inkr), .4); box-shadow: none; }
+.ndo { position: absolute; display: grid; place-items: center; width: 26px; height: 26px; translate: -50% -50%; border-radius: 50%; color: color-mix(in srgb, var(--kc) 75%, #fff); background: color-mix(in srgb, var(--kc) 14%, var(--p2)); border: 1px solid color-mix(in srgb, var(--kc) 45%, transparent); opacity: .82; }
+.ndo .ic { width: 14px; height: 14px; }
+.ndo.lit { width: 32px; height: 32px; opacity: 1; border-width: 1.5px; border-color: color-mix(in srgb, var(--kc) 80%, #fff); box-shadow: 0 0 14px color-mix(in srgb, var(--kc) 55%, transparent); }
+.ndo.lit .ic { width: 17px; height: 17px; }
+.ndo.off { opacity: .3; }
+
+/* A quiet place on Today, in the foe's tile: its progress in its own colour. */
+.tile.foe.place { background: radial-gradient(120% 120% at 0% 50%, color-mix(in srgb, var(--kc) 16%, transparent), transparent 58%), var(--p1); border-color: color-mix(in srgb, var(--kc) 40%, transparent); }
+.tile.foe.place .hp .meter { --hue: var(--kc); }
+.tile.foe.place .hp.dare > i { color: color-mix(in srgb, var(--kc) 72%, #fff); font-size: 11px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.tile.foe.place.won em { color: color-mix(in srgb, var(--kc) 72%, #fff); }
+.tile.foe.place.won .plc { opacity: .55; }
+.tile.foe.place em.no { color: var(--mut); }
+.tile.foe.long { border-color: color-mix(in srgb, var(--st-rd) 45%, transparent); background: radial-gradient(120% 120% at 0% 50%, color-mix(in srgb, var(--st-rd) 18%, transparent), transparent 58%), var(--p1); }
+.tile.foe.long .foe { filter: drop-shadow(0 0 6px color-mix(in srgb, var(--st-rd) 60%, transparent)); }
+.tile.foe.long.won { border-color: var(--line); background: var(--p1); }
+
+/* A dare on the habit it is about. */
+.tp.dare { color: var(--cy); border-color: color-mix(in srgb, var(--cy) 50%, transparent); background: color-mix(in srgb, var(--cy) 14%, transparent); }
+
+/* The road's page: a quiet place's panel in its colour, a dare's two answers, the pack, and the list of the kinds. */
+.panel[class*=" k-"] { border-color: color-mix(in srgb, var(--kc) 34%, transparent); }
+.pbody.road .nowrow + .term, .pbody.road .nowrow + .fine { margin-top: 12px; }
+.term.dare > .ic { color: var(--cy); }
+.term.own > .ic { color: var(--or2); }
+.term.own.ok > .ic { color: var(--gr); }
+.pbody.road .panel .row { display: flex; gap: 8px; margin-top: 4px; }
+.pbody.road .panel .row .key { flex: 1; }
+.fine.pack { display: flex; align-items: center; gap: 8px; margin-top: 12px; }
+.fine.pack .ic { flex: none; width: 16px; height: 16px; color: var(--gr); }
+.kindrow { display: grid; grid-template-columns: 38px minmax(0, 1fr) minmax(0, 1fr); align-items: center; gap: 10px; padding: 9px 0; border-top: 1px solid var(--line); }
+.lab + .kindrow { border-top: 0; padding-top: 2px; }
+.kindrow .plc { width: 38px; height: 38px; border-radius: 11px; }
+.kindrow .plc .ic { width: 20px; height: 20px; }
+.kindrow b { display: block; font: 700 14px/1.2 var(--body); }
+.kindrow small { display: block; margin-top: 2px; font: 500 12px/1.3 var(--body); color: var(--mut); }
+.kindrow em { font: 600 12px/1.3 var(--body); font-style: normal; color: color-mix(in srgb, var(--kc) 72%, #fff); text-align: right; }
+
+/* The arena of Character Mode on a day with no fight. */
+.arena.place { background: radial-gradient(90% 70% at 50% 22%, color-mix(in srgb, var(--kc) 22%, var(--p1)), var(--p1) 72%); border-color: color-mix(in srgb, var(--kc) 40%, transparent); }
+.arena.place .mtext b { color: var(--ink); }
+.arena.long { border-color: color-mix(in srgb, var(--st-rd) 50%, transparent); background: radial-gradient(90% 70% at 50% 22%, color-mix(in srgb, var(--st-rd) 22%, #1d0f10), var(--p1) 72%); }

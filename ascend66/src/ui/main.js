@@ -9,6 +9,9 @@ function afterSettle(ev) {
     if (gone.length) toast(`${ic('eye')} ${gone.length === 1 ? `<b>${esc(gone[0].foe.name)}</b> got away yesterday.` : `${gone.length} shadows got away.`}`, '', 2200);
     // A boss of the road that was tried and not beaten: it is still there, and it asks less.
     if (st) toast(`${ic('crown')} <b>${esc(st.foe.name)}</b> still stands. It asks ${Math.round(st.mark * 100)}% now.`, '', 3600);
+    // A rest day from the pack covered a missed day: the streak stands.
+    const rest = ev.filter(e => e.type === 'rested');
+    if (rest.length) toast(`${ic('bed')} ${rest.length === 1 ? `A rest day from your pack covered Day ${dayNo(S.program, rest[0].day)}` : `${rest.length} rest days from your pack were used`}. Your streak stands.`, 'good', 3600);
   }
   // An arc that ended while the app was closed: the next one has begun. Its look back opens if it was not seen on the
   // last day, unless the last week went unplayed; then the keepsake waits on the Today page.

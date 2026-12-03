@@ -37,6 +37,20 @@ of format 1 or 2 with a running arc becomes a road where it stands: its goals st
 Hold has no road and stays ten calendar weeks. The road's page (`src/ui/road.js`) draws the chapter
 as a map running toward the boss's sunrise, and Today shows it as a strip of seven places.
 
+**The places of the road (3 Dec 2026).** With Character Mode, each of the six places before a boss is
+one of two the road offers (`offers()`: the first chapter's by hand, the rest shuffled from the
+player's seed, so they are the same on every look and never for sale), picked on Today until the
+first task of its day (`way()`, `goTo()`; `P.way` holds the picks, `P.got` the day each quiet place
+paid). A Shadow falls at three quarters of the day; a Long Shadow only to the whole board, for 40 XP
+and a sure piece of gear. The quiet places hold no fight and pay once (`stay()`, `arrive()`): a Cache
+gives a card the collection lacks at half the board, a Page 20 XP and a card drawn twice (the rarer
+kept) for three lines in the journal, a Camp a rest day for the pack (`P.pack`, at most two, spent by
+itself on the next missed day outside Hard Mode, which then neither breaks the streak nor makes a
+step), and a Crossroads 25 XP for one habit done a rung above its goal, and five points off the
+chapter's boss. From chapter 2 every boss also asks something of its own (`term()`: the whole board
+once, three quarters of the board on three days, or the habit done least in the chapter before),
+and every second try asks a day less of it. Without Character Mode the road has no places.
+
 **Where it lives: https://kcglr.github.io/ascend-gym-project/66/** The main link of the site
 forwards here. The first app of this repository, Ascend: Daily Quest, was the top of the site
 until 30 Nov 2026 and is retired; a phone that kept it is moved over (see `moved/` and the main

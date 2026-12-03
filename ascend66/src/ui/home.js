@@ -49,6 +49,8 @@ function tstreak(n, lit, best) {
 // and a row of small pills under the title, in this order: the stat, the task's run, the amount so far, what it pays (and how
 // often it comes when that is not every day). A day that is over says how it ended. The check fills from the bottom as an
 // amount is logged and turns to first light when the task is done.
+// The habit today's Crossroads dares, while the dare is open.
+const dareOn = t => { const o = S.program.char ? E.stay(S, t) : null; return o && o.kind === 'cross' && !o.got && !o.no ? o.dare.id : null; };
 function taskCard(x, day, t) {
   const tk = x.t, s = x.s, id = tk.id, live = day === t, d = Math.min(day, t), st = E.taskStreak(S, id, d), e = E.entry(S, d, id), prog = E.progressText(tk, day, s.v);
   const state = s.st === 'done' ? 'Done' : s.st === 'skip' ? 'Skipped' : day < t ? 'Missed' : '', sk = STAT[topStat(E.H(tk).stat)] || STAT.dis, run = tstreak(st, s.st === 'done', !!(e && e.nb));
@@ -59,7 +61,7 @@ function taskCard(x, day, t) {
       ${pic(taskArt(tk))}<i class="shade"></i><i class="sheen" aria-hidden="true"></i><i class="edge" aria-hidden="true"></i>
       <div class="task-txt">
         <h3>${esc(E.title(tk, day))}</h3>
-        <p class="meta"><span class="tp st">${ic(sk.icon)}${sk.name}</span>${run ? `<span class="tp fl">${run}</span>` : ''}${prog ? `<span class="tp pg">${prog}</span>` : ''}${day >= t ? `<span class="tp xpv">+${E.XP[tk.diff]} XP${tk.freq < 7 ? ' · ' + E.freqText(tk) : ''}</span>` : tk.freq < 7 ? `<span class="tp xpv">${E.freqText(tk)}</span>` : ''}${state && !live ? `<span class="tp pg">${state}</span>` : ''}</p>
+        <p class="meta"><span class="tp st">${ic(sk.icon)}${sk.name}</span>${live && dareOn(t) === id ? `<span class="tp dare">${ic('fork')}Dare</span>` : ''}${run ? `<span class="tp fl">${run}</span>` : ''}${prog ? `<span class="tp pg">${prog}</span>` : ''}${day >= t ? `<span class="tp xpv">+${E.XP[tk.diff]} XP${tk.freq < 7 ? ' · ' + E.freqText(tk) : ''}</span>` : tk.freq < 7 ? `<span class="tp xpv">${E.freqText(tk)}</span>` : ''}${state && !live ? `<span class="tp pg">${state}</span>` : ''}</p>
       </div>
       ${live ? (s.st === 'skip' ? `<button class="check back" data-act="unskip:${id}" aria-label="Put back">${ic('undo')}</button>` : `<button class="check" data-act="tick:${id}" aria-label="${s.st === 'done' ? 'Undo' : 'Done'}: ${esc(E.title(tk, day))}" aria-pressed="${s.st === 'done'}" style="--p:${pct.toFixed(4)}"><i class="fill" aria-hidden="true"></i>${ic('check')}</button>`)
         : `<span class="check ro">${ic(day > t ? 'lock' : s.st === 'done' ? 'check' : s.st === 'skip' ? 'ban' : 'x')}</span>`}
@@ -69,7 +71,7 @@ function taskCard(x, day, t) {
 // The two small tiles under the day: the shadow of the day and the card of the day.
 function rail(t) {
   const P = S.program, b = P.char ? E.battle(S, t) : null, c = E.card(S, now(), false);
-  const foe = b ? `<button class="tile foe${b.won ? ' won' : ''}${b.foe.boss ? ' boss' : ''}" data-act="page:hero" data-key="tile-foe">${foeArt(b.foe, 'mini')}<span><small>${b.foe.boss ? `Boss<i> ${b.foe.n} of ${D.BOSSES.length}</i>` : '<i>Today’s </i>shadow'}</small><b>${esc(b.foe.name)}</b>${b.won ? `<em>${ic('check')}Defeated</em>` : `<span class="hp">${meter(b.hp / 100)}<i>${b.hp} HP</i></span>`}</span></button>` : '';
+  const foe = !b ? '' : b.quiet ? placeTile(b, t) : `<button class="tile foe${b.won ? ' won' : ''}${b.foe.boss ? ' boss' : ''}${b.foe.long ? ' long' : ''}" data-act="page:hero" data-key="tile-foe">${foeArt(b.foe, 'mini')}<span><small>${b.foe.boss ? `Boss<i> ${b.foe.n} of ${D.BOSSES.length}</i>` : b.foe.long ? 'Long shadow' : '<i>Today’s </i>shadow'}</small><b>${esc(b.foe.name)}</b>${b.won ? `<em>${ic('check')}Defeated</em>` : `<span class="hp">${meter(b.hp / 100)}<i>${b.hp} HP</i></span>`}</span></button>`;
   const card = `<button class="tile card${c.drawn ? ' drawn r-' + c.rarity.id : ''}" data-act="card" data-key="tile-card"><i class="cardback">${c.drawn ? ic(STAT[c.quote.s].icon) : ic('cards')}</i><span><small>Card<i> of the day</i></small><b>${c.drawn ? esc(c.rarity.name) + ' · ' + STAT[c.quote.s].name : 'Tap to draw'}</b><em class="q"><span>${c.drawn ? esc(c.quote.who) : 'Some are rare<i>.</i>'}</span></em></span></button>`;
   return `<div class="rail${b ? '' : ' one'}">${foe}${card}${roadStrip(t)}</div>`;
 }
@@ -553,6 +555,11 @@ acts.card = () => {
   if (!had) { const ev = E.drawCard(S, now()); save(); render(); showModal('card', { flip: true, enter: () => { const c = E.card(S, now(), false), wait = calm.matches ? 0 : 450; setTimeout(() => { sfx.card(); buzz('card'); setTimeout(() => buzz('card'), 40); }, wait); if (c.r >= 2) setTimeout(() => fx.confetti(), 700 + wait); } }); celebrate(ev, { quiet: true }); }
   else showModal('card', {});
 };
+// A card a place of the road gave: the Cache's, one the collection did not hold; the Page's, drawn twice and the rarer kept.
+MODALS.found = m => {
+  const e = m.e, c = e.card, page = e.type === 'page';
+  return `<div class="mbox cardbox"><p class="pill">${ic(page ? 'feather' : 'cards')} ${page ? 'Found on the Page' : 'Found in the Cache'}</p><div class="flip go r-${c.rarity.id}"><i class="burst"></i><div class="back">${CARD_BACK}</div><div class="turn">${cardFace(c.quote, c.r, true)}</div></div><p class="mtext small">${page ? `Drawn twice, the rarer one kept. +${e.xp} XP` : 'A card you did not have yet. It is in your collection.'}</p><button class="key or big" data-act="closeModal">Keep it</button></div>`;
+};
 acts.cardOpen = (t, id) => { if (S.deck[id]) { sfx.tap(); showModal('card', { q: Number(id) }); } };
 acts.shareCard = (t, id) => { const q = id != null ? D.QUOTES[id] : (E.card(S, now(), false).quote); if (q) shareText(`“${L10N.lines(q.text)}”\n${L10N.s(q.who)}, ${L10N.s(q.book)}`); };
 acts.deck = () => { closeModal(); openPage('deck'); };
@@ -601,14 +608,14 @@ MODALS.clear = m => `<div class="mbox clear">
   <button class="key or big" data-act="closeModal">Onward</button>
 </div>`;
 MODALS.level = m => `<div class="mbox levelup"><p class="pill">${ic('bolt')} Level up</p><div class="lvring"><i></i><b>${m.n}</b></div><h2 class="mh">Level ${m.n}</h2><p class="mtext">${fmt(E.level(S.xp).need - E.level(S.xp).into)} XP to the next one.</p><button class="key or big" data-act="closeModal">Keep going</button></div>`;
-MODALS.kill = m => { const k = m.kill; return `<div class="mbox killbox"><p class="pill">${ic(k.foe.boss ? 'skull' : 'sword')} ${k.foe.boss ? 'Boss defeated' : 'Shadow defeated'}</p><div class="slain">${foeArt(k.foe, 'big')}<i class="slash"></i></div><h2 class="mh">${esc(k.foe.name)}</h2><p class="mtext">${esc(k.foe.line)} Not today. <b>+${k.xp} XP</b></p>${k.gear ? `<div class="loot t${k.gear.tier}">${ic('gift')}<span><small>${D.TIERS[k.gear.tier]} ${D.SLOTS.find(s => s.id === k.gear.slot).name.toLowerCase()}</small><b>${esc(k.gear.name)}</b><em>+${k.gear.n} ${STAT[k.gear.stat].name}</em></span></div>` : ''}<button class="key or big" data-act="closeModal">Take it</button></div>`; };
+MODALS.kill = m => { const k = m.kill; return `<div class="mbox killbox"><p class="pill">${ic(k.foe.boss ? 'skull' : 'sword')} ${k.foe.boss ? 'Boss defeated' : k.foe.long ? 'Long Shadow defeated' : 'Shadow defeated'}</p><div class="slain">${foeArt(k.foe, 'big')}<i class="slash"></i></div><h2 class="mh">${esc(k.foe.name)}</h2><p class="mtext">${esc(k.foe.line)} Not today. <b>+${k.xp} XP</b></p>${k.gear ? `<div class="loot t${k.gear.tier}">${ic('gift')}<span><small>${D.TIERS[k.gear.tier]} ${D.SLOTS.find(s => s.id === k.gear.slot).name.toLowerCase()}</small><b>${esc(k.gear.name)}</b><em>+${k.gear.n} ${STAT[k.gear.stat].name}</em></span></div>` : ''}<button class="key or big" data-act="closeModal">Take it</button></div>`; };
 MODALS.ach = m => `<div class="mbox achbox t${m.a.tier}"><p class="pill">${ic('trophy')} New achievement${m.of > 1 ? ` · ${m.i + 1} of ${m.of}` : ''}</p><h2 class="mh">${esc(m.a.name)}</h2><div class="achcard">${achArt(m.a, true)}</div><div class="achwhy"><p>${ic('star')}<span>${esc(m.a.desc)}</span></p><small>${D.TIERS[m.a.tier]} · unlocked on ${longDate(S.ach[m.a.id] || E.dayKey(now()))}</small></div><button class="key cr big" data-act="closeModal">Got it</button></div>`;
 // The closing line when nothing was lost: the streak is still there.
 const stands = t => { const n = E.streak(S, t); return n > 0 ? `Your ${n}-day streak stands. Two tasks keep it.` : 'Two tasks today start a streak.'; };
 // What happened on the days the app was not opened. It never says a streak was lost: it says what is kept and what
 // today asks. Hard Mode says what it costs.
 MODALS.away = m => {
-  const ev = m.ev, P = S.program, t = today(), road = E.onRoad(P), missed = ev.filter(e => e.type === 'missed'), esc_ = ev.filter(e => e.type === 'escaped'), still = ev.filter(e => e.type === 'stands').pop(), reset = ev.find(e => e.type === 'reset'), pass = ev.find(e => e.type === 'pass'), exit = ev.find(e => e.type === 'hardExit'), season = ev.find(e => e.type === 'seasonEnd'), back = ev.filter(e => e.type === 'back').pop();
+  const ev = m.ev, P = S.program, t = today(), road = E.onRoad(P), missed = ev.filter(e => e.type === 'missed'), esc_ = ev.filter(e => e.type === 'escaped'), still = ev.filter(e => e.type === 'stands').pop(), reset = ev.find(e => e.type === 'reset'), pass = ev.find(e => e.type === 'pass'), exit = ev.find(e => e.type === 'hardExit'), season = ev.find(e => e.type === 'seasonEnd'), back = ev.filter(e => e.type === 'back').pop(), rest = ev.filter(e => e.type === 'rested');
   const mend = !reset && !back && E.mendable(S, t) ? missed.find(e => e.mend) : null, shortfall = missed.filter(e => e !== mend);
   const title = reset ? 'Back to Day 1' : back ? 'Welcome back' : mend ? 'Yesterday can still count' : missed.length ? (missed.length === 1 ? 'A day fell short' : missed.length + ' days fell short') : season ? 'The season closed' : 'A new day';
   const kept = `<div class="facts three"><div><b>${E.level(S.xp).n}</b><span>level</span></div><div><b>${S.best}</b><span>best streak</span></div><div><b>${Object.keys(S.ach).length}</b><span>achievements</span></div></div>`;
@@ -619,6 +626,7 @@ MODALS.away = m => {
       <p class="line up">${ic('trend')}<span>${back.again ? 'Today has your whole board.' : `Today asks <b>${E.tasksOn(S, t).length} of your easiest tasks</b>, a little lighter. The rest come back over the next few days.`}</span></p>` : ''}
     ${mend ? `<p class="line up">${ic('undo')}<span>Day ${dayNo(P, mend.day)} reached ${mend.done} of ${mend.of}. Do <b>${E.mendNeed(S, t)} of today’s ${E.tasksOn(S, t).length} tasks</b> and it counts as kept.</span></p>` : ''}
     ${!reset && !back && shortfall.length ? `<p class="line">${ic('calendar')}<span>${shortfall.length === 1 ? `Day ${dayNo(P, shortfall[0].day)} reached ${shortfall[0].done} of ${shortfall[0].of}.` : `${shortfall.length} days fell short of two tasks.`} Your best streak, ${plural(S.best, 'day')}, stays on your record.</span></p>` : ''}
+    ${rest.length ? `<p class="line up">${ic('bed')}<span>${rest.length === 1 ? `A rest day from your pack covered Day ${dayNo(P, rest[0].day)}.` : `${rest.length} rest days from your pack covered the days you missed.`} Your streak stands, and the road waited.</span></p>` : ''}
     ${!reset && esc_.length ? `<p class="line">${ic('eye')}<span>${esc_.length === 1 ? `<b>${esc(esc_[0].foe.name)}</b> got away.` : `${esc_.length} shadows got away.`}</span></p>` : ''}
     ${!reset && still ? `<p class="line">${ic('crown')}<span><b>${esc(still.foe.name)}</b> still stands. It asks ${Math.round(still.mark * 100)}% of the chapter now.</span></p>` : ''}
     ${season ? `<p class="line up">${ic('trophy')}<span>${E.monthName(season.id)} closed. You finished in <b>${esc(season.tier)}</b> with ${fmt(season.xp)} XP. A new season is open.</span></p>` : ''}
