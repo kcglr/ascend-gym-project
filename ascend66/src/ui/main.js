@@ -4,7 +4,12 @@ function afterSettle(ev) {
   if (!ev || !ev.length) return;
   // The window opens only for a real loss or news. A shadow that got away on a kept day is one quiet line.
   if (ev.some(e => ['missed', 'reset', 'pass', 'seasonEnd', 'hardExit', 'back'].includes(e.type))) showModal('away', { ev, enter: () => { if (ev.some(e => e.type === 'reset')) { sfx.bad(); buzz('fail'); } } });
-  else { const gone = ev.filter(e => e.type === 'escaped'); if (gone.length) toast(`${ic('eye')} ${gone.length === 1 ? `<b>${esc(gone[0].foe.name)}</b> got away yesterday.` : `${gone.length} shadows got away.`}`, '', 2200); }
+  else {
+    const gone = ev.filter(e => e.type === 'escaped'), st = ev.filter(e => e.type === 'stands').pop();
+    if (gone.length) toast(`${ic('eye')} ${gone.length === 1 ? `<b>${esc(gone[0].foe.name)}</b> got away yesterday.` : `${gone.length} shadows got away.`}`, '', 2200);
+    // A boss of the road that was tried and not beaten: it is still there, and it asks less.
+    if (st) toast(`${ic('crown')} <b>${esc(st.foe.name)}</b> still stands. It asks ${Math.round(st.mark * 100)}% now.`, '', 3600);
+  }
   // An arc that ended while the app was closed: the next one has begun. Its look back opens if it was not seen on the
   // last day, unless the last week went unplayed; then the keepsake waits on the Today page.
   const arcs = ev.filter(e => e.type === 'arc');
@@ -27,7 +32,7 @@ function tick() {
   const ev = E.settle(S, now());
   ui.seen = mark(); ui.day = 0; ui.filter = 'todo';
   commit();
-  if (!E.paused(S, now())) toast(`${ic('sun')} A new day. <b>Day ${dayNo(S.program, today())}</b>`, '', 3000);
+  if (!E.paused(S, now())) toast(`${ic('sun')} A new day. <b>${hereOf(today())}</b>`, '', 3000);
   afterSettle(ev);
 }
 

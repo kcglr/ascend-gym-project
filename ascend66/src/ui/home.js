@@ -18,6 +18,9 @@ function sayLine(day, t, n, done) {
   if (E.mendable(S, t)) { const need = E.mendNeed(S, t); return `<span class="mend">${ic('undo')}<b>${Math.min(done, need)} of ${need}</b></span> Do ${need} of today’s ${n} and yesterday counts again.`; }
   if (done >= n) return 'Board cleared. The next day starts at 4:00.';
   if (E.inBack(P, t) && !done) return `Welcome back${S.name && S.name !== 'Player' && !S.sample ? ', ' + esc(S.name) : ''}. A lighter board today, and a little more each day until it is whole.`;
+  // At a boss's place the day is a try: that is the one thing to say before the first task.
+  const w = P.char ? placeOf(t) : null;
+  if (!done && w && w.road && w.atBoss && !w.end) return hello() + `${esc(w.boss.name)} stands here. Two tasks today is a try.`;
   if (!done) return hello() + (day === 1 && (P.arc || 1) === 1 ? 'Day 1 is light on purpose. Start with the easiest one.' : P.hold ? `Two done keeps the streak.${restLeft(t) ? ' This week’s free rest day is still unused.' : ''}` : 'Start with the easiest one. Two done keeps the streak.');
   if (done === 1 && n > 1) return 'One down. One more locks in the streak.';
   return `Streak is safe. ${n - done} to go for a clean board.`;
@@ -68,7 +71,7 @@ function rail(t) {
   const P = S.program, b = P.char ? E.battle(S, t) : null, c = E.card(S, now(), false);
   const foe = b ? `<button class="tile foe${b.won ? ' won' : ''}${b.foe.boss ? ' boss' : ''}" data-act="page:hero" data-key="tile-foe">${foeArt(b.foe, 'mini')}<span><small>${b.foe.boss ? `Boss<i> ${b.foe.n} of ${D.BOSSES.length}</i>` : '<i>Today’s </i>shadow'}</small><b>${esc(b.foe.name)}</b>${b.won ? `<em>${ic('check')}Defeated</em>` : `<span class="hp">${meter(b.hp / 100)}<i>${b.hp} HP</i></span>`}</span></button>` : '';
   const card = `<button class="tile card${c.drawn ? ' drawn r-' + c.rarity.id : ''}" data-act="card" data-key="tile-card"><i class="cardback">${c.drawn ? ic(STAT[c.quote.s].icon) : ic('cards')}</i><span><small>Card<i> of the day</i></small><b>${c.drawn ? esc(c.rarity.name) + ' · ' + STAT[c.quote.s].name : 'Tap to draw'}</b><em class="q"><span>${c.drawn ? esc(c.quote.who) : 'Some are rare<i>.</i>'}</span></em></span></button>`;
-  return `<div class="rail${b ? '' : ' one'}">${foe}${card}</div>`;
+  return `<div class="rail${b ? '' : ' one'}">${foe}${card}${roadStrip(t)}</div>`;
 }
 
 // Each stat's colour for small text and marks on the plum ground (Strength's red and Wisdom's violet are lifted).
@@ -85,7 +88,7 @@ const dialAt = (th, k) => [DIAL.cx + DIAL.rx * k * Math.cos(th), DIAL.cy - DIAL.
 // The angle of each day's tick, pi (left) to 0 (right), with a small gap after every seventh day, as the weeks have.
 function dialAngles(n, hold) { const pos = i => (hold ? i : i + Math.floor(i / 7) * .7), total = pos(n - 1) + 1; return Array.from({ length: n }, (_, i) => Math.PI * (1 - (pos(i) + .5) / total)); }
 function dial(day, t, still) {
-  const P = S.program, [a, b] = stripRange(P, day), hold = !!P.hold, th = dialAngles(b - a + 1, hold), f = n => n.toFixed(1), G = DIAL;
+  const P = S.program, [a, b] = stripRange(P, day), hold = !!P.hold, th = dialAngles(b - a + 1, hold), f = n => n.toFixed(1), G = DIAL, here = placeOf(day);
   let ticks = '', lit = '';
   for (let d = a; d <= b; d++) {
     const c = tickOf(d, t), at = th[d - a];
@@ -112,7 +115,7 @@ function dial(day, t, still) {
       <rect class="hz" x="10" y="${G.cy + 2}" width="380" height="1.2" fill="url(#dl-hz)"/>
       ${still ? '' : `<path class="hit" data-act="strip" d="M${f(l[0])} ${f(l[1])}A${G.rx} ${G.ry} 0 0 1 ${f(r[0])} ${f(r[1])}"/>`}
     </svg>
-    <h1 class="day"><span>Day</span> <b data-roll="${dayNo(P, day)}" data-keep>${dayNo(P, day)}</b> <em>${P.hold ? 'Hold' : `${(P.arc || 1) > 1 ? `Arc ${P.arc} · ` : ''}${weekOf(P, day)}`}</em></h1>
+    <h1 class="day"><span>${here.road ? 'Step' : 'Day'}</span> <b data-roll="${here.road ? here.step : dayNo(P, day)}" data-keep>${here.road ? here.step : dayNo(P, day)}</b> <em>${P.hold ? 'Hold' : `${(P.arc || 1) > 1 ? `Arc ${P.arc} · ` : ''}${stageOf(day)}`}</em></h1>
   </div>`;
 }
 // The first time Today is seen on a new day, the sun comes up the curve from the left horizon to today's tick and the days
@@ -169,7 +172,7 @@ TABS.home = () => {
     ${S.settings.shift ? `<button class="banner" data-act="lab:0" data-key="labbar">${ic('hourglass')}<span><b>The clock is ${plural(Math.round(S.settings.shift / E.DAY), 'day')} ahead.</b> Going back undoes the skip.</span><em>Real time ${ic('right')}</em></button>` : ''}
     <header class="hd">
       <div class="chips">
-        <span class="when">Week ${Math.ceil(dayNo(P, day) / 7)} · <b><span class="lg">${WDL[wd]}</span><span class="sm">${WD[wd]}</span></b></span>
+        <span class="when">${E.onRoad(P) ? 'Day ' + dayNo(P, day) : 'Week ' + Math.ceil(dayNo(P, day) / 7)} · <b><span class="lg">${WDL[wd]}</span><span class="sm">${WD[wd]}</span></b></span>
         ${P.hard ? `<span class="chip hard" role="img" aria-label="Hard Mode">${ic('skull')}<span>Hard</span></span>` : ''}
         <i class="sp"></i>
         <div class="arrows"><button class="key sq" data-act="day:-1" aria-label="Previous day"${day <= 1 ? ' disabled' : ''}>${ic('left')}</button><button class="key sq" data-act="day:1" aria-label="Next day"${day >= P.len ? ' disabled' : ''}>${ic('right')}</button></div>
@@ -400,7 +403,7 @@ SHEETS.task = p => {
     </section>
     <section class="whys">
       ${why ? `<p class="whytext">${esc(why)}</p>` : ''}
-      <div class="feeds">${st.map(k => `<span class="chip h-${STAT[k].hue}">${ic(STAT[k].icon)}${STAT[k].name}</span>`).join('')}${tk.from != null && tk.to !== tk.from ? `<span class="chip">${ic('trend')}${lastWeek()}: ${esc(E.title(tk, S.program.len))}</span>` : ''}</div>
+      <div class="feeds">${st.map(k => `<span class="chip h-${STAT[k].hue}">${ic(STAT[k].icon)}${STAT[k].name}</span>`).join('')}${tk.from != null && tk.to !== tk.from ? `<span class="chip">${ic('trend')}${lastChapter()}: ${esc(E.topTitle(tk))}</span>` : ''}</div>
       <label class="mine">${ic('feather')}<input class="field" data-in="mine" data-id="${tk.id}" maxlength="${E.MY_LEN}" placeholder="Your own reason for it" value="${esc(tk.my || '')}" aria-label="Your own reason for this task"></label>
     </section>
     ${live ? `<div class="row">${s.st === 'todo' ? `<button class="key gh" data-act="skip:${tk.id}">${ic('ban')}Skip today</button>` : s.st === 'skip' ? `<button class="key gh" data-act="unskip:${tk.id}">${ic('undo')}Put back</button>` : ''}${E.canEdit(S) ? `<button class="key gh" data-act="sheet:edit:${tk.id}">${ic('edit')}Edit</button>` : `<span class="locked">${ic('lock')}Hard Mode: no edits</span>`}</div>` : ''}
@@ -453,7 +456,7 @@ SHEETS.add = p => {
     <div class="fl">Which stat does it build?<div class="pickn">${D.STATS.map(s => `<button class="h-${s.hue}${c.stat === s.id ? ' on' : ''}" data-act="cSet:stat:${s.id}">${ic(s.icon)}${s.short}</button>`).join('')}</div></div>
     <div class="fl">Its painting<div class="pkrow">${statArt(c.stat).map(a => `<button class="pkt${a === c.art ? ' on' : ''}" data-act="cSet:art:${a}" aria-pressed="${a === c.art}" aria-label="${esc(artName(a))}">${pic(a, '', .8, true)}</button>`).join('')}</div></div>
     <button class="key or big" data-act="cAdd"${c.title.trim() ? '' : ' disabled'}>Add it to today</button></div>`;
-  return `<div class="sh-body"><h2 class="sh-h">Add a task</h2><p class="sub">It joins the program today and climbs its own ladder to ${lastWeek()}.</p>
+  return `<div class="sh-body"><h2 class="sh-h">Add a task</h2><p class="sub">It joins the program today and climbs its own ladder to ${lastChapter()}.</p>
     <button class="rowbtn" data-act="sheet:add:custom">${ic('edit')}<span><b>Write your own</b><small>Any habit, any goal.</small></span>${ic('right')}</button>
     <div class="hgrid">${free.map(id => { const h = D.HABITS[id], t = E.makeTask(id, S.quiz, S.quiz ? S.quiz.pace : 1, false); return `<button class="htile" data-act="addHabit:${id}">${pic(h.art, '', .8, true)}<i class="shade"></i><b>${h.name}</b><small>${esc(E.title(t, Math.min(today(), S.program.len)))} · ${E.freqText(t)}</small></button>`; }).join('')}</div>
     ${free.length ? '' : '<p class="sub">Every built-in habit is already in your program.</p>'}</div>`;
@@ -478,7 +481,7 @@ SHEETS.edit = p => {
     <div class="fl">How often?<div class="pickn">${[1, 2, 3, 4, 5, 6, 7].map(n => `<button class="${tk.freq === n ? 'on' : ''}" data-act="eSet:${tk.id}:freq:${n}">${n === 7 ? 'Daily' : n + '×'}</button>`).join('')}</div></div>
     ${tk.freq < 7 ? `<div class="fl">On which days?<div class="pickn days">${[1, 2, 3, 4, 5, 6, 0].map(d => `<button class="${tk.days.includes(d) ? 'on' : ''}" data-act="eDay:${tk.id}:${d}">${WD[d]}</button>`).join('')}</div></div>` : ''}
     <div class="fl">How hard is it?<div class="pick2 three">${[1, 2, 3].map(n => `<button class="${tk.diff === n ? 'on' : ''}" data-act="eSet:${tk.id}:diff:${n}">${E.DIFF[n]} <small>+${E.XP[n]} XP</small></button>`).join('')}</div></div>
-    ${goals.length ? `<div class="fl">Where should it end up in ${lastWeek()}?<div class="pickn">${goals.map(v => `<button class="${Math.abs(tk.to - v) < 1e-9 ? 'on' : ''}" data-act="eSet:${tk.id}:to:${v}">${E.num(v)} ${esc(h.unit)}</button>`).join('')}</div></div>` : ''}
+    ${goals.length ? `<div class="fl">Where should it end up in ${lastChapter()}?<div class="pickn">${goals.map(v => `<button class="${Math.abs(tk.to - v) < 1e-9 ? 'on' : ''}" data-act="eSet:${tk.id}:to:${v}">${E.num(v)} ${esc(h.unit)}</button>`).join('')}</div></div>` : ''}
     <button class="key gh big danger" data-act="eDrop:${tk.id}">${ic('trash')}Remove from the program</button>
     <button class="key cr big" data-act="closeSheet" data-l10n-as="close">Done</button></div>`;
 };
@@ -589,7 +592,7 @@ PAGES.deck = () => {
 // tally counts once it can be seen, and a last tap when the XP has counted up (celebrate in look.js times the taps).
 MODALS.clear = m => `<div class="mbox clear">
   <p class="pill">${ic('check')} Every task done</p>
-  <h2 class="stamp">Day ${dayNo(S.program, Math.min(today(), S.program.len))}<br><em>cleared</em></h2>
+  <h2 class="stamp">${hereOf(Math.min(today(), S.program.len))}<br><em>cleared</em></h2>
   <div class="tally"><div><b data-roll="${m.xp}" data-from="0" data-delay="420" data-keep>0</b><span>XP today</span></div><div class="fire"><b data-roll="${m.streak}" data-from="0" data-delay="420" data-keep>0</b><span>day streak</span></div><div><b>${E.level(S.xp).n}</b><span>level</span></div></div>
   ${m.level ? `<p class="line up">${ic('bolt')}<span>Level up. You are now <b>level ${m.level}</b>.</span></p>` : ''}
   ${m.mile ? `<p class="line up">${ic('flame')}<span><b>${m.mile.n} days</b> in a row.${m.mile.xp ? ` +${m.mile.xp} XP.` : ''}</span></p>` : ''}
@@ -605,20 +608,21 @@ const stands = t => { const n = E.streak(S, t); return n > 0 ? `Your ${n}-day st
 // What happened on the days the app was not opened. It never says a streak was lost: it says what is kept and what
 // today asks. Hard Mode says what it costs.
 MODALS.away = m => {
-  const ev = m.ev, P = S.program, t = today(), missed = ev.filter(e => e.type === 'missed'), esc_ = ev.filter(e => e.type === 'escaped'), reset = ev.find(e => e.type === 'reset'), pass = ev.find(e => e.type === 'pass'), exit = ev.find(e => e.type === 'hardExit'), season = ev.find(e => e.type === 'seasonEnd'), back = ev.filter(e => e.type === 'back').pop();
+  const ev = m.ev, P = S.program, t = today(), road = E.onRoad(P), missed = ev.filter(e => e.type === 'missed'), esc_ = ev.filter(e => e.type === 'escaped'), still = ev.filter(e => e.type === 'stands').pop(), reset = ev.find(e => e.type === 'reset'), pass = ev.find(e => e.type === 'pass'), exit = ev.find(e => e.type === 'hardExit'), season = ev.find(e => e.type === 'seasonEnd'), back = ev.filter(e => e.type === 'back').pop();
   const mend = !reset && !back && E.mendable(S, t) ? missed.find(e => e.mend) : null, shortfall = missed.filter(e => e !== mend);
   const title = reset ? 'Back to Day 1' : back ? 'Welcome back' : mend ? 'Yesterday can still count' : missed.length ? (missed.length === 1 ? 'A day fell short' : missed.length + ' days fell short') : season ? 'The season closed' : 'A new day';
   const kept = `<div class="facts three"><div><b>${E.level(S.xp).n}</b><span>level</span></div><div><b>${S.best}</b><span>best streak</span></div><div><b>${Object.keys(S.ach).length}</b><span>achievements</span></div></div>`;
   return `<div class="mbox away"><p class="pill">${ic('clock')} While you were away</p><h2 class="mh">${title}</h2>
     ${reset ? `<p class="line bad">${ic('skull')}<span>Hard Mode: Day ${reset.day} did not reach two tasks and your pass was already used. The run starts again today. Your XP and level stay.</span></p>` : ''}
     ${pass && !reset ? `<p class="line">${ic('shield')}<span>Hard Mode: Day ${pass.day} fell short. Your one pass is now used.</span></p>` : ''}
-    ${back ? `${kept}<p class="line">${ic('calendar')}<span>${plural(back.away, 'day')} away are taken out of the arc. It goes on from <b>Day ${dayNo(P, back.day)}</b>, and everything you built is kept.</span></p>
+    ${back ? `${kept}<p class="line">${ic('calendar')}<span>${road ? `The road waited ${plural(back.away, 'day')} for you. You stand on <b>${hereOf(back.day)}</b>, and everything you built is kept.` : `${plural(back.away, 'day')} away are taken out of the arc. It goes on from <b>Day ${dayNo(P, back.day)}</b>, and everything you built is kept.`}</span></p>
       <p class="line up">${ic('trend')}<span>${back.again ? 'Today has your whole board.' : `Today asks <b>${E.tasksOn(S, t).length} of your easiest tasks</b>, a little lighter. The rest come back over the next few days.`}</span></p>` : ''}
     ${mend ? `<p class="line up">${ic('undo')}<span>Day ${dayNo(P, mend.day)} reached ${mend.done} of ${mend.of}. Do <b>${E.mendNeed(S, t)} of today’s ${E.tasksOn(S, t).length} tasks</b> and it counts as kept.</span></p>` : ''}
     ${!reset && !back && shortfall.length ? `<p class="line">${ic('calendar')}<span>${shortfall.length === 1 ? `Day ${dayNo(P, shortfall[0].day)} reached ${shortfall[0].done} of ${shortfall[0].of}.` : `${shortfall.length} days fell short of two tasks.`} Your best streak, ${plural(S.best, 'day')}, stays on your record.</span></p>` : ''}
     ${!reset && esc_.length ? `<p class="line">${ic('eye')}<span>${esc_.length === 1 ? `<b>${esc(esc_[0].foe.name)}</b> got away.` : `${esc_.length} shadows got away.`}</span></p>` : ''}
+    ${!reset && still ? `<p class="line">${ic('crown')}<span><b>${esc(still.foe.name)}</b> still stands. It asks ${Math.round(still.mark * 100)}% of the chapter now.</span></p>` : ''}
     ${season ? `<p class="line up">${ic('trophy')}<span>${E.monthName(season.id)} closed. You finished in <b>${esc(season.tier)}</b> with ${fmt(season.xp)} XP. A new season is open.</span></p>` : ''}
-    <p class="mtext small">${reset ? 'This is what you signed up for. Go again.' : back ? 'Two tasks today start the next streak.' : mend ? (E.streak(S, t) > 0 ? `Your ${E.streak(S, t)}-day streak holds until tonight. Mend yesterday and it goes on.` : stands(t)) : missed.length ? 'Today is a clean board. Two tasks today start the next streak.' : stands(t)}</p>
+    <p class="mtext small">${reset ? 'This is what you signed up for. Go again.' : back ? 'Two tasks today start the next streak.' : mend ? (E.streak(S, t) > 0 ? `Your ${E.streak(S, t)}-day streak holds until tonight. Mend yesterday and it goes on.` : stands(t)) : missed.length ? (road ? 'The road waited. Two tasks today are the next step.' : 'Today is a clean board. Two tasks today start the next streak.') : stands(t)}</p>
     ${exit ? `<button class="key gh big" data-act="leaveHard">Leave Hard Mode</button>` : ''}
     <button class="key or big" data-act="closeModal">${reset ? 'Start Day 1' : 'Back to it'}</button></div>`;
 };

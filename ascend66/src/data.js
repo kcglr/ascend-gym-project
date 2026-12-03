@@ -64,7 +64,7 @@ const D66 = (() => {
 
   // The opening questions. `a` is ordered from furthest from the goal to closest, so the index is a score 0..3.
   const QUIZ = [
-    { id: 'goal', q: 'What do you want most from these ten weeks?', sub: 'Pick the one that stings a little.', a: ['More energy', 'A stronger body', 'A calmer mind', 'Sharper focus', 'More self-belief'], free: 1 },
+    { id: 'goal', q: 'What do you want most from the road ahead?', sub: 'Pick the one that stings a little.', a: ['More energy', 'A stronger body', 'A calmer mind', 'Sharper focus', 'More self-belief'], free: 1 },
     { id: 'wake', q: 'When do you usually get up?', sub: 'On a normal day, not the best one.', a: ['After 10:00', 'Around 9:00', 'Around 7:30', 'Before 6:30'] },
     { id: 'water', q: 'How much water do you drink in a day?', sub: 'Coffee does not count. Sorry.', a: ['Under 1 L', 'About 1.5 L', 'About 2 L', '3 L or more'] },
     { id: 'move', q: 'How often do you move hard enough to sweat?', sub: 'Runs, lifting, sport, anything.', a: ['Almost never', 'Once a week', 'Two or three times', 'Four times or more'] },
@@ -214,7 +214,7 @@ const D66 = (() => {
   ].map((q, i) => Object.assign(q, { id: i }));
   const RARITY = [{ id: 'c', name: 'Common', odds: .58 }, { id: 'r', name: 'Rare', odds: .27 }, { id: 'e', name: 'Epic', odds: .11 }, { id: 'm', name: 'Mythic', odds: .04 }];
 
-  // Character Mode. Shadows are the habits you are leaving behind; a boss guards the end of each week.
+  // Character Mode. Shadows are the habits you are leaving behind; a boss guards the end of each chapter.
   const SHADOWS = [
     { id: 'snooze', name: 'Snooze Wraith', shape: 0, line: 'Feeds on five more minutes.' },
     { id: 'scroll', name: 'Scroll Leech', shape: 1, line: 'It only wants a quick look.' },

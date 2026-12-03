@@ -1,0 +1,100 @@
+/* ---------- the road: the chapter as a strip on Today, and the road's own page ---------- */
+/* The strip: a tile across both columns under the day's foe and card. Seven places on a line that is lit as far as the
+   player has come (--lit, 0 to 1), the last of them the boss's. */
+.tile.rd { grid-column: 1 / -1; grid-template-columns: minmax(0, 1fr); gap: 10px; min-height: 0; padding: 12px 12px 13px; border-color: rgba(var(--or2g), .42); background: radial-gradient(70% 170% at 100% 50%, rgba(var(--emb), .16), transparent 62%), var(--p1); }
+.tile.rd.atboss { border-color: rgba(var(--emb), .6); }
+.tile.rd .rd-top { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+.tile.rd .rd-top > span { display: grid; gap: 3px; min-width: 0; }
+.tile.rd .rd-top b { display: block; font: 800 14px/1.12 var(--disp); font-stretch: 92%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.tile.rd .rd-top em { display: inline-flex; align-items: center; gap: 2px; flex: none; overflow: visible; padding: 7px 8px 7px 11px; border-radius: 99px; background: var(--cream); font: 800 11.5px/1 var(--body); font-style: normal; color: var(--oncr); }
+.tile.rd .rd-top em .ic { width: 13px; height: 13px; stroke-width: 2.4; }
+.tile.rd .rline { position: relative; display: grid; grid-template-columns: repeat(7, 1fr); align-items: center; justify-items: center; min-height: 42px; }
+.tile.rd .rline::before, .tile.rd .rline::after { content: ""; position: absolute; left: 7.14%; top: 50%; height: 2.5px; margin-top: -1.25px; border-radius: 2px; }
+.tile.rd .rline::before { right: 7.14%; background: rgba(var(--inkr), .16); }
+.tile.rd .rline::after { width: calc(85.72% * var(--lit, 0)); background: linear-gradient(90deg, var(--sh1), var(--sh2)); box-shadow: 0 0 8px rgba(var(--org), .6); }
+.sn { position: relative; z-index: 1; display: grid; place-items: center; width: 30px; height: 30px; border-radius: 50%; background: var(--p2); border: 1.5px solid var(--line2); color: var(--dim); }
+.sn .ic { width: 15px; height: 15px; }
+.sn.done { border-color: var(--or); color: var(--or2); background: color-mix(in srgb, var(--or) 16%, var(--p1)); }
+.sn.now { width: 38px; height: 38px; border-color: var(--cream); color: var(--ink); background: color-mix(in srgb, var(--or) 28%, var(--p2)); box-shadow: 0 0 0 4px rgba(var(--org), .2), 0 0 18px rgba(var(--org), .6); }
+.sn.now .ic { width: 19px; height: 19px; }
+.sn.boss { width: 40px; height: 40px; overflow: hidden; border: 1.5px solid rgba(var(--emb), .8); box-shadow: 0 0 14px rgba(var(--emb), .4); }
+.sn.boss .pic { position: absolute; inset: 0; width: 100%; height: 100%; }
+.sn.boss.now { width: 46px; height: 46px; border-color: var(--cream); box-shadow: 0 0 0 4px rgba(var(--emb), .26), 0 0 22px rgba(var(--emb), .8); }
+.sn.boss.done .pic { opacity: .4; filter: grayscale(1); }
+.sn.end { width: 36px; height: 36px; border-color: rgba(var(--or2g), .6); color: var(--or2); }
+
+/* The page. */
+.pbody.road { gap: 12px; }
+.rhead { display: flex; justify-content: space-between; align-items: end; gap: 10px; margin: 0 2px; }
+.rhead h2 { min-width: 0; font: 900 27px/.95 var(--disp); font-stretch: 70%; text-transform: uppercase; overflow-wrap: anywhere; }
+.rhead h2 small { display: block; margin-bottom: 6px; font: 700 11px/1 var(--mono); letter-spacing: .1em; color: var(--or2); }
+.rhead p { flex: none; font: 600 12px/1.3 var(--body); color: var(--mut); text-align: right; white-space: nowrap; }
+.rhead p b { display: block; font: 900 20px/1 var(--disp); color: var(--ink); }
+/* The map: a band from edge to edge, 390 by 190 in its own units, so that everything on it keeps its place at any width. */
+.rband { position: relative; aspect-ratio: 390 / 190; margin: 0 calc(0px - var(--edge-r)) 0 calc(0px - var(--edge-l)); overflow: hidden; isolation: isolate; background: var(--p1); border-block: 1px solid rgba(var(--emb), .34); }
+.rband > svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+.rsky { position: absolute; inset: 0; z-index: -1; opacity: .62; -webkit-mask-image: linear-gradient(90deg, transparent 8%, #000 86%); mask-image: linear-gradient(90deg, transparent 8%, #000 86%); }
+.rsky .pic { position: absolute; inset: 0; background-size: 160% auto; background-position: 60% 6%; background-repeat: no-repeat; }
+.rband::before { content: ""; position: absolute; inset: 0; z-index: -1; background: radial-gradient(46% 70% at 87% 49%, rgba(var(--emb), .5), transparent 72%); }
+.rband::after { content: ""; position: absolute; inset: 0; z-index: -1; background: linear-gradient(180deg, rgba(var(--bgr), .5), transparent 22%, transparent 78%, rgba(var(--bgr), .55)); }
+.rband .rays path { stroke: var(--sh1); stroke-width: 1.6; stroke-linecap: round; opacity: .6; fill: none; }
+.rband .e { fill: none; stroke-linecap: round; }
+.rband .e.ahead { stroke: rgba(var(--inkr), .3); stroke-width: 2; stroke-dasharray: 1 7; }
+.rband .e.taken { stroke: url(#rd-way); stroke-width: 4; filter: drop-shadow(0 0 5px rgba(var(--org), .7)); }
+.nd, .endnd { position: absolute; display: grid; place-items: center; width: 36px; height: 36px; translate: -50% -50%; border-radius: 50%; background: var(--p2); border: 1.5px solid var(--line2); color: var(--mut); box-shadow: 0 6px 14px rgba(0, 0, 0, .35); }
+.nd .ic, .endnd .ic { width: 18px; height: 18px; }
+.nd > b { font: 800 13px/1 var(--disp); }
+.nd.done { background: color-mix(in srgb, var(--or) 16%, var(--p1)); border-color: var(--or); color: var(--or2); box-shadow: 0 0 12px rgba(var(--org), .35); }
+.nd.now, .endnd.now { width: 48px; height: 48px; border: 2.5px solid transparent; color: var(--onac); background: linear-gradient(var(--sh1), var(--sh2)) padding-box, linear-gradient(120deg, #fff, var(--sh1)) border-box; box-shadow: 0 0 0 6px rgba(var(--org), .22), 0 0 30px rgba(var(--org), .75); }
+.nd.now .ic, .endnd.now .ic { width: 24px; height: 24px; stroke-width: 2.1; }
+.endnd { width: 60px; height: 60px; border-color: rgba(var(--emb), .9); color: var(--or2); box-shadow: 0 0 0 5px rgba(var(--emb), .18), 0 0 36px rgba(var(--emb), .6); }
+.endnd .ic { width: 26px; height: 26px; }
+small.you { padding: 3px 6px; border-radius: 6px; background: var(--cream); color: var(--oncr); font: 800 9px/1.1 var(--body); letter-spacing: .08em; text-transform: uppercase; white-space: nowrap; }
+.nd small.you { position: absolute; top: 100%; left: 50%; translate: -50% 0; margin-top: 9px; }
+.bossnd { position: absolute; left: 86.67%; top: 48.42%; width: 21.5%; aspect-ratio: 1; translate: -50% -50%; border-radius: 50%; overflow: hidden; border: 2px solid rgba(var(--emb), .9); box-shadow: 0 0 0 5px rgba(var(--emb), .18), 0 0 44px rgba(var(--emb), .7), 0 12px 24px rgba(0, 0, 0, .5); }
+.bossnd .pic { position: absolute; inset: 0; width: 100%; height: 100%; }
+.bossnd.now { border-color: var(--cream); box-shadow: 0 0 0 6px rgba(var(--emb), .3), 0 0 54px rgba(var(--emb), .9), 0 12px 24px rgba(0, 0, 0, .5); }
+.bossnd.done .pic { opacity: .38; filter: grayscale(1); }
+.bosslab { position: absolute; display: grid; justify-items: center; gap: 5px; translate: -50% 0; }
+.bosslab small:not(.you) { display: inline-flex; align-items: center; gap: 5px; padding: 5px 9px; border-radius: 99px; background: color-mix(in srgb, rgb(var(--emb)) 16%, var(--p1)); border: 1px solid rgba(var(--emb), .8); font: 700 9.5px/1 var(--mono); letter-spacing: .1em; text-transform: uppercase; color: var(--or2); white-space: nowrap; box-shadow: 0 4px 12px rgba(0, 0, 0, .5); }
+.bosslab small .ic { width: 12px; height: 12px; }
+/* Without Character Mode the label is longer than a boss's: it keeps to the band's right edge in any language. */
+.bosslab.endlab { left: auto !important; right: 8px; translate: none; justify-items: end; }
+
+.pl-ico { display: grid; place-items: center; width: 46px; height: 46px; border-radius: 12px; border: 1px solid rgba(var(--or2g), .5); background: radial-gradient(90% 90% at 50% 14%, rgba(var(--org), .34), rgba(var(--p3r), .7)); color: var(--or2); box-shadow: 0 0 16px rgba(var(--org), .22); }
+.pl-ico .ic { width: 25px; height: 25px; }
+.nowrow { display: grid; grid-template-columns: 46px minmax(0, 1fr); gap: 12px; align-items: center; }
+.nowrow b { display: block; font: 800 16px/1.1 var(--disp); }
+.nowrow p { margin-top: 3px; font-size: 13px; line-height: 1.4; color: var(--mut); }
+/* What a boss asks, line by line: a mark, the words, how far it is, and under them a bar where one fits. */
+.term { display: grid; grid-template-columns: 26px minmax(0, 1fr) auto; align-items: center; gap: 4px 10px; padding: 11px 0; border-top: 1px solid var(--line); }
+.lab + .term { border-top: 0; padding-top: 0; }
+.term > .ic { width: 22px; height: 22px; color: var(--dim); }
+.term.ok > .ic { color: var(--gr); }
+.term.tired > .ic { color: var(--or2); }
+.term b { display: block; font: 700 14.5px/1.25 var(--body); }
+.term small { display: block; margin-top: 2px; font: 500 12px/1.3 var(--body); color: var(--mut); }
+.term > em { font: 900 17px/1 var(--disp); font-style: normal; font-variant-numeric: tabular-nums; color: var(--or2); white-space: nowrap; }
+.term.ok > em { color: var(--gr); }
+.term .bar { grid-column: 2 / -1; height: 6px; border-radius: 6px; background: rgba(var(--inkr), .1); overflow: hidden; }
+.term .bar i { display: block; height: 100%; border-radius: inherit; background: var(--sheen); }
+.stands { display: grid; grid-template-columns: 22px minmax(0, 1fr); gap: 10px; align-items: start; padding: 12px 0 14px; border-top: 1px solid var(--line); font-size: 13.5px; line-height: 1.45; color: var(--mut); }
+.stands .ic { width: 20px; height: 20px; margin-top: 1px; color: var(--or2); }
+.stands b { color: var(--ink); }
+.pbody.road .facts div { background: var(--p2); }
+.pbody.road .facts b { font-size: 17px; }
+/* A goal and what it becomes when the chapter ends. */
+.uprow { display: grid; grid-template-columns: 20px minmax(0, 1fr) 14px minmax(0, 1fr); align-items: center; gap: 8px; padding: 10px 0; border-top: 1px solid var(--line); font-size: 13.5px; line-height: 1.25; }
+.lab + .uprow { border-top: 0; padding-top: 0; }
+.uprow > .ic { width: 18px; height: 18px; color: var(--mut); }
+.uprow > .ic:nth-of-type(2) { width: 14px; height: 14px; color: var(--dim); }
+.uprow b { font-weight: 600; color: var(--mut); }
+.uprow b.to { color: var(--ink); font-weight: 700; }
+.uprow + .fine, .panel > .fine + .fine { margin-top: 10px; }
+/* The ten chapters, one mark each. */
+.chs { display: grid; grid-template-columns: repeat(10, 1fr); gap: 5px; }
+.ch { display: grid; place-items: center; aspect-ratio: 1; border-radius: 9px; background: var(--p2); border: 1px solid var(--line); font: 800 12px/1 var(--disp); font-style: normal; color: var(--dim); }
+.ch .ic { width: 14px; height: 14px; stroke-width: 2.4; }
+.ch.won { border-color: rgba(var(--or2g), .5); color: var(--or2); background: color-mix(in srgb, var(--or) 14%, var(--p1)); }
+.ch.lost { color: var(--dim); border-style: dashed; }
+.ch.cur { border-color: var(--cream); color: var(--ink); box-shadow: 0 0 12px rgba(var(--org), .45); }

@@ -184,7 +184,7 @@ function dataTexts() {
         await s.act('sheet:streak'); await look('streak'); await s.shut();
         await s.act('sheet:add'); await look('add'); await s.act('sheet:add:custom'); await look('own task'); await s.shut();
         await s.act('card', 1600); await s.rest(700); await look('card'); await s.shut();
-        for (const p of ['hero', 'rating', 'ach']) { await s.act('page:' + p); await look(p); await s.back(); }
+        for (const p of ['hero', 'road', 'rating', 'ach']) { await s.act('page:' + p); await look(p); await s.back(); }
         await s.act('page:settings'); await look('settings');
         for (const p of ['profile', 'tasks', 'voice', 'lang']) { await s.act('page:' + p); await look(p); await s.back(); }
         await s.back();

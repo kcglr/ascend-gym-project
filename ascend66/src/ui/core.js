@@ -67,6 +67,7 @@ const ICONS = {
   info: '<circle cx="12" cy="12" r="8.500"/><path d="M12 11v5.500M12 7.500v.5"/>',
   medal: '<circle cx="12" cy="14.500" r="5.500"/><path d="M8.500 9.500L6 3h4l2 4 2-4h4l-2.500 6.500"/>',
   crown: '<path d="M4 18.500h16M4.500 15.500L3 7l5 3.500L12 5l4 5.500L21 7l-1.500 8.500z"/>',
+  shade: '<path d="M12 3.200c-3.900 0-6.400 2.900-6.400 6.900V20l2.100-1.700L9.900 20l2.100-1.700 2.100 1.700 2.200-1.700 2.100 1.700v-9.900c0-4-2.500-6.900-6.400-6.900z"/><path d="M9.600 10.600h.01M14.400 10.600h.01"/>',
   star: '<path d="M12 3.500l2.600 5.400 5.900.8-4.300 4.100 1 5.900L12 16.900l-5.200 2.800 1-5.900-4.300-4.100 5.900-.8z"/>',
   flag: '<path d="M5.500 21V4M5.500 4.500h12l-2.500 4 2.500 4h-12"/>',
   send: '<path d="M21 3L10 14M21 3l-7 18-4-7-7-4z"/>',
@@ -125,9 +126,15 @@ const realSave = () => (S && S.settings.shift && labSave.peek()) || S;
 const backupText = () => { const r = realSave(); return JSON.stringify(E.backup(r, Date.now() + (r.settings.shift || 0))); };
 const now = () => Date.now() + ((S && S.settings && S.settings.shift) || 0);
 const today = () => (S && S.program ? clamp(E.today(S, now()), 1, S.program.len + 1) : 0);
-// An arc is counted in weeks, never in a total of days: "Week 2 of 10". `lastWeek` names the week every goal ends up in.
-const weekOf = (P, day) => { const w = E.place(P, clamp(day, 1, P.len)); return `Week ${w.week} of ${w.weeks}`; };
+// Where a day stands, in the program's own words. On a road: "Step 13" (`hereOf`) of "Chapter 2 of 10" (`stageOf`); a
+// day still to come stands where the road would be if every day until then were kept. In a Hold, which has no road:
+// "Day 84" of "Week 2 of 10". `lastChapter` names the chapter every goal ends up in. `lastWeek` is the rating's own name
+// for where a program can take it, and stays as it is.
+const placeOf = day => { const P = S.program, t = Math.min(today(), P.len); return E.place(S, clamp(day, 1, P.len), t); };
+const stageOf = day => { const w = placeOf(day); return w.road ? `Chapter ${w.chapter} of ${w.chapters}` : `Week ${w.week} of ${w.weeks}`; };
+const hereOf = day => { const w = placeOf(day); return w.road ? `Step ${w.step}` : `Day ${dayNo(S.program, day)}`; };
 const lastWeek = () => 'Week ' + E.WEEKS;
+const lastChapter = () => 'Chapter ' + E.CHAPTERS;
 // Journal photos are too big for the save itself. They live in the browser's own small database, one per day.
 const photos = (() => {
   const mem = new Map();

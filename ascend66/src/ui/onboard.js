@@ -46,8 +46,8 @@ OB.welcome = () => `<section class="ob ob-welcome" data-key="ob-welcome">
   <i class="ob-art" style="background-image:url(${art('hero')})"></i><i class="ob-shade"></i><i class="embers"></i>
   <div class="ob-brand">${logo()}<span>Better by <b>Day</b></span></div>
   <div class="ob-copy">
-    <p class="eyebrow">A ten-week program</p>
-    <h1 class="poster">Ten weeks. Ten bosses.<br><em>One new baseline.</em></h1>
+    <p class="eyebrow">A road with no deadline</p>
+    <h1 class="poster">Ten chapters. Ten bosses.<br><em>One new baseline.</em></h1>
     <p class="lead">Your habits become daily quests. Clear them to earn XP, hold your streak and watch five stats climb.</p>
     <button class="key or big" data-act="obStart">Begin ${ic('right')}</button>
     <button class="link" data-act="obSample">${ic('eye')} Look around first with a sample Day 14</button>
@@ -62,7 +62,7 @@ OB.name = o => `<section class="ob ob-name" data-key="ob-name">
     <h1 class="h-q">What should we call you?</h1>
     <p class="lead">It shows on your league row and on the code you share with friends. A first name or a nickname is plenty.</p>
     <input class="field big" id="ob-name" data-in="obName" data-enter="obNext" maxlength="20" placeholder="Your name" value="${esc(o.name)}" autocomplete="given-name" autocapitalize="words" enterkeyhint="next">
-    <p class="why">${ic('info')}<span><b>Why ten weeks?</b> Researchers at University College London advise expecting a new daily habit to take around ten weeks to become automatic. People differ a lot, and one missed day does not undo it.</span></p>
+    <p class="why">${ic('info')}<span><b>How long does it take?</b> Researchers at University College London advise expecting a new daily habit to take around ten weeks to become automatic. People differ a lot. Keep every day and the road is ten weeks long. Miss a day and the road waits.</span></p>
   </div>
   <div class="ob-foot"><button class="key or big" data-act="obNext"${o.name.trim() ? '' : ' disabled'}>Continue ${ic('right')}</button></div>
 </section>`;
@@ -79,7 +79,7 @@ OB.quiz = o => {
 </section>`;
 };
 
-const SCAN = ['Mornings and sleep', 'Body and energy', 'Attention and screens', 'Follow-through', 'Building your ten-week ladder'];
+const SCAN = ['Mornings and sleep', 'Body and energy', 'Attention and screens', 'Follow-through', 'Laying out your road'];
 OB.scan = o => `<section class="ob ob-scan" data-key="ob-scan">
   <div class="ob-body mid">
     <div class="scan-ring"><i></i><i></i>${logo()}</div>
@@ -122,8 +122,8 @@ OB.pick = o => {
   <div class="ob-body">
     <p class="eyebrow">Your program</p>
     <h1 class="h-q">Pick your quests</h1>
-    <p class="lead">The ones your answers point at are already ticked. Change anything you like. What you see on each one is where it ends up in ${lastWeek()}.</p>
-    <button class="herocard${o.hero ? ' on' : ''}" data-act="obHero" aria-pressed="${o.hero}">${pic('strength', '', 1)}<i class="shade"></i><i class="tick">${ic('check')}</i><span class="tag hot">Classic</span><b>Hero routine</b><small>100 push-ups, 100 sit-ups, 100 squats and a 5 km run. Every day, by ${lastWeek()}.</small></button>
+    <p class="lead">The ones your answers point at are already ticked. Change anything you like. What you see on each one is where it ends up in ${lastChapter()}.</p>
+    <button class="herocard${o.hero ? ' on' : ''}" data-act="obHero" aria-pressed="${o.hero}">${pic('strength', '', 1)}<i class="shade"></i><i class="tick">${ic('check')}</i><span class="tag hot">Classic</span><b>Hero routine</b><small>100 push-ups, 100 sit-ups, 100 squats and a 5 km run. Every day, by ${lastChapter()}.</small></button>
     <div class="hgrid">${PICK_ORDER.map(tile).join('')}</div>
   </div>
   <div class="ob-foot"><p class="count"><b>${n}</b> quest${n === 1 ? '' : 's'} · ${n < 3 ? 'pick at least 3' : n > 10 ? '10 at most' : 'Day 1 opens with ' + Math.min(3, n)}</p><button class="key or big" data-act="obNext"${n < 3 || n > 10 ? ' disabled' : ''}>Continue ${ic('right')}</button></div>
@@ -134,7 +134,7 @@ OB.modes = o => `<section class="ob ob-modes" data-key="ob-modes">
   <div class="ob-body">
     <p class="eyebrow">Last step</p>
     <h1 class="h-q">How do you want to play?</h1>
-    <button class="mode${o.char ? ' on' : ''}" data-act="obMode:char" aria-pressed="${o.char}">${cover('boss')}<i class="shade"></i><span class="sw"><i></i></span><b>Character Mode</b><p>Every day a shadow of an old habit shows up. Your tasks are the hits. Do three quarters of the day and it falls. A boss waits at the end of each week, and what they drop is yours to wear.</p></button>
+    <button class="mode${o.char ? ' on' : ''}" data-act="obMode:char" aria-pressed="${o.char}">${cover('boss')}<i class="shade"></i><span class="sw"><i></i></span><b>Character Mode</b><p>Every day a shadow of an old habit shows up. Your tasks are the hits. Do three quarters of the day and it falls. A boss waits at the end of each chapter, and what they drop is yours to wear.</p></button>
     <button class="mode hard${o.hard ? ' on' : ''}" data-act="obMode:hard" aria-pressed="${o.hard}"><span class="sw"><i></i></span><b>${ic('skull')} Hard Mode</b><ul><li>Miss a day and the run starts over at Day 1.</li><li>You get one pass. It is used on your first miss. No pauses, and no mending a missed day.</li><li>The program cannot be edited once it starts.</li><li>Skipping a task costs 10 XP.</li><li>It cannot be switched off.</li></ul></button>
     <p class="why">${ic('clock')}<span>A new day starts at <b>4:00 in the morning</b>. Two tasks a day keep the streak alive. A missed day can be mended the next day, and the program can be paused when life gets in the way.</span></p>
   </div>
@@ -267,6 +267,6 @@ MODALS.start = () => `<div class="mbox start">
   <p class="pill">${ic('flag')} The program has started</p>
   <h2 class="stamp">Day 1</h2>
   <p class="mtext">Today is light on purpose: ${Math.min(3, E.tasksOn(S, 1).length)} quests. One more opens each day until the whole program is in play.</p>
-  <ul class="rules"><li>${ic('flame')}<span><b>Two tasks</b> a day keep your streak alive.</span></li>${S.program.late ? `<li>${ic('moon')}<span>Starting in the evening? <b>Tonight counts</b> if you do two, and cannot be missed if you don't.</span></li>` : ''}<li>${ic('trend')}<span>Goals step up <b>once a week</b>, for ten weeks.</span></li><li>${ic('clock')}<span>A new day starts at <b>4:00</b>.</span></li></ul>
+  <ul class="rules"><li>${ic('flame')}<span><b>Two tasks</b> a day keep your streak alive.</span></li>${S.program.late ? `<li>${ic('moon')}<span>Starting in the evening? <b>Tonight counts</b> if you do two, and cannot be missed if you don't.</span></li>` : ''}<li>${ic('flag')}<span><b>A kept day is a step.</b> Miss one and the road waits.</span></li><li>${ic('trend')}<span>Goals step up <b>each time ${S.program.char ? 'a boss falls' : 'a chapter ends'}</b>.</span></li><li>${ic('clock')}<span>A new day starts at <b>4:00</b>.</span></li></ul>
   <button class="key or big" data-act="closeModal">Let’s go</button>
 </div>`;

@@ -64,7 +64,7 @@ acts.oathGo = () => {
 };
 acts.lgView = (t, v) => { if (ui.lg === v) return; ui.lg = v; sfx.tap(); render(); };
 acts.codeCopy = () => copyText(E.myCode(S, now()), 'Code copied. Send it to a friend.');
-acts.codeShare = () => shareText(L10N.s(`I am ${S.program.hold ? 'on Day ' + dayNo(S.program, Math.min(today(), S.program.len)) : 'in ' + weekOf(S.program, today()).toLowerCase()} in Better by Day. Add me with this code:`) + '\n' + E.myCode(S, now()));
+acts.codeShare = () => shareText(L10N.s(`I am ${S.program.hold ? 'on Day ' + dayNo(S.program, Math.min(today(), S.program.len)) : 'in ' + stageOf(today()).toLowerCase()} in Better by Day. Add me with this code:`) + '\n' + E.myCode(S, now()));
 acts.friendAdd = () => {
   const f = $('#fcode'); if (!f) return;
   const r = E.addFriend(S, f.value, now());
@@ -81,5 +81,5 @@ SHEETS.friend = p => {
     <p class="fine">${f.sample ? 'A sample friend, so this screen has something to show.' : `This is a snapshot from ${f.at ? dateText(f.at) : 'the day they sent it'}. Ask for a new code to see where they are now.`}</p>
     <div class="row"><button class="key or" data-act="nudge:${f.uid}">${ic('send')}Nudge</button><button class="key gh danger" data-act="friendDrop:${f.uid}">${ic('trash')}Remove</button></div></div>`;
 };
-acts.nudge = (t, uid) => { const f = S.friends.find(x => String(x.uid) === String(uid)); if (f) shareText(L10N.s(`${f.name}, I am on Day ${dayNo(S.program, Math.min(today(), S.program.len))} with a ${E.streak(S, today())}-day streak. Your move.`)); };
+acts.nudge = (t, uid) => { const f = S.friends.find(x => String(x.uid) === String(uid)); if (f) shareText(L10N.s(`${f.name}, I am on ${E.onRoad(S.program) ? 'step ' + placeOf(today()).step : 'Day ' + dayNo(S.program, Math.min(today(), S.program.len))} with a ${E.streak(S, today())}-day streak. Your move.`)); };
 acts.friendDrop = (t, uid) => { if (!sure(t, ic('trash') + 'Tap again')) return; S.friends = S.friends.filter(x => String(x.uid) !== String(uid)); commit(); closeSheet(); };

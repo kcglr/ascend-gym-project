@@ -759,30 +759,75 @@ async function test(name, fn) {
 
   // The top of Today: the sunrise dial and its four stones.
   await test('the sunrise dial shows every day of the arc with the sun on today, a tap on it goes to that day, and the stones open their places', async () => {
-    const seed = own(13, {}, null, i => i === 9 || i === 10), t = await start({ seed }), { page } = t;
-    assert.equal(await t.day(), 14);
-    assert.equal(await page.locator('.dial .t').count(), E.LEN, 'one tick for each day');
+    // Days 9 and 10 were missed, so the road waited two days: today, day 14, is step 12, and its last day is two further out.
+    const seed = own(13, {}, null, i => i === 9 || i === 10), t = await start({ seed }), { page } = t, len = (await t.saved()).program.len;
+    assert.equal(await t.day(), 12, 'the dial counts steps');
+    assert.equal(len, E.LEN + 2);
+    assert.equal(await page.locator('.dial .t').count(), len, 'one tick for each day');
     assert.deepEqual([await page.locator('.dial .t.n').count(), await page.locator('.dial .sun').count(), await page.locator('.dial .view').count()], [1, 1, 0]);
     assert.ok(await page.locator('.dial .t.m').count() >= 1 && await page.locator('.dial .t.c').count() >= 5, 'missed days and cleared boards are marked');
-    assert.equal(await page.locator('.dial .t.f').count(), E.LEN - 14, 'the days to come are faint');
+    assert.equal(await page.locator('.dial .t.f').count(), len - 14, 'the days to come are faint');
     const box = s => page.evaluate(q => { const r = document.querySelector(q).getBoundingClientRect(); return { x: r.x + r.width / 2, y: r.y + r.height / 2, t: r.top, b: r.bottom, l: r.left, r: r.right }; }, s);
     const sun = await box('.dial .sun .core'), now = await box('.dial .t.n'), dial = await box('.dial svg'), day = await box('.dial h1.day b');
     assert.ok(Math.hypot(sun.x - now.x, sun.y - now.y) < 32 && sun.y < now.y, 'the sun stands just above today\'s tick: ' + JSON.stringify([sun, now]));
     assert.ok(day.t > dial.t && day.b < dial.b && Math.abs(day.x - dial.x) < 4, 'the day stands inside the dome, in the middle');
-    assert.match(await page.textContent('.dial h1.day'), /Day\s*14\s*Week 2 of 10/);
+    assert.match(await page.textContent('.dial h1.day'), /Step\s*12\s*Chapter 2 of 10/);
+    assert.match(await page.textContent('.hd .when'), /Day 14/);
     // A tap on a tick goes to its day, which gets a ring; the sun stays on today; "Today" comes back.
     const five = await page.evaluate(() => { const r = document.querySelectorAll('.dial .ticks .t, .dial .lit .t'); const all = Array.from(r).sort((a, b) => a.getBoundingClientRect().left - b.getBoundingClientRect().left || b.getBoundingClientRect().top - a.getBoundingClientRect().top); const q = all[4].getBoundingClientRect(); return [q.x + q.width / 2, q.y + q.height / 2]; });
     await page.touchscreen.tap(five[0], five[1]);
     await page.waitForFunction(() => document.querySelector('h1.day b').dataset.roll === '5');
     assert.deepEqual([await page.locator('.dial .view').count(), await page.locator('.dial .sun').count(), await page.locator('.dial.off').count()], [1, 1, 1]);
     await t.act('day:0');
-    await page.waitForFunction(() => document.querySelector('h1.day b').dataset.roll === '14');
+    await page.waitForFunction(() => document.querySelector('h1.day b').dataset.roll === '12');
     // The stones: the streak sheet, the rating (level and XP), the achievements.
     assert.match(await page.getAttribute('.stone.lv', 'aria-label'), /^Level \d+\. [\d,]+ XP to level \d+\.$/);
     await page.locator('.stone.fire').click(); await page.waitForSelector('.sheet.s-streak'); await t.act('closeSheet'); await t.gone('.sheet');
     await page.locator('.stone.lv').click(); await page.waitForSelector('.page.p-rating'); await t.back();
     await page.locator('#xpchip').click(); await page.waitForSelector('.page.p-rating'); await t.back();
     await page.locator('.stones .stone').nth(3).click(); await page.waitForSelector('.page.p-ach'); await t.back();
+    assert.deepEqual(await t.wide(), []);
+    clean(t);
+  });
+
+  // ----- the road -----
+  // A kept day is a step. Chapter 1's boss fell on day 7, day 8 was a step, days 9 and 10 were missed and the road
+  // waited, and 11 to 13 were steps: today, day 14, is step 12, the fifth place of chapter 2.
+  await test('the road: Today shows the chapter as seven places, and its page shows the map, the boss and the goals that rise when it falls', async () => {
+    const seed = own(13, {}, null, i => i === 9 || i === 10), t = await start({ seed }), { page } = t;
+    const w = E.place(E.load(await t.saved()), 14, 14);
+    assert.deepEqual([w.road, w.chapter, w.at, w.step, w.left], [true, 2, 5, 12, 2]);
+    assert.match(await page.textContent('.dial h1.day'), /Step\s*12\s*Chapter 2 of 10/);
+    assert.equal(await page.textContent('.tile.rd .rd-top b'), '2 steps to The Hollow Crowd');
+    assert.deepEqual([await page.locator('.rline .sn.done').count(), await page.locator('.rline .sn.now').count(), await page.locator('.rline .sn.boss').count()], [4, 1, 1]);
+    const lit = await page.evaluate(() => getComputedStyle(document.querySelector('.rline')).getPropertyValue('--lit').trim());
+    assert.ok(Math.abs(Number(lit) - 4 / 6) < .001, 'the line is lit up to today: ' + lit);
+    await page.locator('.tile.rd').click(); await page.waitForSelector('.page.p-road');
+    assert.match(await page.textContent('.rhead'), /Chapter 2 of 10\s*Toward The Hollow Crowd\s*4 \/ 7\s*steps/);
+    assert.deepEqual([await page.locator('.rband .nd.done').count(), await page.locator('.rband .nd.now').count(), await page.locator('.rband .bossnd.next').count()], [4, 1, 1]);
+    assert.match(await page.textContent('[data-key="rd-here"]'), /step 5 of 7\s*A shadow/i);
+    assert.match(await page.textContent('[data-key="rd-boss"]'), /Boss 2 of 10\s*Do 70% of this chapter’s work/);
+    assert.ok(await page.locator('[data-key="rd-ups"] .uprow').count() >= 3, 'the goals that rise are listed');
+    assert.deepEqual([await page.locator('.chs .ch.won').count(), await page.locator('.chs .ch.cur').count()], [1, 1]);
+    assert.deepEqual(await t.wide(), []);
+    await t.back();
+    clean(t);
+  });
+
+  // Thin days, two tasks each: the road reaches the boss on day 7, and it stands through two tries.
+  await test('a boss that is not beaten stands: Today counts the tries, and its page says how much less it asks', async () => {
+    const S = E.fresh(4242), t0 = NOW - 8 * DAY;
+    S.name = 'Mika'; E.begin(S, QUIZ, HABITS, {}, t0);
+    for (let i = 1; i <= 8; i++) { const at = t0 + (i - 1) * DAY; E.settle(S, at); E.tasksOn(S, E.today(S, at)).slice(0, 2).forEach((x, k) => E.complete(S, x.id, at + (k + 1) * 36e5)); }
+    const t = await start({ seed: S }), { page } = t;
+    const w = E.place(E.load(await t.saved()), 9, 9);
+    assert.deepEqual([w.chapter, w.atBoss, w.tries], [1, true, 2]);
+    assert.equal(await page.textContent('.tile.rd .rd-top b'), 'Try 3 against The Comfort King');
+    assert.equal(await page.locator('.tile.rd.atboss').count(), 1);
+    await page.locator('.tile.rd').click(); await page.waitForSelector('.page.p-road');
+    assert.match(await page.textContent('[data-key="rd-here"]'), /The boss’s place/);
+    assert.match(await page.textContent('[data-key="rd-boss"] .term.tired'), /It has stood 2 tries[\s\S]*−6/);
+    assert.match(await page.textContent('[data-key="rd-boss"]'), /Do 64% of this chapter’s work/);
     assert.deepEqual(await t.wide(), []);
     clean(t);
   });
@@ -931,10 +976,10 @@ async function test(name, fn) {
     await page.waitForSelector('.modal .mbox');
     const text = await page.textContent('.modal .mbox');
     assert.match(text, /Welcome back/i);
-    assert.match(text, /taken out of the arc/);
+    assert.match(text, /The road waited 5 days for you\. You stand on Step 16/);
     assert.doesNotMatch(text, /lost|broke|did not survive/i);
     await t.modals();
-    assert.equal(await t.day(), 16);
+    assert.equal(await t.day(), 16, 'fifteen kept days: step 16');
     assert.equal(await t.count('todo'), 3);
     const s = await t.saved();
     assert.equal(s.program.back.from, 16);
@@ -948,10 +993,10 @@ async function test(name, fn) {
     const look = async where => { for (const w of await t.wide()) bad.push(where + ': ' + w); if (width > 700) for (const w of await t.fold()) bad.push(where + ', on the fold: ' + w); };
     await t.act('obSample');
     await page.waitForSelector('h1.day');
-    assert.equal(await t.day(), 14);
+    assert.equal(await t.day(), 13, 'day 14 of the sample is step 13: it missed a day');
     assert.equal(await page.locator('[data-key="sample"]').count(), 1, 'the sample says that it is one');
     await look('today');
-    for (const id of ['hero', 'rating', 'ach', 'settings']) { await t.act('page:' + id); await page.waitForSelector('.page.p-' + id); await look(id); await t.back(); }
+    for (const id of ['hero', 'road', 'rating', 'ach', 'settings']) { await t.act('page:' + id); await page.waitForSelector('.page.p-' + id); await look(id); await t.back(); }
     // The small print behind Settings: the policy and the credits open as pages of the app, with no network.
     await t.act('page:settings');
     for (const id of ['profile', 'tasks', 'voice']) { await t.act('page:' + id); await page.waitForSelector('.page.p-' + id); await look(id); await t.back(); }
@@ -1202,7 +1247,7 @@ async function test(name, fn) {
       assert.deepEqual(await t.wide(), []);
       await page.reload();
       await page.waitForSelector('html.ready');
-      assert.equal(await t.day(), 14);
+      assert.equal(await t.day(), 13, 'the sample stands on step 13');
       const before = await t.saved();
       assert.ok(before.days[14].t[id].done > 0, 'the save survives a reload');
       // The way out of an Artifact is the backup as text. Where copying is refused, the text is shown to be copied by hand.

@@ -5,12 +5,15 @@ The app was called Ascend 66 until 2 Dec 2026. Its folder, its address (`66/`), 
 them would lose players' saves or old backups. The iPhone app started afresh under a new identifier,
 `com.kcglr.betterbyday`, on the same day.
 
-Ten weeks, ten bosses, one new baseline. A habit program in which your habits are daily quests: you
+Ten chapters, ten bosses, one new baseline. A habit program in which your habits are daily quests: you
 answer eleven questions, get a rating in five stats, and a program is built from the answers that
-starts light and climbs once a week for ten weeks. Clearing quests earns XP, levels and a streak. On
-the last day of week ten the player graduates, then holds what they built or climbs into a harder arc
-of ten weeks. Around that sit a shadow to beat every day and a boss at the end of every week, a monthly league with an oath, friends by
-code, a card of the day, a journal, an insight screen, 50 achievements and seven small tools.
+starts light and is walked as a road. A kept day (two tasks) is a step; a missed day is no step, and
+the road waits. Seven places make a chapter, and the seventh is its boss's: the boss falls on a kept
+day there once the chapter's work is done (70%, a little less after every try), and then the goals
+climb a rung. When the tenth boss falls the player graduates, then holds what they built or climbs
+into a new road. Clearing quests earns XP, levels and a streak. Around that sit a shadow to beat every
+day, a monthly league with an oath, friends by code, a card of the day, a journal, an insight screen,
+50 achievements and seven small tools.
 
 It started as a study of the 66-day habit apps already on the store and was then given a look of
 its own: its own colours and typefaces, beside its own mark, 53 paintings and copy, all made for
@@ -22,6 +25,17 @@ before is carried over by `load()` in `src/engine.js`: an arc begun at 66 days k
 so nothing moves under a player in the middle of one, and the arc after it is ten weeks; the streak
 marks a player was paid for at 33, 66 and every 66th day count as the ones at 35, 70 and every 70th.
 Friend codes begin with `BBD-`; the older `A66-` ones are still read.
+
+**The road (save format 3, 3 Dec 2026).** The same evening the fixed time period went: an arc is a
+road of ten chapters (`E66.CHAPTERS`) of seven places (`E66.PLACES`), and the player's place is
+counted from the days they kept, never stored (`road()` in `src/engine.js`). `P.ch` holds the arc day
+each chapter began on and each task's `up` the days its goal stepped up, so a goal climbs when a boss
+falls (or a chapter ends without Character Mode), never by the calendar. `P.len` is the day the road
+would end on if every day from here were kept, so it moves out by one with every day that made no
+step. Arc days are still calendar days for the journal, the streak, the pause and the Return. A save
+of format 1 or 2 with a running arc becomes a road where it stands: its goals stay on their rung. A
+Hold has no road and stays ten calendar weeks. The road's page (`src/ui/road.js`) draws the chapter
+as a map running toward the boss's sunrise, and Today shows it as a strip of seven places.
 
 **Where it lives: https://kcglr.github.io/ascend-gym-project/66/** The main link of the site
 forwards here. The first app of this repository, Ascend: Daily Quest, was the top of the site
@@ -42,7 +56,7 @@ on GitHub and is not in a store yet.
 | Hard Mode | Miss a day and the run starts over at Day 1, with one pass. The program cannot be edited, a skip costs 10 XP, there is no pause and no mending, and it cannot be switched off. |
 | After week ten | Keeping the last day of an arc graduates it: a look back over the ten weeks (Day 1 against now, every day, what the days added up to, the hardest week, the first and last journal lines and photos) that ends on a keepsake card to save or share, and the choice. **Hold** keeps every habit at its goal, gives one free rest day a week and has no end day. **Climb** is a new arc of ten weeks whose goals rise up to a quarter, to a ceiling (water, protein, a daily run and the clock habits hold), and lets the bars rise again. Without a choice the next day (Day 71) holds by itself, and for its first week Today still offers the choice. The streak carries across, and "Start over with new questions" stays. |
 | Pause and Return | From the streak sheet an arc can be paused for 3, 7 or 14 days (21 per arc, not in Hard Mode): the day, the goals and the streak wait. After three or more days away the app takes those days out of the arc and brings the board back in steps, from the three easiest tasks to the whole board within five days. The window that opens never says a streak was lost. |
-| Character Mode | A shadow falls when three quarters of the day is done. A boss looks at the whole week and needs its last hit on its own day. Shadows sometimes drop gear, bosses always do, and gear adds to the rating. |
+| Character Mode | A shadow falls when three quarters of the day is done. A boss looks at its whole chapter: it falls on a kept day at its place once 70% of the chapter's work is done, and one not beaten stays and asks 3 points less after every try (never under 40%). Shadows sometimes drop gear, bosses always do, and gear adds to the rating. |
 | Insight | Your class, the five stats now and in Week 10, XP by day, how each habit is holding, and suggestions (add a habit, raise a goal). |
 | Journal | A mood and a few lines for today, a photo kept on the device, and the road so far day by day. Earlier arcs stay readable, and the Collection keeps every keepsake card. |
 | League | A season is a calendar month. You take an oath, then climb six leagues by the XP you earn. |

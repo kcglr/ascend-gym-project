@@ -783,10 +783,16 @@ const E66 = (() => {
       return Object.assign(b, { st: r && r.c === c && r.atBoss ? 'now' : 'next', day: r && r.c === c && r.atBoss ? day : null });
     });
   }
-  // Where a day stands in its arc, for the screens. On a road: what `road` answers, with `road: true`. Otherwise its
-  // week and how many weeks the arc has, and off a Hold the boss that week ends with and the days left until it.
-  function place(S, day) {
-    const P = S.program, r = road(S, day);
+  // Where a day stands in its arc, for the screens. On a road: what `road` answers, with `road: true`. A day after
+  // `t` (today, when it is given) is not walked yet: it stands where the road would be if every day until then were a
+  // step (`ahead`). Off the road: the day's week and how many weeks the arc has, and off a Hold the boss that week
+  // ends with and the days left until it.
+  function place(S, day, t) {
+    const P = S.program, r = road(S, t && day > t ? t : day);
+    if (r && t && day > t && !r.over) {
+      const step = Math.min(LEN, r.step + day - t), c = Math.floor((step - 1) / PLACES), at = (step - 1) % PLACES;
+      return Object.assign({ road: true }, r, { c, chapter: c + 1, at: at + 1, left: PLACES - 1 - at, step, made: step - 1, atBoss: at === PLACES - 1, tries: 0, mark: BOSS_AT, boss: bossOf(c), end: 0, ahead: true });
+    }
     if (r) return Object.assign({ road: true }, r);
     const weeks = Math.ceil(P.len / 7), week = clamp(Math.ceil(day / 7), 1, weeks), b = P.hold ? null : calBosses(P).find(x => x.day >= day) || null;
     return { road: false, week, weeks, boss: b, left: b ? b.day - day : null };

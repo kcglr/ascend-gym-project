@@ -93,7 +93,7 @@ TABS.insight = () => {
   const weak = D.STATS.slice().sort((a, b) => r[a.id] - r[b.id]).map(s => s.id), tips = D.TIPS.slice().sort((a, b) => weak.indexOf(a.stat) - weak.indexOf(b.stat)).slice(0, 4);
   let moods = ''; for (let d = Math.max(1, t - 13); d <= t; d++) { const m = S.days[d] && S.days[d].mood; moods += `<i class="${m ? 'm' + m : ''}"><b>${d}</b></i>`; }
   return `<div class="insight" data-key="insight">${panes(`
-    <header class="thead"><h1>Insight</h1><p>Day ${dayNo(P, t)}${P.hold ? '' : ' · ' + weekOf(P, t)}</p></header>
+    <header class="thead"><h1>Insight</h1><p>${hereOf(t)}${P.hold ? '' : ' · ' + stageOf(t)}</p></header>
     <button class="classcard" data-act="page:rating">${cover(kl.art)}<i class="shade"></i><span class="mono">Your class</span><b>${kl.name}</b><em>${kl.line}</em><span class="ov"><b data-roll="${E.overall(r)}" data-keep>${E.overall(r)}</b><small>overall${E.overall(r) > E.overall(r0) ? ' · +' + (E.overall(r) - E.overall(r0)) : ''}</small></span></button>
     ${sug.length ? `<section class="sugs" data-key="sugs">${lab('Suggested for you', sug.length > 1 ? sug.length + ' ideas' : '')}<div class="sugrow">${sug.map(s => `<div class="sug" data-key="sug-${s.id}">${s.kind === 'add' ? pic(D.HABITS[s.habit].art, '', .9) + '<i class="shade"></i>' : ''}<p class="mono">${s.kind === 'raise' ? 'Step up' : 'New habit'}</p><b>${esc(s.title)}</b><p>${esc(s.why)}</p><div class="row"><button class="key or" data-act="sugTake:${s.id}">${ic(s.kind === 'raise' ? 'trend' : 'plus')}${s.kind === 'raise' ? 'Raise it' : 'Add it'}</button><button class="key gh" data-act="sugSkip:${s.id}">Not now</button></div></div>`).join('')}</div></section>` : ''}`, `
     <section class="panel">${lab('Tasks completed', due ? `${did} of ${due} · ${upto}` : '')}${lineChart(se.you, plan)}<p class="legend"><i class="you"></i>You<i class="plan"></i>The plan${due ? `<b>${pct(did / due)}</b>` : ''}</p></section>
@@ -181,21 +181,21 @@ acts.jDrop = async t => { if (!sure(t, ic('trash'))) return; const d = today(); 
 // ----- Character Mode -----
 PAGES.hero = () => {
   const P = S.program, t = Math.min(today(), P.len);
-  if (!P.char) return `${phead('Character Mode')}<div class="pbody"><div class="arena boss off">${cover('boss')}<i class="shade"></i><p class="pill">${ic('sword')} Switched off</p><h2>Shadows and bosses</h2><p class="mtext">Every day a shadow of an old habit shows up, and your tasks are the hits. A boss waits at the end of each week.</p></div><button class="key or big" data-act="setChar">Switch it on</button></div>`;
+  if (!P.char) return `${phead('Character Mode')}<div class="pbody"><div class="arena boss off">${cover('boss')}<i class="shade"></i><p class="pill">${ic('sword')} Switched off</p><h2>Shadows and bosses</h2><p class="mtext">Every day a shadow of an old habit shows up, and your tasks are the hits. A boss waits at the end of each chapter.</p></div><button class="key or big" data-act="setChar">Switch it on</button></div>`;
   const b = E.battle(S, t), f = b.foe, gearOf = id => D.GEAR.find(g => g.id === id), bag = S.hero.gear.map(gearOf).filter(Boolean).sort((x, y) => y.tier - x.tier || y.n - x.n);
   let week = ''; for (let d = Math.max(1, t - 6); d <= t; d++) { const x = E.foe(S, d), won = !!(S.days[d] && S.days[d].won); week += `<div class="wk${won ? ' won' : d === t ? ' now' : ' lost'}${x.boss ? ' boss' : ''}">${x.boss ? ic('skull') : foeSvg(x.shape, 'mini')}<b>${d}</b><small>${won ? 'Fell' : d === t ? 'Today' : 'Got away'}</small></div>`; }
   return `${phead('Character Mode')}<div class="pbody">
     <div class="arena${f.boss ? ' boss' : ''}${b.won ? ' won' : ''}">${f.boss ? cover('boss') + '<i class="shade"></i>' : foeSvg(f.shape, 'big')}
       <p class="pill">${ic(f.boss ? 'skull' : 'eye')} ${f.boss ? 'Boss ' + f.n + ' of ' + D.BOSSES.length : 'Shadow of Day ' + t}</p><h2>${esc(f.name)}</h2><p class="mtext">${esc(f.line)}</p>
       ${b.won ? `<p class="felled">${ic('check')}Defeated</p>` : `<div class="hpbar">${meter(b.hp / 100, 'fat')}<span><b>${b.hp}</b> HP</span></div>`}
-      <p class="fine">${f.boss ? 'A boss looks at the whole week. It falls when 70% of the last seven days of work is done, and the last hit has to land today.' : 'It falls when three quarters of today’s work is done. Harder tasks hit harder.'}</p>
+      <p class="fine">${!f.boss ? 'It falls when three quarters of today’s work is done. Harder tasks hit harder.' : E.onRoad(P) ? `A boss looks at its whole chapter. It falls when ${Math.round(b.at * 100)}% of the chapter’s work is done, on a day you keep. If it stands, it asks a little less at every try.` : 'A boss looks at the whole week. It falls when 70% of the last seven days of work is done, and the last hit has to land today.'}</p>
     </div>
     <div class="facts"><div><b>${E.power(S)}</b><span>power</span></div><div><b>${S.hero.kills}</b><span>shadows</span></div><div><b>${S.hero.bosses}</b><span>bosses</span></div><div><b>${S.hero.gear.length}</b><span>gear</span></div></div>
     <div class="panel">${lab('Wearing', 'counts toward your rating')}<div class="slots">${D.SLOTS.map(s => { const g = gearOf(S.hero.on[s.id]); return `<div class="slot${g ? ' t' + g.tier : ''}"><small>${s.name}</small><b>${g ? esc(g.name) : 'Empty'}</b>${g ? `<em class="h-${STAT[g.stat].hue}">+${g.n} ${STAT[g.stat].name}</em>` : '<em>Shadows drop gear</em>'}</div>`; }).join('')}</div>
       ${bag.length ? `<div class="bag">${bag.map(g => { const on = S.hero.on[g.slot] === g.id; return `<button class="gear t${g.tier}${on ? ' on' : ''}" data-act="equip:${g.id}" aria-pressed="${on}"><span><b>${esc(g.name)}</b><small>${D.TIERS[g.tier]} ${D.SLOTS.find(s => s.id === g.slot).name.toLowerCase()} · +${g.n} ${STAT[g.stat].name}</small></span>${on ? `<em data-l10n-as="worn">${ic('check')}On</em>` : '<em>Wear</em>'}</button>`; }).join('')}</div>` : `<p class="fine">Nothing in the bag yet. About one shadow in three drops something. Bosses always do.</p>`}
     </div>
-    <div class="panel">${lab('This week')}<div class="wkrow">${week}</div></div>
-    <div class="panel">${lab('Bosses', S.hero.bosses + ' of ' + D.BOSSES.length)}${E.bosses(P).map(x => { const won = !!(S.days[x.day] && S.days[x.day].won), st = won ? 'won' : x.day < t ? 'lost' : x.day === t ? 'now' : 'next'; return `<div class="bossrow ${st}"><b>${x.n}</b><div><b>${st === 'next' && x.day - t > 7 ? '???' : esc(x.name)}</b><small>${st === 'won' ? 'Defeated' : st === 'lost' ? 'Got away' : st === 'now' ? 'Today' : 'Week ' + x.n}</small></div>${ic(st === 'won' ? 'check' : st === 'lost' ? 'x' : st === 'now' ? 'sword' : 'lock')}</div>`; }).join('')}</div>
+    <div class="panel">${lab(E.onRoad(P) ? 'The last seven days' : 'This week')}<div class="wkrow">${week}</div></div>
+    <div class="panel">${lab('Bosses', S.hero.bosses + ' of ' + D.BOSSES.length)}${E.bosses(S, t).map(x => { const st = x.st, far = E.onRoad(P) ? x.n > placeOf(t).chapter + 1 : x.day - t > 7; return `<div class="bossrow ${st}"><b>${x.n}</b><div><b>${st === 'next' && far ? '???' : esc(x.name)}</b><small>${st === 'won' ? 'Defeated' : st === 'lost' ? 'Got away' : st === 'now' ? 'Today' : (E.onRoad(P) ? 'Chapter ' : 'Week ') + x.n}</small></div>${ic(st === 'won' ? 'check' : st === 'lost' ? 'x' : st === 'now' ? 'sword' : 'lock')}</div>`; }).join('')}</div>
     <button class="key gh big" data-act="setChar">Switch Character Mode off</button>
   </div>`;
 };
@@ -215,7 +215,7 @@ const grp = (head, rows, foot, cls) => `<section>${head ? `<p class="grp-h">${he
 // Who the player is, as one card: the league's frame around the initial, the class, the day and the level, on the class's painting.
 function pcard(link) {
   const P = S.program, kl = E.klass(E.ratings(S, 'now')), sx = S.season ? E.seasonXp(S, S.season.id, S.season.joined) : 0;
-  const inner = `${cover(kl.art)}<i class="shade"></i>${avatar(S.name, 'big', E.tier(sx).name.toLowerCase())}<span class="who"><em>${kl.name}</em><b data-l10n-off>${esc(S.name)}</b><small>Day ${dayNo(P, Math.min(today(), P.len))}${P.hold ? '' : ' · ' + weekOf(P, today())} · Level ${E.level(S.xp).n}</small></span>`;
+  const inner = `${cover(kl.art)}<i class="shade"></i>${avatar(S.name, 'big', E.tier(sx).name.toLowerCase())}<span class="who"><em>${kl.name}</em><b data-l10n-off>${esc(S.name)}</b><small>${hereOf(Math.min(today(), P.len))}${P.hold ? '' : ' · ' + stageOf(today())} · Level ${E.level(S.xp).n}</small></span>`;
   return link ? `<button class="pcard" data-act="page:profile" data-key="pcard" aria-label="Your profile">${inner}${ic('right')}</button>` : `<div class="pcard" data-key="pcard">${inner}</div>`;
 }
 const whoName = () => (VOICES.find(v => v[0] === voiceWho()) || VOICES[VOICES.length - 1])[1];
@@ -289,7 +289,7 @@ PAGES.profile = () => {
       <p class="fine">The name on your card, in the league table and on a friend code.</p></section>
     ${grp('This run', [
       factRow('start', (P.arc || 1) > 1 ? `Arc ${P.arc}${P.hold ? ', a Hold,' : ''} started` : 'Started', longDate(P.start)),
-      factRow('end', P.hold ? 'Rolls on by itself' : 'Ends with ' + lastWeek(), longDate(E.dateOf(S, P.len))),
+      E.onRoad(P) && !P.grad ? factRow('end', 'Ends when the tenth chapter does', 'No last day') : factRow('end', P.hold ? 'Rolls on by itself' : 'The road is walked', longDate(E.dateOf(S, P.len))),
       paused ? factRow('paused', 'Paused in this arc', plural(paused, 'day')) : '',
       factRow('four', 'A new day starts', '4:00'),
     ])}

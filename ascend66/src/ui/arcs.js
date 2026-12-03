@@ -1,5 +1,6 @@
 // ---------- after the last week: graduating, the look back, the keepsake, Hold or Climb, and the pause ----------
-// An arc is ten weeks. The first is the program the questions built. Keeping its last day graduates it: a look back over
+// The first arc is the road the questions built: ten chapters. Its tenth boss falling graduates it (a Hold arc is ten
+// weeks, and keeping its last day does): a look back over
 // the arc opens, ends on a keepsake card and asks what comes next. Without an answer the next day holds by itself, and
 // for a week the Today page still offers the choice.
 
@@ -27,7 +28,7 @@ function arcChoice(c, inLook) {
   const P = S.program, cl = E.climbs(S), up = cl.filter(x => x.to > x.from), raise = bestRaise(cl), next = c === 'auto' ? P.arc : (P.arc || 1) + 1;
   const pick = ui.arcPick || (c === 'auto' && !P.hold ? 'climb' : 'hold'), streak = E.streak(S, today());
   const hold = `<button class="mode arcm${pick === 'hold' ? ' on' : ''}" data-act="arcPick:hold" aria-pressed="${pick === 'hold'}">${cover('meditate')}<i class="shade"></i><span class="sw"><i></i></span><b>Hold</b><p>Every habit stays at the goal it has now. One free rest day a week. No end day.</p></button>`;
-  const climb = `<button class="mode arcm${pick === 'climb' ? ' on' : ''}" data-act="arcPick:climb" aria-pressed="${pick === 'climb'}">${cover(raise ? raise.h.art || 'strength' : 'strength')}<i class="shade"></i><span class="sw"><i></i></span><b>Climb <small>Arc ${next} · ten weeks</small></b><p>${up.length ? `${up.length} of ${cl.length} habits climb, up to a quarter more. ${raise ? `<span class="raise">${raise.text}</span>` : ''}` : 'Your habits are at their ceilings. A Climb brings back the bosses and lets the bars rise.'}</p></button>`;
+  const climb = `<button class="mode arcm${pick === 'climb' ? ' on' : ''}" data-act="arcPick:climb" aria-pressed="${pick === 'climb'}">${cover(raise ? raise.h.art || 'strength' : 'strength')}<i class="shade"></i><span class="sw"><i></i></span><b>Climb <small>Arc ${next} · ten chapters</small></b><p>${up.length ? `${up.length} of ${cl.length} habits climb, up to a quarter more. ${raise ? `<span class="raise">${raise.text}</span>` : ''}` : 'Your habits are at their ceilings. A Climb brings back the bosses and lets the bars rise.'}</p></button>`;
   const head = c === 'last' ? `<h2 class="arch">Tomorrow: hold or climb?</h2><p class="sub">Choose now and Day ${dayNo(P, P.len) + 1} starts the way you want. If you don’t, you hold.</p>`
     : `<h2 class="arch">Hold what you built, or climb?</h2><p class="sub">${P.hold ? 'You are holding for now.' : 'You are climbing.'} You can change it until Day ${(P.before || 0) + 7}, and your streak stays either way.</p>`;
   const go = pick === 'hold' ? (c === 'auto' && P.hold ? 'Keep holding' : 'Hold what I built') : `Climb into Arc ${next}`;
@@ -52,12 +53,12 @@ SHEETS.arc = p => {
   const row = t => {
     const on = keep.includes(t.id), h = E.H(t), x = cl[t.id], unit = h.unit ? ' ' + esc(h.unit) : '';
     const val = v => (h.kind === 'time' ? (h.span ? E.span(v) : E.clock(v)) : E.num(v) + unit);
-    const what = hold || !x ? (x ? `Stays at ${val(x.from)}` : E.freqText(t)) : x.to > x.from ? `${E.num(x.from)} → <b>${E.num(x.to)}</b>${unit} by ${lastWeek()}` : `Holds at ${val(x.from)}`;
+    const what = hold || !x ? (x ? `Stays at ${val(x.from)}` : E.freqText(t)) : x.to > x.from ? `${E.num(x.from)} → <b>${E.num(x.to)}</b>${unit} by ${lastChapter()}` : `Holds at ${val(x.from)}`;
     return `<button class="arcrow${on ? ' on' : ''}" data-act="arcKeep:${t.id}" aria-pressed="${on}">${ic(h.icon || 'spark')}<span><b>${esc(h.name || t.title)}</b><small>${what}</small></span><i class="tick">${ic('check')}</i></button>`;
   };
   const modes = [P.char ? 'Character Mode on' : 'Character Mode off', P.hard ? 'Hard Mode on' : ''].filter(Boolean).join(' · ');
   return `<div class="sh-body"><h2 class="sh-h">${hold ? 'Hold these habits' : 'Climb with these habits'}</h2>
-    <p class="sub">${hold ? 'Untick any you want to drop. At least three stay.' : 'Each climbs a little every week. Water, protein, a daily run and the clock habits hold where they are, because more is not healthier there.'}</p>
+    <p class="sub">${hold ? 'Untick any you want to drop. At least three stay.' : 'Each climbs a little with every chapter. Water, protein, a daily run and the clock habits hold where they are, because more is not healthier there.'}</p>
     <div class="arcrows">${live.map(row).join('')}</div>
     ${hold ? '' : `<p class="fine">You can add up to two new habits with the + on Today.</p>`}
     <p class="fine">${modes}, as before.</p>
@@ -247,7 +248,7 @@ function pausedHome(t) {
   const streak = E.streak(S, t), tasks = E.tasksOn(S, t).map(x => ({ t: x, s: E.status(S, t, x) }));
   return `<div class="home paused" data-key="home-paused">${panes(`
     <header class="hd">
-      <div class="chips"><span class="when">Week ${Math.ceil(dayNo(P, t) / 7)} · <b>Paused</b></span><i class="sp"></i><button class="key sq" data-act="page:settings" aria-label="Settings">${ic('gear')}</button></div>
+      <div class="chips"><span class="when">${E.onRoad(P) ? 'Day ' + dayNo(P, t) : 'Week ' + Math.ceil(dayNo(P, t) / 7)} · <b>Paused</b></span><i class="sp"></i><button class="key sq" data-act="page:settings" aria-label="Settings">${ic('gear')}</button></div>
       ${dial(t, t, true)}
       ${stones(streak, Object.keys(S.ach).length)}
     </header>

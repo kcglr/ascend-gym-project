@@ -138,6 +138,9 @@ function celebrate(ev, opt) {
     else if (mile) toast(`${ic('flame')} ${mile.n}-day streak.${mile.xp ? ` +${mile.xp} XP` : ''}`, 'xp', 3200);
     else if (streak && streak.n > 1) toast(`${ic('flame')} Streak safe: <b>${streak.n} days</b>`, 'fire', 2600);
   }
+  // A chapter of the road ended: the next begins tomorrow, a rung up.
+  const ch = one('chapter');
+  if (ch && !grad) toast(`${ic('trend')} Chapter ${ch.n - 1} is walked. Your goals step up tomorrow.`, 'good', 4200);
   const ach = get('ach');
   ach.slice(0, 2).forEach((e, i) => showModal('ach', { a: D.ACH.find(a => a.id === e.id), i, of: Math.min(2, ach.length), enter: () => { sfx.ach(); buzz('ach'); } }));
   if (ach.length > 2) toast(`${ic('trophy')} ${ach.length - 2} more achievement${ach.length > 3 ? 's' : ''} unlocked`, 'xp', 3200);
