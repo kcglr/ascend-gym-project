@@ -249,6 +249,7 @@ const D66 = (() => {
     camp: { name: 'Camp', icon: 'bed', asks: 'A kept day', gives: 'A rest day for your pack' },
     cross: { name: 'Crossroads', icon: 'fork', asks: 'One habit, a rung higher', gives: '25 XP and 5 points off the boss' },
     page: { name: 'Page', icon: 'feather', asks: 'Three lines in your journal', gives: '20 XP and a card with better odds' },
+    mist: { name: 'Mist', icon: 'mist', asks: 'Shown by your first task there', gives: 'One of Shadow, Cache, Camp or Page' },
   };
   const G = (id, name, slot, tier, stat, n) => ({ id, name, slot, tier, stat, n });
   const GEAR = [

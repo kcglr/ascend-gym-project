@@ -17,16 +17,23 @@ const QUIZ = { goal: 3, wake: 1, water: 0, move: 1, sleep: 1, phone: 1, read: 0,
 const HABITS = ['wake', 'water', 'run', 'pushups', 'meditate', 'read', 'screen', 'journal'];
 // A program that began `ago` days before the test's clock, with every day before today played in full, except the
 // days `skip` names (counted from 1): on those the app was not opened.
-function own(ago, opt, habits, skip) {
+function own(ago, opt, habits, skip, picks) {
   const S = E.fresh(4242), t0 = NOW - ago * DAY;
   S.name = 'Mika';
   E.begin(S, QUIZ, habits || HABITS, opt || {}, t0);
   for (let i = 1; i <= ago; i++) {
     const at = t0 + (i - 1) * DAY; if (skip && skip(i)) continue;
     E.settle(S, at); const d = E.today(S, at);
+    if (picks && picks[i]) E.goTo(S, picks[i], at + 6e5);   // the place picked on the road before the day's first task
     for (const t of E.tasksOn(S, d)) E.complete(S, t.id, at + 36e5);
   }
   return S;
+}
+
+// A place on the map bobs while it glows, so a tap on it waits until the map has stopped scrolling and goes where it stands.
+async function tapPlace(page, sel) {
+  await page.waitForFunction(() => new Promise(done => { const v = document.getElementById('view'), a = v.scrollTop; requestAnimationFrame(() => requestAnimationFrame(() => done(v.scrollTop === a))); }));
+  await page.locator(sel).first().click({ force: true });
 }
 
 const ONLY = process.argv[2] || '';
@@ -881,8 +888,9 @@ async function test(name, fn) {
   // ----- the road -----
   // A kept day is a step. Chapter 1's boss fell on day 7, day 8 was a step, days 9 and 10 were missed and the road
   // waited, and 11 to 13 were steps: today, day 14, is step 12, the fifth place of chapter 2.
-  await test('the road: Today shows the chapter as seven places, and its page shows the map, the boss and the goals that rise when it falls', async () => {
-    const seed = own(13, {}, null, i => i === 9 || i === 10), t = await start({ seed }), { page } = t;
+  await test('the road: Today shows the chapter as seven places, the Road tab its map toward the boss, and the chapter’s page the goals that rise when it falls', async () => {
+    const seed = own(13, {}, null, i => i === 9 || i === 10); seed.seen.walk = 1;      // the first visit's notes were seen
+    const t = await start({ seed }), { page } = t;
     const w = E.place(E.load(await t.saved()), 14, 14);
     assert.deepEqual([w.road, w.chapter, w.at, w.step, w.left], [true, 2, 5, 12, 2]);
     assert.match(await page.textContent('.episode h1.day'), /Step\s*12\s*Chapter 2 of 10/);
@@ -890,21 +898,29 @@ async function test(name, fn) {
     assert.deepEqual([await page.locator('.rline .sn.done').count(), await page.locator('.rline .sn.now').count(), await page.locator('.rline .sn.boss').count()], [4, 1, 1]);
     const lit = await page.evaluate(() => getComputedStyle(document.querySelector('.rline')).getPropertyValue('--lit').trim());
     assert.ok(Math.abs(Number(lit) - 4 / 6) < .001, 'the line is lit up to today: ' + lit);
-    // Nothing is done today, so today's pick is open under the line: the two places the road offers at step 12.
-    const S = E.load(await t.saved()), two = E.offers(S, 1)[4], k = E.spot(S, 14);
-    assert.deepEqual(await page.locator('.tile.rd .pick .pk b').allTextContents(), two.map(x => D.PLACES[x].name));
-    assert.equal(k, two[0], 'until one is picked, the first is the place');
-    await page.locator('.tile.rd .rline').click(); await page.waitForSelector('.page.p-road');
-    assert.match(await page.textContent('.rhead'), /Chapter 2 of 10\s*Toward The Hollow Crowd\s*4 \/ 7\s*steps/);
-    assert.deepEqual([await page.locator('.rband .nd.done').count(), await page.locator('.rband .nd.now').count(), await page.locator('.rband .bossnd.next').count()], [4, 1, 1]);
-    // A boss's painting keeps its own ink and embers on the road as on its page: the theme's tint is not laid over it.
-    const tint = await page.evaluate(() => [...document.querySelectorAll('.tile.rd .sn.boss .pic, .rband .bossnd .pic')].map(p => getComputedStyle(p, '::after').content));
-    assert.deepEqual(tint, ['none', 'none'], 'the boss on the strip and on the map is not tinted');
-    assert.equal(await page.locator('.rband .ndo').count(), 2 * 1, 'the one place ahead shows the two it offers');
-    assert.match(await page.textContent('[data-key="rd-here"]'), new RegExp('step 5 of 7\\s*A ' + D.PLACES[k].name));
-    assert.match(await page.textContent('[data-key="rd-boss"]'), /Boss 2 of 10\s*Do 70% of this chapter’s work/);
-    assert.ok(await page.locator('[data-key="rd-ups"] .uprow').count() >= 3, 'the goals that rise are listed');
-    assert.deepEqual([await page.locator('.chs .ch.won').count(), await page.locator('.chs .ch.cur').count()], [1, 1]);
+    // Nothing is done today, so the strip asks for today's place, and a tap on it opens the Road tab.
+    const S = E.load(await t.saved()), pick = E.way(S, 14);
+    assert.deepEqual([pick.when, pick.at, pick.chosen], ['today', 5, null]);
+    assert.equal(await page.textContent('.tile.rd .rd-top em.ask'), 'Pick today’s place');
+    await page.locator('.tile.rd .rline').click(); await page.waitForSelector('.tabview.t-road');
+    assert.equal(await page.getAttribute('[data-key="nv-road"]', 'aria-selected'), 'true');
+    assert.match(await page.textContent('.rhead'), /Chapter 2 of 10\s*Toward The Hollow Crowd\s*4\s*\/7\s*steps/);
+    // The map: four places walked, the player on the fourth, and the two places today can be glowing above.
+    assert.deepEqual([await page.locator('.rmap .mn.done').count(), await page.locator('.rmap .mn.now').count(), await page.locator('.rmap .mn.now .you').count()], [3, 1, 1]);
+    const glow = await page.locator('.rmap .mn.open').evaluateAll(n => n.map(x => x.getAttribute('aria-label')));
+    assert.deepEqual(glow.sort(), pick.nodes.map(n => D.PLACES[n.kind].name).sort(), 'the places that glow are the ones the road offers');
+    assert.match(await page.textContent('.rnext'), new RegExp('Choose today’s place[\\s\\S]*you go to the ' + D.PLACES[pick.nodes[0].kind].name));
+    // A boss's painting keeps its own ink and embers on the strip and on the map: the theme's tint is not laid over it.
+    const tint = await page.evaluate(() => [...document.querySelectorAll('.tile.rd .sn.boss .pic, .rmap .msky .pic')].map(p => getComputedStyle(p, '::after').content));
+    assert.ok(tint.length >= 1 && tint.every(c => c === 'none'), 'the boss on the strip and over the map is not tinted: ' + tint);
+    assert.match(await page.textContent('.mboss'), /Boss 2 of 10\s*The Hollow Crowd/);
+    // The chapter's page, from the boss: today's place, what the boss asks, and the goals that rise when it falls.
+    await page.locator('.mboss').evaluate(b => b.scrollIntoView({ block: 'center' }));
+    await page.locator('.mboss').click(); await page.waitForSelector('.page.p-road');
+    assert.match(await page.textContent('.page [data-key="rd-here"]'), new RegExp('step 5 of 7\\s*A ' + D.PLACES[E.spot(S, 14)].name));
+    assert.match(await page.textContent('.page [data-key="rd-boss"]'), /Boss 2 of 10\s*Do 70% of this chapter’s work/);
+    assert.ok(await page.locator('.page [data-key="rd-ups"] .uprow').count() >= 3, 'the goals that rise are listed');
+    assert.deepEqual([await page.locator('.page .chs .ch.won').count(), await page.locator('.page .chs .ch.cur').count()], [1, 1]);
     assert.deepEqual(await t.wide(), []);
     await t.back();
     clean(t);
@@ -915,33 +931,48 @@ async function test(name, fn) {
     const S = E.fresh(4242), t0 = NOW - 8 * DAY;
     S.name = 'Mika'; E.begin(S, QUIZ, HABITS, {}, t0);
     for (let i = 1; i <= 8; i++) { const at = t0 + (i - 1) * DAY; E.settle(S, at); E.tasksOn(S, E.today(S, at)).slice(0, 2).forEach((x, k) => E.complete(S, x.id, at + (k + 1) * 36e5)); }
+    S.seen.walk = 1;
     const t = await start({ seed: S }), { page } = t;
     const w = E.place(E.load(await t.saved()), 9, 9);
     assert.deepEqual([w.chapter, w.atBoss, w.tries], [1, true, 2]);
     assert.equal(await page.textContent('.tile.rd .rd-top b'), 'Try 3 against The Comfort King');
     assert.equal(await page.locator('.tile.rd.atboss').count(), 1);
-    await page.locator('.tile.rd').click(); await page.waitForSelector('.page.p-road');
-    assert.match(await page.textContent('[data-key="rd-here"]'), /The boss’s place/);
-    assert.match(await page.textContent('[data-key="rd-boss"] .term.tired'), /It has stood 2 tries[\s\S]*−6/);
-    assert.match(await page.textContent('[data-key="rd-boss"]'), /Do 64% of this chapter’s work/);
+    await page.locator('.tile.rd').click(); await page.waitForSelector('.tabview.t-road');
+    assert.match(await page.textContent('.rnext'), /Today · the boss · try 3\s*The Comfort King/);
+    assert.match(await page.textContent('.mboss'), /try 3\s*You/);
+    await page.locator('.mboss').click(); await page.waitForSelector('.page.p-road');
+    assert.match(await page.textContent('.page [data-key="rd-here"]'), /The boss’s place/);
+    assert.match(await page.textContent('.page [data-key="rd-boss"] .term.tired'), /It has stood 2 tries[\s\S]*−6/);
+    assert.match(await page.textContent('.page [data-key="rd-boss"]'), /Do 64% of this chapter’s work/);
     assert.deepEqual(await t.wide(), []);
     clean(t);
   });
 
-  // Day 2 of a road with nothing done yet: the road offers a Shadow or a Cache. The pick changes Today and holds from the
-  // first task; the Cache opens a card the collection does not have at half the board; a kept day opens tomorrow's pick.
-  await test('the road offers two places before every step: the pick changes Today and holds from the first task, and a Cache gives a new card', async () => {
+  // Day 2 of a road with nothing done yet: the map offers a Shadow or a Cache. A tap on a glowing place picks it at once and
+  // says what it is; the pick changes Today and holds from the first task; the Cache opens a card the collection does not
+  // have at half the board; a kept day opens tomorrow's pick on the map.
+  await test('the road offers two places before every step: a tap on the map picks one, the pick changes Today and holds from the first task, and a Cache gives a new card', async () => {
     const t = await start({ seed: own(1) }), { page } = t;
-    assert.equal(await page.textContent('.pick .pk-h b'), 'Pick today’s place');
-    assert.deepEqual(await page.locator('.tile.rd .pick .pk b').allTextContents(), ['Shadow', 'Cache']);
-    assert.equal(await page.textContent('.pk.on b'), 'Shadow', 'until one is picked, the first is lit');
-    assert.equal(await page.locator('.tile.foe.place').count(), 0);
-    await t.act('way:cache'); await page.waitForSelector('.pk.on.k-cache');
+    assert.equal(await page.textContent('.tile.rd .rd-top em.ask'), 'Pick today’s place');
+    assert.equal(await page.locator('.tile.foe.place').count(), 0, 'until one is picked, the Shadow is the day');
+    await t.act('road'); await page.waitForSelector('.tabview.t-road');
+    // The first visit shows the way in three notes; the last one marks it seen.
+    for (const n of ['The boss waits at the top', 'This is you', 'Pick where to go']) { assert.match(await page.textContent('.rcoach'), new RegExp(n)); await page.locator('.rcoach [data-act="walk"]').click(); }
+    await t.gone('.rcoach');
+    assert.equal((await t.saved()).seen.walk, 1);
+    assert.deepEqual(await page.locator('.rmap .mn.open').evaluateAll(n => n.map(x => x.getAttribute('aria-label'))), ['Shadow', 'Cache']);
+    assert.match(await page.textContent('.rnext'), /Choose today’s place[\s\S]*you go to the Shadow/);
+    await tapPlace(page, '.rmap .mn.open.k-cache'); await page.waitForSelector('.rmap .mn.chosen.k-cache');
+    assert.match(await page.textContent('.mcall'), /Today’s place\s*Cache\s*AsksHalf the board/);
+    assert.match(await page.textContent('.rnext'), /Today · step 2 of 7\s*Cache/);
+    assert.equal((await t.saved()).program.way[1], 'cache');
+    // A tap on the map away from a place closes what was said about it.
+    await page.locator('.rmap').click({ position: { x: 20, y: 900 } }); await t.gone('.mcall');
+    await page.locator('.rnext [data-act="tab:home"]').click(); await page.waitForSelector('.tabview.t-home');
     assert.equal(await page.textContent('.tile.foe.place b'), 'Cache');
     assert.equal(await page.locator('.rline .sn.now.k-cache').count(), 1);
-    assert.equal((await t.saved()).program.way[1], 'cache');
     const ids = await page.locator('.list .task').evaluateAll(n => n.map(x => x.dataset.id));
-    await t.tick(ids[0]); await t.gone('.pick');
+    await t.tick(ids[0]); await t.gone('.tile.rd.asks');
     const seen = [];
     for (let i = 1; i < ids.length && !seen.includes('cardbox'); i++) seen.push(...await t.tick(ids[i]));
     assert.ok(seen.includes('cardbox'), 'the Cache opened its window: ' + seen);
@@ -950,34 +981,70 @@ async function test(name, fn) {
     assert.equal(Object.keys(save.deck).length, 1, 'one card, new to the collection');
     assert.ok(await page.locator('.list .task').count() > 0, 'before the whole board was done');
     assert.match(await page.textContent('.tile.foe.place'), /Found/);
-    // The day is kept: tomorrow's pick is open, and it can still change.
-    assert.equal(await page.textContent('.pick .pk-h b'), 'Where to tomorrow?');
-    assert.deepEqual(await page.locator('.pick .pk b').allTextContents(), ['Shadow', 'Page']);
-    await t.act('way:page'); await page.waitForSelector('.pk.on.k-page');
-    assert.equal(await page.locator('.rline .sn.next.k-page').count(), 1, 'the strip shows where tomorrow goes');
+    // The day is kept: tomorrow's pick is open on the map, and it can still change.
+    assert.equal(await page.textContent('.tile.rd .rd-top em.ask'), 'Pick tomorrow’s');
+    await t.act('road'); await page.waitForSelector('.tabview.t-road');
+    assert.match(await page.textContent('.rnext'), /Today is kept\s*Choose tomorrow’s place/);
+    assert.deepEqual(await page.locator('.rmap .mn.open').evaluateAll(n => n.map(x => x.getAttribute('aria-label'))), ['Shadow', 'Crossroads']);
+    await tapPlace(page, '.rmap .mn.open.k-cross'); await page.waitForSelector('.rmap .mn.chosen.k-cross');
+    assert.match(await page.textContent('.rnext'), /Tomorrow\s*Crossroads/);
+    assert.match(await page.textContent('.mcall'), /Tomorrow’s place[\s\S]*until tomorrow’s first task/);
+    // A place that does not glow only says what it is.
+    await tapPlace(page, '.rmap .mn.ahead'); await page.waitForSelector('.mcall');
+    assert.match(await page.textContent('.mcall'), /Further on/);
+    assert.equal((await t.saved()).program.way[2], 'cross', 'and the pick stands');
+    await t.act('tab:home'); await page.waitForSelector('.tabview.t-home');
+    assert.equal(await page.locator('.rline .sn.next.k-cross').count(), 1, 'the strip shows where tomorrow goes');
     assert.deepEqual(await t.wide(), []);
     clean(t);
   });
 
-  // Day 5 is a Crossroads: one habit a rung higher than today's goal. Met from the road's page, it pays and takes five
-  // points off the boss of the chapter.
+  // Day 3, after a Cache on day 2, is a Crossroads: one habit a rung higher than today's goal. Met from the chapter's page,
+  // it pays and takes five points off the boss of the chapter.
   await test('a Crossroads dares one habit a rung higher: the habit says so, and the dare met takes five points off the boss', async () => {
-    const t = await start({ seed: own(4) }), { page } = t;
-    assert.deepEqual(await page.locator('.pick .pk b').allTextContents(), ['Shadow', 'Crossroads']);
-    await t.act('way:cross'); await page.waitForSelector('.tile.foe.place.k-cross');
-    const S = E.load(await t.saved()), d = E.dareOf(S, 5), x = E.task(S, d.id);
+    const seed = own(2, {}, null, null, { 2: 'cache' }); seed.seen.walk = 1;
+    const t = await start({ seed }), { page } = t;
+    await t.act('road'); await page.waitForSelector('.tabview.t-road');
+    assert.deepEqual(await page.locator('.rmap .mn.open').evaluateAll(n => n.map(x => x.getAttribute('aria-label'))), ['Shadow', 'Crossroads']);
+    await tapPlace(page, '.rmap .mn.open.k-cross'); await page.waitForSelector('.rmap .mn.chosen.k-cross');
+    await t.act('tab:home'); await page.waitForSelector('.tile.foe.place.k-cross');
+    const S = E.load(await t.saved()), d = E.dareOf(S, 3), x = E.task(S, d.id);
     assert.ok(d.to > d.from, 'a rung higher');
     assert.equal(await page.locator(`.list .task[data-id="${d.id}"] .tp.dare`).count(), 1, 'the habit carries the dare');
     await page.locator('.tile.foe.place').click(); await page.waitForSelector('.page.p-road');
-    assert.match(await page.textContent('[data-key="rd-here"]'), /A Crossroads/);
-    assert.match(await page.textContent('[data-key="rd-here"] .term.dare'), new RegExp('Today’s goal is ' + E.title(x, 5)));
-    assert.match(await page.textContent('[data-key="rd-here"]'), /Your pack holds 1 rest day/, 'the Camp of day 4 packed a rest day');
+    assert.match(await page.textContent('.page [data-key="rd-here"]'), /A Crossroads/);
+    assert.match(await page.textContent('.page [data-key="rd-here"] .term.dare'), new RegExp('Today’s goal is ' + E.title(x, 3)));
     await page.locator('.page [data-act="dare"]').click();
-    await page.waitForSelector('[data-key="rd-here"] .term.dare.ok');
+    await page.waitForSelector('.page [data-key="rd-here"] .term.dare.ok');
     const save = await t.saved();
-    assert.equal(save.program.got[4], 5);
-    assert.equal(save.days[5].t[d.id].v, d.to);
-    assert.match(await page.textContent('[data-key="rd-boss"]'), /Do 65% of this chapter’s work[\s\S]*Your dares took 5 points off/);
+    assert.equal(save.program.got[2], 3, 'it paid on day 3');
+    assert.equal(save.days[3].t[d.id].v, d.to);
+    assert.match(await page.textContent('.page [data-key="rd-boss"]'), /Do 65% of this chapter’s work[\s\S]*Your dares took 5 points off/);
+    assert.deepEqual(await t.wide(), []);
+    clean(t);
+  });
+
+  // The Key, the Insight page and a road without Character Mode, on the Road tab.
+  await test('the Road tab has a Key of every place and Insight behind a button, and without Character Mode it is a plain line of steps', async () => {
+    const seed = own(13, {}, null, i => i === 9 || i === 10); seed.seen.walk = 1;
+    let t = await start({ seed }), { page } = t;
+    await t.act('tab:road'); await page.waitForSelector('.tabview.t-road');
+    await t.act('sheet:roadKey'); await page.waitForSelector('.sheet .keyl');
+    assert.deepEqual(await page.locator('.keyl b').allTextContents(), E.KINDS.concat('mist').map(k => D.PLACES[k].name), 'every place and the Mist');
+    assert.equal(await page.locator('.keyl > div').count(), 7, 'six places and the Mist');
+    assert.ok(!/Legend|Unknown|Mystery|\?/.test(await page.textContent('.sheet')), 'our own words for the key and the hidden place');
+    await page.keyboard.press('Escape'); await t.gone('.sheet');
+    await t.act('page:insight'); await page.waitForSelector('.page.p-insight');
+    assert.ok(await page.locator('.page.p-insight .panel').count() > 2, 'Insight opens as a page, with its charts');
+    assert.deepEqual(await t.wide(), []);
+    await t.back();
+    clean(t);
+    t = await start({ seed: own(3, { char: false }) }); page = t.page;
+    await t.act('tab:road'); await page.waitForSelector('.tabview.t-road');
+    assert.match(await page.textContent('.rhead'), /Chapter 1 of 10\s*The road\s*3\s*\/7/);
+    assert.deepEqual([await page.locator('.rmap.plain button.mn').count(), await page.locator('.rmap .mn.done').count(), await page.locator('[data-act="sheet:roadKey"]').count(), await page.locator('.rcoach').count()], [6, 3, 0, 0]);
+    assert.match(await page.textContent('.mboss'), /Chapter 1 ends\s*Goals step up/);
+    assert.match(await page.textContent('.rnext'), /Today · step 4 of 7\s*Keep the day/);
     assert.deepEqual(await t.wide(), []);
     clean(t);
   });
@@ -1146,7 +1213,7 @@ async function test(name, fn) {
     assert.equal(await t.day(), 13, 'day 14 of the sample is step 13: it missed a day');
     assert.equal(await page.locator('[data-key="sample"]').count(), 1, 'the sample says that it is one');
     await look('today');
-    for (const id of ['hero', 'road', 'rating', 'ach', 'settings']) { await t.act('page:' + id); await page.waitForSelector('.page.p-' + id); await look(id); await t.back(); }
+    for (const id of ['hero', 'rating', 'ach', 'settings']) { await t.act('page:' + id); await page.waitForSelector('.page.p-' + id); await look(id); await t.back(); }
     // The small print behind Settings: the policy and the credits open as pages of the app, with no network.
     await t.act('page:settings');
     for (const id of ['profile', 'tasks', 'voice']) { await t.act('page:' + id); await page.waitForSelector('.page.p-' + id); await look(id); await t.back(); }
@@ -1160,7 +1227,14 @@ async function test(name, fn) {
     await page.keyboard.press('Escape'); await t.gone('.sheet');
     await t.act('card'); await page.waitForSelector('.modal .cardbox'); await look('card of the day');
     await t.act('deck'); await page.waitForSelector('.page.p-deck'); await look('collection'); await t.back();
-    for (const tab of ['insight', 'journal', 'league', 'tools']) { await t.act('tab:' + tab); await page.waitForSelector('.tabview.t-' + tab); await look(tab); }
+    for (const tab of ['road', 'journal', 'league', 'tools']) { await t.act('tab:' + tab); await page.waitForSelector('.tabview.t-' + tab); await look(tab); }
+    // Behind the Road tab's buttons: the chapter's page from its boss, the Key, and Insight as a page.
+    await t.act('tab:road'); await page.locator('.mboss').evaluate(b => b.scrollIntoView({ block: 'center' }));
+    await page.locator('.mboss').click(); await page.waitForSelector('.page.p-road'); await look('road'); await t.back();
+    await t.act('sheet:roadKey'); await page.waitForSelector('.sheet .keyl'); await look('the key of the road');
+    await page.keyboard.press('Escape'); await t.gone('.sheet');
+    await t.act('page:insight'); await page.waitForSelector('.page.p-insight'); await look('insight'); await t.back();
+    await t.act('tab:tools'); await page.waitForSelector('.tabview.t-tools');
     for (const id of ['focus', 'calm', 'lift', 'counter', 'books', 'lock', 'fuel']) { await t.act('page:' + id); await page.waitForSelector('.page.p-' + id); await look(id); await t.back(); }
     await t.act('page:lift'); await t.act('liStart:push'); await t.act('liLog:0'); await look('a running workout');
     await page.locator('.page [data-act="liDrop"]').click(); await yes(t); await t.gone('.page');   // a set is logged, so the bin asks; then the page leaves
@@ -1184,9 +1258,9 @@ async function test(name, fn) {
     assert.ok(note && Math.abs(mid(note) - half) <= 1, 'the toast is centred on the screen: ' + JSON.stringify(note));
     await page.locator('#toasts .toast').click(); await t.gone('#toasts .toast');
     // The rail: the five tabs stand one above the other at the left edge, clear of the island.
-    const nav = await box('.nav-in'), ins = await box('[data-key="nv-insight"]'), tools = await box('[data-key="nv-tools"]');
+    const nav = await box('.nav-in'), road = await box('[data-key="nv-road"]'), tools = await box('[data-key="nv-tools"]');
     assert.ok(nav.l >= insets.left && nav.r < 130 && nav.h > nav.w * 3, 'the tabs are a rail at the side: ' + JSON.stringify(nav));
-    assert.ok(tools.t > ins.b, 'Insight is above Tools');
+    assert.ok(tools.t > road.b, 'the Road is above Tools');
     // The two halves: the day on the left, the board on the right, each with its own scroll.
     const pa = await box('.pa'), pb = await box('.pb');
     assert.ok(pa.l >= nav.r && pa.r <= half + 1 && pb.l >= half - 1 && pb.r <= width + 1, 'the panes meet at the fold: ' + JSON.stringify([pa, pb]));
@@ -1317,7 +1391,7 @@ async function test(name, fn) {
   await test('unfolding the iPhone Duo after scrolling the closed screen shows both halves from the top, and folding it back too', async () => {
     const t = await start({ width: DUO.closed[0], height: DUO.closed[1], insets: DUO.closed[2] }), { page } = t;
     await t.act('obSample'); await page.waitForSelector('h1.day');
-    await t.act('tab:insight'); await page.waitForSelector('.tabview.t-insight');
+    await t.act('tab:journal'); await page.waitForSelector('.tabview.t-journal');
     await page.evaluate(() => { document.getElementById('view').scrollTop = 900; });
     assert.ok(await page.evaluate(() => document.getElementById('view').scrollTop) > 400, 'the closed screen is scrolled down');
     // The class that plays the dissolve comes with the media query's change event, which can land a frame after the new layout

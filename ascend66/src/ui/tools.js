@@ -233,7 +233,7 @@ function previewPlay(id) {
   playClip(id + '-hello', () => { end(); toast(`${ic('ban')} That sample could not be played.`, 'bad'); }, end);
 }
 function previewStop() { if (!ui.preview) return; ui.preview = ''; voiceStop(); if (!tl.calm) sessType('ambient'); }
-function afterDraw() { const top = ui.pages[ui.pages.length - 1]; if (ui.preview && (!top || top.id !== 'voice' || top.out)) { previewStop(); render(); } }
+function afterDraw() { const top = ui.pages[ui.pages.length - 1]; if (ui.preview && (!top || top.id !== 'voice' || top.out)) { previewStop(); render(); } roadAfter(); }
 document.addEventListener('visibilitychange', () => {
   if (!document.hidden) return;
   if (ui.preview) { previewStop(); render(); }

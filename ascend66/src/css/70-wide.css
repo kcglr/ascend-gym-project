@@ -98,3 +98,13 @@
 @media not all and (min-width: 700px) and (min-height: 460px) {
   .wideonly { display: none !important; }
 }
+
+/* ----- the Road tab on the open Duo: the map in the left half, the chapter's page in the right ----- */
+@media (min-width: 700px) and (min-height: 460px) {
+  .tabview.t-road { margin: 0; }
+  .t-road .pa { padding: 0; gap: 0; }
+  .t-road .rhead { padding: calc(var(--sat) + 16px) var(--fold) 22px 18px; }
+  .t-road .rnext { bottom: calc(var(--sab) + 16px); margin-bottom: 40px; }
+  .t-road .rpanels { display: grid; gap: 12px; }
+  .t-road .rmap .msky { left: calc(-16px / var(--rz, 1)); right: calc(-16px / var(--rz, 1)); width: auto; }   /* the sky fills the half */
+}

@@ -134,7 +134,7 @@ function bridge(opt) {
     }), 'true 8 8', 'a picture of the app, a blob: photo and a data: photo');
     await page.click('[data-act="obSample"]');
     await page.waitForSelector('h1.day');
-    for (const tab of ['insight', 'journal', 'league', 'tools', 'home']) { await page.click(`[data-act="tab:${tab}"]`); await page.waitForTimeout(150); }
+    for (const tab of ['road', 'journal', 'league', 'tools', 'home']) { await page.click(`[data-act="tab:${tab}"]`); await page.waitForTimeout(150); }
     assert.deepEqual(errors, [], 'nothing the app uses is refused');
     // What it keeps out: a script that got into the page, code in an attribute, and any fetch.
     const kept = await page.evaluate(async () => {
