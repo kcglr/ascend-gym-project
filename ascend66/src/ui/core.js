@@ -543,7 +543,6 @@ function render() {
     root.classList.toggle('looking', !!(ui.ob && ui.ob.step === 'look'));
     root.classList.toggle('covered', !!(ui.pages.length || ui.sheet || ui.modal));
     rolls();
-    sunrise();
     for (const img of $$('img[data-photo]')) if (!img.getAttribute('src')) photos.get(img.dataset.photo).then(u => { if (u && img.isConnected) img.src = u; });
     if (typeof afterDraw === 'function') afterDraw();
   } finally { drawing = false; }

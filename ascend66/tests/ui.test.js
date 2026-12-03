@@ -827,24 +827,34 @@ async function test(name, fn) {
     assert.ok(seen[0] <= 50 && seen.every((s, i) => !i || s > seen[i - 1]), 'the flame grows: ' + seen);
   });
 
-  // The top of Today: the sunrise dial and its four stones.
-  await test('the sunrise dial shows every day of the arc with the sun on today, a tap on it goes to that day, and the stones open their places', async () => {
+  // The top of Today: the storyboard (the player's own day as panels, one painting per task) and its four stones.
+  await test('the storyboard shows the day as panels with what is next the largest, a tick colours its panel, and the stones open their places', async () => {
     const seed = own(13, {}, null, i => i === 9 || i === 10), t = await start({ seed }), { page } = t;
     assert.equal(await t.day(), 14);
-    assert.equal(await page.locator('.dial .t').count(), 66, 'one tick for each day');
-    assert.deepEqual([await page.locator('.dial .t.n').count(), await page.locator('.dial .sun').count(), await page.locator('.dial .view').count()], [1, 1, 0]);
-    assert.ok(await page.locator('.dial .t.m').count() >= 1 && await page.locator('.dial .t.c').count() >= 5, 'missed days and cleared boards are marked');
-    assert.equal(await page.locator('.dial .t.f').count(), 52, 'the days to come are faint');
-    const box = s => page.evaluate(q => { const r = document.querySelector(q).getBoundingClientRect(); return { x: r.x + r.width / 2, y: r.y + r.height / 2, t: r.top, b: r.bottom, l: r.left, r: r.right }; }, s);
-    const sun = await box('.dial .sun .core'), now = await box('.dial .t.n'), dial = await box('.dial svg'), day = await box('.dial h1.day b');
-    assert.ok(Math.hypot(sun.x - now.x, sun.y - now.y) < 32 && sun.y < now.y, 'the sun stands just above today\'s tick: ' + JSON.stringify([sun, now]));
-    assert.ok(day.t > dial.t && day.b < dial.b && Math.abs(day.x - dial.x) < 4, 'the day stands inside the dome, in the middle');
-    assert.match(await page.textContent('.dial h1.day'), /Day\s*14\s*of 66/);
-    // A tap on a tick goes to its day, which gets a ring; the sun stays on today; "Today" comes back.
-    const five = await page.evaluate(() => { const r = document.querySelectorAll('.dial .ticks .t, .dial .lit .t'); const all = Array.from(r).sort((a, b) => a.getBoundingClientRect().left - b.getBoundingClientRect().left || b.getBoundingClientRect().top - a.getBoundingClientRect().top); const q = all[4].getBoundingClientRect(); return [q.x + q.width / 2, q.y + q.height / 2]; });
-    await page.touchscreen.tap(five[0], five[1]);
-    await page.waitForFunction(() => document.querySelector('h1.day b').dataset.roll === '5');
-    assert.deepEqual([await page.locator('.dial .view').count(), await page.locator('.dial .sun').count(), await page.locator('.dial.off').count()], [1, 1, 1]);
+    assert.equal(await page.locator('.hd .dial, .hd .sun, .hd svg .t').count(), 0, 'nothing of the sun is left at the top of Today');
+    const n = await page.locator('.list .task').count();
+    assert.equal(await page.locator('.board .pn').count(), Math.min(n, 5), 'one panel for each task, at most five');
+    assert.match(await page.textContent('.board h1.day'), /Day\s*14\s*of 66/);
+    assert.match(await page.textContent('.board .bd-who'), /Mika · \w+/, 'the page says whose day it is');
+    assert.match(await page.textContent('.board .cnt'), new RegExp('^0/' + n));
+    const first = await page.getAttribute('.list .task', 'data-id'), title = (await page.textContent('.list .task h3')).trim();
+    assert.match(await page.textContent('.board .bd-lead'), new RegExp('Up next\\s*' + title.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'i'), 'the largest panel is the first task still to do');
+    assert.equal(await page.locator('.board .bd-lead.next + .rim').count(), 1, 'and it has the lit rim');
+    // The panels lie inside the page and do not cover each other's middle.
+    const boxes = await page.evaluate(() => { const g = document.querySelector('.board .pg').getBoundingClientRect(); return Array.from(document.querySelectorAll('.board .pn'), e => { const r = e.getBoundingClientRect(); return { l: r.left - g.left, t: r.top - g.top, r: g.right - r.right, b: g.bottom - r.bottom, x: r.left + r.width / 2, y: r.top + r.height / 2 }; }); });
+    assert.ok(boxes.every(b => b.l >= -.5 && b.t >= -.5 && b.r >= -.5 && b.b >= -.5), 'a panel leaves the page: ' + JSON.stringify(boxes));
+    assert.deepEqual(await page.evaluate(() => Array.from(document.querySelectorAll('.board .pn'), e => { const r = e.getBoundingClientRect(), at = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2); return !!at && at.closest('.pn') === e; }).map((ok, i) => ok ? '' : 'panel ' + i + ' is covered').filter(Boolean)), []);
+    // A tap on a panel opens its task.
+    await page.locator('.board .bd-lead').click(); await page.waitForSelector('.sheet.s-task'); await t.act('closeSheet'); await t.gone('.sheet');
+    // A tick: the next task takes the large panel and the done one its colour and a check.
+    await t.tick(first);
+    await page.waitForFunction(id => !document.querySelector(`.board .bd-lead[data-key="lead-${id}"]`) && !!document.querySelector(`.board .pn.done[data-key="pn-${id}"] .st`), first);
+    assert.match(await page.textContent('.board .cnt'), new RegExp('^1/' + n));
+    // Another day: how it went, without the rim; "Today" comes back.
+    await t.act('day:-1');
+    await page.waitForFunction(() => document.querySelector('h1.day b').dataset.roll === '13');
+    assert.equal(await page.locator('.board.off').count(), 1);
+    assert.equal(await page.locator('.board .bd-lead.next').count(), 0);
     await t.act('day:0');
     await page.waitForFunction(() => document.querySelector('h1.day b').dataset.roll === '14');
     // The stones: the streak sheet, the rating (level and XP), the achievements.
@@ -868,7 +878,7 @@ async function test(name, fn) {
     assert.deepEqual(await t.wide(), []);
     const edge = await page.evaluate(() => Math.max.apply(null, Array.from(document.querySelectorAll('.hd .chips > *'), n => n.getBoundingClientRect().right)) - document.querySelector('.hd').getBoundingClientRect().right);
     assert.ok(edge <= .5, 'the row ends ' + edge + 'px past its column');
-    // The four stones under the dial hold their numbers and words without pressing on their edges.
+    // The four stones under the storyboard hold their numbers and words without pressing on their edges.
     const tight = await page.evaluate(() => Array.from(document.querySelectorAll('.stone'), n => { const pad = parseFloat(getComputedStyle(n).paddingRight), r = n.getBoundingClientRect(); return Math.max.apply(null, Array.from(n.querySelectorAll('.r > *, small'), k => k.getBoundingClientRect().right)) - (r.right - pad); }));
     assert.ok(tight.length === 4 && tight.every(d => d <= .5), 'a stone is too narrow for what it shows: ' + tight);
     clean(t);
@@ -929,7 +939,7 @@ async function test(name, fn) {
     assert.match(await page.textContent('h1.day'), /Hold/i);
     assert.equal(await t.streak(), 66);
     assert.equal(await page.locator('.arccard .kpill').count(), 1);
-    assert.equal(await page.locator('.dial.seven .t').count(), 7, 'a Hold shows its week');
+    assert.ok(await page.locator('.board .pn').count() >= 1, 'a Hold shows its day as panels');
     let s = await t.saved();
     assert.deepEqual([s.program.arc, s.program.hold, s.program.auto, s.program.carry], [2, true, true, 66]);
     assert.equal(s.past.length, 1);

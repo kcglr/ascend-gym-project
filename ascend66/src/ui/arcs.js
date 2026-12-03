@@ -245,7 +245,7 @@ function pausedHome(t) {
   return `<div class="home paused" data-key="home-paused">${panes(`
     <header class="hd">
       <div class="chips"><span class="when">Week ${Math.ceil(dayNo(P, t) / 7)} · <b>Paused</b></span><i class="sp"></i><button class="key sq" data-act="page:settings" aria-label="Settings">${ic('gear')}</button></div>
-      ${dial(t, t, true)}
+      ${board(t, t, true)}
       ${stones(streak, Object.keys(S.ach).length)}
     </header>
     <div class="pausebox" data-key="pausebox">${cover('sleep')}<i class="shade"></i><p class="pill">${ic('pause')} Paused · ${at} of ${of} days</p><h3>Back on ${WD[E.noon(end).getDay()]}${of - at >= 6 ? ' ' + E.noon(end).getDate() + ' ' + MON[E.noon(end).getMonth()] : ''}</h3><p>Day ${dayNo(P, t)} waits for you, and so does your streak.</p>
