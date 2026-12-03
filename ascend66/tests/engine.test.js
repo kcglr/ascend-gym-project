@@ -301,10 +301,151 @@ test('the boss of a chapter looks at the whole chapter, and a shadow that was no
   assert.equal(S.hero.bosses, 1);
   assert.ok(ev.find(e => e.type === 'kill').gear, 'a boss always drops something');
   assert.ok(S.hero.gear.length >= 1);
+  S.program.way[7] = 'shadow';                                           // the first place of chapter 2, a Shadow
   const away = E.settle(S, on(S, 9)).filter(e => e.type === 'escaped');
   assert.deepEqual(away.map(e => e.day), [8]);
   const plain = start({ char: false });
   assert.equal(play(plain, 1).filter(e => e.type === 'kill').length, 0);
+});
+
+// ---------- the places of the road ----------
+test('before every step the road offers two places, never two of a kind, and the first chapter is written by hand', () => {
+  const S = start({ char: true });
+  assert.deepEqual(E.offers(S, 0), [null, ['shadow', 'cache'], ['shadow', 'page'], ['camp', 'long'], ['shadow', 'cross'], ['shadow', 'cache']]);
+  const count = l => l.reduce((o, k) => (o[k] = (o[k] || 0) + 1, o), {});
+  for (let c = 1; c < E.CHAPTERS; c++) {
+    const o = E.offers(S, c);
+    assert.equal(o.length, E.PLACES - 1);
+    for (const p of o) { assert.equal(p.length, 2); assert.notEqual(p[0], p[1], 'chapter ' + (c + 1) + ': ' + p); assert.ok(p.every(k => E.KINDS.includes(k))); }
+    assert.deepEqual(count([].concat(...o)), { shadow: 4, long: 2, cache: 2, cross: 2, camp: 1, page: 1 });
+    assert.deepEqual(E.offers(S, c), o, 'the same on every look');
+  }
+  assert.notDeepEqual(E.offers(S, 1), E.offers(S, 2), 'chapters differ');
+  assert.equal(E.way(start({ char: false }), 1), null, 'without Character Mode the road has no places');
+});
+
+test('a pick can change until the first task of its day, and tomorrow’s opens once today is kept', () => {
+  const S = start({ char: true });
+  E.settle(S, on(S, 1, 5));
+  assert.equal(E.way(S, 1), null, 'the first step is a Shadow');
+  assert.equal(E.spot(S, 1), 'shadow');
+  play(S, 1);
+  const w = E.way(S, 1);
+  assert.deepEqual([w.when, w.offer, w.chosen], ['next', ['shadow', 'cache'], null]);
+  assert.ok(types(E.goTo(S, 'cache', on(S, 1, 20))).includes('way'));
+  assert.equal(E.spot(S, 2), 'cache');
+  E.goTo(S, 'long', on(S, 1, 20));
+  assert.equal(E.spot(S, 2), 'cache', 'only what is offered');
+  E.settle(S, on(S, 2, 5));
+  assert.deepEqual([E.way(S, 2).when, E.way(S, 2).chosen], ['today', 'cache']);
+  E.goTo(S, 'shadow', on(S, 2, 6));
+  assert.equal(E.spot(S, 2), 'shadow', 'changed before anything is done');
+  play(S, 2, 1);
+  assert.equal(E.way(S, 2), null, 'held from the first task until the day is kept');
+  E.goTo(S, 'cache', on(S, 2, 12));
+  assert.equal(E.spot(S, 2), 'shadow');
+  // A step nobody picked takes the first offered, and holds from its first task.
+  play(S, 2); E.settle(S, on(S, 3, 5));
+  assert.equal(E.spot(S, 3), 'shadow');
+  play(S, 3, 1);
+  assert.equal(S.program.way[2], 'shadow');
+});
+
+test('each quiet place asks something of the same board and pays once', () => {
+  const S = start({ char: true });
+  play(S, 1);
+  // Day 2, a Cache: half the board opens a card the collection does not hold yet.
+  E.goTo(S, 'cache', on(S, 1, 20));
+  E.settle(S, on(S, 2, 5));
+  assert.equal(E.foe(S, 2).quiet, true);
+  const list = E.tasksOn(S, 2), half = Math.ceil(list.length / 2);
+  let ev = [];
+  list.forEach((t, i) => { ev = ev.concat(E.complete(S, t.id, on(S, 2, 8 + i * .2))); if (i === half - 1) assert.ok(E.stay(S, 2).have > 0); });
+  const c = ev.filter(e => e.type === 'cache');
+  assert.equal(c.length, 1, 'once');
+  assert.ok(S.deck[c[0].card.q] >= 1);
+  assert.equal(E.stay(S, 2).got, true);
+  E.undo(S, list[0].id, on(S, 2, 12)); assert.equal(types(E.complete(S, list[0].id, on(S, 2, 12.5))).includes('cache'), false, 'not twice');
+  assert.equal(E.settle(S, on(S, 3, 5)).filter(e => e.type === 'escaped').length, 0, 'a place does not get away');
+  // Day 3, a Page: three lines in the journal.
+  E.goTo(S, 'page', on(S, 3, 6));
+  const xp = S.xp;
+  assert.equal(types(E.setNote(S, 'One line only.', on(S, 3, 7))).includes('page'), false);
+  ev = E.setNote(S, 'Up early.\nRan the long way round.\nTired, but it was mine.', on(S, 3, 7.5));
+  const pg = ev.find(e => e.type === 'page');
+  assert.ok(pg && pg.xp === E.PAGE_XP && pg.card.r >= 0);
+  assert.ok(S.xp >= xp + E.PAGE_XP);
+  play(S, 3);
+  // Day 4, a Camp: kept, it packs a rest day, and the first missed day spends it.
+  E.goTo(S, 'camp', on(S, 3, 21));
+  ev = play(S, 4);
+  assert.deepEqual(ev.filter(e => e.type === 'camp').map(e => e.pack), [1]);
+  const made = E.made(S, 4), streak = E.streak(S, 4);
+  ev = E.settle(S, on(S, 6, 5));                                       // day 5 missed
+  assert.deepEqual(ev.filter(e => e.type === 'rested').map(e => [e.day, e.pack]), [[5, 0]]);
+  assert.equal(ev.filter(e => e.type === 'missed').length, 0);
+  assert.equal(E.kept(S, 5), null, 'a rest: neither kept nor missed');
+  assert.equal(E.made(S, 5), made, 'the road waited');
+  play(S, 6);
+  assert.equal(E.streak(S, 6), streak + 1, 'and the streak held');
+  assert.equal(S.program.pack, 0);
+});
+
+test('a Long Shadow falls only to the whole board, a Crossroads dares one habit a rung higher, and a dare can be turned down', () => {
+  const S = start({ char: true });
+  for (const d of [1, 2, 3]) { play(S, d); }
+  // Day 4 offers a Camp or a Long Shadow.
+  E.goTo(S, 'long', on(S, 3, 21));
+  E.settle(S, on(S, 4, 5));
+  assert.equal(E.foe(S, 4).long, true);
+  const list = E.tasksOn(S, 4);
+  list.slice(0, -1).forEach((t, i) => E.complete(S, t.id, on(S, 4, 8 + i * .2)));
+  assert.ok(E.battle(S, 4).ratio >= E.KILL_AT && E.battle(S, 4).hp > 0, 'three quarters is not enough');
+  const ev = E.complete(S, list[list.length - 1].id, on(S, 4, 12));
+  const k = ev.find(e => e.type === 'kill');
+  assert.ok(k && k.long && k.gear, 'a sure piece of gear');
+  assert.equal(k.xp, E.LONG_XP);
+  // Day 5 offers a Shadow or a Crossroads.
+  E.goTo(S, 'cross', on(S, 4, 21));
+  E.settle(S, on(S, 5, 5));
+  const d = E.dareOf(S, 5), t = S.program.tasks.find(x => x.id === d.id);
+  assert.ok(t && d.to > d.from, 'a habit and its next rung');
+  assert.ok(!['cold', 'run', 'water', 'protein', 'nosugar', 'wake', 'sleep'].includes(t.habit), 'never a body, food or clock habit');
+  E.setAmount(S, t.id, d.from, on(S, 5, 8));
+  assert.equal(E.stay(S, 5).got, false, 'the goal of the day is not the dare');
+  const xp = S.xp, ev2 = E.setAmount(S, t.id, d.to, on(S, 5, 9));
+  assert.ok(ev2.some(e => e.type === 'dare'));
+  assert.equal(S.xp, xp + E.CROSS_XP);
+  play(S, 5); play(S, 6);
+  E.settle(S, on(S, 7, 5));
+  assert.equal(E.siege(S, 7).mark, Math.round((E.BOSS_AT - E.EDGE) * 100) / 100, 'the dare took five points off the boss');
+  // Another road: the dare turned down.
+  const T = start({ char: true });
+  for (const x of [1, 2, 3, 4]) play(T, x);
+  E.goTo(T, 'cross', on(T, 4, 21)); E.settle(T, on(T, 5, 5));
+  assert.ok(types(E.decline(T, on(T, 5, 6))).includes('declined'));
+  const u = E.dareOf(T, 5);
+  assert.equal(types(E.setAmount(T, u.id, u.to, on(T, 5, 8))).includes('dare'), false);
+  assert.equal(E.stay(T, 5).no, true);
+});
+
+test('from the second chapter a boss asks something of its own, and asks less after every second try', () => {
+  const S = start({ char: true });
+  for (let d = 1; d <= 7; d++) play(S, d);
+  assert.equal(S.hero.bosses, 1, 'the first boss has no demand of its own');
+  assert.equal(E.bosses(S, 8)[0].term, null);
+  assert.equal(E.bosses(S, 8)[1].term, 'board');
+  // Chapter 2: every task but one, every day. The work is there, the whole board never is.
+  let d = 8;
+  for (; d <= 14; d++) { E.settle(S, on(S, d, 5)); const l = E.tasksOn(S, d); l.slice(0, -1).forEach((t, i) => E.complete(S, t.id, on(S, d, 8 + i * .2))); }
+  const g = E.siege(S, 14);
+  assert.ok(g.ratio >= g.mark, 'the work is done');
+  assert.deepEqual([g.term.kind, g.term.got, g.term.need, g.term.met], ['board', 0, 1, false]);
+  assert.equal(S.hero.bosses, 1, 'and the boss stands');
+  assert.equal(E.battle(S, 14).hp, 5);
+  const ev = play(S, 15);                                              // the whole board, at its place
+  assert.ok(ev.some(e => e.type === 'kill' && e.foe.boss));
+  assert.equal(S.hero.bosses, 2);
 });
 
 // ---------- changing the program ----------

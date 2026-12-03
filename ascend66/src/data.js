@@ -236,9 +236,19 @@ const D66 = (() => {
     { day: 42, name: 'The Old Appetite', line: 'It remembers what you used to reach for.' },
     { day: 49, name: 'The Bored God', line: 'Nothing is new any more. That is the test.' },
     { day: 56, name: 'The Mirror', line: 'It knows every excuse, because they are yours.' },
-    { day: 63, name: 'The Last Doubt', line: 'One week left, and it asks: why bother?' },
+    { day: 63, name: 'The Last Doubt', line: 'One chapter left, and it asks: why bother?' },
     { day: 70, name: 'The One You Were', line: 'The final boss was always the person who started.' },
   ];
+  // The places of the road, with Character Mode on: before every step but the boss's the player picks one of two. What
+  // each asks of the day's own board, and what it gives (the numbers are the engine's).
+  const PLACES = {
+    shadow: { name: 'Shadow', icon: 'shade', asks: 'Three quarters of the day', gives: '15 XP, and sometimes gear' },
+    long: { name: 'Long Shadow', icon: 'longshade', asks: 'The whole board', gives: '40 XP and a sure piece of gear' },
+    cache: { name: 'Cache', icon: 'cards', asks: 'Half the board', gives: 'A card you do not have yet' },
+    camp: { name: 'Camp', icon: 'bed', asks: 'A kept day', gives: 'A rest day for your pack' },
+    cross: { name: 'Crossroads', icon: 'fork', asks: 'One habit, a rung higher', gives: '25 XP and 5 points off the boss' },
+    page: { name: 'Page', icon: 'feather', asks: 'Three lines in your journal', gives: '20 XP and a card with better odds' },
+  };
   const G = (id, name, slot, tier, stat, n) => ({ id, name, slot, tier, stat, n });
   const GEAR = [
     G('g1', 'Worn Laces', 'kit', 1, 'str', 1), G('g2', 'Chipped Mug', 'charm', 1, 'foc', 1), G('g3', 'Dog-eared Notebook', 'charm', 1, 'wis', 1),
@@ -426,6 +436,6 @@ const D66 = (() => {
   // art/task-prompts.md.
   const EXTRA_ART = { 't-x-cook': 'dis', 't-x-plants': 'dis', 't-x-sketch': 'foc', 't-x-learn': 'wis', 't-x-cycle': 'str', 't-x-swim': 'str', 't-x-rope': 'con', 't-x-music': 'con' };
   const CLASSIC_ART = ['run', 'strength', 'meditate', 'read', 'water', 'wake', 'shower', 'sleep', 'phone', 'desk', 'meal'];
-  return { STATS, HABITS, EXTRA_ART, CLASSIC_ART, HERO, HERO_TO, QUIZ, BASE, GOAL_STAT, GOAL_HABITS, FIX, PACE, CLASSES, ACH, TIERS, QUOTES, RARITY, SHADOWS, BOSSES, GEAR, SLOTS, LEAGUE, RIVALS, SUGGEST, TIPS, FOCUS, CALM, BOOKS, LIFTS, FOODS, MOODS, LEGAL };
+  return { STATS, HABITS, EXTRA_ART, CLASSIC_ART, HERO, HERO_TO, QUIZ, BASE, GOAL_STAT, GOAL_HABITS, FIX, PACE, CLASSES, ACH, TIERS, QUOTES, RARITY, SHADOWS, BOSSES, PLACES, GEAR, SLOTS, LEAGUE, RIVALS, SUGGEST, TIPS, FOCUS, CALM, BOOKS, LIFTS, FOODS, MOODS, LEGAL };
 })();
 if (typeof module !== 'undefined') module.exports = D66;
