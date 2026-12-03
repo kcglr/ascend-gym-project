@@ -1307,9 +1307,12 @@ async function test(name, fn) {
         held: c.classList.contains('held'), sway: cs.animationName, plays: cs.animationPlayState, under: !!(hit && hit.closest('.qcard')), turn: cs.getPropertyValue('--hy').trim() };
     }, at);
     const at = await page.evaluate(() => { const r = document.querySelector('.flip .qcard').getBoundingClientRect(); return [r.left + r.width * .8, r.top + r.height * .25]; });
-    // The turn waits for the window to land, plays once, and is over two seconds after the tap.
+    // The turn waits for the window to land, plays once and ends: about two seconds after the tap here, later on a busy
+    // runner (GitHub's took longer than two seconds on 4 Dec 2026), so the test waits for its end, up to six seconds.
+    const turning = () => !!document.querySelector('.flip').getAnimations({ subtree: true }).some(a => (a.animationName === 'flipin' || (!a.animationName && a.effect.target.matches('.turn'))) && a.playState === 'running');
     assert.ok((await state(at)).turning > 0, 'the card is turning in');
-    await page.waitForTimeout(2000);
+    await page.waitForFunction(`!(${turning})()`, null, { timeout: 6000 });
+    await page.waitForTimeout(300);
     const rest = await state(at);
     assert.deepEqual([rest.turning, rest.sway, rest.plays, rest.under], [0, 'sway', 'running', true], 'the card rests, face up: ' + JSON.stringify(rest));
     await page.mouse.move(at[0], at[1]); await page.mouse.down(); await page.waitForTimeout(260);
