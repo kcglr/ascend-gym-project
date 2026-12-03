@@ -5,16 +5,23 @@ The app was called Ascend 66 until 2 Dec 2026. Its folder, its address (`66/`), 
 them would lose players' saves or old backups. The iPhone app started afresh under a new identifier,
 `com.kcglr.betterbyday`, on the same day.
 
-Sixty-six days, one new baseline. A habit program in which your habits are daily quests: you answer
-eleven questions, get a rating in five stats, and a program is built from the answers that starts
-light and climbs once a week to Day 66. Clearing quests earns XP, levels and a streak. After Day 66
-the player graduates, then holds what they built or climbs into a harder arc of 66 days. Around that
-sit a shadow to beat every day and a boss every week, a monthly league with an oath, friends by
+Ten weeks, ten bosses, one new baseline. A habit program in which your habits are daily quests: you
+answer eleven questions, get a rating in five stats, and a program is built from the answers that
+starts light and climbs once a week for ten weeks. Clearing quests earns XP, levels and a streak. On
+the last day of week ten the player graduates, then holds what they built or climbs into a harder arc
+of ten weeks. Around that sit a shadow to beat every day and a boss at the end of every week, a monthly league with an oath, friends by
 code, a card of the day, a journal, an insight screen, 50 achievements and seven small tools.
 
 It started as a study of the 66-day habit apps already on the store and was then given a look of
 its own: its own colours and typefaces, beside its own mark, 53 paintings and copy, all made for
-this app. `store/README.md` holds the rules that keep it so.
+this app. `store/README.md` holds the rules that keep it so. On 3 Dec 2026 it was given a shape of
+its own too: an arc is ten full weeks (70 days, `E66.LEN`), and the app counts it in weeks and
+bosses ("Week 2 of 10", "Boss 2 of 10"), never as a number of days. The game already climbed in ten
+weekly steps with a boss at the end of each, so the tenth week only became a whole one. A save from
+before is carried over by `load()` in `src/engine.js`: an arc begun at 66 days keeps them to its end,
+so nothing moves under a player in the middle of one, and the arc after it is ten weeks; the streak
+marks a player was paid for at 33, 66 and every 66th day count as the ones at 35, 70 and every 70th.
+Friend codes begin with `BBD-`; the older `A66-` ones are still read.
 
 **Where it lives: https://kcglr.github.io/ascend-gym-project/66/** The main link of the site
 forwards here. The first app of this repository, Ascend: Daily Quest, was the top of the site
@@ -29,14 +36,14 @@ on GitHub and is not in a store yet.
 
 | Part | What it does |
 | --- | --- |
-| The opening | A poster, your name, 11 questions, a rating for Day 1 and what Day 66 can look like, a program suggested from the answers (5, 6 or 8 habits out of 21, or the hero routine of 100 push-ups, 100 sit-ups, 100 squats and a 5 km run), then the two modes. "Look around first" opens a sample Day 14 instead. |
+| The opening | A poster, your name, 11 questions, a rating for Day 1 and what Week 10 can look like, a program suggested from the answers (5, 6 or 8 habits out of 21, or the hero routine of 100 push-ups, 100 sit-ups, 100 squats and a 5 km run), then the two modes. "Look around first" opens a sample Day 14 instead. |
 | Today | The sunrise dial (one tick for every day of the arc, the sun on today, a tap on a tick goes to that day) with the day counter inside it, four stones (streak, level, XP, achievements), the shadow or boss of the day, the card of the day, and the board: To do, Done, Skipped. A task is ticked, swiped, or opened for its sheet (amounts, the week, skip, edit, its tool). Day 1 opens three tasks and one more joins each day. Goals step up once a week. |
-| Streak | Two tasks a day keep it. A missed day still counts if three quarters of the next day's board is done (once a week, not in Hard Mode). 7, 14, 33 and 66 days pay a bonus, then 100, 365 and every 66th day after 66, each once in a lifetime. A new day starts at 4:00. The flame of the streak sheet grows with it, from small on day 1 to its fullest on day 66, and each of those four days lights another part of it (a white core and side flames, embers, a halo, a ring). |
+| Streak | Two tasks a day keep it. A missed day still counts if three quarters of the next day's board is done (once a week, not in Hard Mode). 7, 14, 35 and 70 days pay a bonus (the days of the first, second, fifth and last boss), then 100, 365 and every 70th day after 70, each once in a lifetime. A new day starts at 4:00. The streak sheet shows the days of the arc a week to a row, ten rows for ten weeks. Its flame grows with the streak, from small on day 1 to its fullest on day 70, and each of those four days lights another part of it (a white core and side flames, embers, a halo, a ring). |
 | Hard Mode | Miss a day and the run starts over at Day 1, with one pass. The program cannot be edited, a skip costs 10 XP, there is no pause and no mending, and it cannot be switched off. |
-| After Day 66 | Keeping the last day of an arc graduates it: a look back over the 66 days (Day 1 against now, every day, what the days added up to, the hardest week, the first and last journal lines and photos) that ends on a keepsake card to save or share, and the choice. **Hold** keeps every habit at its goal, gives one free rest day a week and has no end day. **Climb** is a new arc of 66 days whose goals rise up to a quarter, to a ceiling (water, protein, a daily run and the clock habits hold), and lets the bars rise again. Without a choice Day 67 holds by itself, and for its first week Today still offers the choice. The streak carries across, and "Start over with new questions" stays. |
+| After week ten | Keeping the last day of an arc graduates it: a look back over the ten weeks (Day 1 against now, every day, what the days added up to, the hardest week, the first and last journal lines and photos) that ends on a keepsake card to save or share, and the choice. **Hold** keeps every habit at its goal, gives one free rest day a week and has no end day. **Climb** is a new arc of ten weeks whose goals rise up to a quarter, to a ceiling (water, protein, a daily run and the clock habits hold), and lets the bars rise again. Without a choice the next day (Day 71) holds by itself, and for its first week Today still offers the choice. The streak carries across, and "Start over with new questions" stays. |
 | Pause and Return | From the streak sheet an arc can be paused for 3, 7 or 14 days (21 per arc, not in Hard Mode): the day, the goals and the streak wait. After three or more days away the app takes those days out of the arc and brings the board back in steps, from the three easiest tasks to the whole board within five days. The window that opens never says a streak was lost. |
 | Character Mode | A shadow falls when three quarters of the day is done. A boss looks at the whole week and needs its last hit on its own day. Shadows sometimes drop gear, bosses always do, and gear adds to the rating. |
-| Insight | Your class, the five stats now and at Day 66, XP by day, how each habit is holding, and suggestions (add a habit, raise a goal). |
+| Insight | Your class, the five stats now and in Week 10, XP by day, how each habit is holding, and suggestions (add a habit, raise a goal). |
 | Journal | A mood and a few lines for today, a photo kept on the device, and the road so far day by day. Earlier arcs stay readable, and the Collection keeps every keepsake card. |
 | League | A season is a calendar month. You take an oath, then climb six leagues by the XP you earn. |
 | Tools | Focus timer, guided breathing sessions (read aloud by one of two voices made for the app, Maren or Edmund, in the iPhone app; by the device's own voice elsewhere), workout tracker, rep counter, eight book summaries, Phone Down, and a fuel log. Each one counts toward the task it belongs to. |
@@ -71,7 +78,7 @@ a bar while the clock is ahead, and "Back to real time" puts everything back.
 | `fonts/`, `icons/`, `splash/` | Saira, Figtree and JetBrains Mono (SIL Open Font License), the icons and the launch pictures. |
 | `build.js` | Builds `dist/site/66/` (the web app), `dist/artifact66/` (the same page as a Claude Artifact) and `dist/native66/` (the folder the native app carries). It stops if the script does not parse, if a picture, an icon or a file is missing or unused, if a token of the look is set twice, or if a voice clip is missing or its line was reworded after it was recorded. |
 | `tests/engine.test.js` | 76 rule tests. |
-| `tests/ui.test.js` | 40 checks that drive the page in a phone-sized browser with a fixed clock: the opening, the board, sheets, journal, league and friends, tools, a new day arriving, Settings and its pages, the Lab, backup and restore as a file and as text, Hard Mode, graduating on Day 66 and the Hold or Climb that follows, a pause, a mended day, a return after days away, every screen at 390 and 320 px and on the iPhone Duo closed and open (with its island at the side, and nothing to tap on the fold), the rail and the two halves of the open Duo, and the Artifact form with and without the viewer's file save. `W=320 H=568 node ascend66/tests/ui.test.js` runs all of it on the smallest phone. |
+| `tests/ui.test.js` | 40 checks that drive the page in a phone-sized browser with a fixed clock: the opening, the board, sheets, journal, league and friends, tools, a new day arriving, Settings and its pages, the Lab, backup and restore as a file and as text, Hard Mode, graduating on the last day of week ten and the Hold or Climb that follows, a pause, a mended day, a return after days away, every screen at 390 and 320 px and on the iPhone Duo closed and open (with its island at the side, and nothing to tap on the fold), the rail and the two halves of the open Duo, and the Artifact form with and without the viewer's file save. `W=320 H=568 node ascend66/tests/ui.test.js` runs all of it on the smallest phone. |
 | `tests/pwa.test.js` | 8 checks of the installable app and of the top of the site: install tags and manifest, the offline copy, a new version arriving in use and at launch, the main link forwarding here, and a phone that kept the first app being moved over (both apps kept, the first app left open, this app opened directly) with the first app's worker and copy cleared and both saves kept. |
 | `tests/native.test.js` | 14 checks of the page as the native app carries it, with a stand-in for the native side that writes down every call and keeps files: it runs from its own folder with no worker and nothing fetched from outside, its security policy lets in what the app uses and no other script and no fetch, a tick becomes a native haptic on an iPhone and keeps its length on Android, a backup file goes to the share sheet, a closed sheet is not an error, a build without the plugins still works, every save is also written into the app's own files and not more often than needed, the save comes back from there when the phone has cleared web storage, a phone that does not answer does not keep the app from opening, erasing everything erases the copy too, the app says once in the log that it is up, the two recorded voices are in the folder and play (a sample on the Voice page, a line of a session), and a clip that will not play is read by the device's own voice. |
 | `tests/gallery.js` | Saves a picture of every screen for looking at the design. |

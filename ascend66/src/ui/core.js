@@ -123,6 +123,9 @@ const realSave = () => (S && S.settings.shift && labSave.peek()) || S;
 const backupText = () => { const r = realSave(); return JSON.stringify(E.backup(r, Date.now() + (r.settings.shift || 0))); };
 const now = () => Date.now() + ((S && S.settings && S.settings.shift) || 0);
 const today = () => (S && S.program ? clamp(E.today(S, now()), 1, S.program.len + 1) : 0);
+// An arc is counted in weeks, never in a total of days: "Week 2 of 10". `lastWeek` names the week every goal ends up in.
+const weekOf = (P, day) => { const w = E.place(P, clamp(day, 1, P.len)); return `Week ${w.week} of ${w.weeks}`; };
+const lastWeek = () => 'Week ' + E.WEEKS;
 // Journal photos are too big for the save itself. They live in the browser's own small database, one per day.
 const photos = (() => {
   const mem = new Map();

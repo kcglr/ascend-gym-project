@@ -161,8 +161,8 @@ async function test(name, fn) {
     await t.act('obWhen:day1');
     const base = E.overall(E.baseRating(quiz));
     assert.equal(Number(await page.getAttribute('.overall b', 'data-roll')), base, 'the rating is the one the answers give');
-    await t.act('obWhen:day66');
-    assert.ok(Number(await page.getAttribute('.overall b', 'data-roll')) > base, 'Day 66 promises more than Day 1');
+    await t.act('obWhen:top');
+    assert.ok(Number(await page.getAttribute('.overall b', 'data-roll')) > base, 'Week 10 promises more than Day 1');
     await t.act('obNext');
     await page.waitForSelector('.ob-pick');
     const picks = E.suggest(quiz);
@@ -357,7 +357,7 @@ async function test(name, fn) {
     await t.act('friendAdd');
     await page.waitForSelector('.toast.bad');                              // your own code is not a friend
     assert.equal(await page.locator('.frow').count(), 0);
-    await page.fill('#fcode', 'A66-nonsense');
+    await page.fill('#fcode', 'BBD-nonsense');
     await t.act('friendAdd');
     assert.equal(await page.locator('.frow').count(), 0);
     await page.fill('#fcode', '  ' + E.myCode(friend, NOW) + '\n');
@@ -732,7 +732,7 @@ async function test(name, fn) {
 
   await test('the streak flame grows with the streak and keeps its number in the round body of the flame', async () => {
     const seen = [];
-    for (const [ago, tier, embers] of [[1, 't0', 0], [7, 't1', 0], [14, 't2', 4], [33, 't3', 7]]) {
+    for (const [ago, tier, embers] of [[1, 't0', 0], [7, 't1', 0], [14, 't2', 4], [E.LEN / 2, 't3', 7]]) {
       const t = await start({ seed: own(ago) }), { page } = t;
       assert.equal(await t.streak(), ago);
       await t.act('sheet:streak');
@@ -759,15 +759,15 @@ async function test(name, fn) {
   await test('the sunrise dial shows every day of the arc with the sun on today, a tap on it goes to that day, and the stones open their places', async () => {
     const seed = own(13, {}, null, i => i === 9 || i === 10), t = await start({ seed }), { page } = t;
     assert.equal(await t.day(), 14);
-    assert.equal(await page.locator('.dial .t').count(), 66, 'one tick for each day');
+    assert.equal(await page.locator('.dial .t').count(), E.LEN, 'one tick for each day');
     assert.deepEqual([await page.locator('.dial .t.n').count(), await page.locator('.dial .sun').count(), await page.locator('.dial .view').count()], [1, 1, 0]);
     assert.ok(await page.locator('.dial .t.m').count() >= 1 && await page.locator('.dial .t.c').count() >= 5, 'missed days and cleared boards are marked');
-    assert.equal(await page.locator('.dial .t.f').count(), 52, 'the days to come are faint');
+    assert.equal(await page.locator('.dial .t.f').count(), E.LEN - 14, 'the days to come are faint');
     const box = s => page.evaluate(q => { const r = document.querySelector(q).getBoundingClientRect(); return { x: r.x + r.width / 2, y: r.y + r.height / 2, t: r.top, b: r.bottom, l: r.left, r: r.right }; }, s);
     const sun = await box('.dial .sun .core'), now = await box('.dial .t.n'), dial = await box('.dial svg'), day = await box('.dial h1.day b');
     assert.ok(Math.hypot(sun.x - now.x, sun.y - now.y) < 32 && sun.y < now.y, 'the sun stands just above today\'s tick: ' + JSON.stringify([sun, now]));
     assert.ok(day.t > dial.t && day.b < dial.b && Math.abs(day.x - dial.x) < 4, 'the day stands inside the dome, in the middle');
-    assert.match(await page.textContent('.dial h1.day'), /Day\s*14\s*of 66/);
+    assert.match(await page.textContent('.dial h1.day'), /Day\s*14\s*Week 2 of 10/);
     // A tap on a tick goes to its day, which gets a ring; the sun stays on today; "Today" comes back.
     const five = await page.evaluate(() => { const r = document.querySelectorAll('.dial .ticks .t, .dial .lit .t'); const all = Array.from(r).sort((a, b) => a.getBoundingClientRect().left - b.getBoundingClientRect().left || b.getBoundingClientRect().top - a.getBoundingClientRect().top); const q = all[4].getBoundingClientRect(); return [q.x + q.width / 2, q.y + q.height / 2]; });
     await page.touchscreen.tap(five[0], five[1]);
@@ -802,7 +802,7 @@ async function test(name, fn) {
     clean(t);
   });
 
-  // ----- after Day 66 -----
+  // ----- after the last day of an arc -----
   // The look back: the first screen, then Next until the choice. Says which steps it went through.
   async function lookThrough(t) {
     const { page } = t, steps = [];
@@ -817,19 +817,19 @@ async function test(name, fn) {
     return steps;
   }
 
-  await test('keeping Day 66 graduates: the look back opens, ends on the keepsake and the choice, and the choice waits for tomorrow', async () => {
-    const t = await start({ seed: own(65, { char: false }) }), { page } = t;
-    assert.equal(await t.day(), 66);
+  await test('keeping the last day graduates: the look back opens, ends on the keepsake and the choice, and the choice waits for tomorrow', async () => {
+    const t = await start({ seed: own(E.LEN - 1, { char: false }) }), { page } = t;
+    assert.equal(await t.day(), E.LEN);
     for (let i = 0; i < 2; i++) await t.tick(await page.locator('.list .task.todo').first().getAttribute('data-id'));
     await page.waitForSelector('.ob-look .poster');
-    assert.match(await page.textContent('.ob-look .poster'), /66\s*\/\s*66/);
+    assert.match(await page.textContent('.ob-look .poster'), /10\s*\/\s*10/);
     await lookThrough(t);
-    assert.match(await page.textContent('.look-next .eyebrow'), /Day 67 starts tomorrow/);
+    assert.match(await page.textContent('.look-next .eyebrow'), new RegExp('Day ' + (E.LEN + 1) + ' starts tomorrow'));
     assert.equal(await page.locator('.ob-look .kcard, .ob-look .kflip').count(), 0, 'the card is the step before');
     let s = await t.saved();
     assert.equal(s.program.grad, '2026-03-18');
     assert.equal(s.keeps.length, 1);
-    assert.equal(s.keeps[0].kept, 66);
+    assert.equal(s.keeps[0].kept, E.LEN);
     await page.locator('[data-act="arcPick:climb"]').click();
     await t.act('arcGo');
     await page.waitForSelector('.sheet.s-arc .arcrow');
@@ -846,20 +846,20 @@ async function test(name, fn) {
     clean(t);
   });
 
-  await test('Day 67 begins a Hold by itself with the streak, and its first week can still make it a Climb', async () => {
-    const t = await start({ seed: own(66, { char: false }), raw: true }), { page } = t;
+  await test('the day after an arc begins a Hold by itself with the streak, and its first week can still make it a Climb', async () => {
+    const t = await start({ seed: own(E.LEN, { char: false }), raw: true }), { page } = t;
     const steps = await lookThrough(t);                                    // the arc that ended is looked back on first
     assert.ok(steps.length >= 5, 'the look back has its steps: ' + steps.join(', '));
-    assert.match(await page.textContent('.look-next .eyebrow'), /Day 67 has begun/);
+    assert.match(await page.textContent('.look-next .eyebrow'), new RegExp('Day ' + (E.LEN + 1) + ' has begun'));
     await t.act('lookDone');
     await t.gone('.ob-look');
-    assert.equal(await t.day(), 67);
+    assert.equal(await t.day(), E.LEN + 1);
     assert.match(await page.textContent('h1.day'), /Hold/i);
-    assert.equal(await t.streak(), 66);
+    assert.equal(await t.streak(), E.LEN);
     assert.equal(await page.locator('.arccard .kpill').count(), 1);
     assert.equal(await page.locator('.dial.seven .t').count(), 7, 'a Hold shows its week');
     let s = await t.saved();
-    assert.deepEqual([s.program.arc, s.program.hold, s.program.auto, s.program.carry], [2, true, true, 66]);
+    assert.deepEqual([s.program.arc, s.program.hold, s.program.auto, s.program.carry], [2, true, true, E.LEN]);
     assert.equal(s.past.length, 1);
     assert.deepEqual(await t.wide(), []);
     const pushups = s.program.tasks.find(x => x.habit === 'pushups');
@@ -875,12 +875,12 @@ async function test(name, fn) {
     assert.ok(climbed.to > climbed.from, `push-ups climb: ${climbed.from} to ${climbed.to}`);
     assert.equal(await t.day(), 1);
     assert.match(await page.textContent('h1.day'), /Arc 2/i);
-    assert.equal(await t.streak(), 66, 'the streak stays');
+    assert.equal(await t.streak(), E.LEN, 'the streak stays');
     clean(t);
   });
 
-  await test('Day 67 can still start over with new questions', async () => {
-    const t = await start({ seed: own(66, { char: false }) }), { page } = t;
+  await test('the day after an arc can still start over with new questions', async () => {
+    const t = await start({ seed: own(E.LEN, { char: false }) }), { page } = t;
     if (await page.locator('.ob-look').count()) await page.locator('.ob-look [data-act="lookBack"]').first().click();
     await page.locator('.arccard [data-act="newProgram"]').click();
     await page.waitForSelector('.ob-quiz');                                // a new program starts with the questions, not with the name

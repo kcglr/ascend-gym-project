@@ -1,7 +1,7 @@
 // Rule tests for Ascend 66. Run: node ascend66/tests/engine.test.js
 const assert = require('node:assert/strict');
 const E = require('../src/engine.js');
-const D = E.D;
+const D = E.D, LEN = E.LEN;                                             // an arc is ten weeks
 
 let passed = 0;
 const failures = [];
@@ -32,7 +32,7 @@ test('a day starts at four in the morning', () => {
   assert.equal(E.today(S, at(START, 4)), 1);
   assert.equal(E.today(S, at(START, 27.9)), 1);                          // 3:54 the next morning is still Day 1
   assert.equal(E.today(S, at(START, 28)), 2);
-  assert.equal(E.dateOf(S, 66), E.addDays(START, 65));
+  assert.equal(E.dateOf(S, LEN), E.addDays(START, LEN - 1));
 });
 test('dates survive a month end and a clock change', () => {
   assert.equal(E.addDays('2026-01-31', 1), '2026-02-01');
@@ -67,7 +67,7 @@ test('Day 1 is light: three tasks at most, the easiest ones, and the rest open o
   const first = Math.max.apply(null, P.tasks.filter(t => t.start === 1).map(t => t.diff)), later = Math.min.apply(null, P.tasks.filter(t => t.start > 1).map(t => t.diff));
   assert.ok(first <= later, 'the easy ones open first');
   assert.equal(E.tasksOn(S, 0).length, 0);
-  assert.equal(E.tasksOn(S, 67).length, 0);
+  assert.equal(E.tasksOn(S, LEN + 1).length, 0);
 });
 test('a goal steps once a week and reaches its end in the last week', () => {
   const S = start();
@@ -76,9 +76,9 @@ test('a goal steps once a week and reaches its end in the last week', () => {
     assert.equal(E.target(t, 1), t.from);
     assert.equal(E.target(t, 7), t.from);
     assert.equal(E.target(t, 64), t.to);
-    assert.equal(E.target(t, 66), t.to);
+    assert.equal(E.target(t, LEN), t.to);
     const up = t.to >= t.from;
-    for (let d = 2; d <= 66; d++) assert.ok(up ? E.target(t, d) >= E.target(t, d - 1) : E.target(t, d) <= E.target(t, d - 1), t.id + ' day ' + d);
+    for (let d = 2; d <= LEN; d++) assert.ok(up ? E.target(t, d) >= E.target(t, d - 1) : E.target(t, d) <= E.target(t, d - 1), t.id + ' day ' + d);
     assert.ok(E.title(t, 1).length > 3);
   }
   const water = E.task(S, 'water');
@@ -87,8 +87,8 @@ test('a goal steps once a week and reaches its end in the last week', () => {
 test('the hero routine ends at 100, 100, 100 and 5 km, every day', () => {
   const S = start({ hero: true }, D.HERO.concat(['read']));
   for (const h of D.HERO) { const t = E.task(S, h); assert.equal(t.to, D.HERO_TO[h]); assert.equal(t.freq, 7); assert.ok(t.from <= t.to); }
-  assert.equal(E.title(E.task(S, 'pushups'), 66), '100 push-ups');
-  assert.equal(E.title(E.task(S, 'run'), 66), 'Run 5 km');
+  assert.equal(E.title(E.task(S, 'pushups'), LEN), '100 push-ups');
+  assert.equal(E.title(E.task(S, 'run'), LEN), 'Run 5 km');
 });
 
 // ---------- doing tasks ----------
@@ -227,16 +227,16 @@ test('Hard Mode locks the program', () => {
 });
 
 // ---------- ratings ----------
-test('the rating starts where the questions put it and climbs toward Day 66 with the work done', () => {
+test('the rating starts where the questions put it and climbs toward the last week with the work done', () => {
   const S = start({ char: false });
-  const day1 = E.ratings(S, 'day1'), top = E.ratings(S, 'day66');
+  const day1 = E.ratings(S, 'day1'), top = E.ratings(S, 'top');
   assert.deepEqual(E.ratings(S, 'now'), day1);
   assert.deepEqual(day1, E.baseRating(QUIZ));
   for (const s of D.STATS) assert.ok(top[s.id] > day1[s.id] && top[s.id] <= 99, s.id);
   for (let d = 1; d <= 20; d++) play(S, d);
   const now = E.ratings(S, 'now');
   for (const s of D.STATS) assert.ok(now[s.id] > day1[s.id] && now[s.id] < top[s.id], s.id + ' ' + day1[s.id] + ' ' + now[s.id] + ' ' + top[s.id]);
-  for (let d = 21; d <= 66; d++) play(S, d);
+  for (let d = 21; d <= LEN; d++) play(S, d);
   assert.deepEqual(E.ratings(S, 'now'), top, 'a program with nothing missed ends at its potential');
   assert.ok(E.klass(top).name);
 });
@@ -344,7 +344,7 @@ test('editing changes how often, how hard and where a task ends', () => {
   assert.equal(E.task(S, 'run').freq, 2);
   E.editTask(S, 'run', { diff: 1, to: 8 });
   assert.equal(E.task(S, 'run').diff, 1);
-  assert.equal(E.target(E.task(S, 'run'), 66), 8);
+  assert.equal(E.target(E.task(S, 'run'), LEN), 8);
 });
 test('a suggestion that is taken or turned down does not come back', () => {
   const S = start({ char: false }, ['workout', 'water', 'read']);
@@ -410,7 +410,7 @@ test('a friend code carries a snapshot and nothing else', () => {
   S.name = 'Zoë Ünal';
   play(S, 1); play(S, 2);
   const code = E.myCode(S, on(S, 2, 20)), f = E.readCode('here it is: ' + code + ' !');
-  assert.match(code, /^A66-[A-Za-z0-9_-]+$/);
+  assert.match(code, /^BBD-[A-Za-z0-9_-]+$/);
   assert.equal(f.name, 'Zoë Ünal');
   assert.equal(f.day, 2); assert.equal(f.streak, 2); assert.equal(f.level, E.level(S.xp).n);
   assert.ok(f.recent.length >= 1 && f.recent.length <= 5);
@@ -420,7 +420,7 @@ test('a friend code carries a snapshot and nothing else', () => {
   assert.equal(E.addFriend(T, code, on(S, 3)).fresh, false, 'the same person is updated, not added twice');
   assert.equal(T.friends.length, 1);
   assert.equal(E.addFriend(S, code, on(S, 3)).ok, false, 'not your own');
-  for (const bad of ['', 'A66-', 'A66-not-base64-json', 'hello', 'A66-' + Buffer.from('{"n":5}').toString('base64')]) assert.equal(E.addFriend(T, bad, on(S, 3)).ok, false, bad);
+  for (const bad of ['', 'BBD-', 'A66-', 'BBD-not-base64-json', 'hello', 'BBD-' + Buffer.from('{"n":5}').toString('base64')]) assert.equal(E.addFriend(T, bad, on(S, 3)).ok, false, bad);
 });
 
 // ---------- the card of the day ----------
@@ -517,25 +517,25 @@ test('achievements unlock once, with the day they were earned', () => {
 });
 
 // ---------- the end, and starting again ----------
-test('keeping Day 66 graduates the arc, once, and Day 67 begins a Hold by itself', () => {
+test('keeping the last day of week ten graduates the arc, once, and the next day begins a Hold by itself', () => {
   const S = start({ char: false });
   let grad = [];
-  for (let d = 1; d <= 66; d++) grad = grad.concat(play(S, d, 2).filter(e => e.type === 'graduate'));
+  for (let d = 1; d <= LEN; d++) grad = grad.concat(play(S, d, 2).filter(e => e.type === 'graduate'));
   assert.equal(grad.length, 1); assert.equal(grad[0].arc, 1);
-  assert.equal(S.program.grad, E.addDays(START, 65));
+  assert.equal(S.program.grad, E.addDays(START, LEN - 1));
   assert.equal(S.keeps.length, 1);
   const k = S.keeps[0];
-  assert.equal(k.kept, 66); assert.equal(k.seen, 0); assert.equal(k.name, 'Tester'); assert.equal(k.date, E.addDays(START, 65));
+  assert.equal(k.kept, LEN); assert.equal(k.seen, 0); assert.equal(k.name, 'Tester'); assert.equal(k.date, E.addDays(START, LEN - 1));
   assert.deepEqual(k.r0, E.ratings(S, 'day1')); assert.deepEqual(k.r1, E.ratings(S, 'bare'));
-  assert.equal(play(S, 66).filter(e => e.type === 'graduate').length, 0, 'the rest of Day 66 plays as usual');
-  assert.equal(E.streak(S, 66), 66);
-  assert.equal(E.choice(S, on(S, 66, 21)), 'last');
-  const ev = E.settle(S, on(S, 67));
+  assert.equal(play(S, LEN).filter(e => e.type === 'graduate').length, 0, 'the rest of the last day plays as usual');
+  assert.equal(E.streak(S, LEN), LEN);
+  assert.equal(E.choice(S, on(S, LEN, 21)), 'last');
+  const ev = E.settle(S, on(S, LEN + 1));
   const arc = ev.find(e => e.type === 'arc');
-  assert.ok(arc && arc.auto && arc.hold && arc.carry === 66 && arc.was.kept === 66, JSON.stringify(arc));
+  assert.ok(arc && arc.auto && arc.hold && arc.carry === LEN && arc.was.kept === LEN, JSON.stringify(arc));
   assert.ok(!types(ev).includes('finished'), 'no dead end');
   assert.equal(S.program.auto, true); assert.equal(S.program.hold, true);
-  assert.equal(E.choice(S, at(E.addDays(START, 66))), 'auto');
+  assert.equal(E.choice(S, at(E.addDays(START, LEN))), 'auto');
   assert.ok(E.tasksOn(S, 1).length > 0);
   assert.equal(S.keeps.length, 1, 'the keepsake is brought up to date, not made twice');
   assert.ok(S.keeps[0].clear > 0);
@@ -589,6 +589,102 @@ test('a save survives being written and read, and anything else is turned away',
   assert.deepEqual(up.friends, []);
 });
 
+// ---------- ten weeks: the shape of an arc, and saves from before it ----------
+test('an arc is ten whole weeks with a boss at the end of each, and the app can say where a day stands in it', () => {
+  assert.equal(LEN, 70); assert.equal(E.WEEKS, 10); assert.equal(LEN, E.WEEKS * 7);
+  const S = start();
+  const B = E.bosses(S.program);
+  assert.deepEqual(B.map(b => b.n), [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]);
+  assert.deepEqual(B.map(b => b.day), [7, 14, 21, 28, 35, 42, 49, 56, 63, 70]);
+  for (let d = 1; d <= LEN; d++) assert.equal(E.foe(S, d).boss, d % 7 === 0, 'Day ' + d);
+  for (const [day, week, n, left] of [[1, 1, 1, 6], [7, 1, 1, 0], [8, 2, 2, 6], [14, 2, 2, 0], [35, 5, 5, 0], [64, 10, 10, 6], [70, 10, 10, 0]]) {
+    const w = E.place(S.program, day);
+    assert.deepEqual([w.week, w.weeks, w.boss.n, w.left], [week, 10, n, left], 'Day ' + day);
+  }
+  assert.equal(E.foe(S, 7).n, 1); assert.equal(E.foe(S, LEN).n, 10);
+  const H = start({ char: false }); playArc(H, 2); E.settle(H, on(H, LEN + 1, 6));
+  assert.equal(H.program.hold, true);
+  const h = E.place(H.program, 9);
+  assert.deepEqual([h.week, h.weeks, h.boss, h.left], [2, 10, null, null], 'a Hold has weeks and no boss');
+});
+test('a save from before arcs were ten weeks long is carried over: the arc keeps its length, the marks move, nothing is paid twice', () => {
+  const S = start({ char: false });
+  S.program.len = 66;                                                   // an arc as the app made them before
+  for (let d = 1; d <= 40; d++) play(S, d, 2);
+  const old = JSON.parse(JSON.stringify(S));
+  old.v = 1;
+  old.program.marks = { 7: 1, 14: 1, 33: 1 }; old.marks = { 7: 1, 14: 1, 33: 1, 66: 1, 100: 1, 132: 1, 365: 1, 50: 1 };
+  const up = E.load(JSON.stringify(old));
+  assert.equal(up.v, 2);
+  assert.equal(up.program.len, 66, 'an arc that is running ends on the day it was going to end on');
+  assert.deepEqual(up.program.marks, { 7: 1, 14: 1, 35: 1 });
+  assert.deepEqual(up.marks, { 7: 1, 14: 1, 35: 1, 70: 1, 100: 1, 140: 1, 365: 1 }, 'half an arc, an arc and two arcs, and what was never a mark is gone');
+  assert.deepEqual(up.days, JSON.parse(JSON.stringify(S.days)), 'the days played are untouched');
+  for (const w of ['day1', 'now', 'top']) assert.deepEqual(E.ratings(up, w), E.ratings(S, w), 'the bars do not move on the day of the update: ' + w);
+  assert.deepEqual(E.load(JSON.stringify(up)), up, 'and it is carried over once');
+  assert.equal(E.place(up.program, 66).week, 10); assert.equal(E.place(up.program, 66).weeks, 10);
+  assert.deepEqual(E.bosses(up.program).map(b => b.day), [7, 14, 21, 28, 35, 42, 49, 56, 63, 66]);
+  let paid = [];
+  for (let d = 41; d <= 66; d++) paid = paid.concat(play(up, d, 2).filter(e => e.type === 'milestone'));
+  assert.deepEqual(paid, [], 'no mark falls between 41 and 66 any more');
+  assert.equal(up.program.grad, E.dateOf(up, 66), 'the arc graduates on its own last day');
+  assert.ok(up.ach.d66, 'which counts as the last day of week ten');
+  assert.equal(up.keeps[0].len, 66);
+  // A save of the new form is taken as it is: 33 and 66 are no marks in it.
+  const now = JSON.parse(JSON.stringify(start({ char: false }))); now.marks = { 33: 1, 66: 1, 100: 1 };
+  assert.deepEqual(E.load(JSON.stringify(now)).marks, { 100: 1 });
+  assert.equal(E.load(JSON.stringify(now)).program.len, LEN);
+});
+test('an arc graduated at 66 days stays over, keeps its keepsake, and the next arc is ten weeks', () => {
+  const S = start();
+  S.program.len = 66;
+  for (let d = 1; d <= 66; d++) play(S, d);
+  assert.equal(S.program.grad, E.dateOf(S, 66));
+  assert.equal(E.foe(S, 66).boss, true); assert.equal(E.foe(S, 66).n, 10);
+  const old = JSON.parse(JSON.stringify(S));
+  old.v = 1; delete old.keeps[0].len;
+  old.program.marks = { 7: 1, 14: 1, 33: 1, 66: 1 }; old.marks = { 7: 1, 14: 1, 33: 1, 66: 1 };
+  const up = E.load(JSON.stringify(old));
+  assert.equal(up.program.len, 66, 'its last day stays its last day');
+  assert.equal(up.keeps[0].len, 66); assert.equal(up.keeps[0].kept, 66);
+  assert.equal(E.choice(up, on(up, 66, 21)), 'last');
+  assert.deepEqual(up.marks, { 7: 1, 14: 1, 35: 1, 70: 1 });
+  // Opened three days later, in Hard Mode too, the streak and the days are where they were: the next arc began by itself.
+  for (const hard of [false, true]) {
+    const late = JSON.parse(JSON.stringify(old)); late.program.hard = hard;
+    const L = E.load(JSON.stringify(late)), ev = E.settle(L, on(L, 69, 9));
+    assert.ok(!types(ev).includes('reset'), 'no reset (Hard Mode ' + hard + ')');
+    assert.equal(L.program.arc, 2); assert.equal(L.program.hold, true); assert.equal(L.program.len, LEN);
+    assert.equal(L.program.carry, 66);
+  }
+  assert.equal(E.choose(up, { hold: false }, on(up, 66, 21)).length, 1);
+  const ev = E.settle(up, on(up, 67, 6)), arc = ev.find(e => e.type === 'arc');
+  assert.ok(arc && arc.carry === 66 && !arc.hold, JSON.stringify(arc));
+  assert.equal(up.program.len, LEN); assert.equal(up.program.arc, 2);
+  assert.equal(E.bosses(up.program)[9].day, LEN);
+  // The streak walks on: 67, 68, 69, 70. Day 70 of the streak was paid as 66 and is not paid again; 100 is.
+  let paid = [];
+  for (let d = 1; d <= 34; d++) paid = paid.concat(play(up, d, 2).filter(e => e.type === 'milestone'));
+  assert.deepEqual(paid.map(e => [e.n, e.xp]), [[70, 0], [100, 250]]);
+});
+test('a keepsake remembers how long its arc was, and a run that starts again is a whole new arc', () => {
+  const S = start({ char: false });
+  playArc(S, 2);
+  assert.equal(S.keeps[0].len, LEN);
+  assert.equal(E.load(JSON.stringify(S)).keeps[0].len, LEN);
+  const R = start(); R.program.len = 66;
+  for (let d = 1; d <= 66; d++) play(R, d, 2);
+  assert.ok(R.program.grad);
+  E.restart(R, on(R, 66, 22));
+  assert.equal(R.program.len, LEN); assert.equal(R.program.grad, null);
+});
+test('a friend code from before the new prefix is still read', () => {
+  const S = start({ char: false }); play(S, 1);
+  const code = E.myCode(S, on(S, 1, 20));
+  assert.equal(E.readCode('A66-' + code.slice(4)).name, 'Tester');
+  assert.equal(E.readCode('X66-' + code.slice(4)), null);
+});
+
 // ---------- what must never break a player's trust ----------
 test('a program begun in the evening cannot lose its Day 1', () => {
   for (const hour of [22.5, 25.5]) {                                     // 22:30, and 1:30 after midnight (still Day 1 until 4:00)
@@ -634,7 +730,7 @@ test('an edit to a task applies from today and leaves the days before it alone',
 test('the Raise idea has a ceiling and comes at most twice for a task', () => {
   const S = start({ pace: 2, char: false }, ['water', 'pushups', 'run', 'read']);
   let raised = 0;
-  for (let d = 1; d <= 66; d++) {
+  for (let d = 1; d <= LEN; d++) {
     play(S, d);
     for (const s of E.suggestions(S, d)) if (s.kind === 'raise') { E.takeSuggestion(S, s, on(S, d, 21)); raised++; assert.ok(!/^Raise [a-z]/.test(s.title), s.title); }
   }
@@ -658,21 +754,21 @@ test('a long absence waits for the player instead of running out, without the Da
       assert.equal(E.today(S, at(back)), 4);
       assert.equal(E.lastActive(S), 3);
       E.begin(S, QUIZ, HABITS, {}, at(back, 10));
-      assert.equal(S.past[S.past.length - 1].day, 4, 'Earlier runs says Day 4, not Day 66');
+      assert.equal(S.past[S.past.length - 1].day, 4, 'Earlier runs says Day 4, not the last day');
     } else assert.ok(types(ev).includes('reset') && !types(ev).includes('finished'), types(ev).join(', '));
   }
 });
-test('a Hard Mode run that starts over after Day 66 gets its own finale later', () => {
+test('a Hard Mode run that starts over after its last day gets its own finale later', () => {
   const S = start({ char: false, hard: true });
   for (let d = 1; d <= 60; d++) play(S, d, 2);
   const ev = E.settle(S, on(S, 70));
   assert.ok(types(ev).includes('reset'), types(ev).join(', '));
   assert.ok(!types(ev).includes('finished'), 'no finale for a run that just started over');
   assert.equal(S.program.finished, null);
-  assert.equal(S.past[S.past.length - 1].day, 60, 'the run ended where it was played, not on Day 66');
-  for (let d = 1; d <= 65; d++) play(S, d, 2);
-  assert.equal(play(S, 66, 2).filter(e => e.type === 'graduate').length, 1);
-  const end = E.settle(S, on(S, 67)).filter(e => e.type === 'arc');
+  assert.equal(S.past[S.past.length - 1].day, 60, 'the run ended where it was played, not on the last day');
+  for (let d = 1; d <= LEN - 1; d++) play(S, d, 2);
+  assert.equal(play(S, LEN, 2).filter(e => e.type === 'graduate').length, 1);
+  const end = E.settle(S, on(S, LEN + 1)).filter(e => e.type === 'arc');
   assert.equal(end.length, 1);
   assert.equal(end[0].was.quiet, false);
   assert.equal(S.program.hard, true, 'Hard Mode comes along into the Hold');
@@ -769,7 +865,7 @@ test('the sample is a believable Day 14 on any date', () => {
 });
 
 // ---------- a long, careless run ----------
-test('sixty-six days of doing whatever keeps every number in range', () => {
+test('ten weeks of doing whatever keeps every number in range', () => {
   for (const seed of [1, 2, 3, 4, 5, 6]) {
     const hard = seed % 3 === 0, S = E.fresh(seed);
     S.name = 'Soak';
@@ -801,7 +897,7 @@ test('sixty-six days of doing whatever keeps every number in range', () => {
       assert.ok(Number.isFinite(S.xp) && S.xp >= 0, 'xp ' + S.xp);
       if (!hard) assert.equal(sumLog(S), S.xp, 'seed ' + seed + ' day ' + day + ': XP and its log agree');
       assert.ok(E.streak(S, day) <= day + (S.program.carry || 0) && E.streak(S, day) <= S.best);
-      const now = E.ratings(S, 'now'), top = E.ratings(S, 'day66'), base = E.ratings(S, 'day1');
+      const now = E.ratings(S, 'now'), top = E.ratings(S, 'top'), base = E.ratings(S, 'day1');
       for (const s of D.STATS) { assert.ok(Number.isInteger(now[s.id]) && now[s.id] >= base[s.id] && now[s.id] <= 99, s.id + ' ' + now[s.id]); assert.ok(top[s.id] >= base[s.id] && top[s.id] <= 99); }
       for (const x of E.tasksOn(S, day)) { const st = E.status(S, day, x); assert.ok(st.pct >= 0 && st.pct <= 1 && ['todo', 'done', 'skip'].includes(st.st)); assert.ok(st.goal == null || st.goal > 0); }
       const b = E.board(S, clock);
@@ -823,7 +919,7 @@ test('every habit, quote, book and piece of gear is complete', () => {
     assert.ok(h.name && h.art && h.icon && h.why && [1, 2, 3].includes(h.diff) && h.freq >= 1 && h.freq <= 7 && ['check', 'count', 'time'].includes(h.kind), id);
     assert.ok(Object.keys(h.stat).every(s => D.STATS.some(x => x.id === s)), id);
     if (h.kind !== 'check') { assert.equal(h.from.length, 4, id); assert.equal(h.to.length, 4, id); assert.ok(h.round > 0, id); }
-    assert.ok(E.title(E.makeTask(id, QUIZ, 1, false), 66).length > 3, id);
+    assert.ok(E.title(E.makeTask(id, QUIZ, 1, false), LEN).length > 3, id);
   }
   for (const h of D.HERO) assert.ok(D.HABITS[h] && D.HERO_TO[h]);
   assert.equal(new Set(D.QUOTES.map(q => q.id)).size, D.QUOTES.length);
@@ -839,7 +935,7 @@ test('every habit, quote, book and piece of gear is complete', () => {
   for (const b of D.BOOKS) { assert.equal(b.ideas.length, 5, b.id); assert.ok(b.title && b.who && b.act && b.art, b.id); }
   for (const g of D.GEAR) assert.ok(D.SLOTS.some(s => s.id === g.slot) && D.STATS.some(s => s.id === g.stat) && g.n > 0 && g.tier >= 1 && g.tier <= 4, g.id);
   for (const tier of [1, 2, 3, 4]) assert.ok(D.GEAR.some(g => g.tier === tier), 'gear of tier ' + tier);
-  assert.deepEqual(D.BOSSES.map(b => b.day), [7, 14, 21, 28, 35, 42, 49, 56, 63, 66]);
+  assert.deepEqual(D.BOSSES.map(b => b.day), [7, 14, 21, 28, 35, 42, 49, 56, 63, 70]);
   assert.equal(D.RIVALS.length, 39);
   for (let i = 1; i < D.LEAGUE.length; i++) assert.ok(D.LEAGUE[i].min > D.LEAGUE[i - 1].min);
   for (const q of D.QUIZ) assert.ok(q.q && q.a.length >= 3 && q.a.length <= 5, q.id);
@@ -848,21 +944,21 @@ test('every habit, quote, book and piece of gear is complete', () => {
 
 // ---------- after the first arc: Hold or Climb, and coming back ----------
 // Plays every day of the arc, two tasks a day (or all of them).
-function playArc(S, n) { for (let d = 1; d <= 66; d++) play(S, d, n); }
-test('a choice made on Day 66 starts the next arc on Day 67, and the streak comes along', () => {
+function playArc(S, n) { for (let d = 1; d <= LEN; d++) play(S, d, n); }
+test('a choice made on the last day starts the next arc the day after, and the streak comes along', () => {
   const S = start({ char: false });
   playArc(S);
-  const last = S.program, goals = {}; for (const t of last.tasks) goals[t.id] = E.target(t, 66);
+  const last = S.program, goals = {}; for (const t of last.tasks) goals[t.id] = E.target(t, LEN);
   assert.equal(E.choose(S, { hold: false }, on(S, 50)).length, 0, 'not before the last day');
-  assert.deepEqual(types(E.choose(S, { hold: false }, on(S, 66, 20))), ['next']);
-  const day67 = E.addDays(START, 66), ev = E.settle(S, at(day67, 6));
+  assert.deepEqual(types(E.choose(S, { hold: false }, on(S, LEN, 20))), ['next']);
+  const dayNext = E.addDays(START, LEN), ev = E.settle(S, at(dayNext, 6));
   assert.ok(!types(ev).includes('finished'), 'no dead end');
   const arc = ev.find(e => e.type === 'arc');
-  assert.equal(arc.arc, 2); assert.equal(arc.hold, false); assert.equal(arc.carry, 66); assert.equal(arc.was.kept, 66);
+  assert.equal(arc.arc, 2); assert.equal(arc.hold, false); assert.equal(arc.carry, LEN); assert.equal(arc.was.kept, LEN);
   const P = S.program;
-  assert.equal(P.arc, 2); assert.equal(P.start, day67); assert.equal(P.before, 66); assert.equal(E.today(S, at(day67)), 1);
-  assert.equal(E.streak(S, 1), 66, 'the streak stands on the first morning of the new arc');
-  assert.equal(S.past[S.past.length - 1].why, 'done'); assert.equal(S.past[S.past.length - 1].day, 66);
+  assert.equal(P.arc, 2); assert.equal(P.start, dayNext); assert.equal(P.before, LEN); assert.equal(E.today(S, at(dayNext)), 1);
+  assert.equal(E.streak(S, 1), LEN, 'the streak stands on the first morning of the new arc');
+  assert.equal(S.past[S.past.length - 1].why, 'done'); assert.equal(S.past[S.past.length - 1].day, LEN);
   for (const t of P.tasks) {
     assert.equal(t.start, 1, t.id + ' is open from Day 1');
     if (goals[t.id] == null) continue;
@@ -873,30 +969,30 @@ test('a choice made on Day 66 starts the next arc on Day 67, and the streak come
     else { assert.ok(t.to > t.from || t.from >= E.ceiling(t), t.id + ' climbs'); assert.ok(t.to <= E.ceiling(t) + 1e-9, t.id + ' stays under its ceiling'); }
   }
   play(S, 1, 2);
-  assert.equal(E.streak(S, 1), 67);
-  assert.equal(S.best, 67);
+  assert.equal(E.streak(S, 1), LEN + 1);
+  assert.equal(S.best, LEN + 1);
   const r = E.load(JSON.stringify(S));
-  assert.equal(r.program.arc, 2); assert.equal(r.program.carry, 66); assert.equal(E.streak(r, 1), 67);
+  assert.equal(r.program.arc, 2); assert.equal(r.program.carry, LEN); assert.equal(E.streak(r, 1), LEN + 1);
 });
-test('without a choice, Day 67 begins a Hold with the streak, and its first week can still make it a Climb', () => {
+test('without a choice, the day after an arc begins a Hold with the streak, and its first week can still make it a Climb', () => {
   const S = start({ char: false });
   playArc(S, 2);
-  const goals = {}; for (const t of S.program.tasks) goals[t.id] = E.target(t, 66);
-  const day = E.addDays(START, 66 + 2), ev = E.settle(S, at(day, 6));   // first opened two days late
+  const goals = {}; for (const t of S.program.tasks) goals[t.id] = E.target(t, LEN);
+  const day = E.addDays(START, LEN + 2), ev = E.settle(S, at(day, 6));   // first opened two days late
   assert.deepEqual(types(ev).filter(x => x === 'finished' || x === 'arc'), ['arc']);
-  assert.equal(S.program.start, E.addDays(START, 66)); assert.equal(S.program.hold, true); assert.equal(S.program.auto, true);
+  assert.equal(S.program.start, E.addDays(START, LEN)); assert.equal(S.program.hold, true); assert.equal(S.program.auto, true);
   assert.equal(E.today(S, at(day, 7)), 3);
   assert.equal(E.kept(S, 1), null, 'its first day cannot be missed');
   assert.equal(E.kept(S, 2), null, 'and the next is the free rest day');
-  assert.equal(E.streak(S, 3), 66);
+  assert.equal(E.streak(S, 3), LEN);
   play(S, 3, 2);
-  assert.equal(E.streak(S, 3), 67);
+  assert.equal(E.streak(S, 3), LEN + 1);
   assert.equal(E.choose(S, { hold: false, keep: S.program.tasks.slice(0, 2).map(t => t.id) }, on(S, 3, 20)).length, 0, 'at least three habits come along');
   const got = E.choose(S, { hold: false }, on(S, 3, 20)).find(e => e.type === 'arc');
   assert.ok(got && got.here && !got.hold, JSON.stringify(got));
   const P = S.program;
   assert.equal(P.hold, false); assert.equal(P.auto, false); assert.equal(P.arc, 2); assert.equal(P.held, 2);
-  assert.equal(E.streak(S, 3), 67, 'the streak stays');
+  assert.equal(E.streak(S, 3), LEN + 1, 'the streak stays');
   assert.equal(E.kept(S, 2), null, 'the days held keep their rest day');
   for (const t of P.tasks) if (goals[t.id] != null) { assert.equal(t.from, goals[t.id]); assert.equal(t.to, E.climbTo(t, t.from)); }
   assert.ok(P.tasks.some(t => t.to > t.from), 'something climbs');
@@ -904,28 +1000,28 @@ test('without a choice, Day 67 begins a Hold with the streak, and its first week
   // Opened over a week late, the Hold has begun all the same, and a Return takes the days away out.
   const L = start({ char: false });
   playArc(L, 2);
-  const late = at(E.addDays(START, 66 + 9), 9), ev2 = E.settle(L, late);
+  const late = at(E.addDays(START, LEN + 9), 9), ev2 = E.settle(L, late);
   assert.ok(types(ev2).includes('arc') && types(ev2).includes('back'), types(ev2).join(', '));
   assert.equal(E.today(L, late), 1);
   assert.equal(E.streak(L, 1), 0, 'a stretch away ends the streak');
-  assert.equal(L.best, 66);
+  assert.equal(L.best, LEN);
 });
-test('Hold keeps the goals and the bars of Day 66, has a free rest day a week and no bosses', () => {
+test('Hold keeps the goals and the bars of the last day, has a free rest day a week and no bosses', () => {
   const S = start({ char: true });
   playArc(S);
   const bars = E.ratings(S, 'bare');
   const keep = S.program.tasks.filter(t => t.habit !== 'journal').map(t => t.id);
-  E.choose(S, { hold: true, keep }, on(S, 66, 20));
-  E.settle(S, at(E.addDays(START, 66), 6));
+  E.choose(S, { hold: true, keep }, on(S, LEN, 20));
+  E.settle(S, at(E.addDays(START, LEN), 6));
   const P = S.program;
   assert.equal(P.hold, true);
   assert.ok(!P.tasks.some(t => t.habit === 'journal'), 'a habit left behind stays behind');
-  for (const t of P.tasks) if (t.from != null) { assert.equal(t.to, t.from); assert.equal(E.target(t, 1), E.target(t, 66)); }
-  assert.deepEqual(E.ratings(S, 'bare'), bars, 'the bars keep their Day 66 values');
-  for (let d = 1; d <= 66; d++) assert.equal(E.foe(S, d).boss, false, 'no boss on Day ' + d);
+  for (const t of P.tasks) if (t.from != null) { assert.equal(t.to, t.from); assert.equal(E.target(t, 1), E.target(t, LEN)); }
+  assert.deepEqual(E.ratings(S, 'bare'), bars, 'the bars keep the values of the last day');
+  for (let d = 1; d <= LEN; d++) assert.equal(E.foe(S, d).boss, false, 'no boss on Day ' + d);
   play(S, 1, 2); play(S, 2, 2); play(S, 3, 0); play(S, 4, 2);          // Day 3 is the week's rest day
   assert.equal(E.kept(S, 3), null); assert.equal(E.restDay(S, 3), true);
-  assert.equal(E.streak(S, 4), 66 + 3);
+  assert.equal(E.streak(S, 4), LEN + 3);
   play(S, 5, 0); play(S, 6, 2); play(S, 7, 2);                        // a second miss in the same week is a miss
   assert.equal(E.kept(S, 5), false);
   assert.equal(E.streak(S, 7), 2);
@@ -938,22 +1034,22 @@ test('Hold keeps the goals and the bars of Day 66, has a free rest day a week an
 test('a Hold arc rolls into the next one by itself, and can turn into a Climb', () => {
   const S = start({ char: false });
   playArc(S, 2);
-  E.choose(S, { hold: true }, on(S, 66, 20));
-  E.settle(S, at(E.addDays(START, 66), 6));
+  E.choose(S, { hold: true }, on(S, LEN, 20));
+  E.settle(S, at(E.addDays(START, LEN), 6));
   assert.equal(S.program.auto, false);
   playArc(S, 2);
-  const ev = E.settle(S, on(S, 67, 6));
+  const ev = E.settle(S, on(S, LEN + 1, 6));
   const arc = ev.find(e => e.type === 'arc');
-  assert.ok(arc && arc.arc === 3 && arc.hold && arc.auto && arc.carry === 132, JSON.stringify(arc));
-  assert.equal(S.program.week, 66 % 7, 'its 7-day blocks run on from the arc before');
-  assert.equal(E.streak(S, 1), 132);
+  assert.ok(arc && arc.arc === 3 && arc.hold && arc.auto && arc.carry === 2 * LEN, JSON.stringify(arc));
+  assert.equal(S.program.week, LEN % 7, 'its 7-day blocks run on from the arc before');
+  assert.equal(E.streak(S, 1), 2 * LEN);
   assert.deepEqual(types(E.choose(S, { hold: true }, on(S, 1, 7))).filter(x => x === 'arc'), ['arc'], 'Hold, confirmed');
   play(S, 1, 2); play(S, 2, 2);
   assert.deepEqual(types(E.choose(S, { hold: false }, on(S, 2, 20))), ['next']);
   assert.equal(E.lastDay(S.program), 2);
   E.settle(S, on(S, 3, 6));
-  assert.equal(S.program.arc, 4); assert.equal(S.program.hold, false); assert.equal(S.program.before, 66 + 66 + 2);
-  assert.equal(E.streak(S, 1), 134);
+  assert.equal(S.program.arc, 4); assert.equal(S.program.hold, false); assert.equal(S.program.before, 2 * LEN + 2);
+  assert.equal(E.streak(S, 1), 2 * LEN + 2);
   assert.equal(S.past[S.past.length - 1].day, 2);
   assert.equal(S.keeps.length, 2, 'an arc cut short for a Climb makes no keepsake');
 });
@@ -1069,30 +1165,31 @@ test('three days away are taken out of the arc, and the board comes back in step
 test('new questions on the day after an arc keep the streak too', () => {
   const S = start({ char: false });
   playArc(S, 2);
-  const day = E.addDays(START, 66);
+  const day = E.addDays(START, LEN);
   E.settle(S, at(day, 6));
   E.begin(S, QUIZ, ['pushups', 'read', 'water'], {}, at(day, 7));
-  assert.equal(S.program.arc, 2); assert.equal(S.program.carry, 66);
-  assert.equal(E.streak(S, 1), 66);
+  assert.equal(S.program.arc, 2); assert.equal(S.program.carry, LEN);
+  assert.equal(E.streak(S, 1), LEN);
 });
 test('Climb goals stay safe: water and the clock hold, the rest stop at their ceiling', () => {
   for (const [habits, opt] of [[HABITS, {}], [['pushups', 'situps', 'squats', 'run'], { hero: true }], [['water', 'protein', 'cold', 'walk', 'deepwork', 'sleep'], {}]]) {
     const S = start(Object.assign({ char: false }, opt), habits);
     for (let arc = 1; arc <= 4; arc++) {
       playArc(S, 2);
-      E.choose(S, { hold: false }, on(S, 66, 20));
-      E.settle(S, on(S, 67, 6));
+      E.choose(S, { hold: false }, on(S, LEN, 20));
+      E.settle(S, on(S, LEN + 1, 6));
       for (const t of S.program.tasks) if (t.from != null && E.H(t).kind === 'count' && t.habit) assert.ok(t.to <= E.ceiling(t) + 1e-9, t.habit + ' in arc ' + S.program.arc + ': ' + t.to);
     }
     const w = S.program.tasks.find(t => t.habit === 'water'); if (w) assert.equal(w.to, w.from);
   }
 });
-test('streak milestones go on past Day 66, and each pays its XP once in a lifetime', () => {
-  assert.deepEqual([66, 99, 100, 131, 300, 330, 364, 365, 395].map(E.nextMark), [100, 100, 132, 132, 330, 365, 365, 396, 396]);
-  assert.equal(E.markXp(100), 250); assert.equal(E.markXp(132), 400); assert.equal(E.markXp(365), 1000); assert.equal(E.markXp(462), 400); assert.equal(E.markXp(150), 0);
+test('streak milestones go on past the end of an arc, and each pays its XP once in a lifetime', () => {
+  assert.deepEqual([LEN, 99, 100, 2 * LEN - 1, 300, 350, 364, 365, 395].map(E.nextMark), [100, 100, 2 * LEN, 2 * LEN, 5 * LEN, 365, 365, 6 * LEN, 6 * LEN]);
+  assert.equal(E.markXp(100), 250); assert.equal(E.markXp(2 * LEN), 400); assert.equal(E.markXp(365), 1000); assert.equal(E.markXp(7 * LEN), 400); assert.equal(E.markXp(150), 0);
+  assert.equal(E.markXp(33), 0); assert.equal(E.markXp(66), 0); assert.equal(E.markXp(132), 0);
   const S = start({ char: false });
   playArc(S, 2);
-  E.settle(S, on(S, 67, 6));
+  E.settle(S, on(S, LEN + 1, 6));
   let paid = [];
   for (let d = 1; d <= 34; d++) paid = paid.concat(play(S, d, 2).filter(e => e.type === 'milestone'));
   assert.deepEqual(paid.map(e => [e.n, e.xp]), [[100, 250]]);
@@ -1114,24 +1211,24 @@ test('a cleared board pays its bonus from three tasks on', () => {
 test('a Climb closes half the gap to 99, and a Hold keeps the bars', () => {
   const S = start({ char: false });
   playArc(S);
-  E.choose(S, { hold: false }, on(S, 66, 20));
-  E.settle(S, on(S, 67, 6));
-  const base = E.ratings(S, 'day1'), top = E.ratings(S, 'day66');
+  E.choose(S, { hold: false }, on(S, LEN, 20));
+  E.settle(S, on(S, LEN + 1, 6));
+  const base = E.ratings(S, 'day1'), top = E.ratings(S, 'top');
   for (const s of D.STATS) assert.ok(top[s.id] <= base[s.id] + Math.round((99 - base[s.id]) * .5), s.id + ' ' + base[s.id] + ' -> ' + top[s.id]);
   assert.ok(D.STATS.some(s => top[s.id] > base[s.id]), 'something still rises');
 });
 test('protein and a daily run hold in a Climb; new questions after the first week start a fresh streak', () => {
   const S = start({ char: false, hero: true }, ['pushups', 'situps', 'squats', 'run', 'protein']);
   playArc(S, 2);
-  E.choose(S, { hold: false }, on(S, 66, 20));
-  E.settle(S, on(S, 67, 6));
+  E.choose(S, { hold: false }, on(S, LEN, 20));
+  E.settle(S, on(S, LEN + 1, 6));
   for (const t of S.program.tasks) {
     if (t.habit === 'run' || t.habit === 'protein') assert.equal(t.to, t.from, t.habit + ' holds');
     else assert.ok(t.to > t.from && t.to <= 120, t.habit + ' climbs to ' + t.to);
   }
   const L = start({ char: false });
   playArc(L, 2);
-  E.settle(L, on(L, 67, 6));
+  E.settle(L, on(L, LEN + 1, 6));
   for (let d = 1; d <= 8; d++) play(L, d, 2);
   E.begin(L, QUIZ, ['pushups', 'read', 'water'], {}, on(L, 9, 7));
   assert.equal(L.program.arc, 1); assert.equal(L.program.carry, 0);
@@ -1227,8 +1324,8 @@ test('a mended day and a pause leave a task streak standing; days away end it', 
 test('a Hold rest day leaves a task streak standing', () => {
   const S = start({ char: false });
   playArc(S);
-  E.choose(S, { hold: true }, on(S, 66, 20));
-  E.settle(S, at(E.addDays(START, 66), 6));
+  E.choose(S, { hold: true }, on(S, LEN, 20));
+  E.settle(S, at(E.addDays(START, LEN), 6));
   const w = idOf(S, 'water'), carried = E.task(S, w).ts;
   assert.ok(carried >= 60, 'the streak came along: ' + carried);
   assert.equal(E.taskStreak(S, w, 1), carried);
@@ -1239,19 +1336,19 @@ test('a Hold rest day leaves a task streak standing', () => {
 test('a task streak carries into the next arc and starts over with the run, keeping its best', () => {
   const S = start({ char: false });
   playArc(S);
-  const w = idOf(S, 'water'), at66 = E.taskStreak(S, w, 66);
-  assert.equal(at66, 66 - E.task(S, w).start + 1);
-  E.settle(S, at(E.addDays(START, 66), 6));
+  const w = idOf(S, 'water'), atEnd = E.taskStreak(S, w, LEN);
+  assert.equal(atEnd, LEN - E.task(S, w).start + 1);
+  E.settle(S, at(E.addDays(START, LEN), 6));
   assert.equal(S.program.arc, 2);
-  assert.equal(E.taskStreak(S, w, 1), at66, 'it stands on the first morning of the next arc');
+  assert.equal(E.taskStreak(S, w, 1), atEnd, 'it stands on the first morning of the next arc');
   play(S, 1);
-  assert.equal(E.taskStreak(S, w, 1), at66 + 1);
-  assert.equal(E.taskFacts(S, w, 1).best, at66 + 1);
+  assert.equal(E.taskStreak(S, w, 1), atEnd + 1);
+  assert.equal(E.taskFacts(S, w, 1).best, atEnd + 1);
   const r = E.load(JSON.stringify(S));
-  assert.equal(E.taskStreak(r, w, 1), at66 + 1, 'a reload keeps it');
+  assert.equal(E.taskStreak(r, w, 1), atEnd + 1, 'a reload keeps it');
   E.restart(S, on(S, 2, 9));
   assert.equal(E.taskStreak(S, w, 1), 0, 'a restart starts it over');
-  assert.ok(E.taskFacts(S, w, 1).best >= at66, 'and keeps the best');
+  assert.ok(E.taskFacts(S, w, 1).best >= atEnd, 'and keeps the best');
 });
 test('a run begun in the evening does not break a task on Day 1', () => {
   const S = E.fresh(7); E.begin(S, QUIZ, ['water', 'read', 'pushups'], { char: false }, E.dayStart(START) + 16 * 36e5);

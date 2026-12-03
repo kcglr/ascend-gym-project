@@ -36,11 +36,11 @@ function tickOf(d, t) {
   return k ? 'k' : k === false ? (d === t - 1 && E.mendable(S, t) ? 'p' : 'm') : E.restDay(S, d) ? 'z' : 'r';
 }
 // The streak of one task on its card: the bare number from 2 (sessions of this task in a row, so never "days"). It waits,
-// unlit, until today's is done, then lights. From 7 it takes the sheen, from 33 a glow, and on the day it passes the task's
+// unlit, until today's is done, then lights. From 7 it takes the sheen, from half an arc (35) a glow, and on the day it passes the task's
 // old best it carries a small star.
 function tstreak(n, lit, best) {
   if (n < 2) return '';
-  return `<span class="tst${lit ? ' lit' : ''}${n >= 33 ? ' r33' : n >= 7 ? ' r7' : ''}" aria-label="Streak: ${n} in a row${best ? ', a new best' : ''}">${ic('flame')}<b>${n}</b>${best ? ic('star') : ''}</span>`;
+  return `<span class="tst${lit ? ' lit' : ''}${n >= E.LEN / 2 ? ' r33' : n >= 7 ? ' r7' : ''}" aria-label="Streak: ${n} in a row${best ? ', a new best' : ''}">${ic('flame')}<b>${n}</b>${best ? ic('star') : ''}</span>`;
 }
 // The card of one task: its painting across the whole card, a light down the left edge in the colour of the stat it builds,
 // and a row of small pills under the title, in this order: the stat, the task's run, the amount so far, what it pays (and how
@@ -66,7 +66,7 @@ function taskCard(x, day, t) {
 // The two small tiles under the day: the shadow of the day and the card of the day.
 function rail(t) {
   const P = S.program, b = P.char ? E.battle(S, t) : null, c = E.card(S, now(), false);
-  const foe = b ? `<button class="tile foe${b.won ? ' won' : ''}${b.foe.boss ? ' boss' : ''}" data-act="page:hero" data-key="tile-foe">${foeArt(b.foe, 'mini')}<span><small>${b.foe.boss ? `Boss<i> of week ${Math.ceil(t / 7)}</i>` : '<i>Today’s </i>shadow'}</small><b>${esc(b.foe.name)}</b>${b.won ? `<em>${ic('check')}Defeated</em>` : `<span class="hp">${meter(b.hp / 100)}<i>${b.hp} HP</i></span>`}</span></button>` : '';
+  const foe = b ? `<button class="tile foe${b.won ? ' won' : ''}${b.foe.boss ? ' boss' : ''}" data-act="page:hero" data-key="tile-foe">${foeArt(b.foe, 'mini')}<span><small>${b.foe.boss ? `Boss<i> ${b.foe.n} of ${D.BOSSES.length}</i>` : '<i>Today’s </i>shadow'}</small><b>${esc(b.foe.name)}</b>${b.won ? `<em>${ic('check')}Defeated</em>` : `<span class="hp">${meter(b.hp / 100)}<i>${b.hp} HP</i></span>`}</span></button>` : '';
   const card = `<button class="tile card${c.drawn ? ' drawn r-' + c.rarity.id : ''}" data-act="card" data-key="tile-card"><i class="cardback">${c.drawn ? ic(STAT[c.quote.s].icon) : ic('cards')}</i><span><small>Card<i> of the day</i></small><b>${c.drawn ? esc(c.rarity.name) + ' · ' + STAT[c.quote.s].name : 'Tap to draw'}</b><em class="q"><span>${c.drawn ? esc(c.quote.who) : 'Some are rare<i>.</i>'}</span></em></span></button>`;
   return `<div class="rail${b ? '' : ' one'}">${foe}${card}</div>`;
 }
@@ -112,7 +112,7 @@ function dial(day, t, still) {
       <rect class="hz" x="10" y="${G.cy + 2}" width="380" height="1.2" fill="url(#dl-hz)"/>
       ${still ? '' : `<path class="hit" data-act="strip" d="M${f(l[0])} ${f(l[1])}A${G.rx} ${G.ry} 0 0 1 ${f(r[0])} ${f(r[1])}"/>`}
     </svg>
-    <h1 class="day"><span>Day</span> <b data-roll="${dayNo(P, day)}" data-keep>${dayNo(P, day)}</b> <em>${P.hold ? 'Hold' : `${(P.arc || 1) > 1 ? `Arc ${P.arc} · ` : ''}of ${P.len}`}</em></h1>
+    <h1 class="day"><span>Day</span> <b data-roll="${dayNo(P, day)}" data-keep>${dayNo(P, day)}</b> <em>${P.hold ? 'Hold' : `${(P.arc || 1) > 1 ? `Arc ${P.arc} · ` : ''}${weekOf(P, day)}`}</em></h1>
   </div>`;
 }
 // The first time Today is seen on a new day, the sun comes up the curve from the left horizon to today's tick and the days
@@ -400,7 +400,7 @@ SHEETS.task = p => {
     </section>
     <section class="whys">
       ${why ? `<p class="whytext">${esc(why)}</p>` : ''}
-      <div class="feeds">${st.map(k => `<span class="chip h-${STAT[k].hue}">${ic(STAT[k].icon)}${STAT[k].name}</span>`).join('')}${tk.from != null && tk.to !== tk.from ? `<span class="chip">${ic('trend')}Day 66: ${esc(E.title(tk, 66))}</span>` : ''}</div>
+      <div class="feeds">${st.map(k => `<span class="chip h-${STAT[k].hue}">${ic(STAT[k].icon)}${STAT[k].name}</span>`).join('')}${tk.from != null && tk.to !== tk.from ? `<span class="chip">${ic('trend')}${lastWeek()}: ${esc(E.title(tk, S.program.len))}</span>` : ''}</div>
       <label class="mine">${ic('feather')}<input class="field" data-in="mine" data-id="${tk.id}" maxlength="${E.MY_LEN}" placeholder="Your own reason for it" value="${esc(tk.my || '')}" aria-label="Your own reason for this task"></label>
     </section>
     ${live ? `<div class="row">${s.st === 'todo' ? `<button class="key gh" data-act="skip:${tk.id}">${ic('ban')}Skip today</button>` : s.st === 'skip' ? `<button class="key gh" data-act="unskip:${tk.id}">${ic('undo')}Put back</button>` : ''}${E.canEdit(S) ? `<button class="key gh" data-act="sheet:edit:${tk.id}">${ic('edit')}Edit</button>` : `<span class="locked">${ic('lock')}Hard Mode: no edits</span>`}</div>` : ''}
@@ -453,9 +453,9 @@ SHEETS.add = p => {
     <div class="fl">Which stat does it build?<div class="pickn">${D.STATS.map(s => `<button class="h-${s.hue}${c.stat === s.id ? ' on' : ''}" data-act="cSet:stat:${s.id}">${ic(s.icon)}${s.short}</button>`).join('')}</div></div>
     <div class="fl">Its painting<div class="pkrow">${statArt(c.stat).map(a => `<button class="pkt${a === c.art ? ' on' : ''}" data-act="cSet:art:${a}" aria-pressed="${a === c.art}" aria-label="${esc(artName(a))}">${pic(a, '', .8, true)}</button>`).join('')}</div></div>
     <button class="key or big" data-act="cAdd"${c.title.trim() ? '' : ' disabled'}>Add it to today</button></div>`;
-  return `<div class="sh-body"><h2 class="sh-h">Add a task</h2><p class="sub">It joins the program today and climbs its own ladder to Day 66.</p>
+  return `<div class="sh-body"><h2 class="sh-h">Add a task</h2><p class="sub">It joins the program today and climbs its own ladder to ${lastWeek()}.</p>
     <button class="rowbtn" data-act="sheet:add:custom">${ic('edit')}<span><b>Write your own</b><small>Any habit, any goal.</small></span>${ic('right')}</button>
-    <div class="hgrid">${free.map(id => { const h = D.HABITS[id], t = E.makeTask(id, S.quiz, S.quiz ? S.quiz.pace : 1, false); return `<button class="htile" data-act="addHabit:${id}">${pic(h.art, '', .8, true)}<i class="shade"></i><b>${h.name}</b><small>${esc(E.title(t, Math.min(today(), 66)))} · ${E.freqText(t)}</small></button>`; }).join('')}</div>
+    <div class="hgrid">${free.map(id => { const h = D.HABITS[id], t = E.makeTask(id, S.quiz, S.quiz ? S.quiz.pace : 1, false); return `<button class="htile" data-act="addHabit:${id}">${pic(h.art, '', .8, true)}<i class="shade"></i><b>${h.name}</b><small>${esc(E.title(t, Math.min(today(), S.program.len)))} · ${E.freqText(t)}</small></button>`; }).join('')}</div>
     ${free.length ? '' : '<p class="sub">Every built-in habit is already in your program.</p>'}</div>`;
 };
 ins.cTitle = t => { ui.custom.title = t.value; const b = $('.sheet [data-act="cAdd"]'); if (b) b.disabled = !t.value.trim(); };
@@ -478,7 +478,7 @@ SHEETS.edit = p => {
     <div class="fl">How often?<div class="pickn">${[1, 2, 3, 4, 5, 6, 7].map(n => `<button class="${tk.freq === n ? 'on' : ''}" data-act="eSet:${tk.id}:freq:${n}">${n === 7 ? 'Daily' : n + '×'}</button>`).join('')}</div></div>
     ${tk.freq < 7 ? `<div class="fl">On which days?<div class="pickn days">${[1, 2, 3, 4, 5, 6, 0].map(d => `<button class="${tk.days.includes(d) ? 'on' : ''}" data-act="eDay:${tk.id}:${d}">${WD[d]}</button>`).join('')}</div></div>` : ''}
     <div class="fl">How hard is it?<div class="pick2 three">${[1, 2, 3].map(n => `<button class="${tk.diff === n ? 'on' : ''}" data-act="eSet:${tk.id}:diff:${n}">${E.DIFF[n]} <small>+${E.XP[n]} XP</small></button>`).join('')}</div></div>
-    ${goals.length ? `<div class="fl">Where should it end up on Day 66?<div class="pickn">${goals.map(v => `<button class="${Math.abs(tk.to - v) < 1e-9 ? 'on' : ''}" data-act="eSet:${tk.id}:to:${v}">${E.num(v)} ${esc(h.unit)}</button>`).join('')}</div></div>` : ''}
+    ${goals.length ? `<div class="fl">Where should it end up in ${lastWeek()}?<div class="pickn">${goals.map(v => `<button class="${Math.abs(tk.to - v) < 1e-9 ? 'on' : ''}" data-act="eSet:${tk.id}:to:${v}">${E.num(v)} ${esc(h.unit)}</button>`).join('')}</div></div>` : ''}
     <button class="key gh big danger" data-act="eDrop:${tk.id}">${ic('trash')}Remove from the program</button>
     <button class="key cr big" data-act="closeSheet">Done</button></div>`;
 };
@@ -487,15 +487,15 @@ acts.eDay = (t, id, d) => { const tk = E.task(S, id), n = Number(d), days = tk.d
 acts.eDrop = (t, id) => { if (!t.classList.contains('sure')) { t.classList.add('sure'); t.innerHTML = ic('trash') + 'Tap again to remove it'; sfx.tap(); return; } E.removeTask(S, id, now()); sfx.skip(); commit(); closeSheet(); toast(`${ic('trash')} Removed from the program.`); };
 
 // ----- the streak sheet -----
-// The big flame grows with the streak: small on day 1 and at its fullest on day 66. Its size follows the logarithm of the streak,
+// The big flame grows with the streak: small on day 1 and at its fullest on the last day of an arc. Its size follows the logarithm of the streak,
 // so each of the first days adds the most. Each milestone lights another part of it: a white core and two side tongues at 7,
-// rising embers at 14, a halo and more embers at 33, a ring of light at 66. Drawn on the flame of the icons, in a box cut close
+// rising embers at 14, a halo and more embers at half an arc, a ring of light at a whole one. Drawn on the flame of the icons, in a box cut close
 // round it (x 3 to 21, y 0.5 to 18.5), so the number sits in the round body of the flame at 65% of the height.
 const FLAME_D = ICONS.flame.match(/ d="([^"]+)"/)[1];
 const FLAME_CORE = 'M12.3 8.2c.6 2 2.9 3.2 2.9 5.4a2.9 2.9 0 0 1-5.8 0c0-2.2 2.3-3.4 2.9-5.4z';
 const EMBERS = [[-.16, 0], [.15, .9], [-.04, 1.7], [.22, .45], [-.24, 1.3], [.07, 2.15], [-.12, .6], [.26, 1.95], [-.28, 2.5], [.02, 1.1]];
 function flameBig(n) {
-  const f = Math.min(1, Math.log(Math.max(1, n)) / Math.log(66)), tier = n >= 66 ? 4 : n >= 33 ? 3 : n >= 14 ? 2 : n >= 7 ? 1 : 0, embers = [0, 0, 4, 7, 10][tier];
+  const f = Math.min(1, Math.log(Math.max(1, n)) / Math.log(E.LEN)), tier = n >= E.LEN ? 4 : n >= E.LEN / 2 ? 3 : n >= 14 ? 2 : n >= 7 ? 1 : 0, embers = [0, 0, 4, 7, 10][tier];
   const tongues = tier ? `<g transform="rotate(-22 9.8 17) translate(3.8 4.616) scale(.5 .72)"><path class="tg" d="${FLAME_D}"/></g><g transform="rotate(22 14.2 17) translate(20.2 4.616) scale(-.5 .72)"><path class="tg" d="${FLAME_D}"/></g>` : '';
   return `<div class="flame-big${n ? ' lit t' + tier : ''}${n > 9 ? ' dd' : ''}" style="--sz:${Math.round(48 + 120 * f)}px"><svg class="fl" viewBox="3 .5 18 18" aria-hidden="true">${tongues}<path class="f" d="${FLAME_D}"/>${n ? `<path class="core" d="${FLAME_CORE}"/>` : ''}</svg>`
     + (embers ? `<i class="embers">${EMBERS.slice(0, embers).map(([x, d]) => `<i style="--x:${x};--d:${d}s"></i>`).join('')}</i>` : '') + (n ? `<b>${n}</b>` : '') + '</div>';
@@ -505,9 +505,9 @@ SHEETS.streak = p => {
   const t = Math.min(today(), S.program.len), n = E.streak(S, t), P = S.program, safe = E.kept(S, t) === true, paused = E.paused(S, now());
   let cells = '';
   for (let d = 1; d <= P.len; d++) { const k = d === t && !paused ? (safe ? 'k n' : 'n') : tickOf(d, t); cells += `<i class="${k}">${dayNo(P, d)}</i>`; }
-  // The milestones: 7, 14, 33 and 66 at first; past 66 the next four marks. Each pays its XP once.
+  // The milestones: the marks of the first arc at first; past them the next four marks. Each pays its XP once.
   let marks = Object.keys(E.MILESTONES).map(Number);
-  if (Math.max(n, S.best) >= 66) { marks = []; for (let m = E.nextMark(Math.max(n, 66) - 1); marks.length < 4; m = E.nextMark(m)) marks.push(m); }
+  if (Math.max(n, S.best) >= E.LEN) { marks = []; for (let m = E.nextMark(Math.max(n, E.LEN) - 1); marks.length < 4; m = E.nextMark(m)) marks.push(m); }
   const plan = E.planned(S, now()), mend = !paused && E.mendable(S, t);
   return `<div class="sh-body streak">${flameBig(n)}<h2 class="sh-h">${n ? plural(n, 'day') + ' in a row' : 'No streak yet'}</h2>
     <p class="sub">${paused ? 'Paused. It waits for you.' : mend ? `Yesterday can still count: do ${E.mendNeed(S, t)} of today’s tasks. Mend it, and the tasks you missed yesterday keep their own runs too.` : safe ? 'Today is safe.' : 'Two tasks today keep it alive.'} Your best so far is ${plural(S.best, 'day')}.</p>
@@ -525,10 +525,10 @@ SHEETS.streak = p => {
 const CARD_ART = { dis: [art('card-dis'), art('card-dis-2')], foc: [art('card-foc'), art('card-foc-2')], str: [art('card-str'), art('card-str-2')], con: [art('card-con'), art('card-con-2')], wis: [art('card-wis'), art('card-wis-2')] };
 const cardArt = q => `<i class="qart${q.id % 4 > 1 ? ' mir' : ''}" style="background-image:url(${CARD_ART[q.s][q.id % 2]})"></i>`;
 const gems = r => `<i class="gems" aria-hidden="true">${[0, 1, 2, 3].map(i => `<i${i <= r ? ' class="on"' : ''}></i>`).join('')}</i>`;
-// The back every card shares: the mark inside a ring of 66 ticks, one for each day.
+// The back every card shares: the mark inside a ring of ticks, one for each day of an arc.
 const CARD_BACK = (() => {
   let ring = '';
-  for (let i = 0; i < 66; i++) { const a = (i * 360 / 66 - 90) * Math.PI / 180, c = Math.cos(a), q = Math.sin(a); ring += `M${(125 + c * 74).toFixed(1)} ${(175 + q * 74).toFixed(1)}L${(125 + c * 86).toFixed(1)} ${(175 + q * 86).toFixed(1)}`; }
+  for (let i = 0; i < E.LEN; i++) { const a = (i * 360 / E.LEN - 90) * Math.PI / 180, c = Math.cos(a), q = Math.sin(a); ring += `M${(125 + c * 74).toFixed(1)} ${(175 + q * 74).toFixed(1)}L${(125 + c * 86).toFixed(1)} ${(175 + q * 86).toFixed(1)}`; }
   return `<svg class="cback" viewBox="0 0 250 350" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><rect class="in" x="13" y="13" width="224" height="324" rx="13"/><path class="dia" d="M125 34l10 10-10 10-10-10zM125 296l10 10-10 10-10-10z"/><circle class="halo" cx="125" cy="175" r="58"/><path class="ring" d="${ring}"/><path class="chev" d="M97 176l28-28 28 28M97 204l28-28 28 28"/></svg>`;
 })();
 // One card, as it is drawn, kept and collected. `r` is the rarity it was drawn in (0 to 3).
@@ -574,7 +574,7 @@ PAGES.deck = () => {
 // tally counts once it can be seen, and a last tap when the XP has counted up (celebrate in look.js times the taps).
 MODALS.clear = m => `<div class="mbox clear">
   <p class="pill">${ic('check')} Every task done</p>
-  <h2 class="stamp">Day ${dayNo(S.program, Math.min(today(), E.LEN))}<br><em>cleared</em></h2>
+  <h2 class="stamp">Day ${dayNo(S.program, Math.min(today(), S.program.len))}<br><em>cleared</em></h2>
   <div class="tally"><div><b data-roll="${m.xp}" data-from="0" data-delay="420" data-keep>0</b><span>XP today</span></div><div class="fire"><b data-roll="${m.streak}" data-from="0" data-delay="420" data-keep>0</b><span>day streak</span></div><div><b>${E.level(S.xp).n}</b><span>level</span></div></div>
   ${m.level ? `<p class="line up">${ic('bolt')}<span>Level up. You are now <b>level ${m.level}</b>.</span></p>` : ''}
   ${m.mile ? `<p class="line up">${ic('flame')}<span><b>${m.mile.n} days</b> in a row.${m.mile.xp ? ` +${m.mile.xp} XP.` : ''}</span></p>` : ''}

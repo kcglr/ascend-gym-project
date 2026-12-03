@@ -2,7 +2,7 @@
   "name": "ascend-daily-quest",
   "version": "0.2.0",
   "private": true,
-  "description": "Ascend 66, a 66-day habit program, as an installable web app and as a native app for iPhone and Android. The retired first app, Ascend: Daily Quest, is still built for the tests that move a phone over from it.",
+  "description": "Better by Day (Ascend 66 until 2 Dec 2026), a ten-week habit program, as an installable web app and as a native app for iPhone and Android. The retired first app, Ascend: Daily Quest, is still built for the tests that move a phone over from it.",
   "scripts": {
     "build": "node build.js",
     "test": "node tests/engine.test.js && node ascend66/tests/engine.test.js",
