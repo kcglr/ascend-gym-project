@@ -239,7 +239,7 @@ function mote(from, xp, done, behind) {
         pillT = setTimeout(() => { const p = pill; p.animate([{ opacity: 1 }, { opacity: 0, transform: 'translate(-50%,-10px)' }], { duration: 240, fill: 'forwards' }).finished.then(() => { if (p.parentNode) p.parentNode.removeChild(p); }); }, 900);
       } else if (chip) {
         swell(chip, 1.18, 360);
-        chip.animate([{ boxShadow: '0 0 0 0 rgba(213,218,255,0)' }, { boxShadow: '0 0 0 6px rgba(213,218,255,.5)', offset: .35 }, { boxShadow: '0 0 0 12px rgba(213,218,255,0)' }], { duration: 300 });
+        chip.animate([{ boxShadow: '0 0 0 0 rgba(255,208,176,0)' }, { boxShadow: '0 0 0 6px rgba(255,208,176,.5)', offset: .35 }, { boxShadow: '0 0 0 12px rgba(255,208,176,0)' }], { duration: 300 });
       }
       buzz('land');
       land();
@@ -255,18 +255,22 @@ function audio() {
   if ((S && !S.settings.sound) || !touched()) return null;                  // before there is a save, sound is on
   try { ac = ac || new (window.AudioContext || window.webkitAudioContext)(); if (ac.state === 'suspended') ac.resume(); return ac; } catch (e) { return null; }
 }
-function tone(f, at, dur, type, vol) {
+// One note: a wave at f Hz that swells in 12 ms and dies away by `dur`. `fall` lets the pitch sink to that share of f while it
+// sounds, which is what makes a touch soft instead of a tick.
+function tone(f, at, dur, type, vol, fall) {
   const a = audio(); if (!a) return;
   try {
     const o = a.createOscillator(), g = a.createGain(), t = a.currentTime + at;
     o.type = type || 'sine'; o.frequency.setValueAtTime(f, t);
+    if (fall) o.frequency.exponentialRampToValueAtTime(f * fall, t + dur);
     g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(vol || .08, t + .012); g.gain.exponentialRampToValueAtTime(.0001, t + dur);
     o.connect(g); g.connect(a.destination); o.start(t); o.stop(t + dur + .05);
   } catch (e) {}
 }
 const run = (fs, gap, dur, type, vol) => fs.forEach((f, i) => tone(f, i * gap, dur, type, vol));
+// One voice: a touch is a sine (soft, a little falling), a reward a triangle, a refusal a saw.
 const sfx = {
-  tap: () => tone(520, 0, .05, 'triangle', .03),
+  tap: () => { tone(540, 0, .09, 'sine', .017, .88); tone(1080, 0, .06, 'sine', .003, .88); },
   done: () => { tone(660, 0, .09, 'triangle', .07); tone(990, .07, .18, 'triangle', .07); },
   undo: () => tone(300, 0, .12, 'sine', .05),
   skip: () => { tone(280, 0, .1, 'sawtooth', .025); tone(210, .08, .16, 'sawtooth', .025); },
@@ -276,9 +280,9 @@ const sfx = {
   hit: () => { tone(150, 0, .12, 'sawtooth', .05); tone(90, .03, .2, 'square', .035); },
   card: () => run([1175, 1397, 1760, 2093], .05, .5, 'sine', .04),
   bell: () => { tone(528, 0, 3.4, 'sine', .09); tone(1056, 0, 2.2, 'sine', .03); tone(1584, 0, 1.4, 'sine', .015); },
-  count: () => tone(720, 0, .06, 'triangle', .06),
+  count: () => { tone(660, 0, .1, 'sine', .03); tone(1320, 0, .07, 'sine', .005); },
   bad: () => tone(160, 0, .26, 'sawtooth', .045),
-  step: () => tone(440, 0, .04, 'sine', .03),
+  step: () => tone(440, 0, .07, 'sine', .02, .9),
 };
 // What a moment feels like, by name: [the iPhone's kind of tap, its weight, the vibration pattern a browser gets instead].
 // An iPhone has no vibration for a web page and no motor to run for a number of milliseconds, only taps of a kind, so the
@@ -407,6 +411,7 @@ function render() {
     root.classList.toggle('looking', !!(ui.ob && ui.ob.step === 'look'));
     root.classList.toggle('covered', !!(ui.pages.length || ui.sheet || ui.modal));
     rolls();
+    sunrise();
     for (const img of $$('img[data-photo]')) if (!img.getAttribute('src')) photos.get(img.dataset.photo).then(u => { if (u && img.isConnected) img.src = u; });
     if (typeof afterDraw === 'function') afterDraw();
   } finally { drawing = false; }

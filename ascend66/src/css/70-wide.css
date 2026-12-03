@@ -41,9 +41,11 @@
   .pa .hd .chips { gap: 6px; }
   .pa .hd .chip { gap: 4px; padding: 0 8px; font-size: 13px; }
   .pa .hd .chip .ic { width: 15px; height: 15px; }
-  .pa .hd .chips .key.sq { width: 38px; min-height: 38px; }
   .pa .chip.hard span { display: none; }
-  .pa .day { font-size: 48px; }
+  .pa .dial .day { font-size: 62px; }
+  .pa .hd .when .lg { display: none; }
+  .pa .hd .when .sm { display: inline; }
+  .pa .stone small .lg { display: none; }
   .pa .thead h1 { font-size: 40px; }
   .pa .tgrid { gap: 8px; }
   .pa .tcard { min-height: 138px; }

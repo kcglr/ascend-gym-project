@@ -24,8 +24,9 @@ function sayLine(day, t, n, done) {
 }
 // In a Hold: whether this 7-day block still has its free rest day.
 function restLeft(t) { const P = S.program; if (!P.hold || P.hard) return false; for (let d = E.blockStart(P, t); d < t; d++) if (E.restDay(S, d)) return false; return true; }
-// The 66 days as a strip of ticks: gold for a cleared board, white for a kept streak, red for a miss, an outline for a miss
-// that today can still mend, dashes for a free rest day. A Hold shows the 7-day block of the day instead.
+// The days the dial shows (all of the arc, or in a Hold the 7-day block of the day), and the state of each as a tick: c a
+// cleared board, k a kept streak, m a miss, p a miss that today can still mend, z a free rest day, r a day that asked for
+// nothing, n today (h while paused), f a day to come.
 const stripRange = (P, day) => { if (!P.hold) return [1, P.len]; const a = E.blockStart(P, day); return [a, Math.min(P.len, a + 6 - ((P.week || 0) && a === 1 ? (P.week || 0) : 0))]; };
 function tickOf(d, t) {
   if (d > t) return 'f';
@@ -33,12 +34,6 @@ function tickOf(d, t) {
   if (S.days[d] && S.days[d].bonus) return 'c';
   const k = E.kept(S, d);
   return k ? 'k' : k === false ? (d === t - 1 && E.mendable(S, t) ? 'p' : 'm') : E.restDay(S, d) ? 'z' : 'r';
-}
-function strip(day, t) {
-  const P = S.program, [a, b] = stripRange(P, day);
-  let out = '';
-  for (let d = a; d <= b; d++) out += `<i class="${tickOf(d, t)}${d === day ? ' v' : ''}${!P.hold && d % 7 === 0 ? ' w' : ''}"></i>`;
-  return `<div class="strip${P.hold ? ' seven' : ''}" data-act="strip" role="slider" aria-label="Day" aria-valuemin="${dayNo(P, a)}" aria-valuemax="${dayNo(P, b)}" aria-valuenow="${dayNo(P, day)}">${out}</div>`;
 }
 // The streak of one task on its card: the bare number from 2 (sessions of this task in a row, so never "days"). It waits,
 // unlit, until today's is done, then lights. From 7 it takes the sheen, from 33 a glow, and on the day it passes the task's
@@ -55,7 +50,7 @@ function taskCard(x, day, t) {
   const tk = x.t, s = x.s, id = tk.id, live = day === t, d = Math.min(day, t), st = E.taskStreak(S, id, d), e = E.entry(S, d, id), prog = E.progressText(tk, day, s.v);
   const state = s.st === 'done' ? 'Done' : s.st === 'skip' ? 'Skipped' : day < t ? 'Missed' : '', sk = STAT[topStat(E.H(tk).stat)] || STAT.dis, run = tstreak(st, s.st === 'done', !!(e && e.nb));
   const pct = s.st === 'done' ? 1 : clamp(s.pct || 0, 0, 1);
-  return `<article class="task ${s.st}${live ? '' : ' ro'}${day < t && s.st === 'todo' ? ' miss' : ''}${live && ui.settling.has(id) && s.st === 'done' ? ' hit' : ''}" data-key="task-${id}" data-id="${id}" style="--sc:${STAR_HUE[sk.hue]}">
+  return `<article class="task ${s.st}${live ? '' : ' ro'}${day < t && s.st === 'todo' ? ' miss' : ''}${live && ui.settling.has(id) && s.st === 'done' ? ' hit' : ''}" data-key="task-${id}" data-id="${id}" style="--sc:${STAT_HUE[sk.hue]}">
     ${live && s.st === 'todo' ? `<div class="task-acts"><button class="ta d" data-act="tick:${id}" tabindex="-1">${ic('check')}Done</button><button class="ta s" data-act="skip:${id}" tabindex="-1">${ic('ban')}Skip</button></div>` : ''}
     <div class="task-in" data-act="task:${id}"${live && s.st === 'todo' ? ' data-swipe' : ''} role="button" tabindex="0">
       ${pic(taskArt(tk))}<i class="shade"></i><i class="sheen" aria-hidden="true"></i><i class="edge" aria-hidden="true"></i>
@@ -76,32 +71,82 @@ function rail(t) {
   return `<div class="rail${b ? '' : ' one'}">${foe}${card}</div>`;
 }
 
-// Who the player is today, beside the day: the level in a ring that fills toward the next one (XP lands here), and the five
-// stats as a small star. Both open the rating.
-function levelRow() {
-  const L = E.level(S.xp), p = clamp(L.into / L.need, 0, 1), r = 19, c = 2 * Math.PI * r;
-  return `<button class="lvl-row" data-act="page:rating" id="xpchip" data-wait aria-label="Level ${L.n}. ${fmt(L.need - L.into)} XP to level ${L.n + 1}. ${fmt(S.xp)} XP in all.">
-    <span class="lv-ring"><svg viewBox="0 0 44 44" aria-hidden="true"><circle class="tr" cx="22" cy="22" r="${r}"/><circle class="pr" cx="22" cy="22" r="${r}" style="stroke-dasharray:${(c * p).toFixed(1)} ${c.toFixed(1)}"/></svg><b data-roll="${L.n}" data-keep>${L.n}</b></span>
-    <span class="lv-t"><b>Level ${L.n}</b><small><span class="xpt" data-roll="${S.xp}" data-keep>${fmt(S.xp)}</span> XP · ${fmt(L.need - L.into)} to level ${L.n + 1}</small></span></button>`;
+// Each stat's colour for small text and marks on the plum ground (Strength's red and Wisdom's violet are lifted).
+const STAT_HUE = { bl: 'var(--bl)', cy: 'var(--cy)', rd: 'var(--st-rd)', gr: 'var(--gr)', pu: 'var(--st-pu)' };
+
+// ----- the sunrise dial -----
+// The top of Today is a sunrise: one tick for each day of the arc on a rising curve, left horizon to right (in a Hold, the
+// seven days of its week as seven segments), in the states of the strip (tickOf). Today is the sun, above its own tick: its
+// glow grows with the share of today's board that is done, and it shines in full when the board is cleared. A day in view
+// that is not today has a longer tick with a small ring at its inner end. A band of painted cloud lies faint in the dome.
+// The dial picks a day as the strip did: a tap on the curve goes to that day (not on a paused day, which stands `still`).
+const DIAL = { W: 400, H: 178, cx: 200, cy: 170, rx: 186, ry: 144, sun: 1.085 };
+const dialAt = (th, k) => [DIAL.cx + DIAL.rx * k * Math.cos(th), DIAL.cy - DIAL.ry * k * Math.sin(th)];
+// The angle of each day's tick, pi (left) to 0 (right), with a small gap after every seventh day, as the weeks have.
+function dialAngles(n, hold) { const pos = i => (hold ? i : i + Math.floor(i / 7) * .7), total = pos(n - 1) + 1; return Array.from({ length: n }, (_, i) => Math.PI * (1 - (pos(i) + .5) / total)); }
+function dial(day, t, still) {
+  const P = S.program, [a, b] = stripRange(P, day), hold = !!P.hold, th = dialAngles(b - a + 1, hold), f = n => n.toFixed(1), G = DIAL;
+  let ticks = '', lit = '';
+  for (let d = a; d <= b; d++) {
+    const c = tickOf(d, t), at = th[d - a];
+    let one;
+    if (hold) { const w = Math.PI / th.length / 2 - .035, p = dialAt(at + w, .95), q = dialAt(at - w, .95); one = `<path class="t ${c}${d === day && d !== t ? ' v' : ''}" d="M${f(p[0])} ${f(p[1])}A${f(G.rx * .95)} ${f(G.ry * .95)} 0 0 1 ${f(q[0])} ${f(q[1])}"/>`; }
+    else { const p = dialAt(at, c === 'c' ? 1.03 : 1), q = dialAt(at, d === t ? .865 : d === day ? .84 : c === 'm' ? .95 : .9); one = `<line class="t ${c}${d === day && d !== t ? ' v' : ''}" x1="${f(p[0])}" y1="${f(p[1])}" x2="${f(q[0])}" y2="${f(q[1])}"/>`; }
+    if (c === 'c') lit += one; else ticks += one;
+  }
+  const sun = t >= a && t <= b ? dialAt(th[t - a], G.sun) : null, view = day !== t ? dialAt(th[day - a], .78) : null, now = E.tasksOn(S, t), g = now.length ? now.filter(x => E.status(S, t, x).st === 'done').length / now.length : 0;
+  let rays = ''; for (let i = 0; i < 8; i++) { const r = i * Math.PI / 4; rays += `<line x1="${f(13 * Math.cos(r))}" y1="${f(13 * Math.sin(r))}" x2="${f(18 * Math.cos(r))}" y2="${f(18 * Math.sin(r))}"/>`; }
+  const stop = (o, c, k) => `<stop offset="${o}" style="stop-color:${c};stop-opacity:${k}"/>`, l = dialAt(Math.PI, 1), r = dialAt(0, 1);
+  return `<div class="dial${hold ? ' seven' : ''}${view ? ' off' : ''}${g >= 1 ? ' full' : ''}" data-key="dial">
+    <i class="sky" aria-hidden="true"><i class="pic" style="background-image:url(${art('hero')})"></i></i>
+    <svg viewBox="0 0 ${G.W} ${G.H}" aria-hidden="true"><defs>
+      <radialGradient id="dl-glow">${stop(0, '#ffe2bd', .95)}${stop(.35, 'var(--sh2)', .36)}${stop(1, 'var(--sh3)', 0)}</radialGradient>
+      <radialGradient id="dl-sun" cx=".45" cy=".4">${stop(0, '#fff8ea', 1)}${stop(.5, 'var(--sh1)', 1)}${stop(1, 'var(--sh2)', 1)}</radialGradient>
+      <radialGradient id="dl-light" cx=".5" cy="1" r=".75">${stop(0, 'var(--or)', .3)}${stop(.6, 'var(--sh3)', .07)}${stop(1, 'var(--sh3)', 0)}</radialGradient>
+      <linearGradient id="dl-hz" gradientUnits="userSpaceOnUse" x1="10" y1="0" x2="390" y2="0">${stop(0, 'var(--or2)', 0)}${stop(.5, 'var(--or2)', .85)}${stop(1, 'var(--or2)', 0)}</linearGradient>
+      <clipPath id="dl-clip"><rect x="-40" y="-60" width="${G.W + 80}" height="${G.cy + 60}"/></clipPath></defs>
+      <ellipse class="bed" clip-path="url(#dl-clip)" cx="${G.cx}" cy="${G.cy}" rx="${f(G.rx * .95)}" ry="${f(G.ry * .95)}" fill="url(#dl-light)"/>
+      <g class="ticks">${ticks}</g><g class="lit">${lit}</g>
+      ${view ? `<circle class="view" cx="${f(view[0])}" cy="${f(view[1])}" r="4.5"/>` : ''}
+      ${sun ? `<g transform="translate(${f(sun[0])} ${f(sun[1])})"><g class="sun${g >= 1 ? ' full' : ''}${view ? ' away' : ''}" style="--g:${g.toFixed(3)}" data-th="${th[t - a].toFixed(4)}" data-day="${t}"><circle class="gl" r="30" fill="url(#dl-glow)"/><g class="rays">${rays}</g><circle class="core" r="8" fill="url(#dl-sun)"/></g></g>` : ''}
+      <rect class="hz" x="10" y="${G.cy + 2}" width="380" height="1.2" fill="url(#dl-hz)"/>
+      ${still ? '' : `<path class="hit" data-act="strip" d="M${f(l[0])} ${f(l[1])}A${G.rx} ${G.ry} 0 0 1 ${f(r[0])} ${f(r[1])}"/>`}
+    </svg>
+    <h1 class="day"><span>Day</span> <b data-roll="${dayNo(P, day)}" data-keep>${dayNo(P, day)}</b> <em>${P.hold ? 'Hold' : `${(P.arc || 1) > 1 ? `Arc ${P.arc} · ` : ''}of ${P.len}`}</em></h1>
+  </div>`;
 }
-// The five stats as points on a star, each in its colour. The shape is drawn from a small floor (15%) so a new player's star
-// is still a star; the rings behind it are quarters of the way to 99.
-const STAR_HUE = { bl: 'var(--bl)', cy: 'var(--cy)', rd: 'var(--st-rd)', gr: 'var(--gr)', pu: 'var(--st-pu)' };
-function statStar(r) {
-  const c = 75, R = 54, pt = (i, v) => { const a = -Math.PI / 2 + i * 2 * Math.PI / 5; return [c + R * v * Math.cos(a), c + R * v * Math.sin(a)]; };
-  const at = v => .15 + .85 * clamp(v / 99, 0, 1), poly = f => D.STATS.map((s, i) => pt(i, f(s)).map(n => n.toFixed(1)).join(',')).join(' ');
-  let rings = '', axes = '', dots = '', labels = '';
-  for (const k of [.25, .5, .75, 1]) rings += `<polygon class="g" points="${poly(() => k)}"/>`;
-  D.STATS.forEach((s, i) => {
-    const [x, y] = pt(i, 1), [dx, dy] = pt(i, at(r[s.id])), [lx, ly] = pt(i, 1.3);
-    axes += `<line class="ax" x1="${c}" y1="${c}" x2="${x.toFixed(1)}" y2="${y.toFixed(1)}"/>`;
-    dots += `<circle cx="${dx.toFixed(1)}" cy="${dy.toFixed(1)}" r="3.4" style="fill:${STAR_HUE[s.hue]};color:${STAR_HUE[s.hue]}"/>`;
-    labels += `<text x="${lx.toFixed(1)}" y="${(ly + 3).toFixed(1)}" style="fill:${STAR_HUE[s.hue]}">${s.name.slice(0, 3).toUpperCase()}</text>`;
-  });
-  const said = D.STATS.map(s => `${s.name} ${r[s.id]}`).join(', ');
-  return `<button class="star" data-act="page:rating" aria-label="Your five stats, out of 99: ${said}"><svg viewBox="-6 -6 162 162" aria-hidden="true"><defs><linearGradient id="star-f" x1="0" y1="0" x2="1" y2="1"><stop offset="0" style="stop-color:var(--sh1);stop-opacity:.42"/><stop offset=".5" style="stop-color:var(--sh2);stop-opacity:.3"/><stop offset="1" style="stop-color:var(--sh3);stop-opacity:.38"/></linearGradient><linearGradient id="star-l" x1="0" y1="0" x2="1" y2="1"><stop offset="0" style="stop-color:var(--sh1)"/><stop offset=".5" style="stop-color:var(--sh2)"/><stop offset="1" style="stop-color:var(--sh3)"/></linearGradient></defs>
-    <g class="grid">${rings}${axes}</g><polygon class="shape" points="${poly(s => at(r[s.id]))}"/><g class="dots">${dots}</g><g class="labs">${labels}</g></svg></button>`;
+// The first time Today is seen on a new day, the sun comes up the curve from the left horizon to today's tick and the days
+// behind it light as it passes: once a day (remembered on the device), never on a paused day or with reduced motion.
+// Played by the browser beside the page's own classes, so a redraw cannot cut it short.
+const ROSE = 'ascend66.rose';
+function sunrise() {
+  const sun = $('.dial .sun'); if (!sun || sun._rose) return;
+  sun._rose = true;
+  const day = Number(sun.dataset.day), to = Number(sun.dataset.th), key = S.program.id + ':' + day;
+  let seen = key; try { seen = localStorage.getItem(ROSE); localStorage.setItem(ROSE, key); } catch (e) {}
+  if (seen === key || calm.matches || !sun.animate || sun.closest('.paused')) return;
+  const from = Math.PI, end = dialAt(to, DIAL.sun), ms = clamp(520 + (from - to) * 130, 560, 900), out = k => 1 - Math.pow(1 - k, 3), frames = [];
+  for (let i = 0; i <= 16; i++) { const k = i / 16, p = dialAt(from + (to - from) * out(k), DIAL.sun); frames.push({ transform: `translate(${(p[0] - end[0]).toFixed(1)}px, ${(p[1] - end[1]).toFixed(1)}px)`, opacity: Math.min(1, .25 + k * 1.5) }); }
+  sun.animate(frames, { duration: ms, easing: 'linear' });
+  const dim = `rgba(${tok('--inkr')}, .14)`;
+  for (const n of $$('.dial .t')) {
+    if (n.classList.contains('f')) continue;
+    const x = Number(n.getAttribute('x1')), q = isNaN(x) ? 0 : clamp(Math.acos(clamp((x - DIAL.cx) / DIAL.rx, -1, 1)), to, from), k = from === to ? 1 : (from - q) / (from - to);
+    n.animate([{ stroke: dim }, { stroke: getComputedStyle(n).stroke }], { duration: 220, delay: ms * (1 - Math.cbrt(1 - clamp(k, 0, 1))), fill: 'backwards' });
+  }
 }
+// The four stones under the dial: the streak, the level with its way to the next one, all XP (where flying XP lands) and the
+// achievements. Each opens its own place.
+function stones(streak, ach) {
+  const L = E.level(S.xp), left = L.need - L.into, wide = fmt(S.xp).length;
+  return `<div class="stones${wide > 6 ? ' xp-xl' : wide > 5 ? ' xp-long' : ''}">
+    <button class="stone fire${streak ? ' lit' : ''}" data-act="sheet:streak" aria-label="Streak: ${plural(streak, 'day')}"><span class="r">${ic('flame')}<b data-roll="${streak}" data-delay="200" data-keep>${streak}</b></span><small><span class="lg">day </span>streak</small></button>
+    <button class="stone lv" data-act="page:rating" aria-label="Level ${L.n}. ${fmt(left)} XP to level ${L.n + 1}."><span class="r"><i>Lv</i><b data-roll="${L.n}" data-keep>${L.n}</b></span><span class="lvbar"><i style="--p:${clamp(L.into / L.need, 0, 1).toFixed(4)}"></i></span></button>
+    <button class="stone xp" id="xpchip" data-wait data-act="page:rating" aria-label="${fmt(S.xp)} XP in all"><span class="r">${ic('spark')}<b class="xpt" data-roll="${S.xp}" data-keep>${fmt(S.xp)}</b></span><small>XP</small></button>
+    <button class="stone" data-act="page:ach" aria-label="Achievements: ${ach} of ${D.ACH.length}"><span class="r">${ic('trophy')}<b data-roll="${ach}" data-keep>${ach}</b></span><small>of ${D.ACH.length}</small></button>
+  </div>`;
+}
+const WDL = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
 
 TABS.home = () => {
   const P = S.program, t = Math.min(today(), P.len);
@@ -110,7 +155,7 @@ TABS.home = () => {
   const held = x => live && ui.filter === 'todo' && ui.settling.has(x.t.id) && x.s.st === 'done';
   const g = { todo: tasks.filter(x => x.s.st === 'todo' || held(x)), done: tasks.filter(x => x.s.st === 'done' && !held(x)), skip: tasks.filter(x => x.s.st === 'skip') };
   const list = g[ui.filter] || g.todo, later = P.tasks.filter(x => !x.end && (x.start || 1) > day).sort((a, b) => a.start - b.start);
-  const ach = Object.keys(S.ach).length, streak = E.streak(S, t);
+  const ach = Object.keys(S.ach).length, streak = E.streak(S, t), wd = E.noon(E.dateOf(S, day)).getDay();
   const seg = (k, name) => `<button class="seg${ui.filter === k ? ' on' : ''}" data-act="filter:${k}" data-key="seg-${k}">${name}<b>${g[k].length}</b></button>`;
   let body = list.map(x => taskCard(x, day, t)).join('');
   if (!list.length) {
@@ -124,22 +169,15 @@ TABS.home = () => {
     ${S.settings.shift ? `<button class="banner" data-act="lab:0" data-key="labbar">${ic('hourglass')}<span><b>The clock is ${plural(Math.round(S.settings.shift / E.DAY), 'day')} ahead.</b> Going back undoes the skip.</span><em>Real time ${ic('right')}</em></button>` : ''}
     <header class="hd">
       <div class="chips">
-        <button class="chip fire${streak ? ' lit' : ''}" data-act="sheet:streak" aria-label="Streak">${ic('flame')}<b data-roll="${streak}" data-delay="200" data-keep>${streak}</b></button>
-        <button class="chip" data-act="page:ach" aria-label="Achievements">${ic('trophy')}<b data-roll="${ach}" data-keep>${ach}</b></button>
+        <span class="when">Week ${Math.ceil(dayNo(P, day) / 7)} · <b><span class="lg">${WDL[wd]}</span><span class="sm">${WD[wd]}</span></b></span>
         ${P.hard ? `<span class="chip hard" role="img" aria-label="Hard Mode">${ic('skull')}<span>Hard</span></span>` : ''}
         <i class="sp"></i>
         <div class="arrows"><button class="key sq" data-act="day:-1" aria-label="Previous day"${day <= 1 ? ' disabled' : ''}>${ic('left')}</button><button class="key sq" data-act="day:1" aria-label="Next day"${day >= P.len ? ' disabled' : ''}>${ic('right')}</button></div>
         <button class="key sq" data-act="page:settings" aria-label="Settings">${ic('gear')}</button>
       </div>
-      <div class="me">
-        <div class="me-l">
-          <h1 class="day"><span>Day</span> <b data-roll="${dayNo(P, day)}" data-keep>${dayNo(P, day)}</b> ${dayTag(P)}</h1>
-          ${levelRow()}
-        </div>
-        ${statStar(E.ratings(S, 'now'))}
-      </div>
-      ${strip(day, t)}
-      <p class="say">${live ? '' : `<button class="backnow" data-act="day:0">${ic('undo')}Today</button>`}${sayLine(day, t, tasks.length, tasks.filter(x => x.s.st === 'done').length)}</p>
+      ${dial(day, t)}
+      ${stones(streak, ach)}
+      <p class="say">${live ? '' : `<button class="backnow" data-act="day:0">${ic('undo')}Today</button>`}<span class="sayl" aria-live="polite">${sayLine(day, t, tasks.length, tasks.filter(x => x.s.st === 'done').length)}</span></p>
     </header>
     ${live ? arcCard() || rail(t) : ''}`, `
     <div class="segs"><div class="seg-row">${seg('todo', 'To do')}${seg('done', 'Done')}${seg('skip', 'Skipped')}</div><button class="key sq cr" data-act="sheet:add" aria-label="Add a task">${ic('plus')}</button></div>
@@ -154,7 +192,14 @@ let listKey = null, listAt = 0;
 function listEnter(k) { if (k !== listKey) { listKey = k; listAt = performance.now(); } return performance.now() - listAt < 700; }
 acts.filter = (t, k) => { if (ui.filter === k) return; ui.filter = k; sfx.tap(); render(); };
 acts.day = (t, by) => { const d = Number(by) ? clamp(viewDay() + Number(by), 1, S.program.len) : today(); ui.day = d === today() ? 0 : d; ui.filter = 'todo'; sfx.step(); render(); };
-acts.strip = (t, e) => { const P = S.program, [a, b] = stripRange(P, viewDay()), r = t.getBoundingClientRect(), d = clamp(a - 1 + Math.ceil(((e.clientX - r.left) / r.width) * (b - a + 1)), a, b); ui.day = d === today() ? 0 : d; ui.filter = 'todo'; sfx.step(); render(); };
+// A tap on the dial goes to the day whose tick is nearest by angle.
+acts.strip = (t, e) => {
+  const P = S.program, [a, b] = stripRange(P, viewDay()), r = t.closest('svg').getBoundingClientRect();
+  const x = (e.clientX - r.left) / r.width * DIAL.W, y = (e.clientY - r.top) / r.height * DIAL.H, at = Math.atan2(Math.max(0, DIAL.cy - y) / DIAL.ry, (x - DIAL.cx) / DIAL.rx), th = dialAngles(b - a + 1, !!P.hold);
+  let best = 0; th.forEach((v, i) => { if (Math.abs(v - at) < Math.abs(th[best] - at)) best = i; });
+  const d = a + best; if (d === viewDay()) return;
+  ui.day = d === today() ? 0 : d; ui.filter = 'todo'; sfx.step(); buzz('select'); render();
+};
 
 // ----- a tick: the card lights in place, its XP flies to the chip, and the ticked cards fold away together -----
 // A ticked card stays where it was, in its done look, while more cards are being ticked (ui.settling), so nothing moves
@@ -231,10 +276,10 @@ async function finishTask(id, from) {
   if (ev.some(e => e.type === 'streak')) ignite();
   if (ui.settling.size) settleSoon(); else setTimeout(fold, 600);
 }
-// The second task of the day keeps the streak: the flame in the top chip flares, embers rise from it, and its number turns
+// The second task of the day keeps the streak: the flame in the streak stone flares, embers rise from it, and its number turns
 // at the peak.
 function ignite() {
-  const chip = $('.chip.fire'); if (!chip || calm.matches) return;
+  const chip = $('.stone.fire'); if (!chip || calm.matches) return;
   const fl = $('.ic', chip);
   if (fl && fl.animate) fl.animate([{ transform: 'none' }, { transform: 'translateY(-3px) scale(1.45) rotate(-6deg)', offset: .45 }, { transform: 'scale(.96) rotate(4deg)', offset: .75 }, { transform: 'none' }], { duration: 560, easing: 'cubic-bezier(.34,1.56,.64,1)' });
   chip.animate([{ boxShadow: '0 0 0 0 rgba(255,150,60,0)' }, { boxShadow: '0 0 22px 4px rgba(255,150,60,.55)', offset: .4 }, { boxShadow: '0 0 0 0 rgba(255,150,60,0)' }], { duration: 560 });
@@ -381,7 +426,8 @@ acts.setPic = (t, id, a) => { if (!E.setPic(S, id, a)) return; sfx.tap(); buzz('
 // down while it flies, and the card waits on the board, done, and folds away once the sheet is gone.
 acts.add = (t, id, by) => {
   const e = E.entry(S, today(), id), was = e ? e.v : 0, ev = E.setAmount(S, id, Math.max(0, was + Number(by)), now()), done = ev.find(x => x.type === 'done');
-  sfx.count(); buzz('step'); save();
+  if (!done) sfx.count();
+  buzz('step'); save();
   if (done && ui.filter === 'todo' && cardOf(id)) ui.settling.set(id, now());
   render();
   const r = $('.sheet .readout strong'); swell(r, 1.1, 160);

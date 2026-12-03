@@ -231,7 +231,7 @@ acts.liAdd = () => {
   tl.lift.moves.push({ name, plan: 0, reps: 10, kg: isBody(name) ? 0 : 20, sets: [] });
   f.value = ''; sfx.tap(); render();
 };
-acts.liRest = (t, by) => { tl.rest = Number(by) ? Math.max(tl.rest, Date.now()) + Number(by) * 1000 : 0; sfx.tap(); render(); };
+acts.liRest = (t, by) => { tl.rest = Number(by) ? Math.max(tl.rest, Date.now()) + Number(by) * 1000 : 0; sfx.step(); render(); };
 acts.liFinish = () => {
   const w = tl.lift; if (!w) return;
   const sets = w.moves.reduce((n, m) => n + m.sets.length, 0), vol = w.moves.reduce((n, m) => n + m.sets.reduce((a, s) => a + s.reps * (s.kg || 0), 0), 0);
@@ -304,7 +304,7 @@ PAGES.fuel = () => {
     <p class="fine center">The numbers are typical portions. This is a rough log, not nutrition advice.</p></div>`;
 };
 function fuelAdd(item, from) {
-  const ev = E.logFood(S, item, now()), done = ev.find(e => e.type === 'done'); commit(); sfx.count(); buzz('select');
+  const ev = E.logFood(S, item, now()), done = ev.find(e => e.type === 'done'); commit(); if (!done) sfx.count(); buzz('select');
   if (from) { const q = fx.at(from); fx.burst(q[0], q[1], 8); }
   if (done) { sfx.done(); toast(`${ic('check')} Protein goal reached. +${done.xp} XP`, 'xp', 3000); }
   celebrate(ev, { quiet: true });
