@@ -26,7 +26,26 @@ The app is iPhone only, so App Store Connect needs one set of screenshots (6.9 i
   translator only if the translator did too. Otherwise the line is translated from the original for this app
   and no translator is named. `tests/engine.test.js` holds the list of translators that pass.
 - **Pictures.** Generated for this app, or drawn in code. Keep the prompt and the job id of every generated
-  picture (the Art section of `../README.md`).
+  picture, in the same change that adds it (`../art/card-prompts.md`, `task-prompts.md`, `boss-prompts.md`,
+  `badges.md`, `icon.md`; the Art section of `../README.md` says which is which). A prompt describes a scene,
+  a palette and a way of drawing, and names nothing and nobody.
+- **Before a new picture is kept** it is looked at in full size, and dropped on the first of these:
+  - *Marks.* A shape that reads as a mark or a patch on shoes, chest, sleeve, cap, bag, the back of a phone, the
+    lid of a laptop, headphones, cans, vehicles, shop fronts or screens. Screens are blank light.
+  - *Text.* A letter, a numeral or pretend-writing anywhere, including pages, signs, coins, banners and hulls.
+    Clock faces have ticks only.
+  - *People and places.* A portrait, bust, statue or coin-face of a person; a real landmark, flag, uniform or map.
+  - *Religion.* A sage figure, a shrine gate, a halo or a symbol of a faith.
+  - *Weapons and blood.* Blood, a wound or a body on the ground. A blade is clean and never points at a figure;
+    no guns. The player never hits a human and is never hit by one.
+  - *Rating.* A bottle, drink, cigarette, pill or syringe; playing-card suits, dice or chips; a roof edge, a leap,
+    a rope or a rail track.
+  - *Dignity.* A boss is a creature or a thing, never a person's body made fun of; a crowd wears the dress of no
+    real people or faith; no chains and nobody bound.
+  - *Likeness.* Anything a viewer could take for a character or a well-known scene of an existing work. An emblem
+    is also looked at small, in its tier's colour, and dropped if a company's mark comes to mind.
+
+  The record of a set says what was dropped and why.
 - **Fonts and code.** Only under a licence that allows shipping in a paid or free app, with its notice in
   Settings, About, Credits and licences (`D66.LEGAL.credits`).
 - **Sounds** are made by the app as it runs, with one exception: the two voices of the guided sessions.

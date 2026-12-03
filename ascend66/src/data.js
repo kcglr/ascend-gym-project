@@ -227,17 +227,18 @@ const D66 = (() => {
     { id: 'excuse', name: 'Excuse Weaver', shape: 3, line: 'Has a very good reason ready.' },
     { id: 'numb', name: 'Numb Fog', shape: 4, line: 'Makes everything feel like too much.' },
   ];
+  // The ten bosses. Each has a painting of its own (`art`, a picture in assets/; how they were made is in art/boss-prompts.md).
   const BOSSES = [
-    { day: 7, name: 'The Comfort King', line: 'He has ruled your mornings for years.' },
-    { day: 14, name: 'The Hollow Crowd', line: 'Everyone you compare yourself with, in one body.' },
-    { day: 21, name: 'The Tomorrow Engine', line: 'It runs on every plan you put off.' },
-    { day: 28, name: 'The Quiet Quitter', line: 'It does not attack. It waits for you to stop.' },
-    { day: 35, name: 'The Halfway Wall', line: 'Most journeys end at this gate.' },
-    { day: 42, name: 'The Old Appetite', line: 'It remembers what you used to reach for.' },
-    { day: 49, name: 'The Bored God', line: 'Nothing is new any more. That is the test.' },
-    { day: 56, name: 'The Mirror', line: 'It knows every excuse, because they are yours.' },
-    { day: 63, name: 'The Last Doubt', line: 'Three days left, and it asks: why bother?' },
-    { day: 66, name: 'The One You Were', line: 'The final boss was always the person who started.' },
+    { day: 7, art: 'boss-king', name: 'The Comfort King', line: 'He has ruled your mornings for years.' },
+    { day: 14, art: 'boss-crowd', name: 'The Hollow Crowd', line: 'Everyone you compare yourself with, in one body.' },
+    { day: 21, art: 'boss-engine', name: 'The Tomorrow Engine', line: 'It runs on every plan you put off.' },
+    { day: 28, art: 'boss-quitter', name: 'The Quiet Quitter', line: 'It does not attack. It waits for you to stop.' },
+    { day: 35, art: 'boss-wall', name: 'The Halfway Wall', line: 'Most journeys end at this gate.' },
+    { day: 42, art: 'boss-appetite', name: 'The Old Appetite', line: 'It remembers what you used to reach for.' },
+    { day: 49, art: 'boss-god', name: 'The Bored God', line: 'Nothing is new any more. That is the test.' },
+    { day: 56, art: 'boss-mirror', name: 'The Mirror', line: 'It knows every excuse, because they are yours.' },
+    { day: 63, art: 'boss-doubt', name: 'The Last Doubt', line: 'Three days left, and it asks: why bother?' },
+    { day: 66, art: 'boss-self', name: 'The One You Were', line: 'The final boss was always the person who started.' },
   ];
   const G = (id, name, slot, tier, stat, n) => ({ id, name, slot, tier, stat, n });
   const GEAR = [
@@ -412,7 +413,7 @@ const D66 = (() => {
     ],
     credits: [
       ['Made for this app', ['The mark, the icons, the screens, the text (apart from the quotes on the cards) and the sounds were made for Better by Day. The sounds are produced by the app as it runs. The two session voices, Maren and Edmund, are synthetic voices made for Better by Day; no person’s voice was copied.', 'Better by Day is an independent app. It is not affiliated with, sponsored by or endorsed by any other app, company, show or publisher.']],
-      ['Paintings', ['The 23 paintings (13 scenes and the ten pictures on the cards) were generated for this app with an image model, from prompts that describe a scene and a palette and name no artist, show, game or app. They do not show real people.', 'The picture on the app icon was generated the same way and then recoloured for this app.']],
+      ['Paintings', ['Every painting in Better by Day (the scenes, the task pictures, the picture on each card, the bosses and the keepsake) and the league badges were generated for this app with image models, from prompts written for it that describe a scene and a palette and name no artist, show, game, app or person. They do not show real people.', 'The picture on the app icon was generated the same way and then recoloured for this app.']],
       ['Cards and book summaries', ['Each card of the day is one line from a book that is in the public domain, with its author and source. The lines from Seneca, Sun Tzu and Virgil were translated for this app. The eight book summaries were written for this app, in its own words, about books that are in the public domain.']],
       ['Fonts', ['Saira, © 2020 The Saira Project Authors. Figtree, © 2022 The Figtree Project Authors. JetBrains Mono, © 2020 The JetBrains Mono Project Authors. All three are used under the SIL Open Font License, Version 1.1, and the licence text is carried inside the app with the fonts.']],
       ['Open-source software', ['The iPhone and Android apps are built with Capacitor, © 2017-present Drifty Co., used under the MIT License: “Permission is hereby granted, free of charge, to any person obtaining a copy of this software and associated documentation files (the “Software”), to deal in the Software without restriction, including without limitation the rights to use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of the Software, and to permit persons to whom the Software is furnished to do so, subject to the following conditions: The above copyright notice and this permission notice shall be included in all copies or substantial portions of the Software. THE SOFTWARE IS PROVIDED “AS IS”, WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.”']],

@@ -13,7 +13,7 @@ sit a shadow to beat every day and a boss every week, a monthly league with an o
 code, a card of the day, a journal, an insight screen, 50 achievements and seven small tools.
 
 It started as a study of the 66-day habit apps already on the store and was then given a look of
-its own: its own colours and typefaces, beside its own mark, 53 paintings and copy, all made for
+its own: its own colours and typefaces, beside its own mark, its own paintings and copy, all made for
 this app. `store/README.md` holds the rules that keep it so.
 
 **Where it lives: https://kcglr.github.io/ascend-gym-project/66/** The main link of the site
@@ -65,8 +65,8 @@ a bar while the clock is ahead, and "Back to real time" puts everything back.
 | `src/pwa.js`, `src/sw.js`, `src/manifest.webmanifest` | The shell of the installable app (`window.AppShell`: versions, updates, installing), its service worker and its manifest. |
 | `src/native.html`, `src/native.js` | The document and the shell of the native app. This `window.AppShell` has no worker, no manifest and no updates to fetch; it gives the page the phone's haptics and the share sheet, through the bridge the native app puts into the page. |
 | `native/` | The native project (Capacitor 8): `ios/` for Xcode, `android/` for Gradle, `capacitor.config.json` with the app's name and identifier, `package.json` with the exact versions of the bridge and its three plugins, and `ci/` with the scripts the build on GitHub runs. |
-| `assets/` | The 53 paintings as WebP: 13 scenes, the keepsake painting, the ten pictures on the cards of the day, two per stat, and the 29 task paintings (`t-*`), one for each of the 21 habits and eight more a player can give a task of their own. Eleven task paintings are there a second time, large and upright (`big-t-*`): the ones the opening shows in the left half of an open Duo. |
-| `art/` | `src/` holds the paintings as they were made, `process.py` turns them into `assets/`, `opening.py` makes the large upright ones of the opening from the full-size masters, `card-prompts.md` keeps the prompt and job id of each card picture and of the keepsake, `task-prompts.md` those of the task paintings, `icon.md` says how the app icon was made (`src/icon.png`, recoloured by `icon-colour.py`), and `icons.js` scales that picture into the home-screen icons and sets it on the 13 iPhone launch pictures, and with `native` into the icons (light and dark) and launch pictures inside the native project. |
+| `assets/` | The paintings as WebP: 12 scenes, the ten bosses (`boss-*`, each a second time small, `-s`, for the Today tile and the list of bosses), the keepsake painting, the fifty paintings of the cards of the day (`q-01` to `q-50`, one for each line, each a second time small, `-s`, for the Collection), and the 29 task paintings (`t-*`), one for each of the 21 habits and eight more a player can give a task of their own. Eleven task paintings are there a second time, large and upright (`big-t-*`): the ones the opening shows in the left half of an open Duo. |
+| `art/` | `src/` holds the paintings as they were made, `process.py` turns them into `assets/`, `opening.py` makes the large upright ones of the opening from the full-size masters, `card-prompts.md` keeps the prompt and job id of each card picture and of the keepsake, `task-prompts.md` those of the task paintings, `boss-prompts.md` those of the ten bosses, `icon.md` says how the app icon was made (`src/icon.png`, recoloured by `icon-colour.py`), and `icons.js` scales that picture into the home-screen icons and sets it on the 13 iPhone launch pictures, and with `native` into the icons (light and dark) and launch pictures inside the native project. |
 | `voice/` | The two recorded voices of the guided sessions: 44 short MP3 clips (a clip is named for the voice and the line, `f-box-0`) and `voices.json`, which says how they were made and holds every clip's line, length and job. `art/voice-master.sh` levels a take. Only the native app carries them. |
 | `fonts/`, `icons/`, `splash/` | Saira, Figtree and JetBrains Mono (SIL Open Font License), the icons and the launch pictures. |
 | `build.js` | Builds `dist/site/66/` (the web app), `dist/artifact66/` (the same page as a Claude Artifact) and `dist/native66/` (the folder the native app carries). It stops if the script does not parse, if a picture, an icon or a file is missing or unused, if a token of the look is set twice, or if a voice clip is missing or its line was reworded after it was recorded. |
@@ -200,10 +200,11 @@ npx cap open ios                       # or: npx cap open android
   `src/css/00-base.css`, where the night look they replaced is written down too. Gold stays only where it is
   the name of the thing: the Gold and Ascendant leagues, mythic cards, the top three ranks. Each stat has a
   hue, each league a colour. Glows are kept for what matters now: the day, the primary button, a reward.
-- **The paintings carry no colour of their own.** `art/process.py` keeps the scenes, the task paintings, the
-  welcome picture and the boss as light alone, in grey, and the app lays the theme's `--tint` over them, so
-  a new set of colours never needs new paintings. The cards and the keepsake are collected for their colours
-  and keep them; the originals in `art/src/` keep theirs too.
+- **The paintings carry no colour of their own.** `art/process.py` keeps the scenes, the task paintings and
+  the welcome picture as light alone, in grey, and the app lays the theme's `--tint` over them, so a new set
+  of colours never needs new paintings. The cards and the keepsake are collected for their colours and keep
+  them, and so do the ten bosses (`.pic.own`): they are smoke and ash with ember eyes, and under a tint the
+  embers go out. The originals in `art/src/` keep their colour too.
 - **The iPhone Duo.** Closed (466 x 678 points) it is a phone. Open (890 x 626) the screen is two halves with
   the fold between them: on the left a rail with the five tabs and the main pane of the tab (the day, your
   class, today's entry, your league, the tools), on the right the rest of the tab (the board, the charts, the
@@ -239,11 +240,13 @@ npx cap open ios                       # or: npx cap open android
 
 ## Art
 
-All 53 paintings were generated for this app with the Higgsfield connector. The 13 scenes came
-first (model `z_image`, 1.95 credits in total). The ten pictures on the cards of the day, two per
-stat, were made on 1 Dec 2026 in the same look (model `z_image` again, 0.15 credits each);
-`art/card-prompts.md` holds their prompts and job ids. The keepsake painting, the dawn at the
-end of the look back, was made the same day the same way (four drafts, 0.6 credits). Every prompt describes a scene and a palette and never names a game, a
+All the paintings were generated for this app with the Higgsfield connector. Thirteen scenes came
+first (model `z_image`, 1.95 credits in total); one of them was a single picture shared by every boss, and
+it is no longer in the app. Every card of the day has a painting of its own since 3 Dec 2026, made for the line
+it carries (model `seedream_5_0_flash`, 0.5 credits each, sixty-three made and fifty kept);
+`art/card-prompts.md` holds the shared prompt, each scene and job id, what was dropped and why, and the record of
+the ten pictures the cards shared before (1 Dec 2026, model `z_image`). The keepsake painting, the dawn at the
+end of the look back, was made on 1 Dec 2026 (model `z_image`, four drafts, 0.6 credits). Every prompt describes a scene and a palette and never names a game, a
 show, an app or an artist. The app icon, two chevrons of sunrise glass on a cream tile (and on plum in dark mode), was generated
 on 2 Dec 2026 (model `gpt_image_2_6`, 1.25 credits); `art/icon.md` holds its prompt, its job id, how
 the dark version is made and what it was compared with. The 29 task paintings were made on 2 Dec 2026
@@ -252,5 +255,9 @@ and the best of the four was kept):
 one for each habit, so no two tasks in a list share a picture, and eight more for tasks a player
 writes; `art/task-prompts.md` holds the shared prompt, each scene and each job id. The eleven large paintings of the opening
 (`big-t-*`, 3 Dec 2026) are the same task paintings, cut from their full-size masters by `art/opening.py`: nothing was
-generated for them and they cost nothing. The logo inside the app, the small icons,
+generated for them and they cost nothing. The ten bosses of Character Mode each have a painting of their own
+since 3 Dec 2026 (model `seedream_5_0_flash`, 0.5 credits each, seventeen made and ten kept): one family of
+smoke, ash and ember, each with a silhouette that shows its name; `art/boss-prompts.md` holds the shared
+prompt, each boss, each job id, what was dropped and why, and what every kept painting was checked for.
+The logo inside the app, the small icons,
 the shadows, the crests, the card backs and the achievement emblems are drawn as SVG in the code.
