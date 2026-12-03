@@ -52,7 +52,9 @@ const langs = {}, langKeys = [];
   for (const l of L.LANGS) {
     if (l.id === 'en') continue;
     if (!fs.existsSync(here('lang', l.id + '.json'))) { bad.push('lang/' + l.id + '.json is missing'); continue; }
-    const t = langs[l.id] = JSON.parse(read('lang/' + l.id + '.json'));
+    const t = JSON.parse(read('lang/' + l.id + '.json'));
+    if (!Object.keys(t).length) continue;                                               // not begun: the app does not offer it
+    langs[l.id] = t;
     for (const [k, v] of Object.entries(t)) {
       if (!seen.has(k)) { seen.add(k); langKeys.push(k); }
       if (typeof v !== 'string' || !v.trim()) { bad.push(l.id + ': "' + k.slice(0, 60) + '" has no translation'); continue; }
@@ -63,6 +65,8 @@ const langs = {}, langKeys = [];
       if (open !== shut) bad.push(l.id + ': "' + k.slice(0, 60) + '" opens ' + open + ' parts and closes ' + shut);
     }
   }
+  // A language is offered whole or not at all: every table that is begun holds every text the others hold.
+  for (const id of Object.keys(langs)) { const lack = langKeys.filter(k => !(k in langs[id])); if (lack.length) bad.push(id + ': ' + lack.length + ' texts the other languages have are missing, the first: "' + lack[0].slice(0, 60) + '"'); }
   if (bad.length) throw new Error('language problems:\n  ' + bad.slice(0, 40).join('\n  ') + (bad.length > 40 ? '\n  and ' + (bad.length - 40) + ' more' : ''));
 }
 const dataBlock = (id, value) => '<script type="application/json" id="l10n-' + id + '">' + JSON.stringify(value).replace(/</g, '\\u003c') + '</script>';

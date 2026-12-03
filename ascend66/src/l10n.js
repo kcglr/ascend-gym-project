@@ -34,11 +34,13 @@ const L66 = (() => {
   const BY = {}; for (const l of LANGS) BY[l.id] = l;
   // The language for a phone that lists `wanted` (navigator.languages), first match wins. Chinese is offered in
   // simplified characters only, so a phone set to traditional characters gets English and not the wrong script.
-  function pick(wanted) {
+  // `has` says which of the languages this page carries a table for; without it every one counts.
+  function pick(wanted, has) {
+    const ok = id => !has || id === 'en' || has(id);
     for (const w of wanted || []) {
       const s = String(w || '').toLowerCase(), base = s.split('-')[0];
-      if (base === 'zh') { if (/hant|-tw|-hk|-mo/.test(s)) continue; return 'zh'; }
-      if (BY[base]) return base;
+      if (base === 'zh') { if (/hant|-tw|-hk|-mo/.test(s) || !ok('zh')) continue; return 'zh'; }
+      if (BY[base] && ok(base)) return base;
     }
     return 'en';
   }

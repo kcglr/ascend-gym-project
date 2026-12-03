@@ -11,8 +11,11 @@ const L10N = (() => {
   const CHOICE = 'ascend66.lang', ATTRS = ['aria-label', 'placeholder', 'title', 'alt'];
   let on = false, watch = null, seen = null, tables = null;
   const block = id => { const n = document.getElementById('l10n-' + id); if (!n) return null; try { return JSON.parse(n.textContent); } catch (e) { return null; } };
-  const chosen = () => { try { const v = localStorage.getItem(CHOICE); return v && L66.BY[v] ? v : ''; } catch (e) { return ''; } };
-  const auto = () => L66.pick(navigator.languages && navigator.languages.length ? navigator.languages : [navigator.language]);
+  // The page carries a table only for the languages that are finished (build.js), and only those are offered.
+  const has = id => id === 'en' || !!document.getElementById('l10n-' + id);
+  const chosen = () => { try { const v = localStorage.getItem(CHOICE); return v && L66.BY[v] && has(v) ? v : ''; } catch (e) { return ''; } };
+  // The native shell hands over the phone's whole list of preferred languages; a web view names only the first.
+  const auto = () => L66.pick(Array.isArray(window.PhoneLanguages) && window.PhoneLanguages.length ? window.PhoneLanguages : navigator.languages && navigator.languages.length ? navigator.languages : [navigator.language], has);
 
   // ----- one text -----
   const INLINE = /^(b|i|em|strong|span|small|a|u|s|sub|sup|mark|code|abbr|q|cite|bdi|kbd|var|time)$/i, MEDIA = /^(svg|img|br|input|textarea|select|canvas)$/i;
@@ -80,7 +83,7 @@ const L10N = (() => {
     // may then hold the text a second time as "Hold [breath]".
     const as = el.getAttribute('data-l10n-as'), full = as ? key + ' [' + as + ']' : key;
     if (seen) seen(full);
-    let t = L66.t(full); if (t == null && as) t = L66.t(key, true);
+    let t = L66.t(full, !!as); if (t == null && as) t = L66.t(key);
     if (t == null || t === key) return false;
     write(el, r.mid, r.after, (m[1] ? ' ' : '') + t + (m[3] ? ' ' : ''), slots);
     return true;
@@ -97,6 +100,7 @@ const L10N = (() => {
   const one = el => { if (el.nodeType !== 1 || (el.closest && el.closest('[data-l10n-off], svg, textarea'))) return; visit(el); };
 
   // ----- what reaches the page beside draw() -----
+  const made = new Set();   // what s() handed out lately: the app writes these into the page itself
   function arrived(recs) {
     if (!on && !seen) return;
     const els = new Set(), texts = new Set();
@@ -109,6 +113,7 @@ const L10N = (() => {
     for (const t of texts) {
       const p = t.parentNode; if (!t.isConnected || !p || p.nodeType !== 1 || skip(p) || p.closest('[data-l10n-off], svg, textarea')) continue;
       if (Array.from(els).some(e => e.contains(t))) continue;
+      if (made.has(t.nodeValue.replace(/\s+/g, ' ').trim())) continue;                    // a text the app wrote in this language already
       const rest = []; if (unit(p, rest)) continue;
       const m = /^(\s*)([\s\S]*?)(\s*)$/.exec(t.nodeValue), w = m[2] && /[A-Za-z]{2}|\d[.,]\d/.test(m[2]) ? L66.t(m[2].replace(/\s+/g, ' '), true) : null;
       if (w != null && w !== m[2]) t.nodeValue = m[1] + w + m[3];
@@ -142,10 +147,10 @@ const L10N = (() => {
   try { if (localStorage.getItem(CHOICE + '.seen')) { const all = new Set(); seen = k => { if (!all.has(k)) { all.add(k); console.debug('L10N ' + k); } }; } } catch (e) {}
   apply();
   return {
-    get on() { return on; }, get lang() { return L66.lang; }, get tag() { return L66.tag; }, get say() { return L66.say; }, get choice() { return chosen(); }, get auto() { return auto(); },
+    get on() { return on; }, get list() { return L66.LANGS.filter(l => has(l.id)); }, get lang() { return L66.lang; }, get tag() { return L66.tag; }, get say() { return L66.say; }, get choice() { return chosen(); }, get auto() { return auto(); },
     before, after,
     // A finished English text that does not go through the page (a share text, a line on a picture, a spoken line).
-    s: (text, as) => { const full = as ? text + ' [' + as + ']' : String(text); if (seen) seen(full); if (!on) return text; let t = L66.t(full); if (t == null && as) t = L66.t(String(text), true); return t == null ? text : t; },
+    s: (text, as) => { const full = as ? text + ' [' + as + ']' : String(text); if (seen) seen(full); if (!on) return text; let t = L66.t(full, !!as); if (t == null && as) t = L66.t(String(text)); if (t == null) return text; if (made.size > 400) made.clear(); made.add(t.replace(/\s+/g, ' ').trim()); return t; },
     up: text => String(text).toLocaleUpperCase(L66.tag),
     // The voice that reads this language, and whether the phone has voices but none for it (then nothing is spoken:
     // an English voice under a line in another language would be worse than silence).
@@ -165,12 +170,12 @@ PAGES.lang = () => {
   const pick = L10N.choice, row = (id, name, sub) => `<button class="rowbtn vrow lrow${pick === id ? ' picked' : ''}" data-act="lang:${id}" data-key="lg-${id || 'auto'}" role="radio" aria-checked="${pick === id}"><span><b${id ? ' data-l10n-off' : ''}>${name}</b>${sub ? `<small>${sub}</small>` : ''}</span><span class="end">${ic('check')}</span></button>`;
   return `${phead('Language')}<div class="pbody settings">
     <section><div class="grp" role="radiogroup">${row('', 'Automatic', `Follows the language of this phone: <span data-l10n-off>${langName(L10N.auto)}</span>`)}</div></section>
-    <section><div class="grp" role="radiogroup">${L66.LANGS.map(l => row(l.id, l.name, '')).join('')}</div>
+    <section><div class="grp" role="radiogroup">${L10N.list.map(l => row(l.id, l.name, '')).join('')}</div>
       <p class="fine">The two recorded voices of the guided sessions speak English. In another language your phone’s own voice reads the lines.</p></section>
   </div>`;
 };
 acts.lang = (t, id) => { if (L10N.choice === (id || '')) return; L10N.set(id || ''); sfx.tap(); buzz('select'); if (typeof previewStop === 'function') previewStop(); render(); };
 SHEETS.lang = () => `<div class="sh-body"><h2 class="sh-h">Language</h2>
-  <div class="grp" role="radiogroup">${[{ id: '', name: 'Automatic' }].concat(L66.LANGS).map(l => `<button class="rowbtn vrow lrow${L10N.choice === l.id ? ' picked' : ''}" data-act="lang:${l.id}" data-key="lg-${l.id || 'auto'}" role="radio" aria-checked="${L10N.choice === l.id}"><span><b${l.id ? ' data-l10n-off' : ''}>${l.name}</b></span><span class="end">${ic('check')}</span></button>`).join('')}</div>
+  <div class="grp" role="radiogroup">${[{ id: '', name: 'Automatic' }].concat(L10N.list).map(l => `<button class="rowbtn vrow lrow${L10N.choice === l.id ? ' picked' : ''}" data-act="lang:${l.id}" data-key="lg-${l.id || 'auto'}" role="radio" aria-checked="${L10N.choice === l.id}"><span><b${l.id ? ' data-l10n-off' : ''}>${l.name}</b></span><span class="end">${ic('check')}</span></button>`).join('')}</div>
   <button class="key cr big" data-act="closeSheet" data-l10n-as="close">Done</button></div>`;
 const langLink = () => `<button class="link dim lang" data-act="sheet:lang">${ic('globe')}<span data-l10n-off>${langName(L10N.lang)}</span></button>`;
