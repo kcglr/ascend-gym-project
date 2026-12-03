@@ -28,6 +28,8 @@ CARDS = ['q-%02d' % (n + 1) for n in range(DATA['cards'])]        # q-01 is the 
 SIZES = {'hero': (1008, 1792), 'keepsake': (800, 1120)}           # the keepsake card of a finished arc is 5:7 too
 SIZES.update({b: (960, 1280) for b in BOSSES})
 SIZES.update({c: (800, 1120) for c in CARDS})
+# The level-up card's ten paintings, 3:4, in colour. Their prompts and jobs are in art/level-prompts.md.
+SIZES.update({'lv-' + k: (750, 1000) for k in ('roof', 'stairs', 'hill', 'bag', 'rain', 'track', 'bar', 'bridge', 'path', 'edge')})
 
 # Colour-free (kadir, 2 Dec 2026: "make images color free so that they would fit to most of the color themes"): the scenes,
 # the task paintings and the welcome picture are kept as light alone, in grey. The app lays its theme's own light over them

@@ -62,7 +62,7 @@ function foeSvg(shape, cls) {
 // What a foe looks like wherever it is shown: a boss wears its own painting, a shadow is drawn.
 // Small places take the small copy of the painting (<art>-s), so a list of ten bosses does not open ten large pictures.
 const foeArt = (f, cls) => (f.art ? `<i class="foe-pic ${cls || ''}" style="background-image:url(${art(f.art + (cls === 'big' ? '' : '-s'))})"></i>` : foeSvg(f.shape, cls));
-const DEFS = '<svg class="defs" width="0" height="0" aria-hidden="true"><defs><filter id="smoke" x="-20%" y="-20%" width="140%" height="140%"><feTurbulence type="fractalNoise" baseFrequency=".045" numOctaves="2" seed="7"/><feDisplacementMap in="SourceGraphic" scale="13"/></filter><linearGradient id="sheen" x1="0" y1="0" x2=".55" y2="1"><stop offset=".08" style="stop-color:var(--sh1)"/><stop offset=".5" style="stop-color:var(--sh2)"/><stop offset=".94" style="stop-color:var(--sh3)"/></linearGradient><radialGradient id="core" cx=".5" cy=".64" r=".56"><stop offset="0" stop-color="#fff"/><stop offset=".5" stop-color="#fff" stop-opacity=".9"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient><radialGradient id="eyeglow"><stop offset="0" stop-color="#fff3d0"/><stop offset=".35" stop-color="#ff9a3a"/><stop offset="1" stop-color="#ff5a00" stop-opacity="0"/></radialGradient></defs></svg>';
+const DEFS = '<svg class="defs" width="0" height="0" aria-hidden="true"><defs><filter id="smoke" x="-20%" y="-20%" width="140%" height="140%"><feTurbulence type="fractalNoise" baseFrequency=".045" numOctaves="2" seed="7"/><feDisplacementMap in="SourceGraphic" scale="13"/></filter><linearGradient id="sheen" x1="0" y1="0" x2=".55" y2="1"><stop offset=".08" style="stop-color:var(--sh1)"/><stop offset=".5" style="stop-color:var(--sh2)"/><stop offset=".94" style="stop-color:var(--sh3)"/></linearGradient><linearGradient id="dsheen" gradientUnits="userSpaceOnUse" x1="30" y1="20" x2="270" y2="280"><stop offset=".08" style="stop-color:var(--sh1)"/><stop offset=".5" style="stop-color:var(--sh2)"/><stop offset=".94" style="stop-color:var(--sh3)"/></linearGradient><linearGradient id="dmoon" gradientUnits="userSpaceOnUse" x1="30" y1="20" x2="270" y2="280"><stop offset="0" style="stop-color:var(--moon1)"/><stop offset="1" style="stop-color:var(--moon2)"/></linearGradient><radialGradient id="core" cx=".5" cy=".64" r=".56"><stop offset="0" stop-color="#fff"/><stop offset=".5" stop-color="#fff" stop-opacity=".9"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient><radialGradient id="eyeglow"><stop offset="0" stop-color="#fff3d0"/><stop offset=".35" stop-color="#ff9a3a"/><stop offset="1" stop-color="#ff5a00" stop-opacity="0"/></radialGradient></defs></svg>';
 
 // A square with an initial, coloured from the name. The frame comes from the league.
 function avatar(name, cls, frame) {
@@ -119,6 +119,43 @@ acts.tab = (t, id) => {
   ui.tab = id; ui.day = 0; ui.filter = 'todo'; if (open) ui.pages = []; sfx.tap(); render(); el.view.scrollTop = 0;
 };
 
+// ---------- level up ----------
+// The moment in time, in ms from the window opening. The ring of the old level fills until `hit`; there the plate lands with
+// the new number on it, and the light, the sound and the heavy tap arrive together: one accent, on the new number. After a
+// cleared board or a fallen boss the build-up is left out (`short`), because that window was the build-up. The styles read the
+// same time (--lh on .lustage), so what is seen, heard and felt cannot drift apart. `arm` is how long after the landing the
+// key starts to close the window: before that, any tap only brings the rest in at once.
+const LVT = { hit: 560, short: 120, arm: 420 };
+// The paintings of the level-up card: the app's own hero, in colour. Ten scenes in the order of his road, a new one every
+// five levels (levels 1 to 4 the first, 5 to 9 the second), and after the tenth the road begins again.
+// (The build reads the names of the pictures from this list, so each one is written out.)
+const LV_ART = { roof: art('lv-roof'), stairs: art('lv-stairs'), hill: art('lv-hill'), bag: art('lv-bag'), rain: art('lv-rain'), track: art('lv-track'), bar: art('lv-bar'), bridge: art('lv-bridge'), path: art('lv-path'), edge: art('lv-edge') };
+const LV_SCENES = Object.keys(LV_ART);
+const lvScene = n => LV_SCENES[Math.floor(Math.max(1, n) / 5) % LV_SCENES.length];
+function levelUp(level, short) {
+  const L = E.level(S.xp), P = S.program, kl = E.klass(E.ratings(S, 'now')), big = level.n % 5 === 0, hit = calm.matches ? 0 : short ? LVT.short : LVT.hit;
+  // Everything the window shows is read now, so a later level, a restore or the day turning cannot change it under the player.
+  showModal('level', { n: level.n, from: clamp(level.from || level.n - 1, 1, level.n - 1), big, grand: level.n % 10 === 0, art: lvScene(level.n), short: !!short, cls: kl.name, left: L.need - L.into,
+    when: P ? `Reached on Day ${dayNo(P, Math.min(today(), P.len))}` : `Reached on ${longDate(E.dayKey(now()))}`,
+    enter: () => {
+      const m = ui.modal, here = () => ui.modal === m && !m.out && !m.skip, cues = [];
+      const cue = (ms, fn) => cues.push(setTimeout(() => { if (here()) fn(); }, ms));
+      const well = () => { const w = $('.lu-well'); return w ? fx.at(w) : [window.innerWidth / 2, window.innerHeight * .42]; };
+      const land = () => { buzz('level'); fx.rise(big ? 110 : 70); const [x, y] = well(); fx.burst(x, y, big ? 54 : 34, null, 1.5); if (big) fx.confetti([tok('--sh1'), tok('--sh2'), tok('--sh3'), tok('--cream')]); };
+      m.at = performance.now(); m.hold = m.at + hit + (calm.matches ? 300 : LVT.arm);
+      let hush = sfx.level(big, hit / 1000);
+      if (!hit) land();
+      else {
+        if (!short) { for (const at of [.07, .32, .57, .77]) cue(hit * at, () => { const [x, y] = well(); fx.gather(x, y, 12); }); for (const [at, k] of [[.29, 'step'], [.54, 'step'], [.75, 'tick']]) cue(hit * at, () => buzz(k)); }
+        cue(hit, land);
+      }
+      if (big) cue(hit + 520, () => buzz('success'));
+      // A tap before the landing: the plate is simply there, with the hit and its light, and what was still to come is dropped.
+      m.early = () => { if (m.skip) return; const before = performance.now() - m.at < hit; cues.forEach(clearTimeout); m.skip = true; m.hold = performance.now() + 150; if (before) { hush(); hush = sfx.level(big, 0); buzz('tick'); } render(); };
+      m.leave = () => { cues.forEach(clearTimeout); if (performance.now() - m.at < hit) hush(); };
+    } });
+}
+
 // ---------- what follows from a change: one place decides how loudly each thing is celebrated ----------
 // Rewards earned while the player is typing (a journal note) wait until the keyboard is put away, then play together.
 let held = [];
@@ -127,23 +164,35 @@ function celebrate(ev, opt) {
   opt = opt || {};
   if (isField(document.activeElement)) { held = held.concat(ev); return; }
   const get = t => ev.filter(e => e.type === t), one = t => get(t)[0];
-  const clear = one('clear'), kill = one('kill'), level = one('level'), streak = one('streak'), mile = one('milestone'), mend = one('mended'), grad = one('graduate');
-  for (const e of get('fed')) { const t = E.task(S, e.id); if (t) toast(`${ic('check')} Counted toward <b>${esc(E.title(t, today()))}</b>`, 'good'); }
+  const clear = one('clear'), kill = one('kill'), level = one('level'), streak = one('streak'), mile = one('milestone'), mend = one('mended'), grad = one('graduate'), ach = get('ach');
+  const slain = kill && (kill.foe.boss || kill.gear), ends = grad && S.program.grad;
+  // Nothing lies over a window: when this change opens one, its small notes wait until the last window is closed.
+  const say = clear || level || slain || ends || ach.length ? toastAfter : toast;
+  for (const e of get('fed')) { const t = E.task(S, e.id); if (t) say(`${ic('check')} Counted toward <b>${esc(E.title(t, today()))}</b>`, 'good'); }
   const bonus = get('bonus').reduce((n, e) => n + e.xp, 0);
-  if (one('noteTick')) { sfx.done(); toast(`${ic('feather')} Journal task ticked.${bonus ? ` +${bonus} XP` : ''}`, 'good'); }
-  else if (bonus && !opt.quiet) toast(`${ic('spark')} +${bonus} XP`, 'xp', 1600);
-  for (const e of get('penalty')) toast(`${ic('ban')} Hard Mode: -${e.xp} XP for skipping`, 'bad');
+  if (one('noteTick')) { sfx.done(); say(`${ic('feather')} Journal task ticked.${bonus ? ` +${bonus} XP` : ''}`, 'good'); }
+  else if (bonus && !opt.quiet) say(`${ic('spark')} +${bonus} XP`, 'xp', 1600);
+  for (const e of get('penalty')) say(`${ic('ban')} Hard Mode: -${e.xp} XP for skipping`, 'bad');
+  // The order of the windows: what was done (the board, the boss), then the level it earned, then achievements. A level that
+  // comes with a cleared board or a boss gets its plate after that window, without the build-up.
   // Keeping the last day of an arc graduates it: the look back opens in place of the day's own window.
-  if (grad && S.program.grad) { if (kill && (kill.foe.boss || kill.gear)) showModal('kill', { kill, enter: () => { sfx.hit(); buzz('kill'); } }); if (level) showModal('level', { n: level.n, enter: () => { sfx.level(); buzz('level'); } }); setTimeout(() => { const k = S.keeps.find(x => x.id === S.program.id); if (k) lookOpen(k.id); }, kill ? 0 : 350); }
-  else if (clear) { const xp = S.xpLog[E.dayKey(now())] || 0; showModal('clear', { xp, streak: E.streak(S, today()), level: level ? level.n : 0, kill, mile, mend, enter: () => { setTimeout(() => { sfx.clear(); buzz('stamp'); fx.rise(90); }, calm.matches ? 0 : 485); setTimeout(() => buzz('success'), calm.matches ? 0 : 420 + clamp(xp * 14, 420, 1100)); } }); }
-  else {
-    if (kill) { if (kill.foe.boss || kill.gear) showModal('kill', { kill, enter: () => { sfx.hit(); buzz('kill'); fx.confetti([tok('--or'), tok('--cream'), tok('--orhi')]); } }); else { toast(`${ic('sword')} <b>${esc(kill.foe.name)}</b> falls. +${kill.xp} XP`, 'kill', 3000); sfx.hit(); } }
-    if (level) showModal('level', { n: level.n, enter: () => { sfx.level(); buzz('level'); fx.rise(70); } });
-    if (mend) toast(`${ic('undo')} Day ${dayNo(S.program, mend.day)} counts again.`, 'good', 3200);
-    else if (mile) toast(`${ic('flame')} ${mile.n}-day streak.${mile.xp ? ` +${mile.xp} XP` : ''}`, 'xp', 3200);
-    else if (streak && streak.n > 1) toast(`${ic('flame')} Streak safe: <b>${streak.n} days</b>`, 'fire', 2600);
+  if (ends) { if (slain) showModal('kill', { kill, enter: () => { sfx.hit(); buzz('kill'); } }); if (level) levelUp(level, slain); setTimeout(() => { const k = S.keeps.find(x => x.id === S.program.id); if (k) lookOpen(k.id); }, kill ? 0 : 350); }
+  else if (clear) {
+    const xp = S.xpLog[E.dayKey(now())] || 0;
+    showModal('clear', { xp, streak: E.streak(S, today()), lv: level ? level.from || level.n - 1 : E.level(S.xp).n, kill, mile, mend, enter: () => {
+      const m = ui.modal, here = () => ui.modal === m && !m.out;
+      setTimeout(() => { if (here()) { sfx.clear(); buzz('stamp'); fx.rise(90); } }, calm.matches ? 0 : 485); setTimeout(() => { if (here()) buzz('success'); }, calm.matches ? 0 : 420 + clamp(xp * 14, 420, 1100));
+    } });
+    if (level) levelUp(level, true);
   }
-  const ach = get('ach');
+  else {
+    if (kill) { if (slain) showModal('kill', { kill, enter: () => { sfx.hit(); buzz('kill'); fx.confetti([tok('--or'), tok('--cream'), tok('--orhi')]); } }); else { say(`${ic('sword')} <b>${esc(kill.foe.name)}</b> falls. +${kill.xp} XP`, 'kill', 3000); sfx.hit(); } }
+    if (level) levelUp(level, slain);
+    if (mend) say(`${ic('undo')} Day ${dayNo(S.program, mend.day)} counts again.`, 'good', 3200);
+    else if (mile) say(`${ic('flame')} ${mile.n}-day streak.${mile.xp ? ` +${mile.xp} XP` : ''}`, 'xp', 3200);
+    else if (streak && streak.n > 1) say(`${ic('flame')} Streak safe: <b>${streak.n} days</b>`, 'fire', 2600);
+  }
   ach.slice(0, 2).forEach((e, i) => showModal('ach', { a: D.ACH.find(a => a.id === e.id), i, of: Math.min(2, ach.length), enter: () => { sfx.ach(); buzz('ach'); } }));
-  if (ach.length > 2) toast(`${ic('trophy')} ${ach.length - 2} more achievement${ach.length > 3 ? 's' : ''} unlocked`, 'xp', 3200);
+  if (ach.length > 2) say(`${ic('trophy')} ${ach.length - 2} more achievement${ach.length > 3 ? 's' : ''} unlocked`, 'xp', 3200);
+  toastsOut();
 }
