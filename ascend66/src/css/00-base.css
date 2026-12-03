@@ -41,8 +41,17 @@
      and windows (a big surface that overshoots by half looks loose). */
   --t-press: 90ms; --t-fast: 160ms; --t-base: 280ms; --t-enter: 380ms; --t-reward: 520ms;
   --exit: cubic-bezier(.4, 0, 1, 1); --spring-soft: cubic-bezier(.3, 1.25, .5, 1); --push: cubic-bezier(.2, .9, .3, 1);
+  /* Springs (A-72), sampled from a mass on a spring (stiffness and damping, 40 points): a page and the screen behind it settle without
+     overshoot, a window that grows out of what was tapped overshoots by a few percent. */
+  --sp-page: linear(0, 0.048, 0.153, 0.278, 0.403, 0.518, 0.616, 0.699, 0.766, 0.82, 0.863, 0.896, 0.922, 0.941, 0.956, 0.968, 0.976, 0.982, 0.987, 0.99, 0.993, 0.995, 0.996, 0.997, 1); --sp-page-t: 456ms;
+  --sp-win: linear(0, 0.044, 0.149, 0.285, 0.429, 0.566, 0.688, 0.79, 0.871, 0.933, 0.977, 1.007, 1.025, 1.035, 1.038, 1.037, 1.033, 1.028, 1.022, 1.017, 1.013, 1.009, 1.005, 1.003, 1); --sp-win-t: 444ms;
+  --sp-sheet: linear(0, 0.045, 0.148, 0.276, 0.408, 0.531, 0.639, 0.729, 0.803, 0.86, 0.904, 0.937, 0.961, 0.977, 0.989, 0.996, 1, 1.003, 1.004, 1.004, 1.004, 1.004, 1.003, 1.003, 1); --sp-sheet-t: 456ms;
   --hue: var(--or); --tc: #c8b5bd; --rc: #c8b5bd;
   color-scheme: dark;
+}
+/* A web view without linear() (iOS before 17.2) gets the nearest plain curves. */
+@supports not (transition-timing-function: linear(0, 1)) {
+  :root { --sp-page: cubic-bezier(.2, .9, .3, 1); --sp-win: cubic-bezier(.3, 1.2, .5, 1); --sp-sheet: cubic-bezier(.2, .9, .3, 1); }
 }
 * { box-sizing: border-box; margin: 0; -webkit-tap-highlight-color: transparent; }
 html, body { height: 100%; overflow: hidden; overscroll-behavior: none; }
@@ -173,6 +182,21 @@ ul { list-style: none; padding: 0; }
 /* A layer that is leaving takes no taps: a second tap of a double tap must not reach a key that is already going (QA-17). */
 .modal.out, .sheet.out { pointer-events: none; }
 .modal.out .mbox { animation: boxout .2s var(--io) both; }
+/* The screen behind (A-72): a page pushes the tab a quarter of the way to the left as it comes in (and follows the finger back,
+   --pk from the edge swipe in core.js); a sheet and a window sink it back. Only in the phone layout: on the open Duo pages and
+   sheets have a half of their own; with Reduce Motion the screen behind stays where it is. The dims stop blurring there, because
+   a blur over a layer that moves is redrawn every frame (PERF-10), and at their darkness it was hardly seen. */
+@media (prefers-reduced-motion: no-preference) { @media not all and (min-width: 700px) and (min-height: 460px) {
+  #view, #nav { transition: translate var(--sp-page-t) var(--sp-page), scale var(--sp-win-t) var(--sp-win), border-radius .3s var(--out); }
+  .over-page #view, .over-page #nav { translate: calc(-24% * var(--pk, 1)) 0; }
+  .swiping #view, .swiping #nav { transition: none; }
+  .over-sheet #view { scale: .93; border-radius: 22px; }
+  .over-win #view, .over-win #nav { scale: .94; }
+  .over-win #view { border-radius: 22px; }
+  .page:not(.out) { animation-duration: var(--sp-page-t); animation-timing-function: var(--sp-page); }
+  .sheet:not(.out) { animation-duration: var(--sp-sheet-t); animation-timing-function: var(--sp-sheet); }
+  .mdim, .scrim { -webkit-backdrop-filter: none; backdrop-filter: none; }
+} }
 
 #toasts { position: fixed; z-index: 60; left: 0; right: 0; top: calc(var(--sat) + 10px); display: grid; justify-items: center; gap: 8px; padding: 0 max(14px, var(--sar)) 0 max(14px, var(--sal)); pointer-events: none; }
 .toast { pointer-events: auto; display: flex; align-items: center; gap: 9px; max-width: min(100%, 440px); padding: 11px 15px; border-radius: 14px; background: rgba(var(--p3r), .97); border: 1px solid var(--line2); box-shadow: 0 12px 30px rgba(0, 0, 0, .55); font-size: 14px; line-height: 1.35; animation: toastin .42s var(--spring) both; }

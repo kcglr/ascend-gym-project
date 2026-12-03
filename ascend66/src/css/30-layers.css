@@ -396,3 +396,44 @@
 @keyframes twinkle { 0%, 100% { opacity: 0; transform: scale(.3); } 50% { opacity: .95; transform: scale(1); } }
 @keyframes burst { 0% { opacity: 0; transform: scale(.5) rotate(0deg); } 25% { opacity: .9; } 100% { opacity: 0; transform: scale(1.25) rotate(40deg); } }
 @keyframes flipback { from { transform: rotateY(0deg) scale(.8); } 60% { transform: rotateY(188deg) scale(1.04); } to { transform: rotateY(180deg); } }
+
+/* ----- the big moments, staged (A-72, his pick of 4 Dec 2026: the cinematic, K-27). A window marked .staged plays as a scene
+   on the clock of its moment in look.js (stage()): the parts wait unseen for their beat and set in one after another, and one
+   soft hit lands on the word that matters. So the plain entrances stop here. Without .staged (Reduce Motion, a card opened from
+   the collection) the plain entrances stay. ----- */
+.mbox.staged, .mbox.staged > *, .mbox.staged .stamp, .mbox.staged .flip .turn, .mbox.staged .flip .back, .mbox.staged .flip .burst { animation: none !important; }
+.modal.out .mbox.staged { animation: boxout .2s var(--io) both !important; }
+/* The boss and the shadow: the slash crosses at 0.4 s and the foe falls on the hit, the moment the slash has gone through. */
+.killbox.staged .slash { animation: slash .26s .4s cubic-bezier(.55, 0, 1, .45) both; }
+.killbox.staged .slain .foe, .killbox.staged .slain .foe-pic { animation: slain 1.1s .54s var(--out) both; }
+/* A soft wash of light over the whole screen (flash() in core.js): under the sparks, over the window. */
+.flash { position: fixed; inset: 0; z-index: 69; pointer-events: none; opacity: 0; background: radial-gradient(60% 45% at 50% 45%, #fffaf2 0, #ffe1bf 40%, rgba(255, 190, 150, .55) 70%, rgba(255, 170, 140, .25)); }
+/* The parts of a staged CLEARED that the clock puts in (look.js): the letters of the step, a glow behind the word, and a light
+   that crosses it. */
+.mbox.clear .stamp em { position: relative; display: inline-block; isolation: isolate; }
+.stamp .let { display: inline-block; white-space: pre; font-style: normal; }
+.cl-bloom { position: absolute; inset: 0; z-index: -1; color: #ffcfa8; -webkit-text-fill-color: #ffcfa8; filter: blur(14px); opacity: 0; pointer-events: none; }
+.cl-sweep { position: absolute; inset: 0; color: transparent; -webkit-text-fill-color: transparent; text-shadow: none; pointer-events: none; background: linear-gradient(100deg, transparent 38%, rgba(255, 252, 245, .95) 50%, transparent 62%) no-repeat; background-size: 260% 100%; background-position: 160% 0; -webkit-background-clip: text; background-clip: text; }
+/* ----- the cinematic frame (K-27): letterbox bars close in, and behind a cleared day the painting of the task that cleared it
+   comes up and slowly pushes in. Drawn by render() in core.js when a window asks for it (m.cine), so a redraw keeps it; one
+   frame for the windows of one moment. The window keeps clear of the bars, and a cleared day's box and a card's give way to
+   what is behind them (.bare). ----- */
+.cine-scene { position: fixed; inset: 0; z-index: 49; overflow: hidden; pointer-events: none; animation: fade .7s linear both; }
+.cine-scene .pic { animation: cinepush 5s cubic-bezier(.25, .1, .25, 1) both; }
+.cine-scene::after { content: ""; position: absolute; inset: 0; background: radial-gradient(80% 55% at 50% 48%, rgba(var(--scr), .35), rgba(var(--scr), .88)), linear-gradient(180deg, rgba(var(--scr), .6), transparent 30%, transparent 70%, rgba(var(--scr), .8)); }
+.cine-bar { position: fixed; left: 0; right: 0; z-index: 65; height: 10dvh; background: #050307; pointer-events: none; animation: cinebar .34s cubic-bezier(.65, 0, .35, 1) both; }
+.cine-bar.t { top: 0; transform-origin: 50% 0; }
+.cine-bar.b { bottom: 0; transform-origin: 50% 100%; }
+.cine.out .cine-bar { animation: cinebarout .26s cubic-bezier(.65, 0, .35, 1) both; }
+.cine-scene.out { animation: fadeout .22s both; }
+.cine ~ .modal { padding-top: max(calc(var(--sat) + 20px), calc(10dvh + 10px)); padding-bottom: max(calc(var(--sab) + 20px), calc(10dvh + 10px)); }
+.cine ~ .modal .flip { width: min(100%, 310px, 31dvh); }
+.cine ~ .modal .lu-well { --pw: min(76%, 264px, 33dvh); }
+.mbox.staged.bare { background: none; border-color: transparent; box-shadow: none; }
+.mbox.staged.bare .tally div { background: rgba(var(--scr), .55); }
+@keyframes cinebar { from { transform: scaleY(0); } }
+@keyframes cinebarout { to { transform: scaleY(0); } }
+@keyframes cinepush { from { transform: scale(1); } to { transform: scale(1.08); } }
+/* A ticked task: a band of light crosses its card (sweep() in look.js). */
+.tsweep { position: fixed; z-index: 30; overflow: hidden; pointer-events: none; }
+.tsweep i { position: absolute; top: 0; bottom: 0; width: 45%; background: linear-gradient(100deg, transparent, rgba(255, 220, 190, .45), transparent); }

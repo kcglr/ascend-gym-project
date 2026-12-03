@@ -247,7 +247,7 @@ async function finishTask(id, from) {
   const btn = (card && $('.check', card)) || btn0;
   if (btn && btn.isConnected) { const p = fx.at(btn); fx.burst(p[0], p[1], 22); }
   else if (at) fx.burst(at.left + at.width / 2, at.top + at.height / 2, 22);
-  if (card) { const c = $('.check', card); if (c) c.classList.add('drawn'); }
+  if (card) { const c = $('.check', card); if (c) c.classList.add('drawn'); sweep($('.task-in', card) || card, c); }
   taskMoment(id, ev);
   after.push(ev);
   mote(btn && btn.isConnected ? btn : $('#xpchip'), done.xp);
@@ -518,19 +518,19 @@ function cardFace(q, r, big) {
 // The card of today, or with `m.q` one card out of the collection.
 MODALS.card = m => {
   const own = m.q != null, c = own ? null : E.card(S, now(), false), q = own ? D.QUOTES[m.q] : c.quote, r = own ? (S.deck[m.q] || 1) - 1 : c.r;
-  return `<div class="mbox cardbox"><p class="pill">${ic('cards')} ${own ? 'From your collection' : 'Card of the day'}</p><div class="flip r-${D.RARITY[r].id}${m.flip ? ' go' : ''}"><i class="burst"></i><div class="back">${CARD_BACK}</div><div class="turn">${cardFace(q, r, true)}</div></div><p class="mtext small">${own ? 'Drag across the card to turn it in the light.' : 'One draw a day. A new card arrives at 4:00.'}</p><div class="row"><button class="key gh" data-act="shareCard${own ? ':' + m.q : ''}">${ic('share')}Share</button>${own ? '' : `<button class="key gh" data-act="deck">${ic('cards')}Collection</button>`}</div><button class="key or big" data-act="closeModal">${own ? 'Close' : 'Keep it'}</button></div>`;
+  return `<div class="mbox cardbox${staged(m, ' bare')}"><p class="pill">${ic('cards')} ${own ? 'From your collection' : 'Card of the day'}</p><div class="flip r-${D.RARITY[r].id}${m.flip ? ' go' : ''}"><i class="burst"></i><div class="back">${CARD_BACK}</div><div class="turn">${cardFace(q, r, true)}</div></div><p class="mtext small">${own ? 'Drag across the card to turn it in the light.' : 'One draw a day. A new card arrives at 4:00.'}</p><div class="row"><button class="key gh" data-act="shareCard${own ? ':' + m.q : ''}">${ic('share')}Share</button>${own ? '' : `<button class="key gh" data-act="deck">${ic('cards')}Collection</button>`}</div><button class="key or big" data-act="closeModal">${own ? 'Close' : 'Keep it'}</button></div>`;
 };
 // A first draw of the day turns the card over. The turn starts once the window has landed (.flip.go in 30-layers.css), and
 // its sound, its taps and the confetti of a rare card wait with it.
 acts.card = () => {
   const had = E.card(S, now(), false).drawn;
-  if (!had) { const ev = E.drawCard(S, now()); save(); render(); showModal('card', { flip: true, enter: () => { const c = E.card(S, now(), false), wait = calm.matches ? 0 : 450; setTimeout(() => { sfx.card(); buzz('card'); setTimeout(() => buzz('card'), 40); }, wait); if (c.r >= 2) setTimeout(() => fx.confetti(), 700 + wait); } }); celebrate(ev, { quiet: true }); }
+  if (!had) { const ev = E.drawCard(S, now()); save(); render(); showModal('card', { flip: true, cine: {}, enter: () => { const c = E.card(S, now(), false), wait = calm.matches ? 0 : 450; if (cardIn(ui.modal, c.r >= 2)) return; setTimeout(() => { sfx.card(); buzz('card'); setTimeout(() => buzz('card'), 40); }, wait); if (c.r >= 2) setTimeout(() => fx.confetti(), 700 + wait); } }); celebrate(ev, { quiet: true }); }
   else showModal('card', {});
 };
 // A card a place of the road gave: the Cache's, one the collection did not hold; the Page's, drawn twice and the rarer kept.
 MODALS.found = m => {
   const e = m.e, c = e.card, page = e.type === 'page';
-  return `<div class="mbox cardbox"><p class="pill">${ic(page ? 'feather' : 'cards')} ${page ? 'Found on the Page' : 'Found in the Cache'}</p><div class="flip go r-${c.rarity.id}"><i class="burst"></i><div class="back">${CARD_BACK}</div><div class="turn">${cardFace(c.quote, c.r, true)}</div></div><p class="mtext small">${page ? `Drawn twice, the rarer one kept. +${e.xp} XP` : 'A card you did not have yet. It is in your collection.'}</p><button class="key or big" data-act="closeModal">Keep it</button></div>`;
+  return `<div class="mbox cardbox${staged(m, ' bare')}"><p class="pill">${ic(page ? 'feather' : 'cards')} ${page ? 'Found on the Page' : 'Found in the Cache'}</p><div class="flip go r-${c.rarity.id}"><i class="burst"></i><div class="back">${CARD_BACK}</div><div class="turn">${cardFace(c.quote, c.r, true)}</div></div><p class="mtext small">${page ? `Drawn twice, the rarer one kept. +${e.xp} XP` : 'A card you did not have yet. It is in your collection.'}</p><button class="key or big" data-act="closeModal">Keep it</button></div>`;
 };
 acts.cardOpen = (t, id) => { if (S.deck[id]) { sfx.tap(); showModal('card', { q: Number(id) }); } };
 acts.shareCard = (t, id) => { const q = id != null ? D.QUOTES[id] : (E.card(S, now(), false).quote); if (q) shareText(`“${L10N.lines(q.text)}”\n${L10N.s(q.who)}, ${L10N.s(q.book)}`); };
@@ -567,12 +567,15 @@ PAGES.deck = () => {
 })();
 
 // ----- the big moments -----
-// The board-cleared window comes in in steps: the box settles, the stamp lands with a heavy tap and the embers rise, the
-// tally counts once it can be seen, and a last tap when the XP has counted up (celebrate in look.js times the taps).
-MODALS.clear = m => `<div class="mbox clear">
+// A window that plays as a scene of its own (look.js, stage()) says so in its class; `more` is what it adds when it does.
+const staged = (m, more) => m.cine && !calm.matches ? ' staged' + (more || '') : '';
+// The board-cleared window plays as a scene (clearIn in look.js): the painting of the task that cleared the day behind it, the
+// step setting in letter by letter, CLEARED with its glow, sound and heavy tap, then the tally, which counts once it is seen.
+// Under Reduce Motion the box settles and the stamp lands as before (celebrate in look.js times the taps).
+MODALS.clear = m => `<div class="mbox clear${staged(m, ' bare')}">
   <p class="pill">${ic('check')} Every task done</p>
-  <h2 class="stamp">${hereOf(Math.min(today(), S.program.len))}<br><em>cleared</em></h2>
-  <div class="tally"><div><b data-roll="${m.xp}" data-from="0" data-delay="420" data-keep>0</b><span>XP today</span></div><div class="fire"><b data-roll="${m.streak}" data-from="0" data-delay="420" data-keep>0</b><span>day streak</span></div><div><b>${m.lv}</b><span>level</span></div></div>
+  <h2 class="stamp"${staged(m) ? ' data-keep' : ''}>${hereOf(Math.min(today(), S.program.len))}<br><em>cleared</em></h2>
+  <div class="tally"><div><b data-roll="${m.xp}" data-from="0" data-delay="${staged(m) ? CLEAR_T.stats + 50 : 420}" data-keep>0</b><span>XP today</span></div><div class="fire"><b data-roll="${m.streak}" data-from="0" data-delay="${staged(m) ? CLEAR_T.stats + 50 : 420}" data-keep>0</b><span>day streak</span></div><div><b>${m.lv}</b><span>level</span></div></div>
   ${m.mile ? `<p class="line up">${ic('flame')}<span><b>${m.mile.n} days</b> in a row.${m.mile.xp ? ` +${m.mile.xp} XP.` : ''}</span></p>` : ''}
   ${m.mend ? `<p class="line up">${ic('undo')}<span><b>Day ${dayNo(S.program, m.mend.day)}</b> counts again.</span></p>` : ''}
   ${m.kill ? `<p class="line">${ic('sword')}<span><b>${esc(m.kill.foe.name)}</b> falls. +${m.kill.xp} XP${m.kill.gear ? `, and it dropped <b>${esc(m.kill.gear.name)}</b>` : ''}.</span></p>` : ''}
@@ -601,7 +604,7 @@ MODALS.level = m => `<div class="mbox levelup lustage${m.big ? ' big' : ''}${m.g
 </div>`;
 // A tap on the stage brings in whatever has not arrived yet; only the key closes the window.
 acts.luSkip = () => { const m = ui.modal; if (m && m.id === 'level' && m.early && performance.now() < m.hold) m.early(); };
-MODALS.kill = m => { const k = m.kill; return `<div class="mbox killbox"><p class="pill">${ic(k.foe.boss ? 'skull' : 'sword')} ${k.foe.boss ? 'Boss defeated' : k.foe.long ? 'Long Shadow defeated' : 'Shadow defeated'}</p><div class="slain">${foeArt(k.foe, 'big')}<i class="slash"></i></div><h2 class="mh">${esc(k.foe.name)}</h2><p class="mtext">${esc(k.foe.line)} Not today. <b>+${k.xp} XP</b></p>${k.gear ? `<div class="loot t${k.gear.tier}">${ic('gift')}<span><small>${D.TIERS[k.gear.tier]} ${D.SLOTS.find(s => s.id === k.gear.slot).name.toLowerCase()}</small><b>${esc(k.gear.name)}</b><em>+${k.gear.n} ${STAT[k.gear.stat].name}</em></span></div>` : ''}<button class="key or big" data-act="closeModal">Take it</button></div>`; };
+MODALS.kill = m => { const k = m.kill; return `<div class="mbox killbox${staged(m)}"><p class="pill">${ic(k.foe.boss ? 'skull' : 'sword')} ${k.foe.boss ? 'Boss defeated' : k.foe.long ? 'Long Shadow defeated' : 'Shadow defeated'}</p><div class="slain">${foeArt(k.foe, 'big')}<i class="slash"></i></div><h2 class="mh">${esc(k.foe.name)}</h2><p class="mtext">${esc(k.foe.line)} Not today. <b>+${k.xp} XP</b></p>${k.gear ? `<div class="loot t${k.gear.tier}">${ic('gift')}<span><small>${D.TIERS[k.gear.tier]} ${D.SLOTS.find(s => s.id === k.gear.slot).name.toLowerCase()}</small><b>${esc(k.gear.name)}</b><em>+${k.gear.n} ${STAT[k.gear.stat].name}</em></span></div>` : ''}<button class="key or big" data-act="closeModal">Take it</button></div>`; };
 MODALS.ach = m => `<div class="mbox achbox t${m.a.tier}"><p class="pill">${ic('trophy')} New achievement${m.of > 1 ? ` · ${m.i + 1} of ${m.of}` : ''}</p><h2 class="mh">${esc(m.a.name)}</h2><div class="achcard">${achArt(m.a, true)}</div><div class="achwhy"><p>${ic('star')}<span>${esc(m.a.desc)}</span></p><small>${D.TIERS[m.a.tier]} · unlocked on ${longDate(S.ach[m.a.id] || E.dayKey(now()))}</small></div><button class="key cr big" data-act="closeModal">Got it</button></div>`;
 // The closing line when nothing was lost: the streak is still there.
 const stands = t => { const n = E.streak(S, t); return n > 0 ? `Your ${n}-day streak stands. Two tasks keep it.` : 'Two tasks today start a streak.'; };
