@@ -11,11 +11,11 @@ function feedsLine(kind) {
   return `<p class="aim">${ic('target')}<span>Counts toward <b>${esc(E.title(tk, t))}</b>${s.kind === 'count' ? ' (' + E.progressText(tk, t, s.v) + ')' : ''}.</span></p>`;
 }
 const ring = (id, p, big, small) => `<div class="ring" id="${id}" style="--p:${clamp(p, 0, 1).toFixed(4)}"><svg viewBox="0 0 120 120" aria-hidden="true"><circle class="rt" cx="60" cy="60" r="54"/><circle class="rp" cx="60" cy="60" r="54" pathLength="100"/></svg><div><b id="${id}-t">${big}</b><small id="${id}-s">${small || ''}</small></div></div>`;
-const setText = (sel, text) => { const n = $(sel); text = L10N.s(text); if (n && n.textContent !== text) n.textContent = text; };
+const setText = (sel, text) => { const n = $(sel); text = L10N.s(text, n && n.getAttribute('data-l10n-as')); if (n && n.textContent !== text) n.textContent = text; };
 const setRing = (sel, p) => { const n = $(sel); if (n) n.style.setProperty('--p', clamp(p, 0, 1).toFixed(4)); };
 const todayOnly = list => { const k = E.dayKey(now()); return list.filter(x => E.dayKey(x.at) === k); };
 const thero = (name, over, title) => `<div class="thero">${cover(name)}<i class="shade"></i><p class="mono">${over}</p><h2>${title}</h2></div>`;
-MODALS.tdone = m => `<div class="mbox tdone"><p class="pill">${ic(m.icon)} ${m.pill}</p><h2 class="mh">${esc(m.title)}</h2><p class="mtext">${m.text}</p><button class="key or big" data-act="closeModal">Done</button></div>`;
+MODALS.tdone = m => `<div class="mbox tdone"><p class="pill">${ic(m.icon)} ${m.pill}</p><h2 class="mh">${esc(m.title)}</h2><p class="mtext">${m.text}</p><button class="key or big" data-act="closeModal" data-l10n-as="close">Done</button></div>`;
 
 const TOOLS = [
   { id: 'focus', name: 'Focus timer', art: 'desk', icon: 'timer', sub: () => { const m = todayOnly(S.tools.focus).reduce((n, x) => n + x.min, 0); return m ? E.span(m) + ' today' : 'One block, one task'; } },
@@ -155,7 +155,7 @@ PAGES.calm = () => {
   const s = D.CALM.find(x => x.id === c.id), ph = calmPhase(c, s);
   return `${phead(s.name)}<div class="pbody tool run calmrun">
     <div class="orbwrap" data-keep><i class="orb" id="ca-orb"></i><b id="ca-n">${ph.free ? '' : ph.left}</b></div>
-    <h2 class="phase" id="ca-ph">${ph.name}</h2>
+    <h2 class="phase" id="ca-ph" data-l10n-as="breath">${ph.name}</h2>
     <p class="said" id="ca-say">${esc(c.line || '')}</p>
     <p class="mono center" id="ca-left">${mmss((c.end - Date.now()) / 1000)}</p>
     <button class="key gh big" data-act="caStop">${ic('x')}End the session</button></div>`;
@@ -365,7 +365,7 @@ acts.ctSave = () => {
 
 // ----- book summaries -----
 PAGES.books = () => `${phead('Book summaries')}<div class="pbody tool"><p class="sub center">Eight old books, five ideas each, in plain words. About five minutes a book.</p>
-  <div class="bgrid">${D.BOOKS.map(b => `<button class="bcard${S.tools.books[b.id] ? ' read' : ''}" data-act="page:book:${b.id}" data-key="bk-${b.id}">${cover(b.art)}<i class="shade"></i><small>${b.who}</small><b>${b.title}</b><em>${S.tools.books[b.id] ? ic('check') + 'Read' : b.year}</em></button>`).join('')}</div></div>`;
+  <div class="bgrid">${D.BOOKS.map(b => `<button class="bcard${S.tools.books[b.id] ? ' read' : ''}" data-act="page:book:${b.id}" data-key="bk-${b.id}">${cover(b.art)}<i class="shade"></i><small>${b.who}</small><b>${b.title}</b><em${S.tools.books[b.id] ? ' data-l10n-as="done"' : ''}>${S.tools.books[b.id] ? ic('check') + 'Read' : b.year}</em></button>`).join('')}</div></div>`;
 PAGES.book = p => {
   const b = D.BOOKS.find(x => x.id === p.a); if (!b) return phead('Summary');
   const read = S.tools.books[b.id];

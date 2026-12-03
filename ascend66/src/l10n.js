@@ -5,8 +5,8 @@
 //
 //   "Question 3 of 11"                 the numbers are taken out first: the table holds "Question {0} of {1}"
 //   "Wed 18 Mar", "18 Mar 2026"        a date counts as one number and is written the way the language writes it
-//   "Morning, Mika. …"                 a table entry may hold open places ({a}, {b}) for a name or a task's title, and
-//                                      what stands there is looked up by itself
+//   "Morning, Mika. …"                 a table entry may hold open places for a task's title ({a} to {m}: what stands
+//                                      there is looked up by itself) or for a name the player typed ({n} to {z}: kept as it is)
 //   "3×/week · Hard · +30 XP"          facts joined by a middle dot are looked up one by one
 //   two sentences in one paragraph     are looked up one by one when the paragraph as a whole is not in the table
 //   "<1>4</1> quests"                  <1>…</1> stands for a part of the text with a look of its own (bold, a link, a
@@ -27,9 +27,9 @@ const L66 = (() => {
     { id: 'de', tag: 'de', name: 'Deutsch', say: 'de-DE' },
     { id: 'it', tag: 'it', name: 'Italiano', say: 'it-IT' },
     { id: 'ru', tag: 'ru', name: 'Русский', say: 'ru-RU' },
-    { id: 'ja', tag: 'ja', name: '日本語', say: 'ja-JP' },
+    { id: 'ja', tag: 'ja', name: '日本語', say: 'ja-JP', comma: '、' },
     { id: 'ko', tag: 'ko', name: '한국어', say: 'ko-KR' },
-    { id: 'zh', tag: 'zh-Hans', name: '简体中文', say: 'zh-CN' },
+    { id: 'zh', tag: 'zh-Hans', name: '简体中文', say: 'zh-CN', comma: '，' },
   ];
   const BY = {}; for (const l of LANGS) BY[l.id] = l;
   // The language for a phone that lists `wanted` (navigator.languages), first match wins. Chinese is offered in
@@ -47,7 +47,7 @@ const L66 = (() => {
   const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
   // What counts as one number in a text: a date as the app writes it ("Wed 18 Mar", "18 Mar 2026", "March 2026"), a
   // number with its thousands and decimals as the app writes them ("1,250", "2.5"), a time ("23:00").
-  const VALUE = `(?:${WD.join('|')}) \\d{1,2} (?:${MON.join('|')})\\b|\\d{1,2} (?:${MON.join('|')}) \\d{4}|(?:${MONTHS.join('|')}) \\d{4}|\\d{1,3}(?:,\\d{3})+(?:\\.\\d+)?|\\d+(?:[.:]\\d+)*`;
+  const VALUE = `(?:${WD.join('|')}) \\d{1,2} (?:${MON.join('|')})\\b|\\d{1,2} (?:${MONTHS.join('|')}) \\d{4}|\\d{1,2} (?:${MON.join('|')}) \\d{4}|(?:${MONTHS.join('|')}) \\d{4}|\\d{1,3}(?:,\\d{3})+(?:\\.\\d+)?|\\d+(?:[.:]\\d+)*`;
   const PART = new RegExp(`<\\/?\\d+\\/?>|\\{[^{}]*\\}|${VALUE}`, 'g');
   const lettered = s => /[A-Za-z]{2}/.test(String(s).replace(/<\/?\d+\/?>/g, ''));
   // "Question 3 of 11" -> "Question {0} of {1}" and ['3', '11']. Marks of a part (<1>) and braces are left alone.
@@ -69,6 +69,7 @@ const L66 = (() => {
         return v;
       }
       if ((m = /^(\d{1,2}) ([A-Z][a-z]{2}) (\d{4})$/.exec(v))) return new Intl.DateTimeFormat(tagOf(), { day: 'numeric', month: 'short', year: 'numeric' }).format(new Date(Number(m[3]), MON.indexOf(m[2]), Number(m[1]), 12));
+      if ((m = /^(\d{1,2}) ([A-Z][a-z]{3,}) (\d{4})$/.exec(v))) return new Intl.DateTimeFormat(tagOf(), { day: 'numeric', month: 'long', year: 'numeric' }).format(new Date(Number(m[3]), MONTHS.indexOf(m[2]), Number(m[1]), 12));
       if ((m = /^([A-Z][a-z]+) (\d{4})$/.exec(v))) return new Intl.DateTimeFormat(tagOf(), { month: 'long', year: 'numeric' }).format(new Date(Number(m[2]), MONTHS.indexOf(m[1]), 1, 12));
       if (/^\d{1,3}(,\d{3})+(\.\d+)?$/.test(v) || /^\d+\.\d+$/.test(v)) return fmtNum.format(Number(v.replace(/,/g, '')));
     } catch (e) {}
@@ -124,7 +125,8 @@ const L66 = (() => {
       for (const o of open) {
         const m = o.re.exec(text); if (!m) continue;
         const vals = [], words = {};
-        o.order.forEach((k, i) => { const got = m[i + 1]; if (k >= 'a') { const w = find(got, depth + 1); if (w == null && lettered(got)) loose.add(got); words[k] = w == null ? got : w; } else vals[Number(k)] = got; });
+        if (m.slice(1).some(g => /[.!?…]\s| · /.test(g))) continue;                     // an open place never holds two sentences
+        o.order.forEach((k, i) => { const got = m[i + 1]; if (k >= 'n') words[k] = got; else if (k >= 'a') { const w = find(got, depth + 1); if (w == null && lettered(got)) loose.add(got); words[k] = w == null ? got : w; } else vals[Number(k)] = got; });
         out = fill(o.t, vals, words); break;
       }
       // Facts joined by a middle dot, then sentences: each is looked up by itself. A list of facts may come out
@@ -137,6 +139,11 @@ const L66 = (() => {
         const parts = text.split(/(?<=[.!?…])\s+(?=[A-Z0-9<“"‘'])/);
         if (parts.length > 1 && parts.every(even)) { const got = parts.map(x => find(x, depth + 1)); if (got.every((w, i) => w != null || !lettered(parts[i]))) out = got.map((w, i) => (w == null ? parts[i] : w)).join(' '); else { parts.forEach((x, i) => { if (got[i] == null && lettered(x)) missing.add(x); }); out = undefined; } }
       }
+      // Last, two things joined by a comma ("William James, Rare"): only when both are in the table.
+      if (out == null && out !== undefined && text.includes(', ')) {
+        const parts = text.split(', ');
+        if (parts.length < 4 && parts.every(even)) { const got = parts.map(x => find(x, depth + 1)); if (got.every(w => w != null)) out = got.join(BY[lang].comma || ', '); }
+      }
     }
     if (out === undefined) { memo.set(text, null); return null; }                       // its parts are already noted as missing
     if (memo.size > 6000) memo.clear();
@@ -147,7 +154,7 @@ const L66 = (() => {
   function t(text, quiet) {
     if (lang === 'en') return null;
     const had = memo.has(text), out = find(text, 0);
-    if (out == null && !quiet && !had && lettered(text) && !missing.has(text) && !/ · /.test(text)) { const parts = text.split(/(?<=[.!?…])\s+(?=[A-Z0-9<“"‘'])/); if (!(parts.length > 1 && parts.some(x => missing.has(x)))) missing.add(text); }
+    if (out == null && !quiet && !had && lettered(plain(text).key) && !missing.has(text) && !/ · /.test(text)) { const parts = text.split(/(?<=[.!?…])\s+(?=[A-Z0-9<“"‘'])/); if (!(parts.length > 1 && parts.some(x => missing.has(x)))) missing.add(text); }
     return out;
   }
   return { LANGS, BY, pick, plain, use, t, value: v => (lang === 'en' ? v : value(v)), lettered, get lang() { return lang; }, get tag() { return tagOf(); }, get say() { return BY[lang].say; }, get missing() { return missing; }, get loose() { return loose; } };

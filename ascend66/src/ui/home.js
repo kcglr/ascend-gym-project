@@ -385,7 +385,7 @@ SHEETS.task = p => {
   const call = !live || !f.open ? '' : f.n ? `Do it today for ${f.next} in a row.` : 'Start a run today.';
   // A built-in habit's reason; reading says what the player's own goal adds up to (at 300 pages a book).
   const why = tk.habit === 'read' && s.goal ? `${E.num(s.goal)} pages a day is about ${Math.max(1, Math.round(s.goal * 365 / 300))} books a year.` : tk.habit ? h.why : '';
-  return `<div class="sh-art">${cover(taskArt(tk))}<i class="shade"></i><button class="picbtn" data-act="sheet:pic:${tk.id}" aria-label="Change the painting">${ic('image')}</button><div class="sh-title"><p class="mono">${E.freqText(tk)} · ${E.DIFF[tk.diff]} · +${E.XP[tk.diff]} XP</p><h2>${esc(E.title(tk, day))}</h2>${tk.my ? `<p class="my">${esc(tk.my)}</p>` : ''}</div></div>
+  return `<div class="sh-art">${cover(taskArt(tk))}<i class="shade"></i><button class="picbtn" data-act="sheet:pic:${tk.id}" aria-label="Change the painting">${ic('image')}</button><div class="sh-title"><p class="mono">${E.freqText(tk)} · ${E.DIFF[tk.diff]} · +${E.XP[tk.diff]} XP</p><h2>${esc(E.title(tk, day))}</h2>${tk.my ? `<p class="my" data-l10n-off>${esc(tk.my)}</p>` : ''}</div></div>
   <div class="sh-body">
     ${mid}
     ${live ? `<div class="sh-acts">
@@ -480,7 +480,7 @@ SHEETS.edit = p => {
     <div class="fl">How hard is it?<div class="pick2 three">${[1, 2, 3].map(n => `<button class="${tk.diff === n ? 'on' : ''}" data-act="eSet:${tk.id}:diff:${n}">${E.DIFF[n]} <small>+${E.XP[n]} XP</small></button>`).join('')}</div></div>
     ${goals.length ? `<div class="fl">Where should it end up on Day 66?<div class="pickn">${goals.map(v => `<button class="${Math.abs(tk.to - v) < 1e-9 ? 'on' : ''}" data-act="eSet:${tk.id}:to:${v}">${E.num(v)} ${esc(h.unit)}</button>`).join('')}</div></div>` : ''}
     <button class="key gh big danger" data-act="eDrop:${tk.id}">${ic('trash')}Remove from the program</button>
-    <button class="key cr big" data-act="closeSheet">Done</button></div>`;
+    <button class="key cr big" data-act="closeSheet" data-l10n-as="close">Done</button></div>`;
 };
 acts.eSet = (t, id, k, v) => { E.editTask(S, id, { [k]: Number(v) }, now()); sfx.tap(); commit(); };
 acts.eDay = (t, id, d) => { const tk = E.task(S, id), n = Number(d), days = tk.days.includes(n) ? tk.days.filter(x => x !== n) : tk.days.concat(n); if (!days.length) return; E.editTask(S, id, { days }, now()); sfx.tap(); commit(); };

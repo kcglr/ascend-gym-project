@@ -83,7 +83,7 @@ function keepFace(k, big) {
   const top = E.klass(k.r1).top, s = STAT[top] || D.STATS[0], o0 = overallOf(k.r0), o1 = overallOf(k.r1);
   return `<div class="qcard kcard r-m h-${s.hue}${big ? ' big' : ''}"${big ? ' data-tilt' : ''}><i class="qart" style="background-image:url(${art('keepsake')})"></i><i class="qveil"></i><i class="qfoil"></i><i class="qglare"></i><i class="qspark"><i></i><i></i><i></i><i></i><i></i></i><i class="qframe"></i>
     <p class="qtop"><span>${ic(s.icon)}${esc(clsName(k.cls))}</span><em>${gems(3)}Mythic</em></p>
-    <div class="ktext"><p class="kn"><em>${k.kept === 66 ? 66 : k.kept}</em> / 66</p><p class="kname">${esc(k.name || 'Player')}</p><p class="kdate">${k.start ? longDate(k.start) + ' – ' : ''}${k.date ? longDate(k.date) : ''}</p>
+    <div class="ktext"><p class="kn"><em>${k.kept === 66 ? 66 : k.kept}</em> / 66</p><p class="kname" data-l10n-off>${esc(k.name || 'Player')}</p><p class="kdate">${k.start ? longDate(k.start) + ' – ' : ''}${k.date ? longDate(k.date) : ''}</p>
       <div class="krows">${D.STATS.map(x => `<p class="h-${x.hue}"><span>${x.name}</span><b>${k.r0[x.id] != null ? k.r0[x.id] : '–'} → <em>${k.r1[x.id] != null ? k.r1[x.id] : '–'}</em></b></p>`).join('')}</div>
       <p class="kfoot"><span>Overall ${o0} → ${o1}</span><span>${k.hold ? 'Hold · ' : ''}Arc ${k.arc}</span></p></div></div>`;
 }
@@ -206,9 +206,9 @@ OB.look = o => {
   } else if (step === 'words') {
     const ph = k.ph || [];
     body = `<p class="eyebrow">In your own words</p>
-      ${k.j0 ? `<blockquote class="lkq">“${esc(k.j0.note)}”<small>Day ${k.j0.d}</small></blockquote>` : ''}
+      ${k.j0 ? `<blockquote class="lkq">“<span data-l10n-off>${esc(k.j0.note)}</span>”<small>Day ${k.j0.d}</small></blockquote>` : ''}
       ${ph.length ? `<div class="lkph${ph[1] !== ph[0] ? ' two' : ''}"><figure><img data-photo="${k.id}:${ph[0]}" alt="Photo from Day ${ph[0]}"><figcaption>Day ${ph[0]}</figcaption></figure>${ph[1] !== ph[0] ? `<figure><img data-photo="${k.id}:${ph[1]}" alt="Photo from Day ${ph[1]}"><figcaption>Day ${ph[1]}</figcaption></figure>` : ''}</div>`
-        : k.jl ? `<blockquote class="lkq">“${esc(k.jl.note)}”<small>Day ${k.jl.d}</small></blockquote>` : ''}`;
+        : k.jl ? `<blockquote class="lkq">“<span data-l10n-off>${esc(k.jl.note)}</span>”<small>Day ${k.jl.d}</small></blockquote>` : ''}`;
   } else if (step === 'card') {
     body = `<p class="eyebrow">Your keepsake</p><div class="lkcard">${keepFace(k, true)}</div>
       <div class="row"><button class="key gh" data-act="keepSave:${k.id}">${ic('download')}Save picture</button><button class="key gh" data-act="keepShare:${k.id}">${ic('share')}Share</button></div>
