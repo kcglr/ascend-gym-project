@@ -183,4 +183,5 @@ function celebrate(ev, opt) {
   }
   ach.slice(0, 2).forEach((e, i) => showModal('ach', { a: D.ACH.find(a => a.id === e.id), i, of: Math.min(2, ach.length), enter: () => { sfx.ach(); buzz('ach'); } }));
   if (ach.length > 2) say(`${ic('trophy')} ${ach.length - 2} more achievement${ach.length > 3 ? 's' : ''} unlocked`, 'xp', 3200);
+  toastsOut();
 }

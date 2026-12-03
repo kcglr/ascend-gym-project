@@ -475,7 +475,9 @@ const fx = (() => {
 // ---------- small messages at the top of the screen ----------
 // A note that belongs to a moment with windows waits until the last of them is closed, so it never lies over one.
 let waiting = [];
-function toastAfter(html, kind, ms) { if (ui.modal || ui.queue.length) waiting.push([html, kind, ms]); else toast(html, kind, ms); }
+function toastAfter(html, kind, ms) { waiting.push([html, kind, ms]); }
+// The notes that waited come once no window is open or queued: at once when none was opened, a moment after the last one closed.
+function toastsOut(after) { if (ui.modal || ui.queue.length || !waiting.length) return; const w = waiting; waiting = []; const go = () => w.forEach(x => toast(x[0], x[1], x[2])); if (after) setTimeout(go, after); else go(); }
 function toast(html, kind, ms) {
   const n = document.createElement('div');
   n.className = 'toast' + (kind ? ' ' + kind : '');
@@ -576,7 +578,7 @@ async function closeModal() {
   m.out = true; render(); await wait(220);
   if (ui.modal === m) ui.modal = null;
   render(); pump();
-  if (!ui.modal && !ui.queue.length && waiting.length) { const w = waiting; waiting = []; setTimeout(() => w.forEach(x => toast(x[0], x[1], x[2])), 300); }
+  toastsOut(300);
 }
 acts.closeSheet = closeSheet; acts.closeModal = closeModal; acts.back = closePage;
 // On a wide screen a page opened from the tab takes the place of the page in the right half, as a list and its detail do;
