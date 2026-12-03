@@ -134,6 +134,10 @@ const voiceBook = JSON.parse(read('voice/voices.json')), voiceFiles = list('voic
     if (!c) { lost.push('voice/voices.json has no clip ' + id); continue; }
     if (want[id] != null && c.text !== want[id]) lost.push(id + ' was recorded as "' + c.text + '", but the session now says "' + want[id] + '"');
     if (size.get(id) !== c.bytes) lost.push('voice/' + id + '.mp3 is ' + (size.has(id) ? 'not the file voice/voices.json describes' : 'missing'));
+    // The listed length draws the sample's ring and decides what fits: at 64 kbps a clip plays for its size / 8000 seconds.
+    else if (!(Math.abs(c.s - c.bytes / 8000) <= 0.06)) lost.push(id + ' is listed as ' + c.s + ' s, but its file plays for ' + (c.bytes / 8000).toFixed(2) + ' s');
+    if (/-end$/.test(id) && c.s > 8.5) lost.push(id + ' runs ' + c.s + ' s: a closing line starts ten seconds before the session ends and must be over by then (8.5 s at most)');
+    if (/-cue-/.test(id) && c.s > 1.5) lost.push(id + ' runs ' + c.s + ' s: a cue word has to sit at the start of a breath (1.5 s at most)');
   }
   for (const id of Object.keys(voiceBook.clips)) if (!(id in want)) lost.push('voice/voices.json lists ' + id + ', which no session says');
   for (const id of size.keys()) if (!voiceBook.clips[id]) lost.push('voice/' + id + '.mp3 is not in voice/voices.json');

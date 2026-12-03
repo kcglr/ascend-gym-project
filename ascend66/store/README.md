@@ -35,7 +35,10 @@ The app is iPhone only, so App Store Connect needs one set of screenshots (6.9 i
   No person was recorded, no voice was cloned, and no existing voice, character or performer was named or
   imitated. `../voice/voices.json` holds, for every clip, the line, its length and the job that made it, and
   for each voice the preset and the description; `../art/voice-master.sh` is how a take is levelled. The build
-  stops if a clip is missing or a line was reworded after it was recorded. Only the iPhone app carries the
-  clips (`dist/native66/voice/`); the web page reads the lines with the device's own voice.
+  stops if a clip is missing, if a line was reworded after it was recorded, or if a closing line or a cue word
+  is too long for its place. Only the iPhone app carries the clips (`dist/native66/voice/`); the web page reads
+  the lines with the device's own voice. Both voices were recorded twice on that day: the owner heard samples
+  of other presets and chose a different one for each, with the same descriptions; the first pair's record is
+  in this file's history.
 - **Claims.** The listing says what the app does and nothing it does not: the league's rivals are simulated
   and the listing says so, Phone Down cannot block other apps, and the app is not medical advice.
