@@ -625,7 +625,7 @@ const E66 = (() => {
     fn(ev, S.program && paused(S, now) ? 0 : t);
     if (S.program) {
       if (m0 && S.program && kept(S, t - 1) === true) ev.push({ type: 'mended', day: t - 1 });
-      lockWay(S, t);
+      lockWay(S, t, ev);
       strike(S, t, now, ev);
       const s1 = streak(S, t);
       if (s1 > s0) {
@@ -853,25 +853,28 @@ const E66 = (() => {
   // foot, which leads to every place of the first row; each place leads to one or two places of the row above, on its own
   // lane or the next, and no two ways cross. Every place can be reached, and each of the last row leads to the boss. So a
   // pick decides what can come after it. The places one place leads to are never of the same kind, hidden or not, so the
-  // kind picked for a step (`P.way`) says which place it was and the route is never stored apart from it. The first
-  // chapter is drawn by hand (FIRST: its first step is a Shadow, then the road opens); the others are drawn from the
-  // player's seed by WAYS walks up the map, the same on every look: nothing about a map is ever for sale or drawn again.
-  const LANES = 4, ROWS = PLACES - 1, WAYS = 5, MIST_IS = ['shadow', 'cache', 'camp', 'page'];
-  // How often each kind is drawn, and the most of a kind one route up a map may meet (ROUTE_MAX).
-  const SHARE = { shadow: 40, long: 12, cache: 12, cross: 10, camp: 8, page: 8, mist: 10 }, ROUTE_MAX = { long: 2, camp: 1 };
-  // The first chapter: [lane, kind, the lanes of the next row it leads to, what a Mist is]. Taking the first place each
-  // time walks it as six Shadows.
+  // kind picked for a step (`P.way`) says which place it was and the route is never stored apart from it. A Mist picked is
+  // kept as 'mist' until the first task of its day, and only then shows what it is (BAL-38). The first chapter is drawn by
+  // hand (FIRST); the others are drawn from the player's seed by WAYS walks up the map, the same on every look: nothing
+  // about a map is ever for sale or drawn again (BAL-39: eight walks give a pick at most steps).
+  const LANES = 4, ROWS = PLACES - 1, WAYS = 8, MIST_IS = ['shadow', 'cache', 'camp', 'page'];
+  // How often each kind is drawn, and the most of a kind one route up a map may meet (ROUTE_MAX; BAL-37: dares at most
+  // two, so the boss never asks under 0.60 for them). Every map holds a Camp (BAL-41). One side of each map, drawn by the
+  // seed, draws fights twice as often and the other quiet places (SIDE, BAL-42), so where a way leads can be read.
+  const SHARE = { shadow: 40, long: 12, cache: 12, cross: 10, camp: 8, page: 8, mist: 10 }, ROUTE_MAX = { long: 2, camp: 1, cross: 2 }, SIDE = 2;
+  // The first chapter: [lane, kind, the lanes of the next row it leads to, what a Mist is]. Its first step is a Shadow;
+  // after it every route has a pick at four steps or more, and its one Long Shadow stands beside a Camp (BAL-44).
   const FIRST = [
     [[1, 'shadow', [1, 2]]],
-    [[1, 'shadow', [0, 1]], [2, 'cache', [2, 3]]],
-    [[0, 'page', [0, 1]], [1, 'shadow', [1, 2]], [2, 'shadow', [2, 3]], [3, 'cross', [3]]],
-    [[0, 'camp', [0, 1]], [1, 'shadow', [1, 2]], [2, 'long', [2, 3]], [3, 'cache', [3]]],
-    [[0, 'page', [0, 1]], [1, 'shadow', [1, 2]], [2, 'cross', [2, 3]], [3, 'shadow', [3]]],
-    [[0, 'cache', []], [1, 'shadow', []], [2, 'page', []], [3, 'mist', [], 'cache']],
+    [[1, 'shadow', [0, 1]], [2, 'cache', [1, 2]]],
+    [[0, 'page', [0, 1]], [1, 'shadow', [1, 2]], [2, 'cross', [2, 3]]],
+    [[0, 'shadow', [1]], [1, 'camp', [1, 2]], [2, 'long', [2, 3]], [3, 'cache', [3]]],
+    [[1, 'shadow', [0, 1]], [2, 'page', [1, 2]], [3, 'shadow', [2, 3]]],
+    [[0, 'cache', []], [1, 'shadow', []], [2, 'mist', [], 'page'], [3, 'cache', []]],
   ];
-  // The order the places one place leads to are listed in, which is also the one taken when none is picked: a fight
-  // first, a Mist last.
-  const RANK = KINDS.concat('mist'), byRank = (x, y) => RANK.indexOf(x.kind) - RANK.indexOf(y.kind) || x.lane - y.lane;
+  // The order the places one place leads to are listed in, which is also the one taken when none is picked: a Shadow
+  // first, a Long Shadow last, so a player who never picks never meets one (BAL-40).
+  const RANK = ['shadow', 'page', 'camp', 'cache', 'mist', 'cross', 'long'], byRank = (x, y) => RANK.indexOf(x.kind) - RANK.indexOf(y.kind) || x.lane - y.lane;
   // A map: `rows`, each a list of places by lane: { lane, kind (as shown), is (what it is: a Mist's hidden kind), to }.
   const maps = new Map();
   function chart(S, c) {
@@ -881,15 +884,16 @@ const E66 = (() => {
   }
   const handMap = () => ({ rows: FIRST.map(row => row.map(([lane, kind, to, is]) => ({ lane, kind, is: is || kind, to }))) });
   function drawMap(seed, s) {
-    for (let n = 0; n < 200; n++) { const m = tryMap(seed, s, n); if (m) return m; }
+    for (let n = 0; n < 1000; n++) { const m = tryMap(seed, s, n); if (m) return m; }
     return handMap();
   }
   // Each kind a place could be drawn as, by its share, for a place whose fellows (the places the same place leads to)
   // already hold `taken`.
-  function draw(r, kinds, taken) {
-    const opts = kinds.filter(k => !taken.includes(k)), sum = opts.reduce((n, k) => n + (SHARE[k] || 10), 0);
-    let x = r() * sum;
-    for (const k of opts) { x -= SHARE[k] || 10; if (x < 0) return k; }
+  const FIGHT = ['shadow', 'long'];
+  function draw(r, kinds, taken, side) {
+    const opts = kinds.filter(k => !taken.includes(k)), wt = k => (SHARE[k] || 10) * (side > 0 && FIGHT.includes(k) || side < 0 && QUIET.includes(k) ? SIDE : 1);
+    let x = r() * opts.reduce((n, k) => n + wt(k), 0);
+    for (const k of opts) { x -= wt(k); if (x < 0) return k; }
     return opts[opts.length - 1] || null;
   }
   function tryMap(seed, s, n) {
@@ -897,7 +901,7 @@ const E66 = (() => {
     // The ways: walks from the foot to the last row, each moving at most one lane a row and never across a way already
     // drawn; a place leads to two at most.
     const cells = Array.from({ length: ROWS }, () => new Map()), edges = Array.from({ length: ROWS }, () => []);
-    const first = Math.floor(r() * (LANES - 1));
+    const first = Math.floor(r() * (LANES - 1)), fights = r() < .5 ? 0 : 1;   // the fights' side: lanes 0 and 1, or 2 and 3
     for (let p = 0; p < WAYS; p++) {
       let lane = first + (p % 2);
       if (!cells[0].has(lane)) cells[0].set(lane, new Set());
@@ -919,15 +923,18 @@ const E66 = (() => {
       for (const node of rows[i]) {
         const fellows = i ? rows[i - 1].filter(x => x.to.includes(node.lane)).flatMap(x => rows[i].filter(y => x.to.includes(y.lane))) : rows[0];
         const shown = fellows.filter(x => x.kind).map(x => x.kind), is = fellows.filter(x => x.is).map(x => x.is);
-        node.kind = draw(r, Object.keys(SHARE).filter(k => !(i === 0 && k === 'long') && !is.includes(k)), shown);
+        const side = (node.lane < LANES / 2 ? 0 : 1) === fights ? 1 : -1;
+        node.kind = draw(r, Object.keys(SHARE).filter(k => !(i === 0 && k === 'long') && !is.includes(k)), shown, side);
         if (!node.kind) return null;
         node.is = node.kind === 'mist' ? draw(r, MIST_IS, is) : node.kind;
         if (!node.is) return null;
       }
     }
     const all = [].concat(...rows);
-    // Every chapter holds a Crossroads or a Page, and no route meets more of a kind than ROUTE_MAX allows.
-    if (!all.some(x => x.kind === 'cross' || x.kind === 'page')) return null;
+    // Every chapter holds a Crossroads or a Page and a Camp, a place that leads to one place only never leads to a Long
+    // Shadow, and no route meets more of a kind than ROUTE_MAX allows.
+    if (!all.some(x => x.kind === 'cross' || x.kind === 'page') || !all.some(x => x.is === 'camp')) return null;
+    for (let i = 0; i < ROWS - 1; i++) for (const x of rows[i]) if (x.to.length === 1 && rows[i + 1].find(y => y.lane === x.to[0]).kind === 'long') return null;
     for (const [k, most] of Object.entries(ROUTE_MAX)) {
       let best = new Map(rows[0].map(x => [x.lane, +(x.is === k)]));
       for (let i = 1; i < ROWS; i++) {
@@ -946,14 +953,14 @@ const E66 = (() => {
     for (let k = 0; ; k++) {
       const opts = m.rows[k].filter(x => from.includes(x.lane)).sort(byRank);
       if (k === i) return opts;
-      const x = opts.find(y => y.is === w[c * PLACES + k]) || opts[0];
+      const x = opts.find(y => y.is === w[c * PLACES + k] || y.kind === w[c * PLACES + k]) || opts[0];
       from = x.to;
     }
   }
   // The lanes walked in chapter `c` up to row `upTo`.
   function route(S, c, upTo) {
     const w = S.program.way || [], out = [];
-    for (let k = 0; k <= upTo && k < ROWS; k++) { const o = nodesAt(S, c, k); out.push((o.find(y => y.is === w[c * PLACES + k]) || o[0]).lane); }
+    for (let k = 0; k <= upTo && k < ROWS; k++) { const o = nodesAt(S, c, k); out.push((o.find(y => y.is === w[c * PLACES + k] || y.kind === w[c * PLACES + k]) || o[0]).lane); }
     return out;
   }
   // The kind of place a day stands on, on a road with Character Mode: 'boss' at the boss's, else the one picked, else the
@@ -962,7 +969,23 @@ const E66 = (() => {
     const P = S.program, r = P && P.char ? road(S, day) : null;
     if (!r || r.over) return null;
     if (r.atBoss) return 'boss';
-    return (P.way || [])[slotOf(r)] || (nodesAt(S, r.c, r.at - 1)[0] || { is: 'shadow' }).is;
+    const n = placeOn(S, r, day);
+    return n ? n.is : (P.way || [])[slotOf(r)] || 'shadow';
+  }
+  // The place of the map a day stands on: the one picked, else the first. A day already closed keeps what was picked
+  // for it, even where the map has no such place (`null`: saves from before the map); an open day takes only a place
+  // the map can reach (BAL-43).
+  function placeOn(S, r, day) {
+    const P = S.program, k = (P.way || [])[slotOf(r)], o = nodesAt(S, r.c, r.at - 1);
+    const n = k ? o.find(y => y.is === k || y.kind === k) : null;
+    return n || (k && day <= (P.settled || 0) ? null : o[0] || null);
+  }
+  // A Mist that is picked (or first) for `day` and has not shown what it is: until the day's first task.
+  function hidden(S, day) {
+    const P = S.program, r = P && P.char ? road(S, day) : null;
+    if (!r || r.over || r.atBoss) return false;
+    const n = placeOn(S, r, day);
+    return !!n && n.kind === 'mist' && (P.way || [])[slotOf(r)] !== n.is;
   }
   // The pick the road offers on day `t`: today's place while nothing is done today, and once today is kept, tomorrow's.
   // A pick can be changed until the first task of its day is done; then it holds (`lockWay`). A place that leads to one
@@ -974,24 +997,27 @@ const E66 = (() => {
     const pick = (x, when) => {
       if (x.atBoss) return null;
       const nodes = nodesAt(S, x.c, x.at - 1), chosen = (P.way || [])[slotOf(x)] || null;
-      return nodes.length > 1 ? { when, slot: slotOf(x), c: x.c, at: x.at, offer: nodes.map(n => n.is), nodes, chosen, lane: chosen ? (nodes.find(n => n.is === chosen) || {}).lane : null } : null;
+      const on = chosen ? nodes.find(n => n.kind === chosen || n.is === chosen) : null;
+      return nodes.length > 1 ? { when, slot: slotOf(x), c: x.c, at: x.at, offer: nodes.map(n => n.kind), nodes, chosen: on ? on.kind : null, lane: on ? on.lane : null } : null;
     };
     if (!doneCount(S, t)) { const w = pick(r, 'today'); if (w) return w; }
     if (keptRaw(S, t) === true) { const n = road(S, t + 1); if (n && !n.over && n.step > r.step) return pick(n, 'next'); }
     return null;
   }
-  function lockWay(S, t) {
+  function lockWay(S, t, ev) {
     const P = S.program, r = P && P.char && t >= 1 ? road(S, t) : null;
     if (!r || r.over || r.atBoss || !doneCount(S, t)) return;
-    const i = slotOf(r), w = P.way || (P.way = []);
-    if (!w[i]) w[i] = (nodesAt(S, r.c, r.at - 1)[0] || { is: 'shadow' }).is;
+    const i = slotOf(r), w = P.way || (P.way = []), n = placeOn(S, r, t);
+    if (!n || w[i] === n.is) return;
+    if (n.kind === 'mist' && ev) ev.push({ type: 'mist', kind: n.is, day: t });
+    w[i] = n.is;
   }
   // Picks a place: by its lane on the map, or by its kind when it is not hidden.
   function goTo(S, to, now) {
     return act(S, now, (ev, day) => {
       const w = way(S, day), n = w && w.nodes.find(x => (typeof to === 'number' ? x.lane === to : x.kind === to && x.kind !== 'mist')); if (!n) return;
-      (S.program.way || (S.program.way = []))[w.slot] = n.is;
-      ev.push({ type: 'way', kind: n.is, when: w.when, lane: n.lane, mist: n.kind === 'mist' });
+      (S.program.way || (S.program.way = []))[w.slot] = n.kind;
+      ev.push({ type: 'way', kind: n.kind, when: w.when, lane: n.lane });
     });
   }
   // Lines in a journal note, as a phone shows them: a long line counts for as many as it would wrap into.
@@ -1046,7 +1072,7 @@ const E66 = (() => {
   function edge(S, c) {
     const P = S.program, w = P.way || [], g = P.got || {};
     let n = 0; for (let k = 0; k < PLACES - 1; k++) { const i = c * PLACES + k; if (w[i] === 'cross' && g[i] > 0) n++; }
-    return n * EDGE;
+    return Math.min(2, n) * EDGE;
   }
   // The habit a boss names ('habit'): the one done least often in the chapter before, of those still on the board.
   function named(S, c) {
@@ -1739,7 +1765,7 @@ const E66 = (() => {
 
   return { LEN, WEEKS, CHAPTERS, PLACES, TIRE, MARK_MIN, BOSS_AT, KILL_AT, DAY, XP, CLEAR, DIFF, FREQ_DAYS, MILESTONES, markXp, nextMark, CLIMB, AWAY, BACK, MEND, PAUSE_MIN, PAUSE_MAX, PAUSE_ARC, D, dayKey, addDays, diffDays, dayStart, noon, rnd, hash, clock, span, num, fresh, load, backup, baseRating, suggest, makeTask, buildProgram, begin, task, today, dateOf, weekdayOf, tasksOn, target, title, topTitle, rung, onRoad, road, made, siege, why,
     progressText, freqText, H, entry, status, doneCount, allDone, kept, streak, taskStreak, taskFacts, taskMark, tkey, level, need, complete, setAmount, addAmount, undo, skip, unskip, setMood, setNote, ratings, overall, klass, counts, achievements,
-    bosses, place, foe, battle, chart, nodesAt, route, spot, way, goTo, LANES, ROWS, MIST_IS, stay, dareOf, decline, KINDS, QUIET, PACK, CACHE_AT, PAGE_LINES, LONG_XP, CROSS_XP, PAGE_XP, EDGE, TERMS, power, equip, gearBonus, settle, lastActive, leaveHard, restart, canEdit, lastDay, keptRaw, restDay, holding, blockStart, repaired, mendable, mendNeed, mendUsed, fullBoard, paused, pauseOf, planned, pausedDays, pauseLeft, canPause, pause, resume, resumeOn,
+    bosses, place, foe, battle, chart, nodesAt, route, spot, hidden, edge, way, goTo, LANES, ROWS, MIST_IS, stay, dareOf, decline, KINDS, QUIET, PACK, CACHE_AT, PAGE_LINES, LONG_XP, CROSS_XP, PAGE_XP, EDGE, TERMS, power, equip, gearBonus, settle, lastActive, leaveHard, restart, canEdit, lastDay, keptRaw, restDay, holding, blockStart, repaired, mendable, mendNeed, mendUsed, fullBoard, paused, pauseOf, planned, pausedDays, pauseLeft, canPause, pause, resume, resumeOn,
     ceiling, climbTo, climbs, keepsake, seeKeep, choice, choose, unchoose, easiest, played, inBack, addTask, removeTask, editTask, setPic, setMine, MY_LEN, seasonId, monthName, seasonXp, tier, joinSeason, board, myCode, readCode, addFriend, card, drawCard,
     logFocus, logCalm, logLock, logLift, finishBook, logFood, dropFood, fuel, series, shifts, week, rates, suggestions, takeSuggestion, sample };
 })();
