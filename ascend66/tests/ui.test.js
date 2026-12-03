@@ -851,8 +851,8 @@ async function test(name, fn) {
     const boxes = await page.evaluate(() => { const g = document.querySelector('.board .pg').getBoundingClientRect(); return Array.from(document.querySelectorAll('.board .pn'), e => { const r = e.getBoundingClientRect(); return { l: r.left - g.left, t: r.top - g.top, r: g.right - r.right, b: g.bottom - r.bottom, x: r.left + r.width / 2, y: r.top + r.height / 2 }; }); });
     assert.ok(boxes.every(b => b.l >= -.5 && b.t >= -.5 && b.r >= -.5 && b.b >= -.5), 'a panel leaves the page: ' + JSON.stringify(boxes));
     assert.deepEqual(await page.evaluate(() => Array.from(document.querySelectorAll('.board .pn'), e => { const r = e.getBoundingClientRect(), at = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2); return !!at && at.closest('.pn') === e; }).map((ok, i) => ok ? '' : 'panel ' + i + ' is covered').filter(Boolean)), []);
-    // A tap on a panel opens its task.
-    await page.locator('.board .bd-lead').click(); await page.waitForSelector('.sheet.s-task'); await t.act('closeSheet'); await t.gone('.sheet');
+    // A tap on a panel opens its task. The sheet is closed by its own handle: the middle of the scrim lies under a sheet that has landed.
+    await page.locator('.board .bd-lead').click(); await page.waitForSelector('.sheet.s-task'); await page.locator('.sheet:not(.out) .grab').click(); await t.gone('.sheet');
     // A tick: the next task takes the large panel and the done one its colour and a check.
     await t.tick(first);
     await page.waitForFunction(id => !document.querySelector(`.board .bd-lead[data-key="lead-${id}"]`) && !!document.querySelector(`.board .pn.done[data-key="pn-${id}"] .st`), first);
@@ -866,7 +866,7 @@ async function test(name, fn) {
     await page.waitForFunction(() => document.querySelector('h1.day b').dataset.roll === '12');
     // The stones: the streak sheet, the rating (level and XP), the achievements.
     assert.match(await page.getAttribute('.stone.lv', 'aria-label'), /^Level \d+\. [\d,]+ XP to level \d+\.$/);
-    await page.locator('.stone.fire').click(); await page.waitForSelector('.sheet.s-streak'); await t.act('closeSheet'); await t.gone('.sheet');
+    await page.locator('.stone.fire').click(); await page.waitForSelector('.sheet.s-streak'); await page.locator('.sheet:not(.out) .grab').click(); await t.gone('.sheet');
     await page.locator('.stone.lv').click(); await page.waitForSelector('.page.p-rating'); await t.back();
     await page.locator('#xpchip').click(); await page.waitForSelector('.page.p-rating'); await t.back();
     await page.locator('.stones .stone').nth(3).click(); await page.waitForSelector('.page.p-ach'); await t.back();
