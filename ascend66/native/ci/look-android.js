@@ -17,7 +17,8 @@ const ask = `(async () => {
     requestAnimationFrame(tick); setTimeout(() => done(n), 4000);
   });
   const q = s => document.querySelector(s);
-  const box = el => { if (!el) return null; const r = el.getBoundingClientRect(), s = getComputedStyle(el); return { x: Math.round(r.x), y: Math.round(r.y), w: Math.round(r.width), h: Math.round(r.height), opacity: s.opacity }; };
+  // An element drawn as 'display: contents' (the episode's day headline) has no box of its own: measure what it holds.
+  const box = el => { if (!el) return null; const s = getComputedStyle(el), rg = document.createRange(); rg.selectNodeContents(el); const r = s.display === 'contents' ? rg.getBoundingClientRect() : el.getBoundingClientRect(); return { x: Math.round(r.x), y: Math.round(r.y), w: Math.round(r.width), h: Math.round(r.height), opacity: s.opacity }; };
   const root = getComputedStyle(document.documentElement);
   return {
     agent: navigator.userAgent, width: innerWidth, height: innerHeight, scale: devicePixelRatio,
