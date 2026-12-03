@@ -518,77 +518,165 @@ acts.liDrop = () => {
 };
 
 // ----- rep counter -----
+// An amount toward a goal is an open gauge, never a closed ring: it fills with what is already logged today plus this
+// set, and stays full past the goal. The pad counts when a finger lands, any finger, and changes two numbers on the page
+// without drawing it again, so two thumbs or a nose on the floor never miss (DES-52, UI-37).
+const G_ARC = (() => { const pt = a => [(150 + 140 * Math.sin(a)).toFixed(2), (150 - 140 * Math.cos(a)).toFixed(2)], a = pt(-.75 * Math.PI), b = pt(.75 * Math.PI); return `M${a[0]} ${a[1]}A140 140 0 1 1 ${b[0]} ${b[1]}`; })();
+// One mark a rep up to a goal of forty; above that one every five, every tenth longer.
+function gauge(goal, v) {
+  const step = goal <= 40 ? 1 : 5; let marks = '';
+  for (let i = step; i < goal; i += step) { const a = (-.75 + 1.5 * i / goal) * Math.PI, long = step === 5 && i % 10 === 0, r = long ? 124 : 128; marks += `<line data-at="${i}" class="${long ? 'l' : ''}${i <= v ? ' on' : ''}" x1="${(150 + r * Math.sin(a)).toFixed(1)}" y1="${(150 - r * Math.cos(a)).toFixed(1)}" x2="${(150 + 133 * Math.sin(a)).toFixed(1)}" y2="${(150 - 133 * Math.cos(a)).toFixed(1)}"/>`; }
+  return `<svg viewBox="0 0 300 300" aria-hidden="true"><path class="gtr" d="${G_ARC}"/><g class="dtk">${marks}</g><path class="dgl" d="${G_ARC}" pathLength="1000"/><path class="darc" d="${G_ARC}" pathLength="1000"/></svg><i class="darm"><i class="dbead"></i></i>`;
+}
+const ctOf = c => { const t = liveDay(), tk = c.tid && t ? E.task(S, c.tid) : null, s = tk ? E.status(S, t, tk) : null; return { tk, v: s ? s.v : 0, goal: s ? s.goal : 0 }; };
+const ctKey = (c, tk) => (tk ? `Add ${c.n} to ${esc(E.H(tk).name)}` : 'Done');
+const tens = n => { const k = Math.min(10, Math.floor(n / 10)); return k ? Array.from({ length: k }, () => '<i class="on"></i>').join('') : ''; };
 PAGES.counter = p => {
   const t = liveDay(), list = t ? E.tasksOn(S, t).filter(x => E.H(x).tool === 'counter') : [];
-  const c = tl.count || (tl.count = { tid: p.tid && list.some(x => x.id === p.tid) ? p.tid : (list.find(x => !(E.entry(S, t, x.id) || {}).done) || {}).id || '', n: 0 });
-  const tk = c.tid ? E.task(S, c.tid) : null, s = tk ? E.status(S, t, tk) : null;
-  return `${phead('Rep counter')}<div class="pbody tool counter">
+  const c = tl.count || (tl.count = { tid: p.tid && list.some(x => x.id === p.tid) ? p.tid : (list.find(x => !(E.entry(S, t, x.id) || {}).done) || {}).id || '', n: 0, at: 0, was: 0, wasAt: 0 });
+  const o = ctOf(c), tk = o.tk, all = o.v + c.n, undo = c.was && Date.now() - c.wasAt < 4000;
+  return `${phead('Rep counter')}<div class="pbody stage counter" data-key="st-ct">
     ${list.length ? `<div class="pickn">${list.map(x => `<button class="${x.id === c.tid ? 'on' : ''}" data-act="ctPick:${x.id}">${esc(E.H(x).name)}</button>`).join('')}<button class="${c.tid ? '' : 'on'}" data-act="ctPick:">Free count</button></div>` : ''}
-    <button class="pad" data-act="ctTap" aria-label="Count one rep"><i></i><b id="ct-n">${c.n}</b><small>${tk ? `${E.num(s.v + c.n)} of ${E.num(s.goal)} ${esc(E.H(tk).unit)}` : 'tap for each rep'}</small></button>
-    <div class="row"><button class="key gh" data-act="ctAdj:-1">${ic('minus')}1</button><button class="key gh" data-act="ctAdj:5">${ic('plus')}5</button><button class="key gh" data-act="ctAdj:0">${ic('refresh')}Reset</button></div>
-    <button class="key or big" data-act="ctSave"${c.n ? '' : ' disabled'}>${tk ? `${ic('check')}Add ${c.n} to ${esc(E.H(tk).name)}` : `${ic('check')}Done`}</button>
-    <p class="fine center">Put the phone on the floor under your chest and tap it with your nose, or count as you go.</p></div>`;
+    <div class="st-inst"><div class="dial gauge${tk ? '' : ' free'}${tk && all >= o.goal ? ' over' : ''}" id="ct" data-key="ct-${c.tid || 'free'}" style="--p:${tk ? clamp(all / o.goal, 0, 1).toFixed(4) : 0}">
+      ${tk ? gauge(o.goal, all) : ''}
+      <button class="pad" data-act="ctTap" aria-label="Count one rep"><i></i><b id="ct-n">${c.n}</b><small>${tk ? 'this set' : 'tap for each rep'}</small>${tk ? '' : `<span class="pips" id="ct-tens">${tens(c.n)}</span>`}</button>
+      ${tk ? `<p class="gcap"><b id="ct-of">${E.num(all)}</b> of ${E.num(o.goal)} ${esc(E.H(tk).unit)}</p>` : ''}
+    </div></div>
+    <p class="st-status" id="ct-say">${S.dismissed.padhint ? '' : 'Put the phone on the floor under your chest and tap it with your nose, or count as you go.'}</p>
+    <div class="st-low"><div class="ctrow"><button class="key gh" data-act="ctAdj:-1">${ic('minus')}1</button><button class="key gh" data-act="ctAdj:5">${ic('plus')}5</button><button class="rk sm" data-act="${undo ? 'ctBack' : 'ctAdj:0'}" data-key="ct-reset" aria-label="${undo ? 'Bring the count back' : 'Reset the count'}"><i>${ic(undo ? 'undo' : 'refresh')}</i>${undo ? 'Undo' : 'Reset'}</button></div>
+      <button class="key or big" data-act="ctSave" data-key="ct-save"${c.n ? '' : ' disabled'}>${ic('check')}<span id="ct-key">${ctKey(c, tk)}</span></button></div></div>`;
 };
 acts.ctPick = (t, id) => { if (tl.count) tl.count.tid = id || ''; sfx.tap(); render(); };
-acts.ctTap = () => {
-  const c = tl.count; if (!c) return;
-  c.n++; if (c.n % 10 === 0) sfx.done(); else sfx.count(); buzz(c.n % 10 === 0 ? 'tick' : 'step');
-  render();
-  const pad = $('.pad'); if (pad) { pad.classList.remove('hit'); void pad.offsetWidth; pad.classList.add('hit'); if (c.n % 10 === 0) { const q = fx.at(pad); fx.burst(q[0], q[1], 26); } }
+// What one rep changes on the page: the count, the gauge and its marks, the caption, the key.
+function ctShow(c, was) {
+  const o = ctOf(c), all = o.v + c.n, g = $('#ct');
+  setText('#ct-n', String(c.n)); setText('#ct-key', ctKey(c, o.tk).replace(/&amp;/g, '&'));
+  const key = $('[data-act="ctSave"]'); if (key) key.disabled = !c.n;
+  if (o.tk) {
+    setText('#ct-of', E.num(all));
+    if (g) { g.style.setProperty('--p', clamp(all / o.goal, 0, 1).toFixed(4)); g.classList.toggle('over', all >= o.goal); for (const l of g.querySelectorAll('.dtk line')) l.classList.toggle('on', Number(l.dataset.at) <= all); }
+    if (was < o.goal && all >= o.goal) return true;
+  } else { const n = $('#ct-tens'); if (n && n.children.length !== Math.min(10, Math.floor(c.n / 10))) n.innerHTML = tens(c.n); }
+  return false;
+}
+function ctCount() {
+  const c = tl.count, n = performance.now(); if (!c || !onTop('counter') || n - c.at < 50) return;
+  const was = ctOf(c).v + c.n;
+  c.at = n; c.n++; c.was = 0;
+  const ten = c.n % 10 === 0, goal = ctShow(c, was), pad = $('.pad'), num = $('#ct-n');
+  if (goal) { sfx.done(); buzz('success'); } else if (ten) { sfx.done(); buzz('tick'); } else { sfx.count(); buzz('step'); }
+  if (!S.dismissed.padhint) { S.dismissed.padhint = 1; save(); setText('#ct-say', ''); }
+  if (pad && pad.animate && !calm.matches) {
+    pad.animate([{ transform: 'translateY(6px)' }, { transform: 'none' }], { duration: 200, easing: 'cubic-bezier(.34, 1.56, .64, 1)' });
+    if (num) num.animate([{ transform: 'scale(1.12)' }, { transform: 'none' }], { duration: 160, easing: 'ease-out' });
+    pad.classList.remove('hit'); void pad.offsetWidth; pad.classList.add('hit');
+    if (goal || ten) { const q = fx.at(pad); fx.burst(q[0], q[1], goal ? 34 : 18); }
+  }
+}
+// A finger that lands counts. The click that follows it does not; a click with no finger (a keyboard, a screen reader) does.
+(() => {
+  let down = 0;
+  document.addEventListener('pointerdown', e => { const p = e.target.closest && e.target.closest('.pad'); if (!p) return; down = Date.now(); ctCount(); }, { passive: true });
+  acts.ctTap = () => { if (Date.now() - down > 700) ctCount(); };
+})();
+// The keys under the pad take no tap for a moment after a count: a thumb that slips off the pad must not reset the set.
+const ctBusy = c => performance.now() - c.at < 400;
+acts.ctAdj = (t, by) => {
+  const c = tl.count; if (!c || ctBusy(c)) return;
+  if (Number(by)) { c.n = Math.max(0, c.n + Number(by)); c.was = 0; } else { if (!c.n) return; c.was = c.n; c.wasAt = Date.now(); c.n = 0; setTimeout(() => { if (tl.count === c && c.was && onTop('counter')) { c.was = 0; render(); } }, 4100); }
+  sfx.step(); buzz('select'); render();
 };
-acts.ctAdj = (t, by) => { const c = tl.count; if (!c) return; c.n = Number(by) ? Math.max(0, c.n + Number(by)) : 0; sfx.step(); render(); };
+acts.ctBack = () => { const c = tl.count; if (!c || !c.was) return; c.n = c.was; c.was = 0; sfx.undo(); buzz('select'); render(); };
 acts.ctSave = () => {
-  const c = tl.count; if (!c || !c.n) return;
+  const c = tl.count; if (!c || !c.n || ctBusy(c)) return;
   const tk = c.tid ? E.task(S, c.tid) : null;
   tl.count = null;
   if (!tk) { closePage(); return; }
   const ev = E.addAmount(S, tk.id, c.n, now()), done = ev.find(e => e.type === 'done'); commit(); closePage();
-  if (done) { sfx.done(); toast(`${ic('check')} <b>${esc(E.title(tk, today()))}</b> done. +${done.xp} XP`, 'xp', 3000); } else toast(`${ic('plus')} ${c.n} added to ${esc(E.H(tk).name)}.`, 'good');
+  if (done) { sfx.done(); toastAfter(`${ic('check')} <b>${esc(E.title(tk, today()))}</b> done. +${done.xp} XP`, 'xp', 3000); } else toastAfter(`${ic('plus')} ${c.n} added to ${esc(E.H(tk).name)}.`, 'good');
   celebrate(ev, { quiet: true });
 };
 
 // ----- book summaries -----
-PAGES.books = () => `${phead('Book summaries')}<div class="pbody tool"><p class="sub center">Eight old books, five ideas each, in plain words. About five minutes a book.</p>
-  <div class="bgrid">${D.BOOKS.map(b => `<button class="bcard${S.tools.books[b.id] ? ' read' : ''}" data-act="page:book:${b.id}" data-key="bk-${b.id}">${cover(b.art)}<i class="shade"></i><small>${b.who}</small><b>${b.title}</b><em${S.tools.books[b.id] ? ' data-l10n-as="done"' : ''}>${S.tools.books[b.id] ? ic('check') + 'Read' : b.year}</em></button>`).join('')}</div></div>`;
+// The page says first which book is next; the end of one book is the door to the next (DES-52).
+const bkNext = not => D.BOOKS.find(b => !S.tools.books[b.id] && b.id !== not) || null;
+const bkHero = (b, over) => `<button class="thero bknext" data-act="page:book:${b.id}" data-key="bk-next">${cover(b.art)}<i class="shade"></i><p class="mono">${over}</p><h2>${b.title}</h2><p class="bkmeta"><span>${b.who}</span><span>${b.ideas.length} ideas · about 5 min</span></p><em class="key cr">${ic('book')}Read</em></button>`;
+PAGES.books = () => {
+  const read = D.BOOKS.filter(b => S.tools.books[b.id]).length, next = bkNext(), rest = D.BOOKS.filter(b => b !== next);
+  return `${phead('Book summaries')}<div class="pbody tool books">
+    <div class="bkcount"><b>${read} of ${D.BOOKS.length} read</b><i class="pips">${D.BOOKS.map(b => `<i${S.tools.books[b.id] ? ' class="on"' : ''}></i>`).join('')}</i></div>
+    ${next ? bkHero(next, 'Next') : `<p class="aim">${ic('check')}<span>All eight are read. Open any of them again whenever you like.</span></p>`}
+    <div class="bgrid">${rest.map(b => `<button class="bcard${S.tools.books[b.id] ? ' read' : ''}" data-act="page:book:${b.id}" data-key="bk-${b.id}">${cover(b.art)}<i class="shade"></i><small>${b.who}</small><b>${b.title}</b><em${S.tools.books[b.id] ? ' data-l10n-as="done"' : ''}>${S.tools.books[b.id] ? ic('check') + 'Read' : b.year}</em></button>`).join('')}</div></div>`;
+};
 PAGES.book = p => {
   const b = D.BOOKS.find(x => x.id === p.a); if (!b) return phead('Summary');
-  const read = S.tools.books[b.id];
-  return `${phead('Summary')}<div class="pbody tool book"><div class="thero tall">${cover(b.art)}<i class="shade"></i><p class="mono">${b.who} · ${b.year}</p><h2>${b.title}</h2></div>
-    ${b.ideas.map((x, i) => `<div class="idea"><b class="num">${i + 1}</b><div><b>${x[0]}</b><p>${x[1]}</p></div></div>`).join('')}
+  const read = S.tools.books[b.id], next = bkNext(b.id);
+  return `${phead(b.title)}<div class="pbody tool book">
+    <div class="bkbar" data-keep data-key="bkbar-${b.id}"><i><i id="bk-bar"></i></i><b id="bk-at">1 of ${b.ideas.length}</b></div>
+    <div class="thero tall">${cover(b.art)}<i class="shade"></i><p class="mono">${b.who} · ${b.year}</p><h2>${b.ideas.length} ideas</h2><p class="bkmeta"><span>About 5 minutes, in plain words</span></p></div>
+    ${b.ideas.map((x, i) => `<div class="idea" data-idea="${i + 1}"><b class="num">${i + 1}</b><div><b>${x[0]}</b><p>${x[1]}</p></div></div>`).join('')}
     <div class="panel try">${lab('Try this')}<p>${b.act}</p></div>
-    ${read ? `<p class="pill">${ic('check')} Read on ${longDate(read)}</p>` : `<button class="key or big" data-act="bkDone:${b.id}">${ic('check')}I read it · +10 XP</button>`}
+    ${read ? `<p class="pill">${ic('check')} Read on ${longDate(read)}</p>${next ? `<section>${lab('Next book')}${bkHero(next, next.who)}</section>` : ''}` : `<button class="key or big" data-act="bkDone:${b.id}">${ic('check')}I read it · +10 XP</button>`}
     <p class="fine center">A summary written for this app. The book itself is long out of copyright and free to read.</p></div>`;
 };
+// The thin bar under the header fills as the ideas pass the middle of the screen. It is written when the page scrolls
+// and nowhere else.
+document.addEventListener('scroll', e => {
+  const pg = e.target; if (!pg || !pg.classList || !pg.classList.contains('p-book')) return;
+  const bar = pg.querySelector('#bk-bar'); if (!bar) return;
+  const ideas = pg.querySelectorAll('[data-idea]'), mid = pg.getBoundingClientRect().top + pg.clientHeight * .55; let at = 1;
+  for (const n of ideas) if (n.getBoundingClientRect().top < mid) at = Number(n.dataset.idea);
+  const end = pg.scrollTop + pg.clientHeight >= pg.scrollHeight - 40;
+  bar.style.setProperty('--p', (end ? 1 : at / ideas.length * .96).toFixed(3)); setText('#bk-at', `${at} of ${ideas.length}`);
+}, { capture: true, passive: true });
 acts.bkDone = (t, id) => { const ev = E.finishBook(S, id, now()); commit(); sfx.done(); buzz('success'); const q = fx.at(t); fx.burst(q[0], q[1], 22); celebrate(ev); };
 
 // ----- fuel log -----
+// One card says how much protein is left; the foods come in three small groups with the player's usual ones first; a
+// food that is not in the list is typed on a sheet (DES-52).
+const FOOD_GROUPS = [['Protein', [0, 1, 2, 3, 6, 7, 8, 9, 18]], ['Grains and fruit', [4, 5, 10, 11, 12, 15]], ['The rest', [13, 14, 16, 17, 19]]];
+function usualFoods() {
+  const n = {}; for (const k in S.tools.fuel) for (const f of S.tools.fuel[k]) n[f.n] = (n[f.n] || 0) + 1;
+  return D.FOODS.map((x, i) => [i, n[x[0]] || 0]).filter(x => x[1] > 1).sort((a, b) => b[1] - a[1]).slice(0, 4).map(x => x[0]);
+}
+const foodChip = i => { const x = D.FOODS[i]; return `<button class="chip" data-act="fuAdd:${i}" data-key="fd-${i}">${x[0]}<small>+${x[2]} g</small></button>`; };
 PAGES.fuel = () => {
-  const f = E.fuel(S, now()), t = liveDay(), tk = t ? E.tasksOn(S, t).find(x => x.habit === 'protein') : null, goal = tk ? E.target(tk, t) : 0, c = ui.food || (ui.food = { n: '', k: '', p: '' });
+  const f = E.fuel(S, now()), t = liveDay(), tk = t ? E.tasksOn(S, t).find(x => x.habit === 'protein') : null, goal = tk ? E.target(tk, t) : 0, usual = usualFoods(), left = Math.max(0, goal - f.protein);
   return `${phead('Fuel log')}<div class="pbody tool fuel">
-    <div class="facts two"><div><b data-roll="${f.protein}" data-keep>${f.protein}</b><span>g protein${goal ? ' of ' + E.num(goal) : ''}</span></div><div><b data-roll="${f.kcal}" data-keep>${fmt(f.kcal)}</b><span>kcal today</span></div></div>
-    ${goal ? meter(f.protein / goal, 'fat') : ''}
-    ${lab('Quick add')}
-    <div class="foods">${D.FOODS.map((x, i) => `<button class="chip" data-act="fuAdd:${i}">${x[0]}<small>${x[2]} g</small></button>`).join('')}</div>
-    ${lab('Something else')}
-    <div class="fl three"><input class="field" data-in="fuN" placeholder="What" maxlength="40" value="${esc(c.n)}" autocomplete="off"><input class="field" data-in="fuK" inputmode="numeric" placeholder="kcal" value="${esc(c.k)}"><input class="field" data-in="fuP" inputmode="numeric" placeholder="protein" value="${esc(c.p)}"><button class="key cr sq" data-act="fuCustom" aria-label="Add it">${ic('plus')}</button></div>
-    ${lab('Today', f.list.length ? plural(f.list.length, 'item') : '')}
-    ${f.list.length ? `<ul class="flist">${f.list.map((x, i) => `<li><span><b>${esc(x.n)}</b><small>${x.k} kcal · ${x.p} g protein</small></span><button class="link dim" data-act="fuDrop:${i}" aria-label="Remove">${ic('x')}</button></li>`).join('')}</ul>` : empty('bowl', 'Nothing logged today', 'Tap a food above to add it.')}
+    <div class="fuelcard${goal ? '' : ' plain'}" data-key="fuelcard">
+      ${goal ? `<div class="dial gauge${f.protein >= goal ? ' over' : ''}" style="--p:${clamp(f.protein / goal, 0, 1).toFixed(4)}">${gauge(goal, f.protein)}<div class="dread"><b data-roll="${f.protein}" data-keep>${f.protein}</b></div><p class="gcap">of ${E.num(goal)} g</p></div>`
+        : `<div class="ffig"><b data-roll="${f.protein}" data-keep>${f.protein}</b><small>g protein today</small></div>`}
+      <div class="fside">${goal ? `<p class="fleft">${left ? `<b>${E.num(left)} g</b> protein to go` : `${ic('check')}<b>Protein goal reached</b>`}</p>` : ''}<div class="ffig sm"><b data-roll="${f.kcal}" data-keep>${fmt(f.kcal)}</b><small>kcal today</small></div></div>
+    </div>
+    ${usual.length ? `<section>${lab('Your usual')}<div class="foods">${usual.map(foodChip).join('')}</div></section>` : ''}
+    ${FOOD_GROUPS.map(g => `<section>${lab(g[0])}<div class="foods">${g[1].filter(i => !usual.includes(i)).map(foodChip).join('')}</div></section>`).join('')}
+    <button class="rowbtn" data-act="sheet:food">${ic('plus')}<span><b>Something else</b><small>Type its name, calories and protein.</small></span>${ic('right')}</button>
+    <section>${lab('Today', f.list.length ? plural(f.list.length, 'item') : '')}
+    ${f.list.length ? `<ul class="flist">${f.list.map((x, i) => `<li><span><b>${esc(x.n)}</b><small>${x.k} kcal · ${x.p} g protein</small></span><button class="setundo" data-act="fuDrop:${i}" aria-label="Remove">${ic('x')}</button></li>`).join('')}</ul>` : empty('bowl', 'Nothing logged today', 'Tap a food above to add it.')}</section>
     <p class="fine center">The numbers are typical portions. This is a rough log, not nutrition advice.</p></div>`;
+};
+SHEETS.food = () => {
+  const c = ui.food || (ui.food = { n: '', k: '', p: '' });
+  return `<div class="sh-body foodsh"><h2 class="sh-h">Something else</h2>
+    <label class="fl">What was it?<input class="field" data-in="fuN" placeholder="Soup, 1 bowl" maxlength="40" value="${esc(c.n)}" autocomplete="off"></label>
+    <div class="fl two"><label>Calories<input class="field" data-in="fuK" inputmode="numeric" placeholder="kcal" value="${esc(c.k)}"></label><label>Protein<input class="field" data-in="fuP" inputmode="numeric" placeholder="grams" value="${esc(c.p)}"></label></div>
+    <button class="key or big" data-act="fuCustom">${ic('plus')}Add it to today</button></div>`;
 };
 function fuelAdd(item, from) {
   const ev = E.logFood(S, item, now()), done = ev.find(e => e.type === 'done'); commit(); if (!done) sfx.count(); buzz('select');
-  if (from) { const q = fx.at(from); fx.burst(q[0], q[1], 8); }
-  if (done) { sfx.done(); toast(`${ic('check')} Protein goal reached. +${done.xp} XP`, 'xp', 3000); }
+  if (from && from.isConnected) { const q = fx.at(from); fx.burst(q[0], q[1], 8); }
+  if (done) { sfx.done(); toastAfter(`${ic('check')} Protein goal reached. +${done.xp} XP`, 'xp', 3000); }   // it waits for a window this may open
   celebrate(ev, { quiet: true });
 }
 acts.fuAdd = (t, i) => { const x = D.FOODS[i]; if (x) fuelAdd({ n: x[0], k: x[1], p: x[2] }, t); };
 ins.fuN = t => { ui.food.n = t.value; }; ins.fuK = t => { ui.food.k = t.value; }; ins.fuP = t => { ui.food.p = t.value; };
-acts.fuCustom = t => {
+acts.fuCustom = () => {
   const c = ui.food; if (!c || !c.n.trim()) { toast('Give it a name first.', 'bad'); return; }
-  fuelAdd({ n: c.n.trim(), k: parseFloat(c.k) || 0, p: parseFloat(c.p) || 0 }, t);
-  ui.food = { n: '', k: '', p: '' }; for (const f of $$('.fuel .fl input')) f.value = ''; if (document.activeElement && document.activeElement.blur) document.activeElement.blur(); render();
+  const item = { n: c.n.trim(), k: parseFloat(c.k) || 0, p: parseFloat(c.p) || 0 };
+  ui.food = { n: '', k: '', p: '' }; if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
+  closeSheet(); fuelAdd(item, null);
 };
-acts.fuDrop = (t, i) => { E.dropFood(S, Number(i), now()); sfx.undo(); commit(); };
+acts.fuDrop = (t, i) => { E.dropFood(S, Number(i), now()); sfx.undo(); buzz('select'); commit(); };
 
 // ----- the ticker: moves the numbers of whatever is running -----
 // It runs four times a second so that an end is seen on time, but it writes to the page only when a second has turned.
