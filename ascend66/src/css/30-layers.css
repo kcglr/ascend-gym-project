@@ -199,7 +199,7 @@
 /* The veil darkens only the band under the two chips. The dark plate of the words hangs on the words themselves (.qtext::before
    below), so it begins a little above their first line whatever their length, and the painting above it stays clear. */
 .qveil { position: absolute; inset: 0; z-index: -2; background: linear-gradient(180deg, rgba(var(--bgr), .5), rgba(var(--bgr), 0) 17%); }
-.dcard .qveil { background: linear-gradient(180deg, rgba(var(--bgr), 0) 64%, rgba(var(--bgr), .88) 90%); }
+.dcard .qveil { background: linear-gradient(180deg, rgba(var(--bgr), 0) 52%, rgba(var(--bgr), .9) 88%); }
 .qfoil { position: absolute; inset: 0; z-index: -1; pointer-events: none; opacity: 0; mix-blend-mode: color-dodge; background-size: 300% 300%; background-position: calc((var(--mx) + var(--hmx)) * 1%) calc((var(--my) + var(--hmy)) * 1%);
   background-image: repeating-linear-gradient(118deg, transparent 0 8%, color-mix(in srgb, var(--rc) 60%, transparent) 13%, transparent 19%, rgba(110, 255, 235, .3) 24%, transparent 30%); }
 .r-r .qfoil { opacity: .28; } .r-e .qfoil { opacity: .4; }
