@@ -220,7 +220,7 @@ function bridge(opt) {
     await page.waitForFunction(() => (window.__calls || []).some(c => c.plugin === 'Share'));
     const [write] = (await calls(page, 'Filesystem')).filter(c => c.options.directory === 'CACHE'), [share] = await calls(page, 'Share');
     assert.equal(write.method, 'writeFile');
-    assert.match(write.options.path, /^BetterByDay-Day\d+-\d{1,2}[A-Z][a-z]{2}\d{4}\.json$/, 'the file is named for the day of the journey and the date');
+    assert.match(write.options.path, /^Logged-In-Day\d+-\d{1,2}[A-Z][a-z]{2}\d{4}\.json$/, 'the file is named for the day of the journey and the date');
     assert.equal(write.options.directory, 'CACHE');
     assert.equal(write.options.encoding, 'utf8');
     const kept = JSON.parse(write.options.data);

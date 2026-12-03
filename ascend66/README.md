@@ -1,9 +1,15 @@
-# Better by Day
+# Logged In
 
-The app was called Ascend 66 until 2 Dec 2026. Its folder, its address (`66/`), its save key
-(`ascend66.v1`) and the `app` field of its backups keep the old name on purpose: changing any of
-them would lose players' saves or old backups. The iPhone app started afresh under a new identifier,
-`com.kcglr.betterbyday`, on the same day.
+The app was called Ascend 66 until 2 Dec 2026 and Better by Day until 3 Dec 2026. Its folder, its
+address (`66/`), its save key (`ascend66.v1`) and the `app` field of its backups keep the first name
+on purpose: changing any of them would lose players' saves or old backups. The iPhone app started
+afresh under a new identifier, `com.kcglr.betterbyday`, on 2 Dec 2026, and keeps it: a phone treats
+another identifier as another app.
+
+The name is always written as two words, "Logged In": never as one word, never with a capital in
+the middle, and never set in blue. In the wordmark the first word carries the colour. The build's
+own names (the certificate and profile names, the sealed copy's file name and the workflow's
+artifacts) still say Better by Day, so that the builds keep finding what earlier builds made.
 
 Ten chapters, ten bosses, one new baseline. A habit program in which your habits are daily quests: you
 answer eleven questions, get a rating in five stats, and a program is built from the answers that
@@ -206,7 +212,7 @@ build of the app.
   nobody, collects nothing, and reads file dates inside its own folder (the file plugin does).
   `Info.plist` says the app uses no encryption of its own, and why it asks for the camera and
   the photos.
-- **Name and identifier.** `capacitor.config.json` says `Better by Day` and `com.kcglr.betterbyday`,
+- **Name and identifier.** `capacitor.config.json` says `Logged In` and `com.kcglr.betterbyday`,
   the identifier of the app in the owner's Apple developer account. The identifier is also in
   `ios/App/App.xcodeproj/project.pbxproj` and in `android/app/build.gradle` (`applicationId`; the
   Java package stays `com.kcglr.ascend66`). The first three TestFlight builds were `Ascend 66` under
@@ -343,7 +349,7 @@ prompt, each boss, each job id, what was dropped and why, and what every kept pa
 The ten paintings of the level-up card (`lv-*`, 3 Dec 2026, the two models
 of the task paintings, 2 credits a draft, three drafts a scene) show the same young man at night, one for every five levels;
 `art/level-prompts.md` holds the shared prompt, each scene and each job id. The logo inside the app, the small icons,
-the shadows, the crests and the card backs are drawn as SVG in the code. Each of the 50 achievements has an icon
-of its own since 3 Dec 2026, a legendary relic in a blazing aura (model `seedream_5_0_flash`, sheets of nine at 0.5
-credits, six sheets for the set and one of retakes): `art/emblem-prompts.md` holds the shared prompt, each relic,
-each job id, what was not used and what every icon was checked for; `art/process.py` cuts them out of their sheets.
+the shadows, the crests and the card backs are drawn as SVG in the code. Each of the 50 achievements has an icon of its own since 3 Dec 2026, since 4 Dec 2026 a worn relic painted in the
+dark, candlelit look of a dark fantasy action game's item art (model `gpt_image_2_6`, one relic a picture on a
+see-through background at 1.25 credits): `art/emblem-prompts.md` holds the shared prompt, each relic, each job id, what
+was not used and what every icon was checked for; `art/process.py` joins them from their colour and mask atlases.

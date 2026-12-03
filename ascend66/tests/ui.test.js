@@ -603,7 +603,7 @@ async function test(name, fn) {
     assert.match(await page.textContent('.bkcard'), /No backup file yet/);
     assert.deepEqual(await t.wide(), []);
     const [down] = await Promise.all([page.waitForEvent('download'), page.locator('.page [data-act="backupSave"]').click()]);
-    assert.equal(down.suggestedFilename(), 'BetterByDay-Day4-18Mar2026.json');
+    assert.equal(down.suggestedFilename(), 'Logged-In-Day4-18Mar2026.json');
     const file = path.join(tmp, 'backup.json');
     await down.saveAs(file);
     const kept = JSON.parse(fs.readFileSync(file, 'utf8'));
@@ -635,7 +635,7 @@ async function test(name, fn) {
     let [chooser] = await Promise.all([page.waitForEvent('filechooser'), t.act('restoreFile')]);
     await chooser.setFiles(wrong);
     await page.waitForSelector('.sheet.s-badfile');
-    assert.match(await page.textContent('.sheet.s-badfile'), /This is not a Better by Day backup\s*wrong\.json/, 'the file and the reason are named');
+    assert.match(await page.textContent('.sheet.s-badfile'), /This is not a backup from this app\s*wrong\.json/, 'the file and the reason are named');
     assert.equal(await page.locator('.ob-welcome').count(), 1, 'a file that is not a backup changes nothing');
     assert.equal(await page.evaluate(k => localStorage.getItem(k), KEY), null);
     [chooser] = await Promise.all([page.waitForEvent('filechooser'), page.locator('.sheet.s-badfile [data-act="restoreFile"]').click()]);
@@ -907,6 +907,19 @@ async function test(name, fn) {
     assert.deepEqual([await page.locator('.chs .ch.won').count(), await page.locator('.chs .ch.cur').count()], [1, 1]);
     assert.deepEqual(await t.wide(), []);
     await t.back();
+    clean(t);
+  });
+
+  // The road draws its steps as `.sn` circles, and `.sn` is also the name of a stat on the rating's rows. The road's rules
+  // are kept to its strip, so with a road on Today every stat name on the rating is whole and plain text (owner, 4 Dec 2026:
+  // "the stats page has the stat names broken").
+  await test('the rating shows every stat name whole beside a road on Today', async () => {
+    const t = await start({ seed: own(13, {}, null, i => i === 9 || i === 10) }), { page } = t;
+    assert.ok(await page.locator('.tile.rd .rline .sn').count() >= 7, 'the road is on Today');
+    await t.act('page:rating'); await page.waitForSelector('.page.p-rating .stats');
+    const rows = await page.evaluate(() => [...document.querySelectorAll('.page.p-rating .stats .sn')].map(n => ({ name: n.textContent, cut: n.scrollWidth > n.clientWidth + 1, round: getComputedStyle(n).borderRadius, w: Math.round(n.getBoundingClientRect().width) })));
+    assert.equal(rows.length, 5);
+    for (const r of rows) assert.ok(!r.cut && r.round === '0px' && r.w > 60, 'the stat name is whole: ' + JSON.stringify(r));
     clean(t);
   });
 
@@ -1369,7 +1382,7 @@ async function test(name, fn) {
   // The two pages the App Store listing points at. They are written from the same text as the screens in Settings.
   await test('the privacy policy and the support page are served beside the app and fit a phone', async () => {
     const t = await start(), { page } = t;
-    for (const [file, has] of [['privacy.html', ['Privacy policy', 'no accounts and no server', 'Deleting your data', 'Contact']], ['support.html', ['Help and contact', 'How do I back up and restore?', 'Contact']]]) {
+    for (const [file, has] of [['privacy.html', ['Privacy policy', 'no accounts, no sign-in and no server', 'Deleting your data', 'Contact']], ['support.html', ['Help and contact', 'How do I back up and restore?', 'Contact']]]) {
       const res = await page.goto(URL66 + file);
       assert.equal(res.status(), 200, file + ' is served');
       const text = await page.textContent('main');
@@ -1456,7 +1469,7 @@ async function test(name, fn) {
       await save.click();
       await page.waitForFunction(() => /Backup file made today/.test(document.querySelector('.bkcard h2').textContent));
       const file = await page.evaluate(() => window.saves[0]);
-      assert.equal(file.filename, 'BetterByDay-Day14-18Mar2026.json');
+      assert.equal(file.filename, 'Logged-In-Day14-18Mar2026.json');
       assert.deepEqual(JSON.parse(file.data).state.program, before.program);
       assert.equal((await t.saved()).settings.backupAt, '2026-03-18', 'the day the file left is kept');
       await page.evaluate(() => { window.sayNo = 'declined'; });

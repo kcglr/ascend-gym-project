@@ -64,7 +64,7 @@ acts.oathGo = () => {
 };
 acts.lgView = (t, v) => { if (ui.lg === v) return; ui.lg = v; sfx.tap(); render(); };
 acts.codeCopy = () => copyText(E.myCode(S, now()), 'Code copied. Send it to a friend.');
-acts.codeShare = () => shareText(L10N.s(`I am ${S.program.hold ? 'on Day ' + dayNo(S.program, Math.min(today(), S.program.len)) : 'in ' + stageOf(today()).toLowerCase()} in Better by Day. Add me with this code:`) + '\n' + E.myCode(S, now()));
+acts.codeShare = () => shareText(L10N.s(`I am ${S.program.hold ? 'on Day ' + dayNo(S.program, Math.min(today(), S.program.len)) : 'in ' + stageOf(today()).toLowerCase()} in the Logged In app. Add me with this code:`) + '\n' + E.myCode(S, now()));
 acts.friendAdd = () => {
   const f = $('#fcode'); if (!f) return;
   const r = E.addFriend(S, f.value, now());

@@ -121,8 +121,8 @@ async function test(name, fn) {
     assert.match(head.viewport, /viewport-fit=cover/);
     assert.equal(head.capable, 'yes');
     assert.equal(head.bar, 'black-translucent');
-    assert.equal(head.title, 'Better by Day');
-    assert.equal(head.name, 'Better by Day');
+    assert.equal(head.title, 'Logged In');
+    assert.equal(head.name, 'Logged In');
     assert.equal(head.robots, 'noindex');
     assert.ok(head.manifest.endsWith(BASE66 + 'manifest.webmanifest') && head.touch.endsWith(BASE66 + 'icons/apple-touch-icon.png'));
     const size = src => page.evaluate(async src => { const b = await createImageBitmap(await (await fetch(src)).blob()); return b.width + 'x' + b.height; }, src);
@@ -139,7 +139,7 @@ async function test(name, fn) {
     const man = await cdp.send('Page.getAppManifest');
     assert.deepEqual(man.errors, []);
     const m = JSON.parse(man.data), at = p => new URL(p, man.url).pathname;
-    assert.equal(m.name, 'Better by Day');
+    assert.equal(m.name, 'Logged In');
     assert.equal(at(m.start_url), BASE66, 'it opens on its own page, not on the top of the site');
     assert.equal(at(m.scope), BASE66);
     assert.equal(at(m.id), BASE66);

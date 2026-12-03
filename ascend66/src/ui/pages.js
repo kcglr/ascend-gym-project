@@ -246,7 +246,7 @@ const whoName = () => (VOICES.find(v => v[0] === voiceWho()) || VOICES[VOICES.le
 PAGES.settings = () => {
   const P = S.program, set = S.settings, sh = Shell, native = !!(sh && sh.native), files = !!(sh || filer), before = beforeRestore(), live = P.tasks.filter(x => !x.end).length;
   const install = !sh || native ? '' : sh.standalone ? srow({ key: 'inst', icon: 'check', name: 'Installed', sub: 'You opened this from your home screen.' })
-    : sh.canInstall ? srow({ act: 'appInstall', icon: 'download', name: 'Install the app', sub: 'Puts Better by Day on your home screen, full screen.', end: 'right' })
+    : sh.canInstall ? srow({ act: 'appInstall', icon: 'download', name: 'Install the app', sub: 'Puts Logged In on your home screen, full screen.', end: 'right' })
     : sh.ios ? srow({ key: 'inst', icon: 'share', name: 'Add it to your home screen', sub: 'In Safari, tap Share, then “Add to Home Screen”. It opens full screen and keeps its data longer.' })
     : srow({ key: 'inst', icon: 'download', name: 'Install from the browser menu', sub: 'Look for “Install app” or “Add to Home screen”.' });
   return `${phead('Settings')}<div class="pbody settings">
@@ -286,7 +286,7 @@ PAGES.settings = () => {
       srow({ href: D.LEGAL.supportUrl, key: 'help', icon: 'heart', name: 'Help and contact', end: 'out' }),
     ], native ? 'Installed app. Everything is inside it, so it works without a connection. New versions arrive as app updates.' : '', 'h-plain')}
     ${grp('', [srow({ act: 'page:startover', icon: 'refresh', hue: 'h-off', name: 'Start over', sub: 'Retake the questions, restart or erase.', end: 'right' })], '', 'h-plain')}
-    <footer class="foot">${logo()}<b>Better by Day</b>${sh ? `<small>version ${sh.version}</small>` : ''}
+    <footer class="foot">${logo()}<b data-l10n-off>Logged In</b>${sh ? `<small>version ${sh.version}</small>` : ''}
       <p class="fine center">The pictures and words were made for this app; the quotes are from public-domain books.<br>Not medical advice. Check with a doctor before a new exercise plan.</p></footer>
   </div>`;
 };
@@ -423,7 +423,7 @@ PAGES.backup = () => {
     </div>
   </div>`;
 };
-const backupName = () => { const r = realSave(), d = new Date(); return `BetterByDay-Day${clamp(E.today(r, Date.now() + (r.settings.shift || 0)), 1, r.program.len)}-${d.getDate()}${MON[d.getMonth()]}${d.getFullYear()}.json`; };
+const backupName = () => { const r = realSave(), d = new Date(); return `Logged-In-Day${clamp(E.today(r, Date.now() + (r.settings.shift || 0)), 1, r.program.len)}-${d.getDate()}${MON[d.getMonth()]}${d.getFullYear()}.json`; };
 // The day a file left the app, written into the save that is really the player's (the one kept aside while the Lab is ahead).
 function backupDone() { const k = E.dayKey(Date.now()); S.settings.backupAt = k; labSave.set('backupAt', k); commit(); }
 // The backup as a file where one can be saved, and always as text: copied, or shown to be copied by hand.
