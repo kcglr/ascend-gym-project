@@ -58,7 +58,7 @@ acts.oathGo = () => {
   const o = (ui.oath || '').trim(); if (!o) return;
   if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
   const ev = E.joinSeason(S, o, now()); ui.oath = ''; ui.lg = 'table'; commit(); el.view.scrollTop = 0;
-  sfx.clear(); buzz([20, 40, 60]); fx.rise(60);
+  sfx.clear(); buzz('success'); fx.rise(60);
   toast(`${ic('flag')} You are in. The table counts from today.`, 'good', 3200);
   celebrate(ev);
 };
@@ -69,7 +69,7 @@ acts.friendAdd = () => {
   const f = $('#fcode'); if (!f) return;
   const r = E.addFriend(S, f.value, now());
   if (!r.ok) { toast(`${ic('ban')} ${r.why}`, 'bad', 3200); sfx.bad(); return; }
-  f.value = ''; if (f.blur) f.blur(); commit(); sfx.done(); buzz(14);
+  f.value = ''; if (f.blur) f.blur(); commit(); sfx.done(); buzz('success');
   toast(`${ic('users')} <b>${esc(r.friend.name)}</b> ${r.fresh ? 'added' : 'updated'}: Day ${r.friend.day}, a ${r.friend.streak}-day streak.`, 'good', 3200);
 };
 SHEETS.friend = p => {

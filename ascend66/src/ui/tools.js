@@ -57,12 +57,12 @@ PAGES.focus = () => {
     <div class="row"><button class="key gh big" data-act="foPause">${f.paused ? ic('play') + 'Resume' : ic('pause') + 'Pause'}</button><button class="key gh big" data-act="foStop">${ic('x')}Stop</button></div></div>`;
 };
 acts.foPick = (t, m) => { ui.fmin = Number(m); sfx.tap(); render(); };
-acts.foStart = () => { const min = ui.fmin || 25; tl.focus = { min, end: Date.now() + min * 60000, paused: false, left: 0 }; sfx.bell(); buzz(20); render(); };
+acts.foStart = () => { const min = ui.fmin || 25; tl.focus = { min, end: Date.now() + min * 60000, paused: false, left: 0 }; sfx.bell(); buzz('select'); render(); };
 acts.foPause = () => { const f = tl.focus; if (!f) return; if (f.paused) { f.end = Date.now() + f.left; f.paused = false; } else { f.left = focusLeft(f); f.paused = true; } sfx.tap(); render(); };
 function focusDone(min, full) {
   tl.focus = null;
   const ev = E.logFocus(S, min, now()); commit();
-  if (full) { sfx.bell(); buzz([60, 40, 60, 40, 120]); showModal('tdone', { icon: 'timer', pill: 'Block finished', title: min + ' minutes of focus', text: 'That was the hard part. Stand up, drink some water, then decide whether there is another block in you.' }); }
+  if (full) { sfx.bell(); buzz('success'); showModal('tdone', { icon: 'timer', pill: 'Block finished', title: min + ' minutes of focus', text: 'That was the hard part. Stand up, drink some water, then decide whether there is another block in you.' }); }
   else toast(`${ic('timer')} Logged ${min} minutes of focus.`, 'good', 2800);
   celebrate(ev);
 }
@@ -100,7 +100,7 @@ PAGES.calm = () => {
 acts.caStart = (t, id) => {
   const s = D.CALM.find(x => x.id === id); if (!s) return;
   tl.calm = { id, min: s.min, t0: Date.now(), end: Date.now() + s.min * 60000, ph: -1, said: -1, line: '' };
-  sfx.bell(); buzz(20); render(); calmTick(tl.calm);
+  sfx.bell(); buzz('select'); render(); calmTick(tl.calm);
 };
 function calmTick(c) {
   const s = D.CALM.find(x => x.id === c.id), left = c.end - Date.now();
@@ -123,7 +123,7 @@ function calmDone(min, full) {
   const c = tl.calm; tl.calm = null;
   try { if (speech) speechSynthesis.cancel(); } catch (e) {}
   const ev = E.logCalm(S, c.id, min, now()); commit();
-  if (full) { sfx.bell(); buzz([40, 60, 40]); showModal('tdone', { icon: 'lotus', pill: 'Session finished', title: D.CALM.find(x => x.id === c.id).name, text: `${min} quiet minutes. Notice how the next thing you do feels a little slower.` }); }
+  if (full) { sfx.bell(); buzz('success'); showModal('tdone', { icon: 'lotus', pill: 'Session finished', title: D.CALM.find(x => x.id === c.id).name, text: `${min} quiet minutes. Notice how the next thing you do feels a little slower.` }); }
   else toast(`${ic('lotus')} Logged ${plural(min, 'minute')}.`, 'good', 2800);
   celebrate(ev);
 }
@@ -157,7 +157,7 @@ acts.lkPick = (t, m) => { ui.lmin = Number(m); sfx.tap(); render(); };
 acts.lkStart = async () => {
   const min = ui.lmin || 30;
   tl.lock = { min, end: Date.now() + min * 60000, strict: false, hid: 0 };
-  sfx.bell(); buzz(20); render();
+  sfx.bell(); buzz('select'); render();
   await wake(true);
   if (tl.lock && tl.wl) { tl.lock.strict = true; render(); }
 };
@@ -165,7 +165,7 @@ function lockEnd(how) {
   const k = tl.lock; if (!k) return;
   tl.lock = null; wake(false);
   if (how === 'done') {
-    const ev = E.logLock(S, k.min, now()); commit(); sfx.bell(); buzz([60, 40, 120]);
+    const ev = E.logLock(S, k.min, now()); commit(); sfx.bell(); buzz('success');
     showModal('tdone', { icon: 'phone', pill: 'Session finished', title: k.min + ' minutes, phone down', text: 'Nothing on it needed you. It rarely does.' });
     celebrate(ev);
   } else {
@@ -215,13 +215,13 @@ PAGES.lift = () => {
 acts.liStart = (t, id) => {
   const l = D.LIFTS.find(x => x.id === id);
   tl.lift = { name: l ? l.name : 'Workout', t0: Date.now(), moves: l ? l.moves.map(m => ({ name: m[0], plan: m[1], reps: m[2], kg: isBody(m[0]) ? 0 : 20, sets: [] })) : [] };
-  tl.rest = 0; sfx.done(); buzz(16); render();
+  tl.rest = 0; sfx.done(); buzz('tick'); render();
 };
 acts.liSet = (t, i, k, by) => { const m = tl.lift && tl.lift.moves[i]; if (!m) return; m[k] = Math.max(k === 'reps' ? 1 : 0, Math.round((m[k] + Number(by)) * 10) / 10); sfx.step(); render(); };
 acts.liLog = (t, i) => {
   const m = tl.lift && tl.lift.moves[i]; if (!m) return;
   m.sets.push({ reps: m.reps, kg: m.kg });
-  tl.rest = Date.now() + 90000; sfx.count(); buzz(14);
+  tl.rest = Date.now() + 90000; sfx.count(); buzz('tick');
   const p = fx.at(t); fx.burst(p[0], p[1], 10);
   render();
 };
@@ -231,7 +231,7 @@ acts.liAdd = () => {
   tl.lift.moves.push({ name, plan: 0, reps: 10, kg: isBody(name) ? 0 : 20, sets: [] });
   f.value = ''; sfx.tap(); render();
 };
-acts.liRest = (t, by) => { tl.rest = Number(by) ? Math.max(tl.rest, Date.now()) + Number(by) * 1000 : 0; sfx.tap(); render(); };
+acts.liRest = (t, by) => { tl.rest = Number(by) ? Math.max(tl.rest, Date.now()) + Number(by) * 1000 : 0; sfx.step(); render(); };
 acts.liFinish = () => {
   const w = tl.lift; if (!w) return;
   const sets = w.moves.reduce((n, m) => n + m.sets.length, 0), vol = w.moves.reduce((n, m) => n + m.sets.reduce((a, s) => a + s.reps * (s.kg || 0), 0), 0);
@@ -239,7 +239,7 @@ acts.liFinish = () => {
   const min = Math.max(1, Math.round((Date.now() - w.t0) / 60000));
   tl.lift = null; tl.rest = 0;
   const ev = E.logLift(S, { name: w.name, min, moves: w.moves.map(m => ({ name: m.name, sets: m.sets })) }, now()); commit();
-  sfx.clear(); buzz([30, 40, 80]);
+  sfx.clear(); buzz('success');
   showModal('tdone', { icon: 'dumbbell', pill: 'Workout logged', title: w.name, text: `${plural(sets, 'set')} in ${min} min${vol ? ', ' + fmt(vol) + ' kg moved' : ''}. Eat, drink, sleep.` });
   celebrate(ev);
 };
@@ -260,7 +260,7 @@ PAGES.counter = p => {
 acts.ctPick = (t, id) => { if (tl.count) tl.count.tid = id || ''; sfx.tap(); render(); };
 acts.ctTap = () => {
   const c = tl.count; if (!c) return;
-  c.n++; if (c.n % 10 === 0) sfx.done(); else sfx.count(); buzz(c.n % 10 === 0 ? 30 : 10);
+  c.n++; if (c.n % 10 === 0) sfx.done(); else sfx.count(); buzz(c.n % 10 === 0 ? 'tick' : 'step');
   render();
   const pad = $('.pad'); if (pad) { pad.classList.remove('hit'); void pad.offsetWidth; pad.classList.add('hit'); if (c.n % 10 === 0) { const q = fx.at(pad); fx.burst(q[0], q[1], 26); } }
 };
@@ -287,7 +287,7 @@ PAGES.book = p => {
     ${read ? `<p class="pill">${ic('check')} Read on ${longDate(read)}</p>` : `<button class="key or big" data-act="bkDone:${b.id}">${ic('check')}I read it · +10 XP</button>`}
     <p class="fine center">A summary written for this app. The book itself is long out of copyright and free to read.</p></div>`;
 };
-acts.bkDone = (t, id) => { const ev = E.finishBook(S, id, now()); commit(); sfx.done(); buzz(14); const q = fx.at(t); fx.burst(q[0], q[1], 22); celebrate(ev); };
+acts.bkDone = (t, id) => { const ev = E.finishBook(S, id, now()); commit(); sfx.done(); buzz('success'); const q = fx.at(t); fx.burst(q[0], q[1], 22); celebrate(ev); };
 
 // ----- fuel log -----
 PAGES.fuel = () => {
@@ -304,7 +304,7 @@ PAGES.fuel = () => {
     <p class="fine center">The numbers are typical portions. This is a rough log, not nutrition advice.</p></div>`;
 };
 function fuelAdd(item, from) {
-  const ev = E.logFood(S, item, now()), done = ev.find(e => e.type === 'done'); commit(); sfx.count(); buzz(8);
+  const ev = E.logFood(S, item, now()), done = ev.find(e => e.type === 'done'); commit(); if (!done) sfx.count(); buzz('select');
   if (from) { const q = fx.at(from); fx.burst(q[0], q[1], 8); }
   if (done) { sfx.done(); toast(`${ic('check')} Protein goal reached. +${done.xp} XP`, 'xp', 3000); }
   celebrate(ev, { quiet: true });
@@ -326,6 +326,6 @@ function toolsTick() {
   if (k) { const left = k.end - n; if (left <= 0) lockEnd('done'); else { setText('#lk-t', mmss(left / 1000)); setRing('#lk', 1 - left / (k.min * 60000)); setText('#lv-lock', mmss(left / 1000)); } }
   if (w) {
     setText('#li-time', mmss((n - w.t0) / 1000)); setText('#lv-lift', mmss((n - w.t0) / 1000));
-    if (tl.rest) { if (tl.rest <= n) { tl.rest = 0; sfx.count(); setTimeout(() => sfx.count(), 200); buzz([40, 60, 40]); render(); } else setText('#li-rest', mmss((tl.rest - n) / 1000)); }
+    if (tl.rest) { if (tl.rest <= n) { tl.rest = 0; sfx.count(); setTimeout(() => sfx.count(), 200); buzz('success'); render(); } else setText('#li-rest', mmss((tl.rest - n) / 1000)); }
   }
 }

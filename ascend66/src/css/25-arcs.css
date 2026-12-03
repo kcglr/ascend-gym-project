@@ -1,15 +1,8 @@
 /* ---------- after Day 66: the arc in the header, Hold's week, mending, the choice, the pause, the look back and the keepsake ---------- */
-/* The arc sits in the small slot after the day: "ARC 2" in tiny mono over "/ 66", or "HOLD" alone. Nothing new in the chip row. */
-.day .tag2 { display: inline-grid; align-self: end; gap: .3em; margin-left: .1em; font-size: .4em; font-stretch: 100%; letter-spacing: 0; color: var(--dim); }
-.day .tag2 small { font: 700 10px/1 var(--mono); letter-spacing: .12em; color: var(--go); }
-
-/* The strip: a miss that today can still mend is an outline, a free rest day is dashed, a paused day is hatched. In a Hold the strip is the 7-day block. */
+/* The week strip of the look back: a miss that could still be mended is an outline, a free rest day is dashed, a paused day is hatched. */
 .strip i.p { background: none; box-shadow: inset 0 0 0 1.5px var(--rd); }
 .strip i.z { background: repeating-linear-gradient(90deg, var(--creamd) 0 3px, transparent 3px 5px); }
 .strip i.h { background: repeating-linear-gradient(135deg, var(--dim) 0 2px, transparent 2px 4px); box-shadow: none; }
-.strip.seven { gap: 6px; }
-.strip.seven i { height: 11px; border-radius: 3px; }
-.strip.seven i.n, .strip.seven i.v { height: 16px; }
 .cal .p { background: none; box-shadow: inset 0 0 0 1.5px var(--rd); color: #ff8a80; }
 .cal .z { background: repeating-linear-gradient(135deg, rgba(var(--inkr), .16) 0 3px, transparent 3px 6px); color: var(--mut); }
 .legend i.z { background: repeating-linear-gradient(90deg, var(--creamd) 0 3px, transparent 3px 5px); }
@@ -55,7 +48,6 @@
 .pausebox h3 { font: 900 38px/1 var(--disp); font-stretch: 66%; text-transform: uppercase; }
 .pausebox p:not(.pill) { color: #ead8d3; }
 .pausebox .pill { justify-self: start; }
-.paused .hd .chip.fire .ic { color: var(--dim); }
 
 /* ----- the keepsake: a Mythic card that says 66 / 66, the name, then the stats ----- */
 .kcard { --clear: 26%; }

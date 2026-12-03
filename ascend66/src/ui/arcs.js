@@ -5,11 +5,6 @@
 
 // The number a day carries in the header: the arc day, or in a Hold the days since Day 1 of the first arc.
 const dayNo = (P, day) => (P.hold ? (P.before || 0) + day : day);
-function dayTag(P) {
-  if (P.hold) return `<em class="tag2"><small>Hold</small></em>`;
-  if ((P.arc || 1) > 1) return `<em class="tag2"><small>Arc ${P.arc}</small>/ ${P.len}</em>`;
-  return `<em>/ ${P.len}</em>`;
-}
 const keepOf = id => S.keeps.find(k => k.id === id) || null;
 // The keepsake the choice on Today is about: this arc's on its last day, the one before in the first week of the next.
 function choiceKeep(c) { const P = S.program; return c === 'last' ? keepOf(P.id) : S.keeps.filter(k => k.arc === (P.arc || 1) - 1).pop() || null; }
@@ -74,7 +69,7 @@ acts.arcDo = (t, h) => {
   if (!ev.length) return;
   ui.arcPick = null; ui.arcKeep = null; ui.day = 0;
   if (ui.ob && ui.ob.step === 'look') { const k = keepOf(ui.ob.id); if (k) E.seeKeep(S, k.id); ui.ob = null; }
-  sfx.level(); buzz([20, 30, 60]);
+  sfx.level(); buzz('level');
   commit(); closeSheet();
   if (c === 'last') toast(`${ic(hold ? 'shield' : 'trend')} Tomorrow you ${hold ? 'hold' : 'climb into Arc ' + (P.arc + 1)}.`, 'good', 3200);
   else toast(`${ic(hold ? 'shield' : 'trend')} ${hold ? 'You hold.' : 'Arc ' + S.program.arc + ' is a Climb now.'} Your streak stays.`, 'good', 3200);
@@ -161,7 +156,7 @@ function lookOpen(id) {
   const k = keepOf(id); if (!k) return;
   closeSheet(); ui.pages = []; ui.arcPick = null;
   ui.ob = { step: 'look', id, i: 0 }; el.view.scrollTop = 0; render();
-  sfx.clear(); buzz([30, 40, 30, 40, 120]); fx.confetti(); fx.rise(90);
+  sfx.clear(); buzz('stamp'); fx.confetti(); fx.rise(90);
 }
 function lookDone() { const o = ui.ob; if (o && o.step === 'look') { E.seeKeep(S, o.id); ui.ob = null; commit(); } }
 acts.look = (t, id) => { closeModal(); lookOpen(id); };
@@ -249,9 +244,9 @@ function pausedHome(t) {
   const streak = E.streak(S, t), tasks = E.tasksOn(S, t).map(x => ({ t: x, s: E.status(S, t, x) }));
   return `<div class="home paused" data-key="home-paused">${panes(`
     <header class="hd">
-      <div class="chips"><button class="chip fire" data-act="sheet:streak" aria-label="Streak">${ic('flame')}<b>${streak}</b></button><button class="chip" data-act="page:rating" aria-label="Rating">${ic('spark')}<b>${fmt(S.xp)}</b></button><i class="sp"></i><button class="key sq" data-act="page:settings" aria-label="Settings">${ic('gear')}</button></div>
-      <div class="dayrow"><h1 class="day"><span>Day</span> <b>${dayNo(P, t)}</b> ${dayTag(P)}</h1></div>
-      ${strip(t, t)}
+      <div class="chips"><span class="when">Week ${Math.ceil(dayNo(P, t) / 7)} · <b>Paused</b></span><i class="sp"></i><button class="key sq" data-act="page:settings" aria-label="Settings">${ic('gear')}</button></div>
+      ${dial(t, t, true)}
+      ${stones(streak, Object.keys(S.ach).length)}
     </header>
     <div class="pausebox" data-key="pausebox">${cover('sleep')}<i class="shade"></i><p class="pill">${ic('pause')} Paused · ${at} of ${of} days</p><h3>Back on ${WD[E.noon(end).getDay()]}${of - at >= 6 ? ' ' + E.noon(end).getDate() + ' ' + MON[E.noon(end).getMonth()] : ''}</h3><p>Day ${dayNo(P, t)} waits for you, and so does your streak.</p>
       ${can ? `<button class="key gh" data-act="resume">${ic('play')}End the pause today</button>` : `<p class="fine">You can end it early from ${dateText(E.resumeOn(S, now()))}.</p>`}</div>`, `

@@ -118,7 +118,7 @@ OB.modes = o => `<section class="ob ob-modes" data-key="ob-modes">${obTop(o)}
 </section>`;
 
 ins.obName = t => { ui.ob.name = t.value; render(); };
-acts.obStart = t => { sfx.tap(); buzz(10); ui.ob.step = 'name'; render(); setTimeout(() => { const f = $('#ob-name'); if (f && !touchy.matches) f.focus(); }, 380); };
+acts.obStart = t => { sfx.tap(); buzz('select'); ui.ob.step = 'name'; render(); setTimeout(() => { const f = $('#ob-name'); if (f && !touchy.matches) f.focus(); }, 380); };
 acts.obBack = () => {
   const o = ui.ob; sfx.tap();
   if (o.step === 'quiz' && o.q > 0) o.q--;
@@ -135,7 +135,7 @@ function obScan() {
 acts.obAns = (t, i) => {
   const o = ui.ob, q = D.QUIZ[o.q];
   if (o.busy) return;
-  o.quiz[q.id] = Number(i); o.picks = null; o.busy = true; sfx.tap(); buzz(8); render();
+  o.quiz[q.id] = Number(i); o.picks = null; o.busy = true; sfx.tap(); buzz('select'); render();
   setTimeout(() => { o.busy = false; if (o.q < QN - 1) { o.q++; el.view.scrollTop = 0; render(); } else obScan(); }, calm.matches ? 0 : 240);
 };
 acts.obWhen = (t, w) => { ui.ob.when = w; ui.ob.touched = true; sfx.tap(); render(); };
@@ -146,13 +146,13 @@ acts.obNext = () => {
   else if (o.step === 'pick') { if (o.picks.length < 3 || o.picks.length > 10) return; o.step = 'modes'; }
   el.view.scrollTop = 0; render();
 };
-acts.obPick = (t, id) => { const o = ui.ob, i = o.picks.indexOf(id); if (i >= 0) o.picks.splice(i, 1); else o.picks.push(id); if (!D.HERO.every(h => o.picks.includes(h))) o.hero = false; sfx.tap(); buzz(8); render(); };
+acts.obPick = (t, id) => { const o = ui.ob, i = o.picks.indexOf(id); if (i >= 0) o.picks.splice(i, 1); else o.picks.push(id); if (!D.HERO.every(h => o.picks.includes(h))) o.hero = false; sfx.tap(); buzz('select'); render(); };
 acts.obHero = () => {
   const o = ui.ob; o.hero = !o.hero;
   if (o.hero) { for (const h of D.HERO) if (!o.picks.includes(h)) o.picks.push(h); } else o.picks = o.picks.filter(h => h !== 'situps' && h !== 'squats');
-  sfx.tap(); buzz(12); render();
+  sfx.tap(); buzz('select'); render();
 };
-acts.obMode = (t, k) => { ui.ob[k] = !ui.ob[k]; sfx.tap(); buzz(10); render(); };
+acts.obMode = (t, k) => { ui.ob[k] = !ui.ob[k]; sfx.tap(); buzz('select'); render(); };
 acts.obGo = t => {
   const o = ui.ob, real = labSave.take();
   if (real) S = real;                                                            // begun while the Lab's clock was ahead: it starts from the save as it really is,
@@ -161,7 +161,7 @@ acts.obGo = t => {
   S.name = o.name.trim().slice(0, 20) || 'Player';
   E.begin(S, o.quiz, o.picks, { hard: o.hard, char: o.char, hero: o.hero }, now());
   ui.ob = null; ui.tab = 'home'; ui.day = 0; ui.filter = 'todo'; ui.pages = []; ui.sheet = null; ui.seen = 0;
-  save(); sfx.clear(); buzz([20, 40, 60]); el.view.scrollTop = 0; render(); fx.rise(60);
+  save(); sfx.clear(); buzz('stamp'); el.view.scrollTop = 0; render(); fx.rise(60);
   showModal('start', {});
 };
 acts.obSample = () => {
