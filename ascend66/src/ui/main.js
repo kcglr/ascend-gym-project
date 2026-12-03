@@ -17,6 +17,7 @@ function afterSettle(ev) {
 // Four times a second: the running tools, and the moment a new day begins (4:00) while the app is open.
 function tick() {
   toolsTick();
+  if (root.classList.contains('typing') && !isField(document.activeElement)) { root.classList.remove('typing'); heal(); }   // a field that left without saying so
   release(); pump();
   if (!S || !S.program || ui.ob) return;
   // A pause that begins or ends at 4:00 changes the page as much as a new day does.

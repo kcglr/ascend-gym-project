@@ -29,6 +29,13 @@ The app is iPhone only, so App Store Connect needs one set of screenshots (6.9 i
   picture (the Art section of `../README.md`).
 - **Fonts and code.** Only under a licence that allows shipping in a paid or free app, with its notice in
   Settings, About, Credits and licences (`D66.LEGAL.credits`).
-- **Sounds** are made by the app as it runs. No recordings.
+- **Sounds** are made by the app as it runs, with one exception: the two voices of the guided sessions.
+- **Voices.** Maren and Edmund are synthetic speech made for this app on 2026-12-03 with Higgsfield (model
+  `seed_audio_1_5`), each from one of the tool's own preset voices and a written description of the delivery.
+  No person was recorded, no voice was cloned, and no existing voice, character or performer was named or
+  imitated. `../voice/voices.json` holds, for every clip, the line, its length and the job that made it, and
+  for each voice the preset and the description; `../art/voice-master.sh` is how a take is levelled. The build
+  stops if a clip is missing or a line was reworded after it was recorded. Only the iPhone app carries the
+  clips (`dist/native66/voice/`); the web page reads the lines with the device's own voice.
 - **Claims.** The listing says what the app does and nothing it does not: the league's rivals are simulated
   and the listing says so, Phone Down cannot block other apps, and the app is not medical advice.

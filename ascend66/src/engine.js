@@ -64,7 +64,7 @@ const E66 = (() => {
       ach: {}, seen: {}, cards: {}, deck: {}, season: null, seasons: [], friends: [],
       hero: { gear: [], on: {}, kills: 0, bosses: 0 },
       tools: { focus: [], calm: [], lifts: [], lock: [], books: {}, fuel: {}, cap: {} },
-      past: [], keeps: [], marks: {}, tbest: {}, dismissed: {}, settings: { sound: true, haptic: true, voice: true, shift: 0 }, sample: false,
+      past: [], keeps: [], marks: {}, tbest: {}, dismissed: {}, settings: { sound: true, haptic: true, voice: true, voiceWho: 'f', shift: 0 }, sample: false,
     };
   }
   // Brings a save from disk or from a backup file up to date. Answers null when it is not one of ours.
@@ -176,7 +176,7 @@ const E66 = (() => {
       journal: flist(x.journal, j => ({ d: fint(j.d, 1, LEN, 1), date: fdate(j.date) || '', note: fstr(j.note, 2000), mood: fint(j.mood, 0, 5, 0), photo: j.photo ? 1 : 0, done: fint(j.done, 0, 100, 0), of: fint(j.of, 0, 100, 0) })) }));
     s.dismissed = fmap(s.dismissed, fid, () => 1);
     const st = isObj(s.settings) ? s.settings : {};
-    s.settings = { sound: st.sound !== false, haptic: st.haptic !== false, voice: st.voice !== false, shift: fnum(st.shift, -1e12, 1e12, 0) };
+    s.settings = { sound: st.sound !== false, haptic: st.haptic !== false, voice: st.voice !== false, voiceWho: ['m', 'device'].includes(st.voiceWho) ? st.voiceWho : 'f', shift: fnum(st.shift, -1e12, 1e12, 0) };
     return s;
   }
   function backup(S, now) {

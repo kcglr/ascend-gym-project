@@ -30,6 +30,7 @@ const ICONS = {
   x: '<path d="M6 6l12 12M18 6L6 18"/>',
   left: '<path d="M14.500 5.500L8 12l6.500 6.500"/>',
   right: '<path d="M9.500 5.500L16 12l-6.500 6.500"/>',
+  out: '<path d="M8.500 15.500l7-7M10 8.500h5.500V14"/>',
   down: '<path d="M5.500 9.500L12 16l6.500-6.500"/>',
   back: '<path d="M19 12H5M11 6l-6 6 6 6"/>',
   repeat: '<path d="M4 11V9a3 3 0 0 1 3-3h11M15 3l3 3-3 3M20 13v2a3 3 0 0 1-3 3H6M9 21l-3-3 3-3"/>',
@@ -382,6 +383,7 @@ const ui = {
   tab: 'home', filter: 'todo', day: 0,            // day 0 = today
   pages: [],                                      // full-screen pages opened over the tabs: [{ id, ... }]
   sheet: null,                                    // one bottom sheet: { id, ... }
+  preview: '',                                    // the voice whose sample is playing on the Voice page
   modal: null, queue: [],                         // celebrations, shown one at a time
   ob: null,                                       // the opening flow, while it runs
   open: {},                                       // small things that are folded open
@@ -422,10 +424,14 @@ const commit = () => { save(); render(); };
 function openPage(id, p) { ui.pages.push(Object.assign({ id }, p || {})); render(); }
 async function closePage() {
   const p = ui.pages[ui.pages.length - 1]; if (!p || p.out) return;
+  dropKeys();
   p.out = true; render(); await wait(300); // as long as .page.out runs, so the page is gone only once it is off screen
   const i = ui.pages.indexOf(p); if (i >= 0) ui.pages.splice(i, 1);
   render();
 }
+// The keyboard is put away before a page leaves. A field that goes while it still has the cursor tells nobody on iPhone, and the
+// tab bar, which hides while the player types, would stay hidden.
+function dropKeys() { const a = document.activeElement; if (isField(a)) a.blur(); }
 function openSheet(id, p) { ui.sheet = Object.assign({ id }, p || {}); render(); }
 async function closeSheet() {
   const s = ui.sheet; if (!s || s.out) return;
@@ -525,7 +531,7 @@ const velocity = pts => { const t = performance.now(), a = pts.find(p => t - p[0
   el.pages.addEventListener('touchmove', e => {
     if (!d) return;
     const t = e.touches[0], dx = t.clientX - d.x, dy = t.clientY - d.y;
-    if (!d.on) { if (Math.abs(dx) < 10 && Math.abs(dy) < 10) return; if (!(Math.abs(dx) > 10 && Math.abs(dx) > 1.5 * Math.abs(dy))) { d = null; return; } d.on = true; root.classList.add('swiping'); }
+    if (!d.on) { if (Math.abs(dx) < 10 && Math.abs(dy) < 10) return; if (!(Math.abs(dx) > 10 && Math.abs(dx) > 1.5 * Math.abs(dy))) { d = null; return; } d.on = true; root.classList.add('swiping'); dropKeys(); }
     if (e.cancelable) e.preventDefault();
     d.dx = Math.max(0, dx); d.pts.push([performance.now(), t.clientX]); if (d.pts.length > 8) d.pts.shift();
     set(d.dx, d.w);

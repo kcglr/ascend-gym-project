@@ -65,6 +65,7 @@
     ios: platform === 'ios',
     standalone: true, offline: true,        // it is an installed app, and everything it shows is inside it
     updateReady: false, canInstall: false,  // new versions come as a new build of the app
+    voices: /*VOICES*/,                      // the recorded voice clips in voice/ and their lengths in seconds (filled in by the build)
     onChange() {},
     async check() { return 'current'; },
     update() {},

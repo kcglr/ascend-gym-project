@@ -196,8 +196,106 @@ button.classcard:active { transform: scale(.985); }
 .bossrow.lost > .ic { color: var(--rd); }
 .bossrow.now > b, .bossrow.now > .ic { color: var(--ac); }
 .bossrow.next div b { color: var(--mut); }
-.settings { gap: 22px; }
-.settings .facts { margin: 2px 0; }
+/* ----- settings: grouped rows in the manner of the phone's own, in the app's colours -----
+   The profile card is the one rich thing on the page; the tiles carry a hue per group (apricot, pink, lilac, then plain), so the
+   left edge runs through the sunrise from top to bottom; the rows themselves stay quiet. Light means state: a tile is lit when
+   its switch is on. */
+.settings { gap: 26px; }
+.grp-h { padding: 0 15px; font: 700 11px/1.2 var(--label); letter-spacing: .08em; text-transform: uppercase; color: var(--mut); }
+.settings .fine { padding: 0 15px; }
+.settings .aim { margin-bottom: 6px; }
+.grp { --hue: var(--or); display: grid; grid-template-columns: minmax(0, 1fr); border-radius: 18px; background: var(--p1); border: 1px solid var(--line); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .04); }
+.grp.h-pink { --hue: #f7a3c4; } .grp.h-lilac { --hue: var(--sh3); } .grp.h-plain { --hue: var(--mut); }
+.grp > .rowbtn { position: relative; grid-template-columns: 30px minmax(0, 1fr) auto; column-gap: 12px; min-height: 52px; padding: 8px 14px; border: 0; border-radius: 0; background-color: transparent; transition: background-color var(--t-base) var(--out); }
+.grp > .rowbtn:first-child { border-radius: 17px 17px 0 0; } .grp > .rowbtn:last-child { border-radius: 0 0 17px 17px; } .grp > .rowbtn:only-child { border-radius: 17px; }
+.grp > .rowbtn + .rowbtn::before { content: ""; position: absolute; top: 0; left: 56px; right: 0; height: 1px; background: var(--line); }
+.grp > .rowbtn b { font: 600 16px/1.25 var(--body); }
+.grp > .rowbtn small { font: 400 12.5px/1.35 var(--body); color: var(--mut); }
+.grp > .rowbtn:has(small) { min-height: 64px; }
+/* A pressed row lights up and does not shrink: in one container a row that scales opens gaps at the hairlines. The light waits
+   60 ms, so a scroll that starts on a row does not flash it. */
+.grp > button.rowbtn:active:not(:disabled), .grp > a.rowbtn:active { transform: none; background-color: rgba(var(--acg), .1); transition: background-color 0s 60ms; }
+.grp > .rowbtn:active + .rowbtn::before, .grp > .rowbtn:active::before { opacity: 0; }
+.grp > .rowbtn.tog:active { background-color: transparent; }
+.grp > .rowbtn.tog:active .sw i { transform: scaleX(1.16); transform-origin: 0 50%; transition-duration: var(--t-press); }
+.grp > .rowbtn.tog.on:active .sw i { transform: translateX(20px) scaleX(1.16); transform-origin: 100% 50%; }
+.grp > .rowbtn.static { cursor: default; }
+.grp > .rowbtn.hot { background-color: rgba(var(--acg), .08); }
+.grp > .rowbtn:disabled, .grp > .rowbtn.locked { opacity: 1; }
+.grp > .rowbtn.locked b, .grp > .rowbtn.locked .stile { opacity: .6; }
+.grp .end { display: inline-flex; align-items: center; gap: 6px; color: var(--dim); }
+.grp .end em { font: 500 14px/1 var(--body); font-style: normal; font-variant-numeric: tabular-nums; color: var(--mut); max-width: 38vw; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.grp .end .ic { width: 16px; height: 16px; transition: transform var(--t-press) var(--out); }
+.grp > .rowbtn:active .end .ic { transform: translateX(2px); }
+.stile { display: grid; place-items: center; flex: none; width: 30px; height: 30px; border-radius: 9px; color: color-mix(in srgb, var(--hue) 84%, #fff);
+  background: linear-gradient(rgba(255, 255, 255, .1), rgba(255, 255, 255, 0) 62%), color-mix(in srgb, var(--hue) 22%, var(--p2));
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--hue) 34%, transparent), 0 2px 0 rgba(var(--scr), .6); transition: color var(--t-fast), box-shadow var(--t-fast); }
+.stile .ic { width: 17px; height: 17px; stroke-width: 2; }
+.stile.h-off { --hue: var(--mut); } .stile.h-danger { --hue: var(--st-rd); }
+.rowbtn.tog:not(.on) .stile, .rowbtn.unlit .stile { --hue: var(--dim); }
+.rowbtn.on .stile { background: linear-gradient(rgba(255, 255, 255, .14), rgba(255, 255, 255, 0) 62%), color-mix(in srgb, var(--hue) 34%, var(--p2)); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--hue) 50%, transparent), 0 2px 0 rgba(var(--scr), .6), 0 0 14px color-mix(in srgb, var(--hue) 30%, transparent); }
+/* A larger tile holds a task's own painting, ringed in the hue of the stat it builds. */
+.stile.lg { position: relative; width: 40px; height: 40px; border-radius: 11px; overflow: hidden; isolation: isolate; box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--hue) 34%, transparent), 0 2px 0 rgba(var(--scr), .6); }
+.stile.lg::after { content: ""; position: absolute; inset: 0; border-radius: inherit; box-shadow: inset 0 0 0 1.500px color-mix(in srgb, var(--hue) 70%, transparent); }
+.stile.lg.plus { --hue: var(--or); } .stile.lg.plus::after { content: none; }
+.stile.lg .ic { width: 20px; height: 20px; }
+.grp > .rowbtn.two { grid-template-columns: 40px minmax(0, 1fr) auto; }
+.grp > .rowbtn.two + .rowbtn::before, .grp > .rowbtn.two::before { left: 66px; }
+.grp > .rowbtn.add b { color: var(--or2); }
+/* Facts: a label and its value, no tile. */
+.grp > .rowbtn.fact { grid-template-columns: minmax(0, 1fr) auto; min-height: 48px; padding-left: 15px; }
+.grp > .rowbtn.fact + .rowbtn::before, .grp > .rowbtn.fact::before { left: 15px; }
+.grp > .rowbtn.fact .end em { font-weight: 600; color: var(--ink); max-width: none; }
+.grp > .rowbtn.fact b { font-weight: 500; }
+.grp > .namerow { grid-template-columns: auto minmax(0, 1fr); min-height: 52px; padding-left: 15px; cursor: text; }
+.grp > .namerow:focus-within { background-color: rgba(var(--acg), .08); }
+.namein { min-width: 0; width: 100%; height: 36px; text-align: right; font: 500 16px/1 var(--body); color: var(--ink); caret-color: var(--or); background: none; border: 0; outline: 0; }
+/* Start over: no tiles, the words in order of loss, the last two in soft red. Armed, a row fills red and a bar drains while the
+   second tap is awaited. */
+.grp.danger { border-color: rgba(240, 70, 58, .3); background: linear-gradient(rgba(240, 70, 58, .05), rgba(240, 70, 58, .05)), var(--p1); }
+.grp.danger > .rowbtn { grid-template-columns: minmax(0, 1fr); padding: 10px 15px; overflow: hidden; }
+.grp.danger > .rowbtn + .rowbtn::before { left: 15px; background: rgba(240, 70, 58, .2); }
+.grp.danger > .rowbtn.red b { color: #ff8a80; }
+.grp > .rowbtn.sure { background-color: rgba(240, 70, 58, .22); }
+.grp.danger > .rowbtn.sure { background-color: var(--rd); }
+.grp.danger > .rowbtn.sure b { color: #fff; }
+.grp > .rowbtn.sure::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 2px; background: #fff; opacity: .8; transform-origin: 0 50%; animation: drain 3.6s linear forwards; }
+@keyframes drain { to { transform: scaleX(0); } }
+/* The profile card: the frame of the league around the initial, the class, the name, on the class's painting. */
+.pcard { position: relative; display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 14px; width: 100%; min-height: 92px; padding: 14px; border-radius: 22px; overflow: hidden; isolation: isolate; text-align: left;
+  background: var(--p1); border: 1px solid rgba(var(--org), .42); box-shadow: 0 10px 30px rgba(var(--org), .1), inset 0 1px 0 rgba(255, 255, 255, .08); transition: transform var(--t-press) var(--out); }
+button.pcard:active { transform: scale(.985); }
+.pcard .pic { z-index: -2; left: 38%; }
+.pcard .shade { position: absolute; inset: 0; z-index: -1; background: linear-gradient(90deg, var(--p1) 38%, rgba(var(--p1r), .82) 56%, rgba(var(--p1r), .18)); }
+.pcard .who { display: grid; gap: 3px; min-width: 0; }
+.pcard .who em { font: 700 11px/1.2 var(--label); font-style: normal; letter-spacing: .08em; text-transform: uppercase; color: var(--or2); }
+.pcard .who b { font: 800 22px/1.05 var(--disp); font-stretch: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pcard .who small { font: 500 12.5px/1.3 var(--body); color: var(--mut); }
+.pcard > .ic { width: 16px; height: 16px; color: var(--ink); filter: drop-shadow(0 1px 3px rgba(0, 0, 0, .8)); }
+.foot { display: grid; justify-items: center; gap: 4px; padding-top: 4px; text-align: center; }
+.foot .logo { width: 28px; height: 28px; margin-bottom: 4px; }
+.foot b { font: 800 15px/1 var(--disp); font-stretch: 100%; }
+.foot small { font: 500 12.5px/1.3 var(--body); color: var(--dim); margin-bottom: 8px; }
+.foot .fine { padding: 0; }
+/* The voice rows: the row picks, the round button plays a sample. */
+.dimmed { opacity: .45; }
+.grp > .vrow { grid-template-columns: 40px minmax(0, 1fr) auto; }
+.vpick { text-align: left; min-width: 0; color: inherit; }
+.vpick::after { content: ""; position: absolute; inset: 0; }
+.vpick > span { display: grid; gap: 2px; }
+.vplay { position: relative; z-index: 1; display: grid; place-items: center; width: 40px; height: 40px; border-radius: 50%; color: color-mix(in srgb, var(--hue) 84%, #fff);
+  background: linear-gradient(rgba(255, 255, 255, .12), rgba(255, 255, 255, 0) 62%), color-mix(in srgb, var(--hue) 24%, var(--p2)); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--hue) 36%, transparent), 0 2px 0 rgba(var(--scr), .6); transition: transform var(--t-press) var(--out); }
+.vplay::before { content: ""; position: absolute; inset: -4px; }
+.vplay:active:not(:disabled) { transform: translateY(2px); }
+.vplay > .ic { width: 16px; height: 16px; margin-left: 2px; transition: opacity var(--t-fast), transform var(--t-fast); }
+.vplay .stopsq { position: absolute; width: 11px; height: 11px; border-radius: 3px; background: currentColor; opacity: 0; transform: scale(.6); transition: opacity var(--t-fast), transform var(--t-fast); }
+.vplay .vring { position: absolute; inset: 0; width: 100%; height: 100%; fill: none; stroke: url(#sheen); stroke-width: 2.500; stroke-linecap: round; transform: rotate(-90deg); stroke-dasharray: 114.700; stroke-dashoffset: 114.700; opacity: 0; }
+.vplay.playing > .ic { opacity: 0; transform: scale(.6); }
+.vplay.playing .stopsq { opacity: 1; transform: none; }
+.vplay.playing .vring { opacity: 1; animation: ringfill var(--dur, 6s) linear forwards; }
+@keyframes ringfill { to { stroke-dashoffset: 0; } }
+.vrow .end .ic { color: var(--or); opacity: 0; transform: scale(.6); transition: opacity var(--t-fast) var(--exit), transform var(--t-base) var(--spring); }
+.vrow.picked .end .ic { opacity: 1; transform: none; }
 
 /* ----- the small print: Privacy, and Credits and licences ----- */
 .legal { padding: 14px 16px; border-radius: 14px; background: var(--p1); border: 1px solid var(--line); }

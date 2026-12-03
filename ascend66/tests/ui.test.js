@@ -132,9 +132,11 @@ async function test(name, fn) {
     await t.page.waitForFunction(([k, w]) => JSON.parse(localStorage.getItem(k)).settings.shift > w, [KEY, was]);
     await t.modals();
   }
-  // Erases everything from Settings (two taps) and waits for the poster.
+  // Erases everything from Settings and waits for the poster. It takes two taps, and the second counts only after half a
+  // second, so a double tap erases nothing.
   async function erase(t) {
     await t.page.locator('.page [data-act="wipe"]').click();
+    await t.page.waitForTimeout(600);
     await t.page.locator('.page [data-act="wipe"]').click();
     await t.page.waitForSelector('.ob-welcome');
   }
@@ -287,6 +289,8 @@ async function test(name, fn) {
     const med = s.program.tasks.find(x => x.habit === 'meditate');
     assert.ok(med && await t.card(med.id).count() === 1);
     await t.act('page:settings');
+    assert.equal((await page.locator('.page.p-settings [data-act="page:tasks"] .end em').textContent()).trim(), String(s.program.tasks.filter(x => !x.end).length), 'Settings says how many tasks the program has');
+    await t.act('page:tasks'); await page.waitForSelector('.page.p-tasks');
     for (const id of [mine.id, med.id]) {
       await page.locator(`.page [data-act="sheet:edit:${id}"]`).click();
       await page.waitForSelector('.sheet.s-edit');
@@ -295,7 +299,7 @@ async function test(name, fn) {
       await page.locator(`.sheet [data-act="eDrop:${id}"]`).click();
       await t.gone('.sheet');
     }
-    await t.back();
+    await t.back(); await t.back();
     assert.equal(await t.card(mine.id).count() + await t.card(med.id).count(), 0);
     assert.equal(await page.locator('.list .task').count(), 3);
     clean(t);
@@ -573,6 +577,9 @@ async function test(name, fn) {
     await page.locator('.page [data-act="wipe"]').click();
     assert.ok(await page.evaluate(k => !!localStorage.getItem(k), KEY), 'the first tap only asks');
     await page.locator('.page [data-act="wipe"]').click();
+    assert.ok(await page.evaluate(k => !!localStorage.getItem(k), KEY), 'and a double tap erases nothing: the second tap counts after half a second');
+    await page.waitForTimeout(600);
+    await page.locator('.page [data-act="wipe"]').click();
     await page.waitForSelector('.ob-welcome');
     assert.equal(await page.evaluate(k => localStorage.getItem(k), KEY), null);
     const wrong = path.join(tmp, 'wrong.json');
@@ -669,14 +676,60 @@ async function test(name, fn) {
     await t.gone('.sheet');
     assert.equal(await t.xp(), xp - 10);
     await t.act('page:settings');
-    assert.equal(await page.locator('.page [data-act^="sheet:edit"]').count(), 0, 'no task can be edited');
     assert.equal(await page.locator('.page .hardrow').count(), 1);
+    await t.act('page:tasks'); await page.waitForSelector('.page.p-tasks');
+    assert.equal(await page.locator('.page.p-tasks .rowbtn.locked').count(), (await t.saved()).program.tasks.filter(x => !x.end).length, 'every task is listed');
+    assert.equal(await page.locator('.page [data-act^="sheet:edit"], .page [data-act="sheet:add"]').count(), 0, 'and none can be edited or added');
     assert.deepEqual(await t.wide(), []);
     clean(t);
   });
 
   // The flame of the streak sheet starts small and grows, and each milestone lights more of it. Its number stays in the round
   // body of the flame, which sits at 65% of the flame's box, at every size.
+  await test('Settings is grouped rows with a page for each kind of thing: switches answer, the name is typed on the profile, and a page that leaves puts the keyboard away', async () => {
+    const t = await start({ seed: own(3) }), { page } = t;
+    await t.act('page:settings'); await page.waitForSelector('.page.p-settings');
+    assert.deepEqual(await page.locator('.page.p-settings .grp-h').allTextContents(), ['Program', 'Sound and feel', 'Your data', 'App', 'Lab', 'About', 'Start over']);
+    // A switch is a button that says its state, and flips on one tap.
+    const sound = page.locator('.page.p-settings [data-act="set:sound"]');
+    assert.equal(await sound.getAttribute('aria-pressed'), 'true');
+    await sound.click();
+    await page.waitForSelector('.page.p-settings [data-act="set:sound"][aria-pressed="false"]');
+    assert.equal((await t.saved()).settings.sound, false);
+    await sound.click();
+    await page.waitForSelector('.page.p-settings [data-act="set:sound"][aria-pressed="true"]');
+    // Every row is at least 44 px tall, and nothing dangerous acts on its first tap.
+    assert.deepEqual(await page.locator('.page.p-settings .grp > .rowbtn').evaluateAll(l => l.filter(e => e.getBoundingClientRect().height < 44).map(e => e.dataset.key)), [], 'no row is too small to tap');
+    const before = await t.saved();
+    await page.locator('.page.p-settings [data-act="restartRun"]').click();
+    await page.locator('.page.p-settings [data-act="wipe"]').click();      // arming one disarms the other
+    assert.equal(await page.locator('.page.p-settings .sure').count(), 1, 'only one row is armed at a time');
+    assert.deepEqual((await t.saved()).program, before.program);
+    // The profile: the card shows the name as it is typed, and Done on the keyboard leaves the field.
+    await page.locator('.page.p-settings .pcard').click(); await page.waitForSelector('.page.p-profile');
+    const name = page.locator('.page.p-profile .namein');
+    await name.fill('Juno');
+    assert.equal(await page.textContent('.page.p-profile .pcard .who b'), 'Juno');
+    assert.equal((await t.saved()).name, 'Juno');
+    await name.press('Enter');
+    assert.equal(await page.evaluate(() => document.activeElement.tagName), 'BODY', 'Done puts the keyboard away');
+    await name.focus();
+    assert.ok(await page.evaluate(() => document.documentElement.classList.contains('typing')), 'the tab bar steps aside while the name is typed');
+    await t.back();
+    await page.waitForFunction(() => !document.documentElement.classList.contains('typing') && document.activeElement.tagName === 'BODY');   // the field went with its page
+    assert.equal(await page.textContent('.page.p-settings .pcard .who b'), 'Juno');
+    // The web page carries no recorded voices: the device's own voice is the one on offer.
+    await t.act('page:voice'); await page.waitForSelector('.page.p-voice');
+    assert.deepEqual(await page.locator('.page.p-voice .vrow b').allTextContents(), ['Phone’s own voice']);
+    await t.act('set:voice');
+    await page.waitForSelector('.page.p-voice .dimmed');
+    assert.equal((await t.saved()).settings.voice, false);
+    await t.back();
+    assert.equal((await page.textContent('.page.p-settings [data-act="page:voice"] .end')).trim(), 'Off');
+    assert.deepEqual(await t.wide(), []);
+    clean(t);
+  });
+
   await test('the streak flame grows with the streak and keeps its number in the round body of the flame', async () => {
     const seen = [];
     for (const [ago, tier, embers] of [[1, 't0', 0], [7, 't1', 0], [14, 't2', 4], [33, 't3', 7]]) {
@@ -899,6 +952,7 @@ async function test(name, fn) {
     for (const id of ['hero', 'rating', 'ach', 'settings']) { await t.act('page:' + id); await page.waitForSelector('.page.p-' + id); await look(id); await t.back(); }
     // The small print behind Settings: the policy and the credits open as pages of the app, with no network.
     await t.act('page:settings');
+    for (const id of ['profile', 'tasks', 'voice']) { await t.act('page:' + id); await page.waitForSelector('.page.p-' + id); await look(id); await t.back(); }
     for (const id of ['privacy', 'credits']) { await t.act('page:' + id); await page.waitForSelector('.page.p-' + id); await look(id); assert.ok((await page.locator('.page.p-' + id + ' .legal').count()) >= 6, id + ' has its sections'); await t.back(); }
     assert.equal(await page.getAttribute('.page.p-settings a.rowbtn', 'href'), 'https://kcglr.github.io/ascend-gym-project/66/support.html', 'Help and contact points at the support page of the site');
     await t.back();

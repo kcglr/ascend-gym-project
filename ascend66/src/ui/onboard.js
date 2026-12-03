@@ -204,7 +204,7 @@ acts.restoreYes = () => { const m = ui.modal; if (!m || m.id !== 'replace') retu
 const beforeRestore = () => { try { const raw = localStorage.getItem(BEFORE), s = raw ? E.load(raw) : null; return s && s.program ? s : null; } catch (e) { return null; } };
 acts.unrestore = t => {
   const s = beforeRestore(); if (!s) { try { localStorage.removeItem(BEFORE); } catch (e) {} render(); return; }
-  if (!sure(t, `${ic('undo')}<span><b>Tap again to bring it back</b><small>What is here now is kept aside in its place.</small></span>`)) return;
+  if (!sure(t, `${tile('undo')}<span><b>Tap again to bring it back</b><small>What is here now is kept aside in its place.</small></span>`)) return;
   const was = realSave();
   try { localStorage.setItem(BEFORE, JSON.stringify(was)); } catch (e) {}
   S = s; labSave.drop(); ui.pages = []; ui.sheet = null; ui.tab = 'home'; ui.day = 0;

@@ -1,12 +1,18 @@
 // ---------- the pages behind the chips, and the two tabs that read the journey back ----------
 const topPage = () => ui.pages[ui.pages.length - 1] || null;
 const pct = v => Math.round(v * 100) + '%';
-// A button that asks to be tapped twice before it does something that cannot be taken back.
-function sure(t, html) {
-  if (t.classList.contains('sure')) return true;
-  const was = t.innerHTML;
+// A button that asks to be tapped twice before it does something that cannot be taken back. Only one is armed at a time, and
+// where what follows cannot be undone the second tap counts only after `gap` ms, so a double tap by a hurried thumb does not.
+let armed = null;
+function disarm() {
+  const a = armed; if (!a) return; armed = null; clearTimeout(a.timer);
+  if (a.t.isConnected && a.t.classList.contains('sure')) { a.t.classList.remove('sure'); a.t.innerHTML = a.was; }
+}
+function sure(t, html, gap) {
+  if (armed && armed.t === t && t.classList.contains('sure')) { if (Date.now() - armed.at < (gap || 0)) return false; clearTimeout(armed.timer); armed = null; return true; }
+  disarm();
+  armed = { t, was: t.innerHTML, at: Date.now(), timer: setTimeout(disarm, 3600) };
   t.classList.add('sure'); t.innerHTML = html; sfx.tap(); buzz('select');
-  setTimeout(() => { if (t.isConnected && t.classList.contains('sure')) { t.classList.remove('sure'); t.innerHTML = was; } }, 3600);
   return false;
 }
 
@@ -197,79 +203,148 @@ acts.equip = (t, id) => { E.equip(S, id); sfx.tap(); buzz('select'); commit(); }
 acts.setChar = () => { S.program.char = !S.program.char; sfx.tap(); commit(); toast(S.program.char ? `${ic('sword')} Character Mode is on.` : 'Character Mode is off. Your gear is kept.'); };
 
 // ----- settings -----
+// A grouped list in the manner of the phone's own settings, in the app's colours. A row is a tinted tile, a label with at most
+// one line under it, and what follows: a value, a switch or a chevron. One hue to a group, and a lit tile means the thing is on.
+const tile = (icon, cls) => `<i class="stile${cls ? ' ' + cls : ''}">${ic(icon)}</i>`;
+function srow(o) {
+  const tag = o.href ? 'a' : o.act && !o.div ? 'button' : 'div', sw = o.sw != null;
+  const end = sw ? '<i class="sw"><i></i></i>' : o.val != null || o.end ? `<span class="end">${o.val != null ? `<em>${o.val}</em>` : ''}${o.end ? ic(o.end) : ''}</span>` : '';
+  return `<${tag} class="rowbtn${sw ? ' tog' : ''}${o.sw ? ' on' : ''}${tag === 'div' ? ' static' : ''}${o.cls ? ' ' + o.cls : ''}" data-key="sr-${o.key || o.act}"${o.act ? ` data-act="${o.act}"` : ''}${o.href ? ` href="${o.href}" target="_blank" rel="noopener"` : ''}${sw ? ` aria-pressed="${!!o.sw}"` : ''}${o.dis ? ' disabled' : ''}>${o.lead || (o.icon ? tile(o.icon, o.hue) : '')}<span><b>${o.name}</b>${o.sub ? `<small>${o.sub}</small>` : ''}</span>${end}</${tag}>`;
+}
+const grp = (head, rows, foot, cls) => `<section>${head ? `<p class="grp-h">${head}</p>` : ''}<div class="grp${cls ? ' ' + cls : ''}">${rows.filter(Boolean).join('')}</div>${foot ? `<p class="fine">${foot}</p>` : ''}</section>`;
+// Who the player is, as one card: the league's frame around the initial, the class, the day and the level, on the class's painting.
+function pcard(link) {
+  const P = S.program, kl = E.klass(E.ratings(S, 'now')), sx = S.season ? E.seasonXp(S, S.season.id, S.season.joined) : 0;
+  const inner = `${cover(kl.art)}<i class="shade"></i>${avatar(S.name, 'big', E.tier(sx).name.toLowerCase())}<span class="who"><em>${kl.name}</em><b>${esc(S.name)}</b><small>Day ${dayNo(P, Math.min(today(), P.len))}${P.hold ? '' : ' of ' + P.len} · Level ${E.level(S.xp).n}</small></span>`;
+  return link ? `<button class="pcard" data-act="page:profile" data-key="pcard" aria-label="Your profile">${inner}${ic('right')}</button>` : `<div class="pcard" data-key="pcard">${inner}</div>`;
+}
+const whoName = () => (VOICES.find(v => v[0] === voiceWho()) || VOICES[VOICES.length - 1])[1];
 PAGES.settings = () => {
-  const P = S.program, t = today(), set = S.settings, sh = Shell, L = E.level(S.xp), edit = E.canEdit(S), files = !!(sh || filer);
-  const tog = (k, name, sub, on) => `<button class="rowbtn tog${on ? ' on' : ''}" data-act="set:${k}" aria-pressed="${!!on}"><span><b>${name}</b><small>${sub}</small></span><i class="sw"><i></i></i></button>`;
-  const WHY = { new: 'replaced by a new program', hard: 'reset by Hard Mode', restart: 'restarted', done: 'completed' }, before = beforeRestore();
-  const install = !sh ? '' : sh.standalone ? `<div class="rowbtn static">${ic('check')}<span><b>Installed</b><small>You opened this from your home screen.</small></span></div>`
-    : sh.canInstall ? `<button class="rowbtn" data-act="appInstall">${ic('download')}<span><b>Install the app</b><small>Puts Better by Day on your home screen, full screen.</small></span>${ic('right')}</button>`
-    : sh.ios ? `<div class="rowbtn static">${ic('share')}<span><b>Add it to your home screen</b><small>In Safari, tap Share, then “Add to Home Screen”. It opens full screen and keeps its data longer.</small></span></div>`
-    : `<div class="rowbtn static">${ic('download')}<span><b>Install from the browser menu</b><small>Look for “Install app” or “Add to Home screen”.</small></span></div>`;
+  const P = S.program, set = S.settings, sh = Shell, native = !!(sh && sh.native), files = !!(sh || filer), before = beforeRestore(), live = P.tasks.filter(x => !x.end).length;
+  const install = !sh || native ? '' : sh.standalone ? srow({ key: 'inst', icon: 'check', name: 'Installed', sub: 'You opened this from your home screen.' })
+    : sh.canInstall ? srow({ act: 'appInstall', icon: 'download', name: 'Install the app', sub: 'Puts Better by Day on your home screen, full screen.', end: 'right' })
+    : sh.ios ? srow({ key: 'inst', icon: 'share', name: 'Add it to your home screen', sub: 'In Safari, tap Share, then “Add to Home Screen”. It opens full screen and keeps its data longer.' })
+    : srow({ key: 'inst', icon: 'download', name: 'Install from the browser menu', sub: 'Look for “Install app” or “Add to Home screen”.' });
   return `${phead('Settings')}<div class="pbody settings">
-    ${S.sample ? `<button class="banner" data-act="newProgram">${ic('eye')}<span><b>Sample journey.</b> None of this is yours yet.</span><em>Start my own ${ic('right')}</em></button>` : ''}
-    <section>${lab('You')}
-      <label class="fl">Name<input class="field" data-in="sName" maxlength="20" value="${esc(S.name)}" autocomplete="off"></label>
-      <div class="facts"><div><b>${dayNo(P, Math.min(t, P.len))}</b><span>day</span></div><div><b>${L.n}</b><span>level</span></div><div><b>${fmt(S.xp)}</b><span>XP</span></div><div><b>${S.best}</b><span>best streak</span></div></div>
-      <p class="fine">${(P.arc || 1) > 1 ? `Arc ${P.arc}${P.hold ? ', a Hold,' : ''} started` : 'Started'} on ${longDate(P.start)}. ${P.hold ? `It rolls on by itself on ${longDate(E.dateOf(S, P.len))}.` : `Day ${P.len} is ${longDate(E.dateOf(S, P.len))}.`}${E.pausedDays(P) ? ` ${plural(E.pausedDays(P), 'day')} paused in this arc.` : ''} A new day starts at 4:00.</p>
+    ${S.sample ? `<button class="banner" data-act="newProgram" data-key="sample">${ic('eye')}<span><b>Sample journey.</b> None of this is yours yet.</span><em>Start my own ${ic('right')}</em></button>` : ''}
+    ${pcard(true)}
+    ${grp('Program', [
+      srow({ act: 'page:tasks', icon: 'list', name: 'Your tasks', val: live, end: 'right' }),
+      srow({ act: 'set:char', icon: 'sword', name: 'Character Mode', sw: !!P.char }),
+      P.hard ? srow({ act: 'hardWhy', div: 1, icon: 'skull', hue: 'h-danger', name: 'Hard Mode', sub: `${P.pass ? 'Your pass was used on Day ' + P.pass + '. The next miss starts the run over.' : 'Your one pass is unused.'}${P.resets ? ' Resets so far: ' + P.resets + '.' : ''}`, val: 'On', end: 'lock', cls: 'hardrow' })
+        : srow({ act: 'hardWhy', div: 1, icon: 'shield', hue: 'h-off', name: 'Hard Mode', val: 'Off', end: 'lock' }),
+      S.past.length ? srow({ act: 'page:runs', icon: 'flag', name: 'Earlier runs', val: S.past.length, end: 'right' }) : '',
+    ], P.hard ? 'Hard Mode cannot be switched off.' : 'Hard Mode can only be chosen when a program starts.')}
+    ${grp('Sound and feel', [
+      srow({ act: 'set:sound', icon: 'sound', name: 'Sound', sw: !!set.sound }),
+      srow({ act: 'set:haptic', icon: 'hand', name: 'Vibration', sw: !!set.haptic }),
+      srow({ act: 'page:voice', icon: 'mic', name: 'Spoken guidance', val: set.voice ? whoName() : 'Off', end: 'right', cls: set.voice ? 'on' : 'unlit' }),
+    ], 'Sound is the ticks, chimes and the bell. It stays quiet when the phone is on silent.', 'h-pink')}
+    <section>${saveOk ? '' : `<p class="aim bad">${ic('ban')}<span>This browser is not letting the app save (private mode does that). Keep a backup.</span></p>`}
+      <p class="grp-h">Your data</p><div class="grp h-lilac">
+      ${files ? srow({ act: 'backupSave', icon: 'download', name: 'Save a backup file' }) : ''}
+      ${srow({ act: 'backupCopy', icon: 'copy', name: files ? 'Copy the backup as text' : 'Copy a backup' })}
+      ${srow({ act: 'restore', icon: 'upload', name: 'Restore a backup', sub: 'From a file or from the text. Replaces what is on this device.', end: 'right' })}
+      ${before ? srow({ act: 'unrestore', icon: 'undo', name: 'Bring back what was here before the restore', sub: `${esc(before.name)}, Day ${runDay(before, Date.now())}, level ${E.level(before.xp).n}.` }) : ''}
+      </div><p class="fine">There are no accounts. Your progress lives in this ${native ? 'app' : 'browser'} on this device, so a backup is the only copy that survives a lost phone. A backup holds everything except the journal photos.${sh ? '' : ' This is the preview page: take a backup before you clear this browser or move to another one.'}${set.shift ? ' While the Lab’s clock is ahead, a backup holds your progress as it really is.' : ''}</p>
     </section>
-    <section>${lab('Program')}
-      ${tog('char', 'Character Mode', 'A shadow every day and a boss every week.', P.char)}
-      ${P.hard ? `<div class="rowbtn static hardrow">${ic('skull')}<span><b>Hard Mode is on</b><small>${P.pass ? 'Your pass was used on Day ' + P.pass + '. The next miss starts the run over.' : 'Your one pass is unused.'}${P.resets ? ' Resets so far: ' + P.resets + '.' : ''} It cannot be switched off.</small></span></div>` : `<div class="rowbtn static">${ic('shield')}<span><b>Hard Mode is off</b><small>It can only be chosen when a program starts.</small></span></div>`}
-      ${P.tasks.filter(x => !x.end).map(x => `<button class="rowbtn" ${edit ? `data-act="sheet:edit:${x.id}"` : 'disabled'}>${ic(E.H(x).icon || 'spark')}<span><b>${esc(E.title(x, Math.min(t, P.len)))}</b><small>${E.freqText(x)} · ${E.DIFF[x.diff]}${(x.start || 1) > t ? ' · opens on Day ' + x.start : ''}</small></span>${ic(edit ? 'edit' : 'lock')}</button>`).join('')}
-      ${edit ? `<button class="rowbtn" data-act="sheet:add">${ic('plus')}<span><b>Add a task</b><small>From the list, or write your own.</small></span>${ic('right')}</button>` : ''}
-      <button class="key gh big danger" data-act="restartRun">${ic('refresh')}Restart from Day 1</button>
-      <button class="key gh big" data-act="newProgram">${ic('repeat')}Retake the questions</button>
-    </section>
-    ${S.past.length ? `<section>${lab('Earlier runs')}${S.past.slice().reverse().map(x => { const k = S.keeps.find(y => y.id === x.id); return `<${k ? `button class="rowbtn" data-act="keepOpen:${k.id}"` : 'div class="rowbtn static"'}>${ic(k ? 'crown' : 'flag')}<span><b>${(x.arc || 1) > 1 ? `Arc ${x.arc}${x.hold ? ' · Hold' : ''} · ` : ''}${runSpan(x)}</b><small>Reached Day ${Number(x.day) || 1} · ${plural(Number(x.tasks) || 0, 'task')} · best streak ${Number(x.best) || 0}${x.hard ? ' · Hard Mode' : ''} · ${esc(WHY[x.why] || String(x.why))}</small></span>${k ? ic('right') + '</button>' : '</div>'}`; }).join('')}</section>` : ''}
-    <section>${lab('Sound and feel')}
-      ${tog('sound', 'Sound', 'Ticks, chimes and the bell.', set.sound)}
-      ${tog('haptic', 'Vibration', 'A short buzz on the phones that allow it.', set.haptic)}
-      ${tog('voice', 'Spoken guidance', 'The guided sessions read their lines aloud.', set.voice)}
-    </section>
-    <section>${lab('Your data', saveOk ? 'saved on this device' : 'not saved')}
-      ${saveOk ? '' : `<p class="aim bad">${ic('ban')}<span>This browser is not letting the app save (private mode does that). Keep a backup.</span></p>`}
-      ${files ? `<button class="rowbtn" data-act="backupSave">${ic('download')}<span><b>Save a backup file</b><small>Everything except the journal photos.</small></span>${ic('right')}</button>` : ''}
-      <button class="rowbtn" data-act="backupCopy">${ic('copy')}<span><b>${files ? 'Copy the backup as text' : 'Copy a backup'}</b><small>${files ? 'For when a file cannot be saved.' : 'Everything except the journal photos, as text to keep in a note.'}</small></span>${ic('right')}</button>
-      <button class="rowbtn" data-act="restore">${ic('upload')}<span><b>Restore a backup</b><small>From a file or from the text. Replaces what is on this device.</small></span>${ic('right')}</button>
-      ${before ? `<button class="rowbtn" data-act="unrestore">${ic('undo')}<span><b>Bring back what was here before the restore</b><small>${esc(before.name)}, Day ${runDay(before, Date.now())}, level ${E.level(before.xp).n}.</small></span>${ic('right')}</button>` : ''}
-      <p class="fine">There are no accounts. Your progress lives in this ${sh && sh.native ? 'app' : 'browser'} on this device, so a backup is the only copy that survives a lost phone.${sh ? '' : ' This is the preview page: take a backup before you clear this browser or move to another one.'}${set.shift ? ' While the Lab’s clock is ahead, a backup holds your progress as it really is.' : ''}</p>
-    </section>
-    ${sh && sh.native ? `<section>${lab('App', 'version ' + sh.version)}
-      <div class="rowbtn static">${ic('check')}<span><b>Installed app</b><small>Everything is inside the app, so it works without a connection. New versions arrive as app updates.</small></span></div>
-    </section>` : sh ? `<section>${lab('App', 'version ' + sh.version)}
-      <div class="rowbtn static">${ic('wifi')}<span><b>${sh.offline ? 'Works offline' : 'Not kept offline yet'}</b><small>${sh.offline ? 'A copy of the app is kept on this device.' : 'The offline copy is made after the first full load.'}</small></span></div>
-      ${install}
-      ${sh.updateReady ? `<button class="rowbtn hot" data-act="appUpdate">${ic('bolt')}<span><b>A new version is ready</b><small>Tap to switch to it.</small></span>${ic('right')}</button>` : `<button class="rowbtn" data-act="appCheck">${ic('refresh')}<span><b>Check for a new version</b><small>${sh.built ? 'This one is from ' + sh.built + '.' : 'Usually it updates by itself.'}</small></span>${ic('right')}</button>`}
-    </section>` : ''}
-    <section>${lab('Lab', 'for trying things out')}
-      <button class="rowbtn" data-act="lab:1">${ic('hourglass')}<span><b>Skip to tomorrow</b><small>Moves the app’s clock one day ahead, to see what tomorrow asks. What is not done today counts as missed.</small></span>${ic('right')}</button>
-      ${set.shift ? `<button class="rowbtn hot" data-act="lab:0">${ic('undo')}<span><b>Back to real time</b><small>The clock is ${plural(Math.round(set.shift / E.DAY), 'day')} ahead. Going back undoes everything since the first skip.</small></span>${ic('right')}</button>` : ''}
-    </section>
-    <section>${lab('Start over')}
-      <button class="key gh big danger" data-act="wipe">${ic('trash')}Erase everything</button>
-    </section>
-    <section>${lab('About')}
-      <button class="rowbtn" data-act="page:privacy">${ic('lock')}<span><b>Privacy</b><small>Nothing you enter leaves this device.</small></span>${ic('right')}</button>
-      <button class="rowbtn" data-act="page:credits">${ic('feather')}<span><b>Credits and licences</b><small>Where the pictures, words and fonts come from.</small></span>${ic('right')}</button>
-      <a class="rowbtn" href="${D.LEGAL.supportUrl}" target="_blank" rel="noopener">${ic('heart')}<span><b>Help and contact</b><small>Opens the support page in your browser.</small></span>${ic('right')}</a>
-    </section>
-    <p class="fine center">Better by Day. The pictures and words were made for this app; the quotes are from public-domain books.<br>Not medical advice. Check with a doctor before a new exercise plan.</p>
+    ${sh && !native ? grp('App', [
+      srow({ key: 'offl', icon: 'wifi', name: sh.offline ? 'Works offline' : 'Not kept offline yet', sub: sh.offline ? 'A copy of the app is kept on this device.' : 'The offline copy is made after the first full load.' }),
+      install,
+      sh.updateReady ? srow({ act: 'appUpdate', icon: 'bolt', name: 'A new version is ready', sub: 'Tap to switch to it.', end: 'right', cls: 'hot' })
+        : srow({ act: 'appCheck', icon: 'refresh', name: 'Check for a new version', sub: sh.built ? 'This one is from ' + sh.built + '.' : 'Usually it updates by itself.' }),
+    ], '', 'h-plain') : ''}
+    ${grp('Lab', [
+      srow({ act: 'lab:1', icon: 'hourglass', name: 'Skip to tomorrow', sub: 'Moves the app’s clock one day ahead. What is not done today counts as missed.' }),
+      set.shift ? srow({ act: 'lab:0', icon: 'undo', name: 'Back to real time', sub: `The clock is ${plural(Math.round(set.shift / E.DAY), 'day')} ahead. Going back undoes everything since the first skip.`, cls: 'hot' }) : '',
+    ], '', 'h-plain')}
+    ${grp('About', [
+      srow({ act: 'page:privacy', icon: 'lock', name: 'Privacy', end: 'right' }),
+      srow({ act: 'page:credits', icon: 'feather', name: 'Credits and licences', end: 'right' }),
+      srow({ href: D.LEGAL.supportUrl, key: 'help', icon: 'heart', name: 'Help and contact', end: 'out' }),
+    ], native ? 'Installed app. Everything is inside it, so it works without a connection. New versions arrive as app updates.' : '', 'h-plain')}
+    ${grp('Start over', [
+      srow({ act: 'newProgram', name: 'Retake the questions', sub: 'A new program from your answers. This run moves to Earlier runs.' }),
+      srow({ act: 'restartRun', name: 'Restart from Day 1', sub: 'The same program again. Your XP, level and achievements stay.', cls: 'red' }),
+      srow({ act: 'wipe', name: 'Erase everything', sub: 'Removes the journey, the journal and its photos from this device.', cls: 'red' }),
+    ], '', 'danger')}
+    <footer class="foot">${logo()}<b>Better by Day</b>${sh ? `<small>version ${sh.version}</small>` : ''}
+      <p class="fine center">The pictures and words were made for this app; the quotes are from public-domain books.<br>Not medical advice. Check with a doctor before a new exercise plan.</p></footer>
   </div>`;
 };
+// Hard Mode cannot be changed here, and a row that looks like the others has to say so when it is touched.
+acts.hardWhy = t => {
+  buzz('select');
+  const lock = t.querySelector('.end .ic'), foot = t.closest('section').querySelector('.fine');
+  if (lock && lock.animate && !calm.matches) lock.animate([{ transform: 'translateX(0)' }, { transform: 'translateX(-2px)' }, { transform: 'translateX(2px)' }, { transform: 'translateX(-2px)' }, { transform: 'translateX(0)' }], { duration: 240 });
+  if (foot && foot.animate) foot.animate([{ color: 'var(--ink)' }, { color: 'var(--dim)' }], { duration: 900, easing: 'ease-out' });
+};
+const factRow = (key, name, val) => `<div class="rowbtn static fact" data-key="pf-${key}"><span><b>${name}</b></span><span class="end"><em>${val}</em></span></div>`;
+PAGES.profile = () => {
+  const P = S.program, L = E.level(S.xp), paused = E.pausedDays(P);
+  return `${phead('Profile')}<div class="pbody settings">
+    ${pcard(false)}
+    <section><div class="grp"><label class="rowbtn namerow" data-key="pf-name"><span><b>Name</b></span><input class="namein" data-in="sName" maxlength="20" value="${esc(S.name)}" autocomplete="off" autocapitalize="words" autocorrect="off" spellcheck="false" enterkeyhint="done" data-enter="nameDone" aria-label="Name"></label></div>
+      <p class="fine">The name on your card, in the league table and on a friend code.</p></section>
+    ${grp('This run', [
+      factRow('start', (P.arc || 1) > 1 ? `Arc ${P.arc}${P.hold ? ', a Hold,' : ''} started` : 'Started', longDate(P.start)),
+      factRow('end', P.hold ? 'Rolls on by itself' : 'Day ' + P.len, longDate(E.dateOf(S, P.len))),
+      paused ? factRow('paused', 'Paused in this arc', plural(paused, 'day')) : '',
+      factRow('four', 'A new day starts', '4:00'),
+    ])}
+    ${grp('So far', [
+      factRow('lvl', 'Level', L.n),
+      factRow('xp', 'XP', fmt(S.xp)),
+      factRow('best', 'Best streak', plural(S.best, 'day')),
+      srow({ act: 'page:rating', key: 'pf-rating', name: 'Your rating', end: 'right', cls: 'fact' }),
+    ])}
+  </div>`;
+};
+acts.nameDone = t => t.blur();
+PAGES.tasks = () => {
+  const P = S.program, t = today(), edit = E.canEdit(S);
+  return `${phead('Your tasks')}<div class="pbody settings">
+    ${grp('', [
+      ...P.tasks.filter(x => !x.end).map(x => srow({ act: edit ? `sheet:edit:${x.id}` : '', key: 'tk-' + x.id, lead: `<i class="stile lg" style="--hue:${STAT_HUE[(STAT[topStat(E.H(x).stat)] || STAT.dis).hue]}">${cover(taskArt(x))}</i>`, name: esc(E.title(x, Math.min(t, P.len))), sub: `${E.freqText(x)} · ${E.DIFF[x.diff]}${(x.start || 1) > t ? ' · opens on Day ' + x.start : ''}`, end: edit ? 'edit' : 'lock', cls: edit ? 'two' : 'two locked' })),
+      edit ? srow({ act: 'sheet:add', lead: `<i class="stile lg plus">${ic('plus')}</i>`, name: 'Add a task', sub: 'From the list, or write your own.', cls: 'two add' }) : '',
+    ], edit ? 'A change counts from today. The days already played stay as they were.' : P.hard ? 'In Hard Mode the tasks are fixed for the whole run.' : '')}
+  </div>`;
+};
+PAGES.runs = () => {
+  const WHY = { new: 'replaced by a new program', hard: 'reset by Hard Mode', restart: 'restarted', done: 'completed' };
+  return `${phead('Earlier runs')}<div class="pbody settings">
+    ${S.past.length ? grp('', S.past.slice().reverse().map((x, i) => { const k = S.keeps.find(y => y.id === x.id); return srow({ act: k ? 'keepOpen:' + k.id : '', key: 'run-' + i, icon: k ? 'crown' : 'flag', hue: k ? '' : 'h-off', name: `${(x.arc || 1) > 1 ? `Arc ${x.arc}${x.hold ? ' · Hold' : ''} · ` : ''}${runSpan(x)}`, sub: `Reached Day ${Number(x.day) || 1} · ${plural(Number(x.tasks) || 0, 'task')} · best streak ${Number(x.best) || 0}${x.hard ? ' · Hard Mode' : ''} · ${esc(WHY[x.why] || String(x.why))}`, end: k ? 'right' : '', cls: 'two' }); }), 'A run that reached its last day keeps a keepsake you can open.') : empty('flag', 'No earlier runs', 'A run you restart or replace is kept here.')}
+  </div>`;
+};
+// The voice of the guided sessions: on or off, then who speaks. The row picks; the round button plays a sample.
+PAGES.voice = () => {
+  const on = !!S.settings.voice, who = voiceWho(), list = CLIPS ? VOICES : VOICES.filter(v => v[0] === 'device');
+  return `${phead('Spoken guidance')}<div class="pbody settings">
+    ${grp('', [srow({ act: 'set:voice', icon: 'mic', name: 'Spoken guidance', sw: on })], speech || CLIPS ? 'A voice reads each line of a guided session. The lines are shown as well.' : 'This browser has no voice, so the lines are shown instead.', 'h-pink')}
+    <section class="${on ? '' : 'dimmed'}"><p class="grp-h">Voice</p><div class="grp h-pink" role="radiogroup">
+      ${list.map(v => `<div class="rowbtn vrow two${who === v[0] ? ' picked' : ''}" data-key="v-${v[0]}"><button class="vplay${ui.preview === v[0] ? ' playing' : ''}" data-act="voicePlay:${v[0]}" data-key="vp-${v[0]}" style="--dur:${(CLIPS && CLIPS[v[0] + '-hello']) || 3}s" aria-label="Play ${v[1]}’s sample"${on ? '' : ' disabled'}><svg class="vring" viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="18.250"/></svg>${ic('play')}<i class="stopsq"></i></button><button class="vpick" data-act="voicePick:${v[0]}" role="radio" aria-checked="${who === v[0]}"${on ? '' : ' disabled'}><span><b>${v[1]}</b><small>${v[2]}</small></span></button><span class="end">${ic('check')}</span></div>`).join('')}
+    </div><p class="fine">${CLIPS ? 'Maren and Edmund are voices made for this app. They play even when the phone is on silent, and other audio pauses while a session runs.' : 'The voice comes from this device.'}</p></section>
+  </div>`;
+};
+acts.voicePick = (t, id) => { if (voiceWho() === id) return; S.settings.voiceWho = id; buzz('select'); commit(); };
+acts.voicePlay = (t, id) => { if (ui.preview === id) previewStop(); else previewPlay(id); };
 // The small print, from the same text the site's pages are written from (D.LEGAL).
 const legalBody = list => list.map(([h, ps]) => `<section class="legal"><h2>${h}</h2>${ps.map(t => `<p>${t}</p>`).join('')}</section>`).join('');
 PAGES.privacy = () => `${phead('Privacy')}<div class="pbody"><p class="sub">Last updated ${D.LEGAL.updated}.</p>${legalBody(D.LEGAL.privacy)}
   <section class="legal"><h2>Contact</h2><p>Questions about this policy go through <a href="${D.LEGAL.supportUrl}" target="_blank" rel="noopener">the support page</a>.</p><p class="fine">The same policy is published at ${D.LEGAL.privacyUrl.replace('https://', '')}</p></section></div>`;
 PAGES.credits = () => `${phead('Credits')}<div class="pbody">${legalBody(D.LEGAL.credits)}</div>`;
-ins.sName = t => { S.name = t.value.slice(0, 20).trim() || 'Player'; save(); };
+ins.sName = t => { S.name = t.value.slice(0, 20).trim() || 'Player'; save(); render(); };   // the card above the field shows the name as it is typed
+// Every switch answers the thumb, both ways: a soft tap and a touch. Sound and vibration introduce themselves when they come on.
 acts.set = (t, k) => {
-  if (k === 'char') { acts.setChar(); return; }
-  S.settings[k] = !S.settings[k]; commit();
-  if (k === 'sound' && S.settings.sound) sfx.done();
-  if (k === 'haptic' && S.settings.haptic) buzz('tick');
+  if (k === 'char') { S.program.char = !S.program.char; sfx.tap(); buzz('select'); commit(); return; }
+  S.settings[k] = !S.settings[k];
+  if (k === 'voice' && !S.settings.voice) previewStop();
+  commit();
+  if (k === 'sound' && S.settings.sound) sfx.done(); else sfx.tap();
+  buzz(k === 'haptic' && S.settings.haptic ? 'tick' : 'select');
 };
 acts.restartRun = t => {
-  if (!sure(t, ic('refresh') + 'Tap again: back to Day 1')) return;
+  if (!sure(t, '<span><b>Tap again: back to Day 1</b></span>', 500)) return;
   E.restart(S, now()); ui.pages = []; ui.day = 0; ui.tab = 'home'; ui.seen = 0; commit(); sfx.clear();
   toast(`${ic('flag')} Day 1 again. Your XP, level and achievements stay.`, 'good', 3600);
 };
@@ -293,13 +368,14 @@ SHEETS.bktext = p => `<div class="sh-body bk">
 acts.bkSelect = () => { const f = $('#bk-out'); if (!f) return; f.focus(); f.select(); try { f.setSelectionRange(0, f.value.length); } catch (e) {} };
 acts.lab = (t, k) => {
   if (k === '0') { const was = labSave.take(); if (was) { was.settings.shift = 0; S = was; } else S.settings.shift = 0; ui.pages = ui.pages.filter(p => p.id === 'settings'); }
-  else { if (!S.sample && !sure(t, `${ic('hourglass')}<span><b>Tap again to skip a day</b><small>Unfinished tasks will count as missed. Going back undoes it.</small></span>`)) return; if (!S.settings.shift) labSave.keep(); S.settings.shift = (S.settings.shift || 0) + E.DAY; }
+  else { if (!S.sample && !sure(t, `${tile('hourglass')}<span><b>Tap again to skip a day</b><small>Unfinished tasks will count as missed. Going back undoes it.</small></span>`)) return; if (!S.settings.shift) labSave.keep(); S.settings.shift = (S.settings.shift || 0) + E.DAY; }
   const ev = E.settle(S, now()); ui.day = 0; ui.seen = E.today(S, now()); commit(); sfx.step();
   toast(k === '0' ? `${ic('clock')} Back to real time. Everything is as it was before the skip.` : `${ic('hourglass')} It is now ${dateText(E.dayKey(now()))}.`, '', 2600);
   afterSettle(ev);
 };
 acts.wipe = async t => {
-  if (!sure(t, ic('trash') + 'Tap again to erase everything')) return;
+  if (!sure(t, '<span><b>Tap again to erase everything</b></span>', 500)) return;
+  buzz('penalty');
   try { localStorage.removeItem(KEY); localStorage.removeItem(BEFORE); } catch (e) {}
   labSave.drop();
   await photos.wipe();

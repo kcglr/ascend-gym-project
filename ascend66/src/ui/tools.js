@@ -73,25 +73,85 @@ acts.foStop = () => {
 };
 
 // ----- guided sessions -----
-function speak(text) {
-  if (!speech || !S.settings.voice) return;
-  try { const u = new SpeechSynthesisUtterance(text); u.rate = .86; u.pitch = .92; u.volume = .9; u.lang = 'en-US'; speechSynthesis.cancel(); speechSynthesis.speak(u); } catch (e) {}
+// Who speaks. The iPhone app carries two recorded voices (voice/, their source is in store/README.md): a clip is named for the
+// voice and the line, 'f-box-0'. Anywhere else, and whenever a clip will not play, the device's own voice reads the line.
+const VOICES = [['f', 'Maren', 'Warm and low'], ['m', 'Edmund', 'Calm and British'], ['device', 'Phone’s own voice', 'The voice set on this device']];
+const CLIPS = (Shell && Shell.voices) || null;
+const voiceWho = () => (CLIPS && S.settings.voiceWho !== 'device' ? S.settings.voiceWho : 'device');
+// How the app shares the phone's sound. At rest it is "ambient": its ticks mix with the player's music and obey the silent
+// switch. While a recorded voice speaks (a session, a sample) it is "playback", so a guided session is heard on silent too.
+const asess = navigator.audioSession || null;
+function sessType(type) { try { if (asess && asess.type !== type) asess.type = type; } catch (e) {} }
+sessType('ambient');
+function speak(text, done) {
+  if (!speech) { if (done) done(); return; }
+  try { const u = new SpeechSynthesisUtterance(text); u.rate = .86; u.pitch = .92; u.volume = .9; u.lang = 'en-US'; if (done) u.onend = u.onerror = done; speechSynthesis.cancel(); speechSynthesis.speak(u); } catch (e) { if (done) done(); }
 }
+// One audio element plays every clip. A clip that is refused, fails to load or has not started after a second and a half
+// counts as failed, and `fail` is told once; a clip cut off by the next one does not.
+let vEl = null, vFails = 0, vWait = 0;
+const vBusy = () => !!vEl && !vEl.paused && !vEl.ended;
+function playClip(clip, fail, done) {
+  clearTimeout(vWait);
+  let over = false;
+  const bad = () => { if (over) return; over = true; clearTimeout(vWait); try { vEl.pause(); } catch (e) {} if (fail) fail(); };
+  try {
+    if (!vEl) { vEl = new Audio(); vEl.preload = 'auto'; }
+    vEl.onended = () => { if (!over) { over = true; clearTimeout(vWait); if (done) done(); } };
+    vEl.onerror = bad;
+    vEl.src = 'voice/' + clip + '.mp3';
+    const p = vEl.play();
+    if (p && p.catch) p.catch(e => { if (!e || e.name !== 'AbortError') bad(); });
+    vWait = setTimeout(() => { if (!over && vEl.currentTime === 0) bad(); }, 1500);
+  } catch (e) { bad(); }
+}
+function voiceStop() {
+  clearTimeout(vWait);
+  if (vEl) { vEl.onended = vEl.onerror = null; try { vEl.pause(); } catch (e) {} }
+  try { if (speech) speechSynthesis.cancel(); } catch (e) {}
+}
+// A line of a session, in the chosen voice. After two clips have failed in one session the device's voice takes over, so a
+// session is never silent and never spoken twice. A cue word has no text: the device's voice starts too late to count a breath.
+function say(id, text) {
+  if (!S.settings.voice) return;
+  const who = voiceWho(), clip = who + '-' + id;
+  if (who === 'device' || !CLIPS[clip] || vFails >= 2) { if (text) speak(text); return; }
+  playClip(clip, () => { vFails++; if (text) speak(text); });
+}
+// A sample on the Voice page. One at a time; it stops when the page is left (afterDraw) or the app goes to the background.
+function previewPlay(id) {
+  previewStop();
+  const end = () => { if (ui.preview !== id) return; ui.preview = ''; if (!tl.calm) sessType('ambient'); render(); };
+  ui.preview = id; render();
+  if (id === 'device' || !CLIPS || !CLIPS[id + '-hello']) { if (speech) speak('This is your phone’s own voice.', end); else { end(); toast(`${ic('ban')} This device has no voice of its own.`, 'bad'); } return; }
+  sessType('playback');
+  playClip(id + '-hello', () => { end(); toast(`${ic('ban')} That sample could not be played.`, 'bad'); }, end);
+}
+function previewStop() { if (!ui.preview) return; ui.preview = ''; voiceStop(); if (!tl.calm) sessType('ambient'); }
+function afterDraw() { const top = ui.pages[ui.pages.length - 1]; if (ui.preview && (!top || top.id !== 'voice' || top.out)) { previewStop(); render(); } }
+document.addEventListener('visibilitychange', () => {
+  if (!document.hidden) return;
+  if (ui.preview) { previewStop(); render(); }
+});
+
+// Where a session is in its breath. In its last stretch a session may let the count go (`free`, in minutes): the orb then
+// breathes five in and five out, and nothing is counted, sounded or said in time with it.
 function calmPhase(c, s) {
-  const br = s.breath, cyc = br.reduce((a, b) => a + b, 0), pos = ((Date.now() - c.t0) / 1000) % cyc;
+  const free = s.free != null && Date.now() - c.t0 >= s.free * 60000, br = free ? [5, 0, 5, 0] : s.breath;
+  const cyc = br.reduce((a, b) => a + b, 0), pos = ((Date.now() - c.t0) / 1000) % cyc;
   let acc = 0;
-  for (let i = 0; i < 4; i++) { if (!br[i]) continue; if (pos < acc + br[i]) return { i, name: ['Breathe in', 'Hold', 'Breathe out', 'Hold'][i], left: Math.ceil(acc + br[i] - pos), dur: br[i] }; acc += br[i]; }
-  return { i: 0, name: 'Breathe in', left: br[0], dur: br[0] };
+  for (let i = 0; i < 4; i++) { if (!br[i]) continue; if (pos < acc + br[i]) return { i, free, name: free ? 'Your own pace' : ['Breathe in', 'Hold', 'Breathe out', 'Hold'][i], left: Math.ceil(acc + br[i] - pos), dur: br[i] }; acc += br[i]; }
+  return { i: 0, free, name: free ? 'Your own pace' : 'Breathe in', left: br[0], dur: br[0] };
 }
 PAGES.calm = () => {
   const c = tl.calm;
   if (!c) return `${phead('Guided sessions')}<div class="pbody tool">${thero('meditate', 'Breathe on purpose', 'Stillness')}
     ${feedsLine('calm')}
     ${D.CALM.map(s => `<button class="rowbtn" data-act="caStart:${s.id}">${ic('lotus')}<span><b>${s.name} <i>${s.min} min</i></b><small>${s.line}</small></span>${ic('play')}</button>`).join('')}
-    <button class="rowbtn tog${S.settings.voice ? ' on' : ''}" data-act="set:voice" aria-pressed="${!!S.settings.voice}"><span><b>Spoken guidance</b><small>${speech ? 'Reads each line aloud. The lines are shown as well.' : 'This browser has no voice, so the lines are shown instead.'}</small></span><i class="sw"><i></i></i></button></div>`;
+    <button class="rowbtn" data-act="page:voice" data-key="ca-voice">${ic('mic')}<span><b>Spoken guidance</b><small>${S.settings.voice ? (speech || CLIPS ? `${whoName()} reads each line aloud. The lines are shown as well.` : 'This browser has no voice, so the lines are shown instead.') : 'Off. The lines are shown on the screen.'}</small></span>${ic('right')}</button></div>`;
   const s = D.CALM.find(x => x.id === c.id), ph = calmPhase(c, s);
   return `${phead(s.name)}<div class="pbody tool run calmrun">
-    <div class="orbwrap" data-keep><i class="orb" id="ca-orb"></i><b id="ca-n">${ph.left}</b></div>
+    <div class="orbwrap" data-keep><i class="orb" id="ca-orb"></i><b id="ca-n">${ph.free ? '' : ph.left}</b></div>
     <h2 class="phase" id="ca-ph">${ph.name}</h2>
     <p class="said" id="ca-say">${esc(c.line || '')}</p>
     <p class="mono center" id="ca-left">${mmss((c.end - Date.now()) / 1000)}</p>
@@ -99,29 +159,54 @@ PAGES.calm = () => {
 };
 acts.caStart = (t, id) => {
   const s = D.CALM.find(x => x.id === id); if (!s) return;
-  tl.calm = { id, min: s.min, t0: Date.now(), end: Date.now() + s.min * 60000, ph: -1, said: -1, line: '' };
+  previewStop();
+  tl.calm = { id, min: s.min, t0: Date.now(), end: Date.now() + s.min * 60000, ph: -1, said: -1, line: '', due: null, fin: false, held: 0 };
+  vFails = 0;
+  // With a recorded voice the session is heard on silent, and its first clip is fetched inside this tap so it starts on time.
+  if (S.settings.voice && s.say.length && voiceWho() !== 'device') {
+    sessType('playback');
+    try { if (!vEl) { vEl = new Audio(); vEl.preload = 'auto'; } vEl.onended = vEl.onerror = null; vEl.src = 'voice/' + voiceWho() + '-' + id + '-0.mp3'; vEl.load(); } catch (e) {}
+  }
+  wake(true);                                                               // closed eyes must not let the phone lock mid-session
   sfx.bell(); buzz('select'); render(); calmTick(tl.calm);
 };
+const CUE = ['cue-in', 'cue-hold', 'cue-out', 'cue-hold'];
 function calmTick(c) {
-  const s = D.CALM.find(x => x.id === c.id), left = c.end - Date.now();
+  if (c.held) return;
+  const s = D.CALM.find(x => x.id === c.id), left = c.end - Date.now(), el = Date.now() - c.t0;
   if (left <= 0) { calmDone(c.min, true); return; }
-  const ph = calmPhase(c, s), orb = $('#ca-orb');
-  if (ph.i !== c.ph) {
-    c.ph = ph.i;
-    if (ph.i === 0) tone(262, 0, 1.1, 'sine', .022); else if (ph.i === 2) tone(196, 0, 1.3, 'sine', .018);
+  const ph = calmPhase(c, s), orb = $('#ca-orb'), key = (ph.free ? 'f' : '') + ph.i;
+  if (key !== c.ph) {
+    c.ph = key;
+    if (!ph.free) {
+      if (ph.i === 0) tone(262, 0, 1.1, 'sine', .022); else if (ph.i === 2) tone(196, 0, 1.3, 'sine', .018);
+      // The first three rounds are counted aloud, for closed eyes. A cue never talks over a line, and waits for the first one.
+      if (s.say.length && el > 2000 && el < 3000 * s.breath.reduce((a, b) => a + b, 0) && !c.due && !vBusy()) say(CUE[ph.i], '');
+    }
   }
-  if (orb && orb.dataset.ph !== String(ph.i)) {
-    orb.dataset.ph = String(ph.i);
+  if (orb && orb.dataset.ph !== key) {
+    orb.dataset.ph = key;
     orb.style.transitionDuration = (calm.matches ? 0 : ph.dur) + 's';
     if (ph.i === 0) orb.style.transform = 'scale(1)'; else if (ph.i === 2) orb.style.transform = 'scale(.5)';
   }
-  setText('#ca-ph', ph.name); setText('#ca-n', String(ph.left)); setText('#ca-left', mmss(left / 1000));
-  const m = Math.floor((Date.now() - c.t0) / 60000), say = s.say.filter(x => x[0] <= m).pop();
-  if (say && say[0] !== c.said) { c.said = say[0]; c.line = say[1]; setText('#ca-say', say[1]); speak(say[1]); }
+  setText('#ca-ph', ph.name); setText('#ca-n', ph.free ? '' : String(ph.left)); setText('#ca-left', mmss(left / 1000));
+  // A line is shown at its minute. The first is spoken a moment after the opening bell; the closing one in the last ten seconds.
+  const m = Math.floor(el / 60000), line = s.say.filter(x => x[0] <= m).pop();
+  if (line && line[0] !== c.said) { c.said = line[0]; c.line = line[1]; setText('#ca-say', line[1]); c.due = { id: c.id + '-' + line[0], text: line[1], at: Date.now() + (line[0] ? 0 : 1400) }; }
+  if (s.end && !c.fin && left <= 10000) { c.fin = true; c.line = s.end; setText('#ca-say', s.end); c.due = { id: c.id + '-end', text: s.end, at: 0 }; }
+  if (c.due && Date.now() >= c.due.at) { const d = c.due; c.due = null; say(d.id, d.text); }
 }
+// Leaving the app (a call, the home screen) holds the session: its clock stops and the voice is cut. It goes on from the same
+// breath when the player is back, instead of running out behind their back and logging minutes nobody breathed.
+document.addEventListener('visibilitychange', () => {
+  const c = tl.calm; if (!c) return;
+  if (document.hidden) { if (!c.held) { c.held = Date.now(); c.due = null; voiceStop(); } }
+  else if (c.held) { const d = Date.now() - c.held; c.t0 += d; c.end += d; c.held = 0; wake(true); calmTick(c); }
+});
+function calmEnd() { voiceStop(); wake(false); setTimeout(() => { if (!tl.calm && !ui.preview) sessType('ambient'); }, 3600); }   // the end bell rings out first
 function calmDone(min, full) {
   const c = tl.calm; tl.calm = null;
-  try { if (speech) speechSynthesis.cancel(); } catch (e) {}
+  calmEnd();
   const ev = E.logCalm(S, c.id, min, now()); commit();
   if (full) { sfx.bell(); buzz('success'); showModal('tdone', { icon: 'lotus', pill: 'Session finished', title: D.CALM.find(x => x.id === c.id).name, text: `${min} quiet minutes. Notice how the next thing you do feels a little slower.` }); }
   else toast(`${ic('lotus')} Logged ${plural(min, 'minute')}.`, 'good', 2800);
@@ -130,7 +215,7 @@ function calmDone(min, full) {
 acts.caStop = () => {
   const c = tl.calm; if (!c) return;
   const ran = Math.floor((Date.now() - c.t0) / 60000);
-  if (ran >= 2) calmDone(ran, false); else { tl.calm = null; try { if (speech) speechSynthesis.cancel(); } catch (e) {} sfx.undo(); render(); toast('Ended. Under two minutes is not logged.'); }
+  if (ran >= 2) calmDone(ran, false); else { tl.calm = null; calmEnd(); sfx.undo(); render(); toast('Ended. Under two minutes is not logged.'); }
 };
 
 // ----- phone down -----

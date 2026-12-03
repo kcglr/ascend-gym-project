@@ -117,21 +117,45 @@ if (site.length) throw new Error('site problems:\n  ' + Array.from(new Set(site)
 // The page for the iPhone and Android app: one document with the pictures and fonts beside it, and native.js as
 // its shell. It has no manifest, icons, launch pictures or service worker; the native project brings its own.
 const inApp = files.filter(f => /^assets\/|^fonts\//.test(f.to));
+// The two recorded voices of the guided sessions (voice/; how they were made is in voice/voices.json). Only the native app
+// carries them: anywhere else the device's own voice reads the lines. A line that was reworded after it was recorded stops
+// the build here, so a voice never says something the screen does not show.
+const voiceBook = JSON.parse(read('voice/voices.json')), voiceFiles = list('voice', '.mp3').map(f => ({ to: 'voice/' + f, bytes: fs.readFileSync(here('voice', f)) }));
+{
+  const lost = [], want = {};
+  for (const [g, v] of Object.entries(voiceBook.voices)) {
+    if (!app.includes("['" + g + "', '" + v.name + "'")) lost.push('the Voice page does not offer ' + v.name + ' (' + g + ')');
+    for (const s of D.CALM) { if (!s.say.length) continue; for (const [min, text] of s.say) want[g + '-' + s.id + '-' + min] = text; if (s.end) want[g + '-' + s.id + '-end'] = s.end; }
+    for (const k of ['cue-in', 'cue-hold', 'cue-out', 'hello']) want[g + '-' + k] = null;
+  }
+  const size = new Map(voiceFiles.map(f => [f.to.slice(6, -4), f.bytes.length]));
+  for (const id of Object.keys(want)) {
+    const c = voiceBook.clips[id];
+    if (!c) { lost.push('voice/voices.json has no clip ' + id); continue; }
+    if (want[id] != null && c.text !== want[id]) lost.push(id + ' was recorded as "' + c.text + '", but the session now says "' + want[id] + '"');
+    if (size.get(id) !== c.bytes) lost.push('voice/' + id + '.mp3 is ' + (size.has(id) ? 'not the file voice/voices.json describes' : 'missing'));
+  }
+  for (const id of Object.keys(voiceBook.clips)) if (!(id in want)) lost.push('voice/voices.json lists ' + id + ', which no session says');
+  for (const id of size.keys()) if (!voiceBook.clips[id]) lost.push('voice/' + id + '.mp3 is not in voice/voices.json');
+  if (lost.length) throw new Error('voice problems:\n  ' + lost.join('\n  '));
+}
+const voiceTable = JSON.stringify(Object.fromEntries(Object.entries(voiceBook.clips).map(([id, c]) => [id, c.s])));   // each clip and its length in seconds
 const appDraft = fillIn('src/native.html', read('src/native.html'), {
   '/*FONTS*/': read('fonts/fonts.css').trimEnd(), '/*CSS*/': css, '<!--BODY-->': body, '/*SHELL*/': read('src/native.js').trimEnd(), '/*APP*/': app,
 });
 const appPrint = crypto.createHash('sha256').update(appDraft).update(day);
-for (const f of inApp) appPrint.update(f.to + '\0').update(f.bytes);
+for (const f of inApp.concat(voiceFiles)) appPrint.update(f.to + '\0').update(f.bytes);
+appPrint.update(voiceTable);
 const appVersion = appPrint.digest('hex').slice(0, 10);
-const appFilled = fillIn('src/native.js', appDraft, { '/*VERSION*/': appVersion, '/*BUILT*/': day });
+const appFilled = fillIn('src/native.js', appDraft, { '/*VERSION*/': appVersion, '/*BUILT*/': day, '/*VOICES*/': voiceTable });
 // The page's security policy. Only the page's own two scripts may run, named by a hash of their text, so a script
 // that got into the page some other way (a backup with code in it, say) does not. Nothing may be fetched from
 // anywhere: the app carries everything. Pictures and fonts come from the app's own folder ('self', and capacitor:,
-// the iPhone app's own address), photos the player adds come as data: and blob: pictures. Styles stay inline, as
-// the page sets them on elements. The hashes are of the finished scripts, so this is the last thing filled in.
+// the iPhone app's own address), photos the player adds come as data: and blob: pictures. The recorded voices are
+// sound files in the app's own folder (media-src). Styles stay inline, as the page sets them on elements. The hashes are of the finished scripts, so this is the last thing filled in.
 const appScripts = Array.from(appFilled.matchAll(/<script>([\s\S]*?)<\/script>/g), m => m[1]);
 const appPolicy = ["default-src 'none'", 'script-src ' + appScripts.map(t => "'sha256-" + crypto.createHash('sha256').update(t).digest('base64') + "'").join(' '),
-  "style-src 'unsafe-inline'", "img-src 'self' capacitor: data: blob:", "font-src 'self' capacitor:", "connect-src 'none'", "media-src 'none'",
+  "style-src 'unsafe-inline'", "img-src 'self' capacitor: data: blob:", "font-src 'self' capacitor:", "connect-src 'none'", "media-src 'self' capacitor:",
   "object-src 'none'", "base-uri 'none'", "form-action 'none'"].join('; ');
 if (appFilled.split('/*CSP*/').length !== 2 || appFilled.indexOf('/*CSP*/') > appFilled.indexOf('<script')) throw new Error('native app problems:\n  the page needs one /*CSP*/ in its head, before its scripts');
 const appPage = appFilled.replace('/*CSP*/', () => appPolicy);
@@ -151,7 +175,7 @@ const write = (to, data) => { fs.mkdirSync(path.dirname(top('dist', to)), { recu
 for (const d of ['site/66', 'artifact66', 'native66']) fs.rmSync(top('dist', d), { recursive: true, force: true });
 write('artifact66/index.html', artifact);
 write('native66/index.html', appPage);
-for (const f of inApp) write('native66/' + f.to, f.bytes);
+for (const f of inApp.concat(voiceFiles)) write('native66/' + f.to, f.bytes);
 write('site/66/index.html', page);
 write('site/66/sw.js', sw);
 for (const f of files) write('site/66/' + f.to, f.bytes);
@@ -162,4 +186,4 @@ const sum = pick => files.filter(f => pick(f.to)).reduce((n, f) => n + f.bytes.l
 console.log('dist/artifact66/index.html  ' + kb(Buffer.byteLength(artifact)) + '. Publish it with the ' + have.size + ' pictures in ascend66/assets/ (' + kb(sum(f => f.startsWith('assets/'))) + ').');
 console.log('dist/site/66/               version ' + version + (day ? ' of ' + day : '') + ': the page ' + kb(Buffer.byteLength(page)) + ', ' + files.length + ' files beside it ('
   + kb(sum(() => true)) + '), ' + offline.length + ' of them kept for offline use (' + kb(Buffer.byteLength(page) + sum(f => offline.includes(f))) + ').');
-console.log('dist/native66/              version ' + appVersion + ': the page ' + kb(Buffer.byteLength(appPage)) + ' and ' + inApp.length + ' files (' + kb(inApp.reduce((n, f) => n + f.bytes.length, 0)) + '), the web folder of the native app.');
+console.log('dist/native66/              version ' + appVersion + ': the page ' + kb(Buffer.byteLength(appPage)) + ' and ' + inApp.length + ' files (' + kb(inApp.reduce((n, f) => n + f.bytes.length, 0)) + ') and ' + voiceFiles.length + ' voice clips (' + kb(voiceFiles.reduce((n, f) => n + f.bytes.length, 0)) + '), the web folder of the native app.');

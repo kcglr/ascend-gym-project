@@ -102,7 +102,12 @@ function navHtml() {
 }
 acts.tab = (t, id) => {
   const open = wide.matches && ui.pages.length;                   // on a wide screen the pages beside the tab belong to it
-  if (ui.tab === id) { if (open) { ui.pages = []; sfx.tap(); render(); return; } toTop(); if (id === 'home' && ui.day) { ui.day = 0; render(); } return; }
+  if (ui.tab === id) {                                           // a tap on the tab you are on still answers: back to the top, and Today back to today
+    if (open) { ui.pages = []; sfx.tap(); render(); return; }
+    sfx.tap(); buzz('select'); toTop();
+    if (id === 'home') { if (ui.day) { ui.day = 0; render(); } const sun = $('#nav .sun'); if (sun && !calm.matches) { sun.classList.remove('swell'); void sun.offsetWidth; sun.classList.add('swell'); } }
+    return;
+  }
   ui.tab = id; ui.day = 0; ui.filter = 'todo'; if (open) ui.pages = []; sfx.tap(); render(); el.view.scrollTop = 0;
 };
 
