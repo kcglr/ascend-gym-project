@@ -94,6 +94,9 @@ for (const c of Object.values(D.CLASSES)) wanted.add(c.art);
 for (const b of D.BOOKS) wanted.add(b.art);
 for (const l of D.LIFTS) wanted.add(l.art);
 for (const n of Object.keys(D.EXTRA_ART).concat(D.CLASSIC_ART)) wanted.add(n);           // the painting picker of a task
+for (const a of D.ACH) wanted.add('a-' + a.id);                                         // the icon of each achievement
+for (const q of D.QUOTES) { const n = 'q-' + String(q.id + 1).padStart(2, '0'); wanted.add(n); wanted.add(n + '-s'); }   // the painting of each card, and its small copy
+for (const b of D.BOSSES) { wanted.add(b.art); wanted.add(b.art + '-s'); }                  // the painting of each boss, and its small copy
 for (const m of app.matchAll(/\bart\(\s*'([a-z0-9-]+)'/g)) wanted.add(m[1]);
 for (const n of wanted) if (!have.has(n)) problems.push('the page asks for assets/' + n + '.webp, which does not exist');
 for (const n of have) if (!wanted.has(n)) problems.push('assets/' + n + '.webp is not used by the page');
