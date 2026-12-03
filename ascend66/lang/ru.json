@@ -2240,5 +2240,8 @@
 "{0} rest days from your pack covered the days you missed.": "Дни отдыха из рюкзака ({0}) покрыли пропущенные дни.",
 "Your streak stands, and the road waited.": "Серия сохраняется, а дорога подождала.",
 "{0} rest days from your pack were used.": "Использовано дней отдыха из рюкзака: {0}.",
-"Your streak stands.": "Серия сохраняется."
+"Your streak stands.": "Серия сохраняется.",
+"Every painting in the Logged In app (the scenes, the task pictures, the picture on each card, the bosses and the keepsake), the achievement icons and the league badges were generated for this app with image models, from prompts written for it that describe a scene and a palette and name no artist, show, game, app or person. They do not show real people.": "Все картины в приложении Logged In (сцены, изображения задач, картинка на каждой карте, боссы и сувенир), значки достижений и значки лиги созданы для этого приложения моделями изображений по описаниям, написанным для него: в них есть сцена и палитра, но не названы ни художник, ни сериал, ни игра, ни приложение, ни человек. На них нет реальных людей.",
+"This is not a backup from this app": "Это не резервная копия из этого приложения",
+"It is a backup from this app, but it cannot be read.": "Это резервная копия из этого приложения, но её не удаётся прочитать."
 }

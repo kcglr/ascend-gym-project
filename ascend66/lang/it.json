@@ -2240,5 +2240,8 @@
 "{0} rest days from your pack covered the days you missed.": "{0} giorni di riposo dal tuo zaino hanno coperto i giorni saltati.",
 "Your streak stands, and the road waited.": "La serie resta, e il cammino ha aspettato.",
 "{0} rest days from your pack were used.": "Sono stati usati {0} giorni di riposo dal tuo zaino.",
-"Your streak stands.": "La serie resta."
+"Your streak stands.": "La serie resta.",
+"Every painting in the Logged In app (the scenes, the task pictures, the picture on each card, the bosses and the keepsake), the achievement icons and the league badges were generated for this app with image models, from prompts written for it that describe a scene and a palette and name no artist, show, game, app or person. They do not show real people.": "Tutti i dipinti dell’app Logged In (le scene, le immagini delle attività, l’immagine di ogni carta, i boss e il ricordo), le icone dei traguardi e i badge della lega sono stati generati per questa app con modelli di immagini, a partire da descrizioni scritte apposta che evocano una scena e una palette e non nominano nessun artista, serie, gioco, app o persona. Non mostrano persone reali.",
+"This is not a backup from this app": "Questo non è un backup di questa app",
+"It is a backup from this app, but it cannot be read.": "È un backup di questa app, ma non si riesce a leggerlo."
 }
