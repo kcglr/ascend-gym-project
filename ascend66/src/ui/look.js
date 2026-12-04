@@ -38,7 +38,7 @@ const meter = (p, cls) => `<span class="meter ${cls || ''}"><i style="--p:${clam
 const phead = (title, right) => `<header class="phead"><button class="key sq" data-act="back" aria-label="Back">${ic('back')}</button><h1>${title}</h1>${right || '<i class="sq"></i>'}</header>`;
 const lab = (text, right) => `<p class="lab"><span>${text}</span>${right ? `<b>${right}</b>` : ''}</p>`;
 const empty = (icon, title, text) => `<div class="empty">${ic(icon)}<b>${title}</b><p>${text}</p></div>`;
-// The mark of the app is its icon: the same picture as on the home screen (assets/mark.webp is art/src/icon.png, scaled down).
+// The mark of the app is its icon: the eye and the band of light of the home-screen picture (assets/mark.webp, cut from art/src/icon.png by art/icon-variants.py).
 const logo = cls => `<i class="logo ${cls || ''}" aria-hidden="true"></i>`;
 
 // A face for each of the five moods.
