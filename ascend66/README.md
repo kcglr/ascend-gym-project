@@ -354,15 +354,16 @@ credits each) and fitted onto the sharp painting by `art/loops.py` with no seam:
 the change is added to the painting; where shapes move, the clip itself is shown, tinted to it. `art/motion-prompts.md`
 holds each motion prompt, each job id, each loop's method and what every loop was checked for. Elsewhere the sky over
 the painting is drawn by the page.
-The places of the road are seven waystone tokens (`assets/pl-<kind>.webp`, 4 Dec 2026, `gpt_image_2_6`, 1.25 credits
-each): black obsidian with a steel rim, round for a fight and a diamond for a quiet place, veined in the colour of the
-kind; `art/place-prompts.md` holds each prompt and job id.
+The places of the road are seven bold game items on glowing diamond plinths in the colour of their kind
+(`assets/pl-<kind>.webp`, 4 Dec 2026, `gpt_image_2_6`, all seven drawn together on one sheet, 2 credits), in the look of the
+achievement icons; `art/place-prompts.md` holds the prompt and the job id.
 The ten paintings of the level-up card (`lv-*`, 3 Dec 2026, the two models
 of the task paintings, 2 credits a draft, three drafts a scene) show the same young man at night, one for every five levels;
 `art/level-prompts.md` holds the shared prompt, each scene and each job id. The logo inside the app, the small icons,
 the shadows are drawn as SVG in the code. The six league badges were drawn by the owner himself (`art/badges.md`). The back every card shares is a painting since 4 Dec 2026
 (a softly glowing violet crystal in a frame of dark steel, model `nano_banana_pro`, 2k; `art/card-prompts.md`). Each of the 50 achievements has an icon
-of its own since 3 Dec 2026; since 4 Dec it is a relic of dungeon loot in the look of a modern hunter anime, in its
-family's colour, plain and worn for a Common one and blazing with gold and rays for a Mythic one (model `gpt_image_2_6`, high, 1k, one relic a picture on a see-through background, 1.25 credits):
-`art/emblem-prompts.md` holds the shared prompt, each relic, each job id, what was not used and what every icon was
-checked for; `art/process.py` joins them from two atlases of colour and mask.
+of its own since 3 Dec 2026; since the night of 4 Dec it is a bold game item with a thick outline over a ring of light in
+its family's colour, plain for a Common one and blazing with gold and rays for a Mythic one (model `gpt_image_2_6`, high, 2k,
+twelve to a sheet on a see-through background, 2 credits a sheet):
+`art/emblem-prompts.md` holds the shared prompt, each item, each job id, what was painted again and why; `art/process.py`
+joins them from two atlases of colour and mask.

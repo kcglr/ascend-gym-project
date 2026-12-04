@@ -8,7 +8,7 @@
 // rise, the ten chapters) opens from the boss.
 
 const PLACE = k => D.PLACES[k] || D.PLACES.shadow;
-// A place is shown by its waystone token (assets/pl-<kind>.webp, set by the kind's class in 45-road.css; A-85, K-33).
+// A place is shown by its icon (assets/pl-<kind>.webp, set by the kind's class in 45-road.css; A-98).
 const plIco = (k, cls) => `<i class="plc k-${k}${cls ? ' ' + cls : ''}" aria-hidden="true"></i>`;
 // The Key and the road page list the two fights first, then the quiet places, then the Mist (DES-85).
 const KEY_ORDER = () => ['shadow', 'long'].concat(E.KINDS.filter(k => k !== 'shadow' && k !== 'long'), 'mist');

@@ -61,11 +61,11 @@ for name in SCENES + list(SIZES):
 print('paintings', total)
 
 # ---------- the achievement icons ----------
-# Each achievement has a relic of its own, painted one by one on a see-through background in the look of a modern hunter
-# anime: one item alone, floating in a blue and violet aura with wisps of shadow, its rank told by colour (art/emblem-prompts.md).
-# They are kept here at the size the app stores, five by five in two atlases: the colour in art/src/hu-<n>.jpg and the
-# see-through mask in art/src/hu-<n>-a.jpg (white is solid), in the order of ICONS. Each relic is already centred in its
-# square with its longest side at nine tenths of it, so this part only joins colour and mask.
+# Each achievement has an icon of its own: one bold game item over a ring of light in its family's colour, plainer or richer
+# by its rank, drawn twelve to a sheet on a see-through background (art/emblem-prompts.md). They are kept here at the size the
+# app stores, five by five in two atlases: the colour in art/src/hu-<n>.jpg and the see-through mask in art/src/hu-<n>-a.jpg
+# (white is solid), in the order of ICONS. Each icon is already cut out, scaled by its rank and centred in its square, so this
+# part only joins colour and mask.
 ICONS = [
     ['first', 't10', 't25', 't50', 't100', 't200', 't300', 't400', 's3', 's7', 's14', 's21', 's33', 's50', 's66',
      'p1', 'p3', 'p7', 'p14', 'p30', 'd7', 'd14', 'd33', 'd50', 'd66'],

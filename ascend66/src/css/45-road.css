@@ -67,9 +67,9 @@
 /* ---------- the places of the road ---------- */
 /* Each kind of place has its colour (--kc): a Shadow violet, a Long Shadow red, a Cache gold, a Camp green, a Crossroads
    cyan, a Page blue, a Mist pale. What is lit glows in it.
-   Each kind is shown by its waystone token (--tok, A-85, K-33): painted obsidian veined in that colour, round for a fight,
-   a diamond for a quiet place. The same token stands on the map, in the Key, on the place's page and on Today. One file
-   of 256 px each, about 14 KB (PERF-R7). */
+   Each kind is shown by its icon (--tok, A-98): a bold game item on a glowing diamond plinth in that colour, in the look of
+   the achievement icons. The same icon stands on the map, in the Key, on the place's page and on Today. One file of 256 px
+   each, under 9 KB (PERF-R7). */
 .k-shadow { --kc: var(--st-pu); } .k-long { --kc: var(--st-rd); } .k-cache { --kc: var(--go); }
 .k-camp { --kc: var(--gr); } .k-cross { --kc: var(--cy); } .k-page { --kc: color-mix(in srgb, var(--bl) 68%, #fff); }
 .k-mist { --kc: color-mix(in srgb, var(--st-pu) 35%, #e9e3f2); }
