@@ -137,7 +137,7 @@ function dataTexts() {
       page.on('pageerror', e => errors.push('page error: ' + e.message));
       await page.goto(site.url + '66/'); await page.waitForSelector('html.ready');
       const rest = ms => page.waitForTimeout(ms || 350);
-      const act = async (a, ms) => { await page.locator(`[data-act="${a}"]`).first().click(); await rest(ms); };
+      const act = async (a, ms) => { await page.locator(`[data-act="${a}"]:visible`).first().click(); await rest(ms); };
       const back = async () => { await page.locator('.page [data-act="back"]').last().click(); await rest(); };
       const shut = async () => { await page.keyboard.press('Escape'); await rest(); };
       return { ctx, page, lacks, errors, rest, act, back, shut };
@@ -150,6 +150,7 @@ function dataTexts() {
       for (const el of document.querySelectorAll('button, .seg, .pill, .tag, .lab, .eyebrow, .tab, .hc-box, h1, h2, h3, b, small, em, span, p')) {
         const cs = getComputedStyle(el), r = el.getBoundingClientRect();
         if (!r.width || !r.height || r.bottom < 0 || r.top > innerHeight || el.closest('[data-l10n-off]')) continue;
+        if (r.right > innerWidth + 1 && el.closest('.wslot')) continue;                  // a dial's discs turn past the edge of the screen
         const name = (el.className && String(el.className).split(' ')[0]) || el.nodeName, said = el.textContent.trim().slice(0, 50);
         if (el.parentElement && el.parentElement.classList.contains('nv')) { if (r.width > el.parentElement.clientWidth - 2) out.push(['nav word', said]); continue; }
         if (r.right > innerWidth + 1 && r.left < innerWidth && !el.children.length && said) {   // pushed off the side of the screen
@@ -180,7 +181,8 @@ function dataTexts() {
       await s.act('tab:road'); await s.act('sheet:roadKey'); await look('road key'); await s.shut();
       await s.act('page:insight'); await look('insight'); await s.back();
       await s.act('tab:tools'); await s.rest(500);
-      for (const p of ['focus', 'calm', 'lift', 'counter', 'books', 'lock', 'fuel']) { await s.act('page:' + p); await look(p); await s.back(); }
+      await s.act('sheet:tlist'); await look('all tools'); await s.act('wpick:focus'); await look('focus'); await s.back();
+      for (const p of ['calm', 'lift', 'counter', 'books', 'lock', 'fuel']) { await s.act('sheet:tlist'); await s.act('wpick:' + p); await look(p); await s.back(); }
       await s.ctx.close();
       return { errors: s.errors, lacks: [...new Set(s.lacks)], tight };
     }

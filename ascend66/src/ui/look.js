@@ -38,7 +38,7 @@ const meter = (p, cls) => `<span class="meter ${cls || ''}"><i style="--p:${clam
 const phead = (title, right) => `<header class="phead"><button class="key sq" data-act="back" aria-label="Back">${ic('back')}</button><h1>${title}</h1>${right || '<i class="sq"></i>'}</header>`;
 const lab = (text, right) => `<p class="lab"><span>${text}</span>${right ? `<b>${right}</b>` : ''}</p>`;
 const empty = (icon, title, text) => `<div class="empty">${ic(icon)}<b>${title}</b><p>${text}</p></div>`;
-// The mark of the app is its icon: the same picture as on the home screen (assets/mark.webp is art/src/icon.png, scaled down).
+// The mark of the app is its icon: the eye and the band of light of the home-screen picture (assets/mark.webp, cut from art/src/icon.png by art/icon-variants.py).
 const logo = cls => `<i class="logo ${cls || ''}" aria-hidden="true"></i>`;
 
 // A face for each of the five moods.
@@ -123,6 +123,7 @@ acts.tab = (t, id) => {
     if (id === 'home') { if (ui.day) { ui.day = 0; render(); } const sun = $('#nav .sun'); if (sun && !calm.matches) { sun.classList.remove('swell'); void sun.offsetWidth; sun.classList.add('swell'); } }
     return;
   }
+  if (id === 'tools') ui.wsel = null;                            // the Tools wheel opens on what leads: a running tool, else the next one
   ui.tab = id; ui.day = 0; ui.filter = 'todo'; ui.spot = null; ui.hcTurned = false; if (open) ui.pages = []; sfx.tap(); render(); el.view.scrollTop = 0;
   if (id === 'road') roadFocus(false);                           // the Road opens where the player stands
 };
@@ -304,6 +305,7 @@ function release() { if (!held.length || isField(document.activeElement)) return
 function celebrate(ev, opt) {
   opt = opt || {};
   if (isField(document.activeElement)) { held = held.concat(ev); return; }
+  skillUps(ev);                                                    // a tool's skill that went up (tools.js)
   const get = t => ev.filter(e => e.type === t), one = t => get(t)[0];
   const clear = one('clear'), kill = one('kill'), level = one('level'), streak = one('streak'), mile = one('milestone'), mend = one('mended'), grad = one('graduate'), ach = get('ach');
   const slain = kill && (kill.foe.boss || kill.gear), ends = grad && S.program.grad;
