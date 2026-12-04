@@ -344,7 +344,7 @@ function roadReplay() {
 }
 
 // The places of the road, in a sheet.
-SHEETS.roadKey = () => `<div class="sh-body rkey" data-key="rkey"><h2 class="sh-h">What’s on the road</h2><div class="keyl">${E.KINDS.concat('mist').map(k => `<div>${plIco(k)}<span><b>${PLACE(k).name}</b><small>${PLACE(k).asks} · ${PLACE(k).gives}</small></span></div>`).join('')}</div>
+SHEETS.roadKey = () => `<div class="sh-body roadkey" data-key="roadkey"><h2 class="sh-h">What’s on the road</h2><div class="keyl">${E.KINDS.concat('mist').map(k => `<div>${plIco(k)}<span><b>${PLACE(k).name}</b><small>${PLACE(k).asks} · ${PLACE(k).gives}</small></span></div>`).join('')}</div>
   <p class="fine">The boss of each chapter waits at the top of its map. A place you pick can change until the first task of its day.</p>
   <button class="key cr big" data-act="closeSheet" data-l10n-as="close">Done</button></div>`;
 
