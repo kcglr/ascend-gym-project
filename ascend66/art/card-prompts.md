@@ -194,3 +194,27 @@ The painting behind the look back after Day 66 and on the keepsake card, made on
 > logos, no watermark.
 
 Job: `34b07a2f-8b30-45d2-82b5-182339a45f27`.
+
+## The card back
+
+The back every card shares, made on 4 Dec 2026 after five rounds he turned down (painted backs he found "over made",
+backs drawn in code, a flat vector set): a rich painted back in the look of the achievement relics, with two relic
+paintings passed as style references (`569fee91-c3d5-4b30-bdea-19452d987c39`, `e8a227cd-7505-4312-9483-0e1bdbc62eeb`).
+Four drafts for 8 credits, two designs (a crystal, a gate) on two models (`gpt_image_2_6` high 2k, `nano_banana_pro`
+2k); his pick was the softer crystal from `nano_banana_pro`. It is cut to the edge of the card and saved at 1000 x 1400 in
+`src/card-back.jpg`; `process.py` writes the 800 x 1120 WebP and a small copy for the locked cards of the Collection.
+
+> Use the reference images only for their rendering style, materials and lighting quality: crisp polished anime
+> game art, dark steel and black obsidian, glowing energy, rich painted detail. Paint the back of a premium
+> collectible trading card for a modern dark fantasy anime game about hunters who clear dungeon gates, seen
+> straight on and filling the whole frame edge to edge, perfectly symmetrical and reading the same upside down.
+> Layout: one ornate frame of engraved dark steel with thin glowing violet inlay lines and small gold corner
+> pieces running evenly around the edge; inside it a deep black-indigo field with a very subtle engraved
+> geometric pattern; in the exact centre one emblem: a single tall faceted violet mana crystal floating upright,
+> glowing from inside, with a soft halo of violet light and a few drifting motes around it. Simple and iconic:
+> only the frame, the field and the one emblem, nothing else. Deep indigo, black, violet glow with touches of
+> warm gold and peach. No text, letters, numbers, runes, symbols, logos, arrows or chevrons; no hands, no table,
+> nothing outside the card.
+
+Job: `bcdb727f-5b5c-429f-bf47-e59bc31c9fd7`. Not kept: `3434f30d-b2e0-4745-9212-c67070bcb162` (crystal) and
+`62a9133c-5255-44fc-8b35-411fd4e5263a` (gate) from `gpt_image_2_6`, `869e78be-9060-49b2-b770-1c32b41203e1` (gate).
