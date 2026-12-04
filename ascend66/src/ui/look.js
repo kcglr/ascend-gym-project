@@ -80,11 +80,12 @@ const mmss = s => { s = Math.max(0, Math.ceil(s)); return Math.floor(s / 60) + '
 const tierClass = t => 'lg-' + t.name.toLowerCase();
 
 // The badge of a league (art/badges.md): one frame for each league, drawn by the owner, growing up the ladder around the same dark
-// hexagon. The division (III, II, I) is written in that hexagon in the display type; Legend has no divisions and holds a star.
+// hexagon. The division (III, II, I) is written in that hexagon in the display type, the same in every language; Legend has no
+// divisions and holds a star.
 // A badge given no division, or asked to stand bare, shows the empty hexagon.
 const BADGE = { rookie: art('lg-rookie'), adept: art('lg-adept'), veteran: art('lg-veteran'), elite: art('lg-elite'), master: art('lg-master'), legend: art('lg-legend') };
 function crest(t, cls, bare) {
-  const src = BADGE[t.name.toLowerCase()] || BADGE.rookie, dv = bare || !t.div ? '' : `<b class="dv">${['', 'I', 'II', 'III'][t.div]}</b>`;
+  const src = BADGE[t.name.toLowerCase()] || BADGE.rookie, dv = bare || !t.div ? '' : `<b class="dv" data-l10n-off>${['', 'I', 'II', 'III'][t.div]}</b>`;
   return `<span class="crest ${tierClass(t)} ${cls || ''}" aria-hidden="true"><img src="${src}" alt="" draggable="false">${dv}</span>`;
 }
 
