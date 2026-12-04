@@ -49,7 +49,6 @@
   .pa .chip.hard span { display: none; }
   .pa .hd .when .lg { display: none; }
   .pa .hd .when .sm { display: inline; }
-  .pa .stone small .lg { display: none; }
   .pa .thead h1 { font-size: 40px; }
   .pa .rail { grid-template-columns: minmax(0, 1fr); }                /* the shadow and the card of the day, one above the other */
   .pa .lg-top { grid-template-columns: auto minmax(0, 1fr); row-gap: 10px; padding: 16px; }

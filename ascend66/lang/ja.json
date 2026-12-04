@@ -2317,5 +2317,19 @@
 "Skill up": "スキルアップ",
 "Last time": "前回",
 "Counts toward today": "今日にカウント",
-"counts toward <1>{a}</1>": "<1>{a}</1>にカウント"
+"counts toward <1>{a}</1>": "<1>{a}</1>にカウント",
+"Turn the card over to Insight": "カードを裏返してインサイトを見る",
+"Turn the card back": "カードを表に戻す",
+"Card": "カード",
+"Rating {0}": "評価 {0}",
+"Rating {0}, up {1} since Day {2}": "評価 {0}、{2}日目から+{1}",
+"of your tasks kept, up to yesterday": "昨日までのタスク達成率",
+"Your first read comes after day {0}.": "最初の分析は{0}日目のあとに届きます。",
+"<1>{a}</1> is your strongest day": "いちばん強い曜日は<1>{a}</1>",
+"<1>{a}</1> gets away": "逃しやすいのは<1>{a}</1>",
+"All of Insight": "インサイトをすべて見る",
+"{0} idea": "{0}個のアイデア",
+"+{0} XP today": "今日は+{0} XP",
+"<1>{0} of {1}</1> kept": "<1>{1}件中{0}件</1>達成",
+"<1>A free day.</1> Rest counts too.": "<1>自由な日。</1>休むことも大切です。"
 }

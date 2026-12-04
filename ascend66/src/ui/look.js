@@ -117,7 +117,7 @@ acts.tab = (t, id) => {
     return;
   }
   if (id === 'tools') ui.wsel = null;                            // the Tools wheel opens on what leads: a running tool, else the next one
-  ui.tab = id; ui.day = 0; ui.filter = 'todo'; ui.spot = null; if (open) ui.pages = []; sfx.tap(); render(); el.view.scrollTop = 0;
+  ui.tab = id; ui.day = 0; ui.filter = 'todo'; ui.spot = null; ui.hcTurned = false; if (open) ui.pages = []; sfx.tap(); render(); el.view.scrollTop = 0;
   if (id === 'road') roadFocus(false);                           // the Road opens where the player stands
 };
 

@@ -2317,5 +2317,19 @@
 "Skill up": "Навык вырос",
 "Last time": "В прошлый раз",
 "Counts toward today": "Идёт в зачёт сегодня",
-"counts toward <1>{a}</1>": "идёт в <1>{a}</1>"
+"counts toward <1>{a}</1>": "идёт в <1>{a}</1>",
+"Turn the card over to Insight": "Перевернуть карту к обзору",
+"Turn the card back": "Перевернуть карту обратно",
+"Card": "Карта",
+"Rating {0}": "Рейтинг {0}",
+"Rating {0}, up {1} since Day {2}": "Рейтинг {0}, +{1} с дня {2}",
+"of your tasks kept, up to yesterday": "задач выполнено, до вчерашнего дня",
+"Your first read comes after day {0}.": "Первый обзор появится после дня {0}.",
+"<1>{a}</1> is your strongest day": "<1>{a}</1> — твой самый сильный день",
+"<1>{a}</1> gets away": "<1>{a}</1> ускользает",
+"All of Insight": "Весь обзор",
+"{0} idea": "Идей: {0}",
+"+{0} XP today": "+{0} XP за сегодня",
+"<1>{0} of {1}</1> kept": "Выполнено <1>{0} из {1}</1>",
+"<1>A free day.</1> Rest counts too.": "<1>Свободный день.</1> Отдых тоже считается."
 }

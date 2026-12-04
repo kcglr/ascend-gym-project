@@ -2317,5 +2317,19 @@
 "Skill up": "Sube la habilidad",
 "Last time": "La última vez",
 "Counts toward today": "Cuenta para hoy",
-"counts toward <1>{a}</1>": "cuenta para <1>{a}</1>"
+"counts toward <1>{a}</1>": "cuenta para <1>{a}</1>",
+"Turn the card over to Insight": "Dar la vuelta a la carta para ver el análisis",
+"Turn the card back": "Volver a girar la carta",
+"Card": "Carta",
+"Rating {0}": "Valoración {0}",
+"Rating {0}, up {1} since Day {2}": "Valoración {0}, +{1} desde el día {2}",
+"of your tasks kept, up to yesterday": "de tus tareas cumplidas, hasta ayer",
+"Your first read comes after day {0}.": "Tu primer análisis llega después del día {0}.",
+"<1>{a}</1> is your strongest day": "<1>{a}</1> es tu día más fuerte",
+"<1>{a}</1> gets away": "<1>{a}</1> se te escapa",
+"All of Insight": "Todo el análisis",
+"{0} idea": "{0} idea",
+"+{0} XP today": "+{0} XP hoy",
+"<1>{0} of {1}</1> kept": "<1>{0} de {1}</1> cumplidas",
+"<1>A free day.</1> Rest counts too.": "<1>Un día libre.</1> Descansar también cuenta."
 }
