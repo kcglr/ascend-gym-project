@@ -378,7 +378,7 @@ PAGES.focus = () => {
   if (!f) {
     const blocks = todayOnly(S.tools.focus), mins = blocks.reduce((n, x) => n + x.min, 0), o = D.FOCUS.find(x => x.min === min);
     return `${phead('Focus timer')}<div class="pbody stage set" data-key="st-fo">
-      <div class="st-inst">${tdial({ id: 'fo', n: min, p: 0, art: 'desk', scene: 'focus', big: min + ':00', small: o ? o.name : 'minutes' })}</div>
+      <div class="st-inst">${tdial({ id: 'fo', n: min, p: 0, art: 'desk', scene: 'focus', big: min + ':00', small: 'minutes' })}</div>
       ${stGo(`<p class="st-status">Ends at <b>${clockAt(Date.now() + min * 60000)}</b>${feed ? ' · ' + feed : ''}</p>
         ${blocks.length ? `<p class="st-today">${blocks.slice(-6).map(() => '<i></i>').join('')}<span><b>${plural(blocks.length, 'block')}</b> today · ${E.span(mins)}</span></p>` : ''}`, 'foStart', 'Start ' + min + ' minutes')}
       ${stDial('focus', 'Focus timer')}</div>`;
@@ -525,7 +525,7 @@ PAGES.calm = () => {
   if (!c) {
     const s = D.CALM.find(x => x.id === (ui.csel || 'box')) || D.CALM[0], feed = feeds('calm');
     return `${phead('Guided sessions', `<button class="key sq gh" data-act="page:voice" data-key="ca-voice" aria-label="${esc('Spoken guidance')}">${ic(S.settings.voice ? 'mic' : 'sound')}</button>`)}<div class="pbody stage set" data-key="st-ca">
-      <div class="st-inst">${tdial({ id: 'ca', n: s.min, p: 0, art: 'meditate', scene: 'calm', big: s.min + ':00', small: s.name })}</div>
+      <div class="st-inst">${tdial({ id: 'ca', n: s.min, p: 0, art: 'meditate', scene: 'calm', big: s.min + ':00', small: 'minutes' })}</div>
       ${stGo(`<p class="st-status">${s.line}${feed ? ' · ' + feed : ''}</p>`, 'caStart:' + s.id, s.name)}
       ${stDial('calm', 'Guided sessions')}</div>`;
   }
@@ -709,8 +709,8 @@ PAGES.lift = () => {
   if (!w) {
     const l = liftPlans()[WHEELS.lift.sel()], sets = l.moves.reduce((n, m) => n + m[1], 0), h = S.tools.lifts[S.tools.lifts.length - 1], feed = feeds('lift');
     return `${phead('Workout tracker')}<div class="pbody stage set" data-key="st-li">
-      <div class="st-inst">${tdial({ id: 'li', n: Math.max(1, sets), p: 0, art: LIFT_ART[l.id] || 'strength', scene: 'lift', big: l.id === 'free' ? '+' : sets, small: l.id === 'free' ? l.name : plural(sets, 'set') })}</div>
-      ${stGo(`<p class="st-status st-nm">${esc(l.name)}</p><p class="st-status">${l.line || (l.moves.length ? plural(l.moves.length, 'move') + ' · ' + plural(sets, 'set') : 'Add your own moves as you go.')}</p>
+      <div class="st-inst">${tdial({ id: 'li', n: Math.max(1, sets), p: 0, art: LIFT_ART[l.id] || 'strength', scene: 'lift', big: l.id === 'free' ? '+' : sets, small: l.id === 'free' ? l.name : sets === 1 ? 'set' : 'sets' })}</div>
+      ${stGo(`<p class="st-status st-nm">${esc(l.name)}</p><p class="st-status">${l.line || (l.moves.length ? plural(l.moves.length, 'move') : 'Add your own moves as you go.')}</p>
         ${h ? `<p class="st-today"><span>Last time · ${esc(h.name)} · ${dateText(E.dayKey(h.at))} · ${plural(h.sets, 'set')}</span></p>` : feed ? `<p class="st-today"><span>${feed}</span></p>` : ''}`, 'liStart:' + l.id, 'Start')}
       ${stDial('lift', 'Workout tracker')}</div>`;
   }
@@ -917,7 +917,7 @@ function usualFoods() {
 const foodChip = i => { const x = D.FOODS[i]; return `<button class="chip" data-act="fuAdd:${i}" data-key="fd-${i}"><span>${x[0]}</span><small>+${x[2]} g</small></button>`; };
 PAGES.fuel = () => {
   const f = E.fuel(S, now()), t = liveDay(), tk = t ? E.tasksOn(S, t).find(x => x.habit === 'protein') : null, goal = tk ? E.target(tk, t) : 0, usual = usualFoods(), left = Math.max(0, goal - f.protein);
-  return `${phead('Fuel log')}<div class="pbody tool fuel">${sceneBack('fuel')}
+  return `${phead('Fuel log')}<div class="pbody tool fuel">${sceneBack('fuel')}<i class="lspace" aria-hidden="true"></i>
     <div class="fuelcard${goal ? '' : ' plain'}" data-key="fuelcard">
       ${goal ? `<div class="tinst gauge${f.protein >= goal ? ' over' : ''}" style="--p:${clamp(f.protein / goal, 0, 1).toFixed(4)}">${gauge(goal, f.protein)}<div class="dread"><b data-roll="${f.protein}" data-keep>${f.protein}</b></div><p class="gcap">of ${E.num(goal)} g</p></div>`
         : `<div class="ffig"><b data-roll="${f.protein}" data-keep>${f.protein}</b><small>g protein today</small></div>`}
