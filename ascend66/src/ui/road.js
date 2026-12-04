@@ -43,7 +43,7 @@ function roadStrip(t) {
     if (i === w.places - 1) return char ? bossDisc('sn boss ' + s, w.boss, true) : `<i class="sn end ${s}">${ic(s === 'done' ? 'check' : 'flag')}</i>`;
     if (!char) return `<i class="sn ${s}">${s === 'done' ? ic('check') : ''}</i>`;
     const k = s === 'now' ? (pick && pick.when === 'today' ? pick.chosen : E.hidden(S, t) ? 'mist' : kindOf(w, i)) : soon && soon.at - 1 === i && soon.chosen ? soon.chosen : null;
-    return `<i class="sn ${s}${k ? ' kc k-' + k : ''}">${s === 'done' ? ic('check') : ''}</i>`;               // a place: its token (45-road.css)
+    return `<i class="sn ${s}${k ? ' kc k-' + k + (QUIET_SHAPE.includes(k) ? ' sq' : '') : ''}">${s === 'done' ? ic('check') : ''}</i>`;               // a place: its token (45-road.css)
   }).join('');
   const lit = fell ? 1 : (w.at - 1) / (w.places - 1), ask = pick && !pick.chosen;
   const top = `<span class="rd-top"><span><small>The road</small><b>${roadHead(w, fell)}</b></span><em${ask ? ' class="ask"' : ''}>${ask ? (pick.when === 'today' ? 'Pick today’s place' : 'Pick tomorrow’s') : 'Map'}${ic('right')}</em></span><span class="rline" style="--lit:${lit.toFixed(3)}">${spots}</span>`;
@@ -197,7 +197,7 @@ function rmBoss(m, t) {
 function rmNode(n, m) {
   const k = n.kind, sq = QUIET_SHAPE.includes(k) ? ' sq' : '', p = m.char ? PLACE(k) : null;
   const label = n.st === 'now' ? '<i class="you"><b>You</b></i>' : (n.st === 'open' || n.st === 'chosen') && p ? `<i class="nm">${p.name}</i>` : '';
-  const inner = m.char ? '' : n.st === 'done' ? ic('check') : `<b>${n.i + 1}</b>`;
+  const inner = m.char ? '<i class="tok"></i>' : n.st === 'done' ? ic('check') : `<b>${n.i + 1}</b>`;
   return `<button class="mn k-${k}${sq}${m.char ? ' tk' : ''} ${n.st}${n.cleared ? ' cleared' : ''}" style="left:${n.x.toFixed(1)}px;top:${n.y.toFixed(1)}px" data-act="spot:${n.i}:${n.lane}" data-key="mn-${m.c}-${n.i}-${n.lane}" aria-label="${p ? p.name : 'Step ' + (n.i + 1)}">${inner}${label}</button>`;
 }
 
@@ -271,7 +271,7 @@ TABS.road = () => {
   // (.ml) lit in the colour of the place it leads to (A-87). The ways drawn later lie on top, the walked one last.
   const order = ['passed', 'ahead', 'near', 'faded', 'open', 'taken', 'lit'], by = f => order.map(st => m.links.filter(l => l.st === st).map(f).join('')).join('');
   const kc = l => (m.char && l.B.kind ? ' k-' + l.B.kind : '');
-  const lines = (m.char ? by(l => `<path class="me ${l.st}" d="${rmCurve(l.A, l.B)}"/>`) + by(l => `<path class="mb ${l.st}" d="${rmCurve(l.A, l.B)}"/>`) : '')
+  const lines = (m.char ? by(l => `<path class="me ${l.st}${kc(l)}" d="${rmCurve(l.A, l.B)}"/>`) + by(l => `<path class="mb ${l.st}${kc(l)}" d="${rmCurve(l.A, l.B)}"/>`) : '')
     + by(l => `<path class="ml ${l.st}${kc(l)}" d="${rmCurve(l.A, l.B)}" pathLength="1"/>`);
   const head = `<header class="rhead" data-key="rhead"><div><p class="eyebrow">Chapter ${w.chapter} of ${w.chapters}</p><h1>${m.char ? 'Toward ' + esc(w.boss.name) : 'The road'}</h1></div>
     <div class="rh-r"><p class="rstep"><b>${m.fell ? w.places : w.atBoss ? w.places - 1 : w.at - 1 + (E.keptRaw(S, t) === true ? 1 : 0)}</b><span>/${w.places}</span><small>steps</small></p>${m.char ? `<button class="rbtn" data-act="sheet:roadKey" aria-label="What is on the road">${ic('list')}<span>Key</span></button>` : ''}<button class="rbtn" data-act="page:insight" aria-label="Insight">${ic('chart')}<span>Insight</span>${sug ? '<i class="dot"></i>' : ''}</button></div></header>`;
@@ -314,7 +314,7 @@ function roadGlint() {
   const to = $('.rmap .mn.chosen');
   if (!to || calm.matches || !to.animate) return;
   const r = document.createElement('i');
-  r.className = 'mring ' + Array.from(to.classList).filter(c => c.startsWith('k-')).join(' '); r.setAttribute('aria-hidden', 'true');
+  r.className = 'mring ' + Array.from(to.classList).filter(c => c.startsWith('k-') || c === 'sq').join(' '); r.setAttribute('aria-hidden', 'true');
   r.style.left = to.style.left; r.style.top = to.style.top; to.after(r);
   r.animate([{ transform: 'scale(.9)', opacity: .9 }, { transform: 'scale(2.4)', opacity: 0 }], { duration: 720, delay: 200, easing: 'cubic-bezier(.16, 1, .3, 1)', fill: 'both' }).onfinish = () => r.remove();
   to.animate([{ filter: 'brightness(1.6)' }, { filter: 'none' }], { duration: 620, delay: 200, easing: 'cubic-bezier(.16, 1, .3, 1)' });

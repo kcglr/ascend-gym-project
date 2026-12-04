@@ -83,6 +83,8 @@
 /* Today's place on the strip, and tomorrow's once it is picked. */
 .rline .sn.kc { border: 0; background: var(--tok) center / contain no-repeat; }
 .rline .sn.kc.now { box-shadow: 0 0 0 3px color-mix(in srgb, var(--kc) 30%, transparent), 0 0 18px color-mix(in srgb, var(--kc) 60%, transparent); }
+.rline .sn.kc.sq.now { box-shadow: none; }
+.rline .sn.kc.sq.now::before { content: ""; position: absolute; inset: 16%; z-index: -1; border-radius: 3px; rotate: 45deg; box-shadow: 0 0 0 3px color-mix(in srgb, var(--kc) 30%, transparent), 0 0 18px color-mix(in srgb, var(--kc) 60%, transparent); }
 .rline .sn.kc.next { opacity: .8; }
 
 /* A quiet place on Today, in the foe's tile: its progress in its own colour. */
@@ -274,13 +276,19 @@
 .mn.foot.here { color: var(--onor); border: 2px solid #fff; background: radial-gradient(80% 80% at 50% 25%, #ffd7b0, #ff8a4c); box-shadow: 0 0 24px rgba(255, 150, 90, .7); }
 .mn.foot.here small { padding: 3px 8px; border-radius: 99px; background: var(--cream); color: var(--oncr); }
 .rmap.plain .mn { --kc: var(--or); }
-/* On a character's map each place is its token (.tk, A-85): no disc under it, and what is lit glows round it. */
-.rmap .mn.tk { background: var(--tok) center / 108% no-repeat; border: 0; box-shadow: 0 9px 12px -7px rgba(0, 0, 0, .85); }
-.rmap .mn.tk::before { content: none; }
-.rmap .mn.tk.open { box-shadow: 0 0 0 3px color-mix(in srgb, var(--kc) 26%, transparent), 0 0 28px color-mix(in srgb, var(--kc) 70%, transparent); }
-.rmap .mn.tk.chosen { box-shadow: 0 0 0 3px rgba(255, 244, 236, .85), 0 0 32px color-mix(in srgb, var(--kc) 85%, transparent); }
-.rmap .mn.tk.done { box-shadow: 0 0 0 2px rgba(255, 178, 122, .7), 0 0 14px rgba(255, 150, 90, .55); }
-.rmap .mn.tk.now { box-shadow: 0 0 0 3px #ffe3c8, 0 0 0 8px rgba(var(--org), .25), 0 0 34px rgba(255, 150, 90, .85); }
+/* On a character's map each place is its token (.tk, A-85): the picture lies on .tok, and under it a layer in the token's
+   own shape (::before: round for a fight, a diamond for a quiet place) carries what is lit, so a ring, a glow or a ping
+   always follows the token's outline (A-89: "the selected road has squares but blinks are circle"). */
+.rmap .mn.tk { background: none; border: 0; box-shadow: none; }
+.rmap .mn.tk > .tok { position: absolute; inset: -4%; background: var(--tok) center / contain no-repeat; pointer-events: none; }
+.rmap .mn.tk::before { content: ""; position: absolute; inset: 1px; border-radius: 50%; background: none; border: 0; transform: none; box-shadow: 0 0 10px 1px rgba(0, 0, 0, .7); }
+.rmap .mn.tk.sq::before { inset: 16%; border-radius: 3px; rotate: 45deg; }
+.rmap .mn.tk.open::before { box-shadow: 0 0 0 3px color-mix(in srgb, var(--kc) 30%, transparent), 0 0 26px 2px color-mix(in srgb, var(--kc) 70%, transparent); }
+.rmap .mn.tk.chosen::before { box-shadow: 0 0 0 3px rgba(255, 244, 236, .9), 0 0 30px 3px color-mix(in srgb, var(--kc) 85%, transparent); }
+.rmap .mn.tk.done::before { box-shadow: 0 0 0 2px rgba(255, 178, 122, .75), 0 0 14px 1px rgba(255, 150, 90, .55); }
+.rmap .mn.tk.now::before { box-shadow: 0 0 0 3px #ffe3c8, 0 0 0 8px rgba(var(--org), .25), 0 0 32px 2px rgba(255, 150, 90, .85); }
+.rmap .mn.tk.sq.open::after { inset: 4%; border-radius: 4px; rotate: 45deg; }
+.mring.sq { width: 42px; height: 42px; margin: -21px 0 0 -21px; border-radius: 4px; rotate: 45deg; }
 
 /* The boss: its plate over its painting, a tap away from the chapter's page. */
 .mboss { position: absolute; z-index: 3; width: 390px; height: 200px; margin: -40px 0 0 -195px; padding: 0; background: none; border: 0; color: var(--ink); }
