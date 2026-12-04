@@ -44,7 +44,7 @@ function obDraft(o) {
 
 OB.welcome = () => `<section class="ob ob-welcome" data-key="ob-welcome">
   <i class="ob-art" style="background-image:url(${art('hero')})"></i><i class="ob-shade"></i><i class="embers"></i>
-  <div class="ob-brand">${logo()}<span>Better by <b>Day</b></span></div>
+  <div class="ob-brand">${logo()}<span data-l10n-off><b>Logged</b> In</span></div>
   <div class="ob-copy">
     <p class="eyebrow">A road with no deadline</p>
     <h1 class="poster">Ten chapters. Ten bosses.<br><em>One new baseline.</em></h1>
@@ -206,8 +206,8 @@ function keepAside(was) {
   if (untouched(was)) return true;
   try { const text = JSON.stringify(was); localStorage.setItem(BEFORE, text); return localStorage.getItem(BEFORE) === text; } catch (e) { return false; }
 }
-const BAD = { empty: ['That file is empty', 'There is nothing in it to restore.'], notours: ['This is not a Better by Day backup', 'Choose the file the app made when you backed up.'],
-  newer: ['This backup is from a newer version', 'Update the app, then restore it. The file is fine.'], damaged: ['This backup is damaged', 'It is a Better by Day backup, but it cannot be read.'], big: ['That file is too big to be a backup', 'Choose the file the app made when you backed up.'] };
+const BAD = { empty: ['That file is empty', 'There is nothing in it to restore.'], notours: ['This is not a backup from this app', 'Choose the file the app made when you backed up.'],
+  newer: ['This backup is from a newer version', 'Update the app, then restore it. The file is fine.'], damaged: ['This backup is damaged', 'It is a backup from this app, but it cannot be read.'], big: ['That file is too big to be a backup', 'Choose the file the app made when you backed up.'] };
 SHEETS.badfile = p => `<div class="sh-body ask plain" data-key="badfile">
   <i class="ask-ic">${ic('ban')}</i>
   <h2 class="sh-h">${(BAD[p.why] || BAD.notours)[0]}</h2>
