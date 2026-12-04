@@ -42,8 +42,9 @@ Image.fromarray((g * 255 + .5).astype(np.uint8), 'L').convert('RGB').save(src('i
 X0, Y0, SIDE = .36, .22, .56
 box = tuple(round(v * W) for v in (X0, Y0, X0 + SIDE, Y0 + SIDE))
 im.crop(box).resize((168, 168), Image.LANCZOS).save(os.path.join(here, '..', 'assets', 'mark.webp'), 'WEBP', quality=90, method=6)
-# The Today key: the eye and the band of light, a square of a third of the side, for a round key of 52 points at 3x and more.
-X0, Y0, SIDE = .49, .29, .32
+# The Today key: the eye in the middle and the band of light under it, a square of .22 of the side, for a round key of 52
+# points at 3x. Not lower: the shadowed cheek under the band read as a grey half in the key (the owner, 4 Dec 2026).
+X0, Y0, SIDE = .547, .315, .22
 box = tuple(round(v * W) for v in (X0, Y0, X0 + SIDE, Y0 + SIDE))
 im.crop(box).resize((192, 192), Image.LANCZOS).save(os.path.join(here, '..', 'assets', 'key-eye.webp'), 'WEBP', quality=90, method=6)
 print('src/icon-dark.png, src/icon-tinted.png, assets/mark.webp and assets/key-eye.webp')

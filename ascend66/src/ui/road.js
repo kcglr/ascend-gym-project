@@ -151,6 +151,8 @@ const QUIET_SHAPE = ['cache', 'camp', 'cross', 'page', 'mist'];          // the 
 // One way between two places, lower to upper, as a soft S.
 const rmCurve = (A, B) => { const m = (A.y - B.y) * .5; return `M${A.x} ${A.y}C${A.x} ${A.y - m} ${B.x} ${B.y + m} ${B.x} ${B.y}`; };
 
+// With Character Mode the ways end at the foot of the boss's gold title, not behind its words (the owner, 4 Dec 2026, on
+// the gold title: "push the text a little upwards it overlaps with the path"); the plain road's plate still covers its end.
 // Where the player stands on the chapter's map on day `t`, and what every place and way on it is to them. `stand` is the row
 // of the place they stand on (-1: the foot); while today's place is still to pick they stand where yesterday left them.
 function roadModel(t) {
@@ -170,7 +172,7 @@ function roadModel(t) {
     const seen = n.kind === 'mist' && (st === 'done' || st === 'now' && !E.hidden(S, t));     // a Mist shows itself with its day's first task
     return { i, lane: n.lane, kind: seen ? n.is : n.kind, cleared: seen, to: n.to, x, y, st };
   }));
-  const foot = { x: RM.W / 2, y: rmFoot() }, boss = { x: RM.W / 2, y: RM.TOP + 70 };
+  const foot = { x: RM.W / 2, y: rmFoot() }, boss = { x: RM.W / 2, y: RM.TOP + (char ? 110 : 70) };
   const links = [];
   for (const n of nodes[0]) links.push({ A: foot, B: n, st: stand >= 0 ? (onRow(0, n.lane) ? 'taken' : 'passed') : n.st === 'chosen' ? 'lit' : n.st === 'open' ? (open.lane != null ? 'faded' : 'open') : 'near' });
   for (let i = 0; i < R - 1; i++) for (const n of nodes[i]) for (const l of n.to) {

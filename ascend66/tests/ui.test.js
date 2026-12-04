@@ -1190,6 +1190,8 @@ async function test(name, fn) {
       return { clip: cs.webkitBackgroundClip || cs.backgroundClip, gold: /gradient/.test(cs.backgroundImage), size: parseFloat(cs.fontSize), box: getComputedStyle(p).borderTopWidth, head: h.classList.contains('gold'), text: b.textContent }; });
     assert.deepEqual([look.clip, look.gold, look.size >= 40, look.box, look.head], ['text', true, true, '0px', true], 'gold leaf, big, no box, and the title above in gold: ' + JSON.stringify(look));
     assert.match(look.text, /Comfort King/, 'the name is still text that is read out');
+    const clear = await page.evaluate(() => ({ bar: document.querySelector('.rmap .mboss .bbar').getBoundingClientRect().bottom, ways: Math.min(...[...document.querySelectorAll('.rmap svg.mlines path')].map(e => e.getBoundingClientRect().top)) }));
+    assert.ok(clear.ways >= clear.bar, 'the ways end at the title’s foot, never behind its words (“it overlaps with the path”): ' + JSON.stringify(clear));
     const key = await page.evaluate(() => { const k = document.querySelector('#nav .nv.mid .sun'); return { eye: k.classList.contains('eye'), pic: getComputedStyle(k).backgroundImage, svg: !!k.querySelector('svg'), hidden: k.getAttribute('aria-hidden') }; });
     assert.deepEqual([key.eye, /key-eye\.webp/.test(key.pic), key.svg, key.hidden], [true, true, false, 'true'], 'the key is the painted eye: ' + JSON.stringify(key));
     assert.deepEqual(await t.wide(), []);

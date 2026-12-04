@@ -316,7 +316,7 @@
    are gold too, and the margin gives the room back. The header's title is gold leaf without the glow: the plate is where
    the name shines, so the eye is not called to two lit titles at once (DES-4). */
 .rhead h1.gold { font-stretch: 78%; filter: drop-shadow(0 1px 0 #3a1606); }
-.mboss:not(.end) .bplate { bottom: 12px; gap: 7px; width: max-content; max-width: 384px; padding: 18px 30px 14px; white-space: normal; border: 0; border-radius: 50%; box-shadow: none;
+.mboss:not(.end) .bplate { bottom: 52px; gap: 7px; width: max-content; max-width: 384px; padding: 18px 30px 14px; white-space: normal; border: 0; border-radius: 50%; box-shadow: none;
   background: radial-gradient(60% 70% at 50% 60%, rgba(10, 5, 8, .66), rgba(10, 5, 8, .38) 62%, rgba(10, 5, 8, 0)); }
 .mboss:not(.end) .bplate small { gap: 10px; font-size: 10px; letter-spacing: .34em; color: #ffdca6; text-shadow: 0 1px 6px #000; }
 .mboss:not(.end) .bplate small .ic { display: none; }
