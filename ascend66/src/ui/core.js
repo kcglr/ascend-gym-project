@@ -18,6 +18,20 @@ const art = name => 'assets/' + name + '.webp';
 const tok = name => getComputedStyle(root).getPropertyValue(name).trim();   // a colour of the look, as the styles set it
 const wait = ms => new Promise(res => setTimeout(res, calm.matches ? Math.min(ms, 20) : ms));
 
+// ---------- motion of the big moments (A-72) ----------
+// Moves an element: keyframes, { ms, easing }, a delay. It holds the first frame while it waits and the last when done, so a
+// part can wait unseen for its beat. Callers skip it under Reduce Motion.
+function move(n, kf, sp, delay, o) {
+  if (!n || !n.animate) return null;
+  return n.animate(kf, Object.assign({ duration: sp.ms, easing: sp.easing, delay: delay || 0, fill: 'both' }, o || {}));
+}
+// A soft wash of light over the whole screen, gone in `ms`: the glow of a moment's one hit. Never a flicker.
+function flash(peak, ms) {
+  if (calm.matches || !document.body.animate) return;
+  const f = document.createElement('i'); f.className = 'flash'; f.setAttribute('aria-hidden', 'true'); document.body.appendChild(f);
+  f.animate([{ opacity: 0 }, { opacity: peak, offset: .12 }, { opacity: 0 }], { duration: ms, easing: 'ease-out', fill: 'both' }).onfinish = () => f.remove();
+}
+
 // ---------- icons: drawn here, in one weight, so nothing is fetched and they take the colour of their text ----------
 const ICONS = {
   logo: '<path d="M5 12.5l7-7 7 7"/><path d="M5 19l7-7 7 7"/>',
@@ -206,15 +220,15 @@ function into(host, html) { const t = document.createElement('template'); t.inne
 // inside [data-wait] holds while XP is still flying to it (ui.motes) and rolls when it lands; data-delay starts it later.
 function rolls() {
   for (const n of $$('[data-roll]')) {
-    const to = Number(n.dataset.roll);
-    if (n._v == null) { if (n.dataset.from == null || calm.matches) { n._v = n._d = to; continue; } n._v = n._d = Number(n.dataset.from); }
+    const to = Number(n.dataset.roll), show = v => (n.dataset.scale ? E.num(Math.round(v) / Number(n.dataset.scale)) : fmt(v));
+    // A number that does not roll shows its value at once (under Reduce Motion a window's tally was left at its starting 0).
+    if (n._v == null) { if (n.dataset.from == null || calm.matches) { n._v = n._d = to; if (n.dataset.from != null) n.textContent = show(to); continue; } n._v = n._d = Number(n.dataset.from); }
     if (n._v === to) continue;
-    const show = v => (n.dataset.scale ? E.num(Math.round(v) / Number(n.dataset.scale)) : fmt(v));
     if (calm.matches) { n._v = n._d = to; n.textContent = show(to); continue; }
     if (ui.motes > 0 && n.closest('[data-wait]')) continue;
-    const from = n._d, dur = clamp(Math.abs(to - from) * 14, 420, 1100), t0 = performance.now() + (Number(n.dataset.delay) || 0);
-    n._v = to;
-    const step = t => { if (n._v !== to) return; const k = clamp((t - t0) / dur, 0, 1); n._d = from + (to - from) * (1 - Math.pow(1 - k, 3)); n.textContent = show(k < 1 ? n._d : to); if (k < 1) requestAnimationFrame(step); else n._d = to; };
+    const from = n._d, dur = clamp(Math.abs(to - from) * 14, 420, 1100);
+    n._v = to; n._t0 = performance.now() + (Number(n.dataset.delay) || 0);   // a big moment tapped through starts it at once (look.js)
+    const step = t => { if (n._v !== to) return; const k = clamp((t - n._t0) / dur, 0, 1); n._d = from + (to - from) * (1 - Math.pow(1 - k, 3)); n.textContent = show(k < 1 ? n._d : to); if (k < 1) requestAnimationFrame(step); else n._d = to; };
     requestAnimationFrame(step);
   }
 }
@@ -421,7 +435,7 @@ const sfx = {
 const HAPTIC = {
   tick: ['impact', 'MEDIUM', 14], land: ['impact', 'LIGHT', 8], step: ['impact', 'LIGHT', 6], select: ['impact', 'LIGHT', 6], undo: ['impact', 'LIGHT', 8],
   skip: ['impact', 'LIGHT', 10], penalty: ['notification', 'WARNING', [30, 40, 30]], success: ['notification', 'SUCCESS', [12, 60, 18]],
-  stamp: ['impact', 'HEAVY', 30], level: ['impact', 'HEAVY', 30], kill: ['impact', 'HEAVY', [30, 30, 60]], card: ['impact', 'LIGHT', 8], ach: ['impact', 'MEDIUM', 14],
+  stamp: ['impact', 'HEAVY', 30], reveal: ['impact', 'MEDIUM', 14], level: ['impact', 'HEAVY', 30], kill: ['impact', 'HEAVY', [30, 30, 60]], card: ['impact', 'LIGHT', 8], ach: ['impact', 'MEDIUM', 14],
   fail: ['notification', 'ERROR', [60, 60, 120]],
 };
 let lastTap = 0;
@@ -473,6 +487,12 @@ const fx = (() => {
     burst(x, y, n, colors, power) {
       const out = [], cs = colors || ember(), pw = power || 1;
       for (let i = 0; i < (n || 18); i++) { const a = Math.random() * 6.283, v = (60 + Math.random() * 220) * pw; out.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 60 * pw, grav: 260, drag: 2.2, life: 0, max: .5 + Math.random() * .6, size: 1.2 + Math.random() * 2.6, color: cs[i % cs.length], shape: 'dot', rot: 0, vr: 0 }); }
+      add(out);
+    },
+    // Motes that drift up slowly from a point and fade: the glow of a quiet hit (a big moment's one beat).
+    drift(x, y, n, colors) {
+      const out = [], cs = colors || [tok('--cream'), tok('--sh1'), tok('--sh2'), '#fff'];
+      for (let i = 0; i < (n || 14); i++) { const a = Math.random() * 6.283, v = 40 + Math.random() * 120; out.push({ x: x + (Math.random() - .5) * 60, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v * .6 - 30, grav: -40, drag: 1.4, life: 0, max: 1.3 + Math.random() * .9, size: 1 + Math.random() * 1.8, color: cs[i % cs.length], shape: 'dot', rot: 0, vr: 0 }); }
       add(out);
     },
     // Motes drawn in to a point from all around it: for something that is charging, before it lands.
@@ -555,13 +575,26 @@ function render() {
     // A window that waits while the player types has no dim yet: it comes with the window.
     const follows = ui.queue.length && !isField(document.activeElement);
     if (ui.modal || follows) layer += `<div class="mdim${ui.modal && ui.modal.id === 'level' ? ' deep' : ''}${ui.modal && ui.modal.out && !follows ? ' out' : ''}" data-key="mdim"></div>`;
-    if (ui.modal) layer += `<section class="modal m-${ui.modal.id}${ui.modal.out ? ' out' : ''}" data-key="modal-${ui.modal.n}" role="dialog" aria-modal="true">${MODALS[ui.modal.id](ui.modal)}</section>`;
+    // A big moment's cinematic frame (30-layers.css): letterbox bars, and behind a cleared day the painting of the task that
+    // cleared it. One frame for the windows of one moment: it stays while a window that follows wants it too, so the bars
+    // close once and open once; the painting goes with its own window.
+    const cm = ui.modal && ui.modal.cine ? ui.modal : null, nx = follows && (!ui.modal || ui.modal.out) && ui.queue[0].cine;
+    if ((cm || nx) && !calm.matches) {
+      const sc = cm && cm.cine.art;
+      layer += `<div class="cine${cm && cm.out && !nx ? ' out' : ''}" data-key="cine" aria-hidden="true">${sc ? `<i class="cine-scene${cm.out ? ' out' : ''}" data-key="cs-${cm.n}">${cover(sc)}</i>` : ''}<i class="cine-bar t" data-key="cbt"></i><i class="cine-bar b" data-key="cbb"></i></div>`;
+    }
+    // A tap anywhere on a big moment brings the rest of it in at once (acts.early in look.js).
+    if (ui.modal) layer += `<section class="modal m-${ui.modal.id}${ui.modal.out ? ' out' : ''}" data-key="modal-${ui.modal.n}" role="dialog" aria-modal="true"${ui.modal.cine ? ' data-act="early"' : ''}>${MODALS[ui.modal.id](ui.modal)}</section>`;
     into(el.layer, layer);
     root.classList.toggle('flow', !!flow);
     const bd = $('#backdrop'), oa = flow && ui.ob ? obArt(ui.ob) : OB_HERO;
     if (bd.dataset.art !== oa.art) { bd.dataset.art = oa.art; bd.style.setProperty('--obart', `url(${oa.big})`); bd.style.setProperty('--obpos', oa.at || '50% 50%'); }
     root.classList.toggle('looking', !!(ui.ob && ui.ob.step === 'look'));
     root.classList.toggle('covered', !!(ui.pages.length || ui.sheet || ui.modal));
+    // What lies over the tab, so the screen behind can sink back (00-base.css): a page, a sheet, a window or one that follows.
+    root.classList.toggle('over-page', !flow && ui.pages.some(p => !p.out));
+    root.classList.toggle('over-sheet', !!(ui.sheet && !ui.sheet.out));
+    root.classList.toggle('over-win', !!((ui.modal && !ui.modal.out) || follows));
     rolls();
     for (const img of $$('img[data-photo]')) if (!img.getAttribute('src')) photos.get(img.dataset.photo).then(u => { if (u && img.isConnected) img.src = u; });
     if (typeof afterDraw === 'function') afterDraw();
@@ -593,10 +626,11 @@ function showModal(id, p) { ui.queue.push(Object.assign({ id, n: ++modalN }, p |
 // A window waits while the player is typing; the clock in main.js lets it in once the field is left.
 function pump() { if (!ui.modal && ui.queue.length && !isField(document.activeElement)) { ui.modal = ui.queue.shift(); render(); if (ui.modal.enter) ui.modal.enter(); } }
 // A window that is still arriving (`hold`, a moment on the page's clock) does not close on a tap: the tap brings the rest of
-// it in (`early`). `leave` lets a window drop what it still had planned.
-async function closeModal() {
+// it in (`early`). A key that leads somewhere else closes it all the same (`now`). `leave` lets a window drop what it still had
+// planned.
+async function closeModal(now) {
   const m = ui.modal; if (!m || m.out) return;
-  if (m.hold && performance.now() < m.hold) { if (m.early) m.early(); return; }
+  if (now !== true && m.hold && performance.now() < m.hold) { if (m.early) m.early(); return; }
   if (m.leave) m.leave();
   m.out = true; render(); await wait(220);
   if (ui.modal === m) ui.modal = null;
@@ -673,7 +707,7 @@ const velocity = pts => { const t = performance.now(), a = pts.find(p => t - p[0
 })();
 (() => {
   let d = null;
-  const set = (x, w, ms) => { el.pages.style.setProperty('--pt', (ms || 0) + 'ms'); el.pages.style.setProperty('--px', x + 'px'); el.pages.style.setProperty('--pdim', String(.35 * (1 - x / w))); };
+  const set = (x, w, ms) => { el.pages.style.setProperty('--pt', (ms || 0) + 'ms'); el.pages.style.setProperty('--px', x + 'px'); el.pages.style.setProperty('--pdim', String(.35 * (1 - x / w))); root.style.setProperty('--pk', String(1 - x / w)); };
   el.pages.addEventListener('touchstart', e => {
     d = null;
     const top = ui.pages[ui.pages.length - 1], t = e.touches[0];

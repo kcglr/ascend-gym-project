@@ -136,7 +136,7 @@ const lvScene = n => LV_SCENES[Math.floor(Math.max(1, n) / 5) % LV_SCENES.length
 function levelUp(level, short) {
   const L = E.level(S.xp), P = S.program, kl = E.klass(E.ratings(S, 'now')), big = level.n % 5 === 0, hit = calm.matches ? 0 : short ? LVT.short : LVT.hit;
   // Everything the window shows is read now, so a later level, a restore or the day turning cannot change it under the player.
-  showModal('level', { n: level.n, from: clamp(level.from || level.n - 1, 1, level.n - 1), big, grand: level.n % 10 === 0, art: lvScene(level.n), short: !!short, cls: kl.name, left: L.need - L.into,
+  showModal('level', { cine: {}, n: level.n, from: clamp(level.from || level.n - 1, 1, level.n - 1), big, grand: level.n % 10 === 0, art: lvScene(level.n), short: !!short, cls: kl.name, left: L.need - L.into,
     when: P ? `Reached on Day ${dayNo(P, Math.min(today(), P.len))}` : `Reached on ${longDate(E.dayKey(now()))}`,
     enter: () => {
       const m = ui.modal, here = () => ui.modal === m && !m.out && !m.skip, cues = [];
@@ -156,6 +156,139 @@ function levelUp(level, short) {
       m.leave = () => { cues.forEach(clearTimeout); if (performance.now() - m.at < hit) hush(); };
     } });
 }
+
+// ---------- the big moments, staged (A-72) ----------
+// His pick (4 Dec 2026, K-27): the cinematic. A big window plays as one scene on one clock: letterbox bars close in (render()
+// draws them from m.cine), behind a cleared day the painting of the task that cleared it comes up and slowly pushes in, the
+// words set in one after another, and one soft hit, a glow with its sound and its tap, lands on the word that matters. Then
+// what was earned comes up line by line. A tap before the end brings everything in at once (m.early, acts.early); a window
+// that closes drops what it had planned. Under Reduce Motion none of this runs and the plain entrances stay.
+const EASE = 'cubic-bezier(.16, 1, .3, 1)', TURN = 'cubic-bezier(.65, 0, .35, 1)';
+function stage(m, play) {
+  const box = $('.modal .mbox.staged');
+  if (!box || calm.matches) return false;
+  const cues = [], own = [], here = () => ui.modal === m && !m.out, hit = { done: true, fn: null };
+  const cue = (ms, fn) => cues.push(setTimeout(() => { if (here()) fn(); }, ms));
+  const mv = (n, kf, sp, delay, o) => { const a = move(n, kf, sp, delay, o); if (a) own.push(a); return a; };
+  const end = play({ box, cue, mv, hit });
+  m.at = performance.now(); m.hold = m.at + end;
+  m.early = () => {
+    cues.forEach(clearTimeout); cues.length = 0; m.hold = 0;
+    for (const a of own) if (a.playState !== 'finished') a.finish();
+    for (const a of el.layer.getAnimations({ subtree: true })) if (a.animationName === 'fade' || a.animationName === 'cinebar') a.finish();   // the dim, the bars and the painting are there
+    for (const n of box.querySelectorAll('[data-roll]')) n._t0 = Math.min(n._t0 || 0, performance.now());                                     // and the numbers count now
+    if (!hit.done && hit.fn) hit.fn(true);                       // what was still to be heard and felt comes at once, without its glow
+  };
+  m.leave = () => { cues.forEach(clearTimeout); own.forEach(a => a.cancel()); };
+  return true;
+}
+acts.early = () => { const m = ui.modal; if (m && m.early && m.hold && performance.now() < m.hold) m.early(); };
+// The letters of a line, each in its own box, so they can set in one by one (grapheme by grapheme where the browser can tell).
+function letters(node) {
+  if (!node || node.dataset.split) return [];
+  node.dataset.split = '1';
+  const out = [];
+  for (const t of Array.from(node.childNodes)) {
+    if (t.nodeType !== 3 || !t.textContent.trim()) continue;
+    const seg = window.Intl && Intl.Segmenter ? Array.from(new Intl.Segmenter(undefined, { granularity: 'grapheme' }).segment(t.textContent), x => x.segment) : Array.from(t.textContent);
+    const f = document.createDocumentFragment();
+    for (const ch of seg) { const i = document.createElement('i'); i.className = 'let'; i.textContent = ch; f.appendChild(i); out.push(i); }
+    node.replaceChild(f, t);
+  }
+  return out;
+}
+const rise = (mv, n, at, dy, ms) => mv(n, [{ opacity: 0, transform: `translateY(${dy || 10}px)` }, { opacity: 1, transform: 'none' }], { ms: ms || 600, easing: EASE }, at);
+const glowAt = (n, k) => { if (!n) return; const [x, y] = fx.at(n); fx.drift(x, y, k || 14); };
+// A day cleared: the bars close, the painting comes up behind, the pill and the step set in letter by letter, and CLEARED
+// opens out of a wide spacing at 820 ms with its glow, its sound and its heavy tap; a light crosses the word. The numbers come
+// up after and count once they are seen, then the key.
+const CLEAR_T = { hit: 820, stats: 1350 };
+function clearIn(m, xp) {
+  return stage(m, ({ box, cue, mv, hit }) => {
+    const pill = $('.pill', box), h = $('.stamp', box), em = h && $('em', h), tally = $('.tally', box), stats = tally ? Array.from(tally.children) : [], key = $('.key', box);
+    const rest = Array.from(box.children).filter(n => ![pill, h, tally, key].includes(n)), T = CLEAR_T.hit;
+    const ls = letters(h);
+    if (em && !$('.cl-sweep', em)) { const t = esc(em.textContent); em.insertAdjacentHTML('beforeend', `<span class="cl-bloom" aria-hidden="true">${t}</span><span class="cl-sweep" aria-hidden="true">${t}</span>`); }
+    rise(mv, pill, 300, 8, 500);
+    ls.forEach((l, i) => mv(l, [{ opacity: 0, transform: 'translateY(10px)', filter: 'blur(4px)' }, { opacity: 1, transform: 'none', filter: 'none' }], { ms: 420, easing: EASE }, 420 + i * 45));
+    mv(em, [{ opacity: 0, transform: 'scale(1.12)', letterSpacing: '.12em' }, { opacity: 1, transform: 'none', letterSpacing: '0em' }], { ms: 300, easing: EASE }, T);
+    mv(em && $('.cl-bloom', em), [{ opacity: 0 }, { opacity: 1, offset: .25 }, { opacity: .45 }], { ms: 1400, easing: 'ease-out' }, T);
+    mv(em && $('.cl-sweep', em), [{ backgroundPosition: '160% 0' }, { backgroundPosition: '-60% 0' }], { ms: 800, easing: 'cubic-bezier(.4, 0, .2, 1)' }, T + 230);
+    stats.forEach((n, i) => rise(mv, n, CLEAR_T.stats + i * 90, 14));
+    rest.forEach((n, i) => rise(mv, n, 1600 + i * 80));
+    rise(mv, key, 1800, 14);
+    hit.done = false;
+    hit.fn = quiet => { hit.done = true; sfx.clear(); buzz('stamp'); if (!quiet) { glowAt(em); fx.rise(60); } };
+    cue(T, () => hit.fn());
+    cue(CLEAR_T.stats + 50 + clamp(xp * 14, 420, 1100), () => buzz('success'));
+    return 1800;                                                  // the key is there: from now a tap on it closes
+  });
+}
+// The card of the day: the bars close and the card rises face down; it turns slowly, and at the instant it stands edge-on the
+// face takes the back's place (so its face is never seen from behind), with a soft glow, the sound and a tap. The rays open
+// behind it, then the lines and keys come up.
+const CARD_T = { turn: 760, ms: 1200 };
+function cardIn(m, rare) {
+  return stage(m, ({ box, cue, mv, hit }) => {
+    const pill = $('.pill', box), flip = $('.flip', box), face = flip && $('.turn', flip), back = flip && $('.back', flip), burst = flip && $('.burst', flip);
+    const go = !!(flip && flip.classList.contains('go')), rest = Array.from(box.children).filter(n => n !== pill && n !== flip);
+    rise(mv, pill, 260, 8);
+    mv(flip, [{ opacity: 0, transform: 'translateY(70px) scale(.86)' }, { opacity: 1, transform: 'none' }], { ms: 1100, easing: EASE }, 120);
+    if (!go) { rest.forEach((n, i) => rise(mv, n, 500 + i * 90)); return 500 + Math.max(0, rest.length - 1) * 90; }
+    const T = CARD_T.turn + CARD_T.ms / 2, turn = { ms: CARD_T.ms, easing: TURN };
+    mv(back, [{ transform: 'rotateY(0deg)' }, { transform: 'rotateY(180deg)' }], turn, CARD_T.turn);
+    mv(face, [{ transform: 'rotateY(-180deg)' }, { transform: 'none' }], turn, CARD_T.turn);
+    mv(face, [{ opacity: 0 }, { opacity: 1 }], { ms: 1, easing: 'linear' }, T);
+    mv(back, [{ opacity: 1 }, { opacity: 0 }], { ms: 1, easing: 'linear' }, T);
+    mv(burst, [{ opacity: 0, transform: 'scale(.8)' }, { opacity: .8, transform: 'scale(1)', offset: .35 }, { opacity: .25, transform: 'scale(1.1) rotate(10deg)' }], { ms: 2600, easing: 'ease-out' }, T - 110);
+    rest.forEach((n, i) => rise(mv, n, 1900 + i * 90));
+    hit.done = false;
+    hit.fn = quiet => { hit.done = true; sfx.card(); buzz('reveal'); if (!quiet) { flash(.28, 600); glowAt(flip, 18); } };
+    cue(T, () => hit.fn());
+    if (rare) cue(T + 300, () => fx.confetti());
+    return 1900 + Math.max(0, rest.length - 1) * 90;
+  });
+}
+// A shadow or a boss falls: the bars close, the foe draws a breath, the slash crosses (30-layers.css times it from 0.4 s) and
+// the one hit lands as it goes through: a soft glow, the sound, the strike in the hand. Then the name, the line and the loot.
+const KILL_T = 540;
+function killIn(m, boss, party) {
+  return stage(m, ({ box, cue, mv, hit }) => {
+    const pill = $('.pill', box), slain = $('.slain', box), rest = Array.from(box.children).filter(n => n !== pill && n !== slain), loot = $('.loot', box), T = KILL_T;
+    rise(mv, pill, 120, 8, 500);
+    mv(slain, [{ opacity: 0, transform: 'scale(.92)' }, { opacity: 1, transform: 'scale(1.04)', offset: .85 }, { opacity: 1, transform: 'scale(1.04)' }], { ms: T, easing: 'cubic-bezier(.5, 0, .9, .5)' }, 0, { fill: 'backwards' });
+    mv(slain, [{ transform: 'scale(1.04)' }, { transform: 'none' }], { ms: 900, easing: EASE }, T, { fill: 'forwards' });
+    rest.forEach((n, i) => rise(mv, n, T + 260 + i * 90));
+    hit.done = false;
+    hit.fn = quiet => { hit.done = true; sfx.hit(); buzz('kill'); if (!quiet) { flash(boss ? .34 : .22, 600); glowAt(slain, boss ? 22 : 14); if (party) fx.confetti(party); } };
+    cue(T, () => hit.fn());
+    if (loot) cue(T + 260 + rest.indexOf(loot) * 90 + 200, () => buzz('land'));
+    return T + 260 + Math.max(0, rest.length - 1) * 90;
+  });
+}
+// The painting behind a cleared day: the task whose tick cleared it, else the last one done today.
+function clearArt(ev) {
+  const d = ev.find(e => e.type === 'done'), t = today(), tk = d ? E.task(S, d.id) : E.tasksOn(S, t).slice().reverse().find(x => E.status(S, t, x).st === 'done');
+  return tk ? taskArt(tk) : 'desk';
+}
+
+// A ticked task: a band of light crosses its card and the check glows down to its colour, the cinematic's touch on an
+// everyday tap. The band lies over the card on its own layer, so a redraw of the list cannot cut it short.
+function sweep(card, chk) {
+  if (!card || calm.matches || !document.body.animate) return;
+  const r = card.getBoundingClientRect(), b = document.createElement('i');
+  b.className = 'tsweep'; b.setAttribute('aria-hidden', 'true'); b.innerHTML = '<i></i>';
+  Object.assign(b.style, { left: r.left + 'px', top: r.top + 'px', width: r.width + 'px', height: r.height + 'px', borderRadius: getComputedStyle(card).borderRadius });
+  document.body.appendChild(b);
+  b.firstChild.animate([{ transform: 'translateX(-110%)' }, { transform: `translateX(${Math.round(r.width * 2.4)}px)` }], { duration: 520, easing: 'cubic-bezier(.4, 0, .2, 1)', fill: 'both' }).onfinish = () => b.remove();
+  if (chk && chk.animate) chk.animate([{ filter: 'brightness(1.6)' }, { filter: 'none' }], { duration: 600, easing: EASE });
+}
+// The window of a fallen foe: staged when it can be, else its sound and strike as it opens. `party` throws the confetti of a
+// win that stands alone (not after a cleared day).
+const killWin = (kill, party) => {
+  const cf = party ? [tok('--or'), tok('--cream'), tok('--orhi')] : null;
+  return { kill, cine: {}, enter: () => { if (killIn(ui.modal, kill.foe.boss, cf)) return; sfx.hit(); buzz('kill'); if (cf) fx.confetti(cf); } };
+};
 
 // ---------- what follows from a change: one place decides how loudly each thing is celebrated ----------
 // Rewards earned while the player is typing (a journal note) wait until the keyboard is put away, then play together.
@@ -177,17 +310,21 @@ function celebrate(ev, opt) {
   // The order of the windows: what was done (the board, the boss), then the level it earned, then achievements. A level that
   // comes with a cleared board or a boss gets its plate after that window, without the build-up.
   // Keeping the last day of an arc graduates it: the look back opens in place of the day's own window.
-  if (ends) { if (slain) showModal('kill', { kill, enter: () => { sfx.hit(); buzz('kill'); } }); if (level) levelUp(level, slain); setTimeout(() => { const k = S.keeps.find(x => x.id === S.program.id); if (k) lookOpen(k.id); }, kill ? 0 : 350); }
+  if (ends) { if (slain) showModal('kill', killWin(kill)); if (level) levelUp(level, slain); setTimeout(() => { const k = S.keeps.find(x => x.id === S.program.id); if (k) lookOpen(k.id); }, kill ? 0 : 350); }
   else if (clear) {
+    // A boss or a shadow with loot that falls on the clearing tick gets its own window after the day's (DES-71); a plain shadow
+    // is a line in the day's window.
     const xp = S.xpLog[E.dayKey(now())] || 0;
-    showModal('clear', { xp, streak: E.streak(S, today()), lv: level ? level.from || level.n - 1 : E.level(S.xp).n, kill, mile, mend, enter: () => {
+    showModal('clear', { xp, streak: E.streak(S, today()), lv: level ? level.from || level.n - 1 : E.level(S.xp).n, kill: slain ? null : kill, mile, mend, cine: { art: clearArt(ev) }, enter: () => {
       const m = ui.modal, here = () => ui.modal === m && !m.out;
+      if (clearIn(m, xp)) return;
       setTimeout(() => { if (here()) { sfx.clear(); buzz('stamp'); fx.rise(90); } }, calm.matches ? 0 : 485); setTimeout(() => { if (here()) buzz('success'); }, calm.matches ? 0 : 420 + clamp(xp * 14, 420, 1100));
     } });
+    if (slain) showModal('kill', killWin(kill));
     if (level) levelUp(level, true);
   }
   else {
-    if (kill) { if (slain) showModal('kill', { kill, enter: () => { sfx.hit(); buzz('kill'); fx.confetti([tok('--or'), tok('--cream'), tok('--orhi')]); } }); else { say(`${ic('sword')} <b>${esc(kill.foe.name)}</b> falls. +${kill.xp} XP`, 'kill', 3000); sfx.hit(); } }
+    if (kill) { if (slain) showModal('kill', killWin(kill, true)); else { say(`${ic('sword')} <b>${esc(kill.foe.name)}</b> falls. +${kill.xp} XP`, 'kill', 3000); sfx.hit(); } }
     if (level) levelUp(level, slain);
     if (mend) say(`${ic('undo')} Day ${dayNo(S.program, mend.day)} counts again.`, 'good', 3200);
     else if (mile) say(`${ic('flame')} ${mile.n}-day streak.${mile.xp ? ` +${mile.xp} XP` : ''}`, 'xp', 3200);
@@ -197,7 +334,7 @@ function celebrate(ev, opt) {
   // A pick is said on the map itself (UI-44); a Mist that shows itself with the day's first task is said here.
   const mist = one('mist'), found = one('cache') || one('page'), camp = one('camp'), dare = one('dare');
   if (mist) say(`${ic('mist')} The mist clears. Today is a <b>${D.PLACES[mist.kind].name}</b>.`, 'good', 3600);
-  if (found) showModal('found', { e: found, enter: () => { const wait = calm.matches ? 0 : 450; setTimeout(() => { sfx.card(); buzz('card'); }, wait); if (found.card.r >= 2) setTimeout(() => fx.confetti(), 700 + wait); } });
+  if (found) showModal('found', { e: found, cine: {}, enter: () => { if (cardIn(ui.modal, found.card.r >= 2)) return; const wait = calm.matches ? 0 : 450; setTimeout(() => { sfx.card(); buzz('card'); }, wait); if (found.card.r >= 2) setTimeout(() => fx.confetti(), 700 + wait); } });
   if (camp) { sfx.done(); say(`${ic('bed')} Camp made. Your pack holds <b>${plural(camp.pack, 'rest day')}</b>.`, 'good', 3200); }
   if (dare) { sfx.done(); buzz('success'); say(`${ic('fork')} Dare met. +${dare.xp} XP${dare.edge ? ', and the boss asks 5 points less' : ''}.`, 'xp', 3200); }
   if (one('declined')) say(`${ic('fork')} Not today. Keep the day, and the step is still yours.`, '', 2600);
