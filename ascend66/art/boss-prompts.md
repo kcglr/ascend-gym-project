@@ -1,20 +1,69 @@
 # The paintings of the ten bosses
 
-Ten paintings, one for each boss of Character Mode, generated on 3 Dec 2026 with the Higgsfield connector: model
-`seedream_5_0_flash`, 3:4 at 2k (1776 x 2368), 0.5 credits each. Seventeen were made and ten kept (8.5 credits). Each was
-saved at 960 x 1280 in `src/boss-<name>.jpg`; `process.py` writes the WebP the app shows and a small copy
-(`boss-<name>-s.webp`, 180 x 240) for the Today tile and the list of bosses. The name of a boss's picture is its `art`
-in `D66.BOSSES` (`../src/data.js`), so a boss can move to another day without its painting changing.
+Ten paintings, one for each boss of Character Mode. Each is saved at 960 x 1280 in `src/boss-<name>.jpg`; `process.py`
+writes the WebP the app shows and a small copy (`boss-<name>-s.webp`, 180 x 240) for the Today tile and the list of
+bosses. The name of a boss's picture is its `art` in `D66.BOSSES` (`../src/data.js`), so a boss can move to another day
+without its painting changing.
 
-The bosses are one family: beings of black smoke and ash with ember cracks and glowing orange eyes, each with a
-silhouette of its own, under a pale dusty sky, with the one who faces them small at the foot of the frame, seen from
-behind (the last boss is the exception: it stands eye to eye). They keep their own colours in the app. The scenes and
-task paintings are stored in grey and take the theme's tint, but under a tint the embers go out.
+**Since 4 Dec 2026 the bosses are in the look of a modern hunter anime**, like the achievement relics
+(`emblem-prompts.md`): a being of black shadow smoke with thin veins of glowing light, burning eyes, a jagged rift of a
+dungeon gate open in the sky behind it, motes of light in the air, crisp key-visual linework and strong backlight. The
+owner asked for this on 4 Dec ("more like cohesive to the app", "i still like the dropped first draft the best") and
+then gave each boss a colour of its own ("colors dont need to be the same they can have their unique colorings"). Only
+genre traits are written: no prompt names a game, a show, an app, an artist or a person.
 
-No prompt names a game, a show, an app, an artist or a person. The one painting they replace (`boss`, 28 Nov 2026) was
-a single picture shared by all ten bosses.
+Each new painting is an edit of the boss's earlier painting (model `gpt_image_2_6`, high, 2k, 3:4, the earlier job as
+the image reference, 2 credits each), so the composition, the boss's silhouette and the one who faces it stay as they
+were. For the Hollow Crowd, the Tomorrow Engine and the Bored God the reference is their first draft, the one he liked
+best, with the fixes that had made those drafts be dropped written into the prompt. Thirteen were painted and ten kept
+(26 credits): three restyles in blue-violet, seven in their own colours, then a retake of the Quiet Quitter and the
+Crowd and the Engine recoloured.
 
-## What every prompt shares
+## The prompt every boss shares
+
+> Restyle this painting and keep its composition, camera angle, scale and drama: the boss towering in the same place
+> and pose, and the small young person in a black hooded jacket with thin orange-gold trim in the foreground,
+> unchanged. Change the look to a modern dark fantasy anime about hunters who clear dungeon gates: the boss is made of
+> black shadow smoke with thin veins of glowing (colour) light, its eyes burn an intense (colour), wisps of shadow mist
+> curl off it, a tall jagged rift of a dungeon gate glowing (colour) opens in the sky behind it, small motes of
+> (colour) light drift in the air, and the sky and the light of the whole scene take its colour: (colour) against deep
+> shadow. Crisp polished anime key visual, clean sharp linework, cel shading, strong backlight. No text, letters,
+> numbers, symbols or logos anywhere. No blood.
+
+The three first restyles used the same prompt in blue-violet, with a navy and violet sky, and a fix of their own
+(below). The Crowd and the Engine were then recoloured with:
+
+> Keep this painting exactly as it is, every shape, figure, pose and detail unchanged. Change only the colour of the
+> light: every blue and violet glow, vein, eye, rift, mote and sky tint becomes (colour), against deep shadow. No text,
+> letters, numbers, symbols or logos anywhere. No blood.
+
+## The bosses
+
+| File | Boss | Colour | Reference painting | What was added to the prompt | Job |
+| --- | --- | --- | --- | --- | --- |
+| `boss-king` | The Comfort King | royal gold | `b0c328a5-2051-46bf-b883-4029a673dca2` | nothing | `20e91caa-e9da-4705-bd4c-4204ced7ed3d` |
+| `boss-crowd` | The Hollow Crowd | ghostly cyan | first draft `c23c64d3-f711-4fd8-b0e9-3972bf4667ed`, restyled (`05b1b9fd-6cde-4938-82b0-2b36726c0c1d`), then recoloured | the giant's head is a dense knot of many small faceless shadow figures, not a smooth bald head; exactly two arms; no steam, no skin, no exposed muscle | `1039032a-9128-4d88-9641-672add2d5d42` |
+| `boss-engine` | The Tomorrow Engine | molten orange | first draft `852b287b-0ba0-401c-b6a0-9d358f8bc3ba`, restyled (`3673c9f0-3921-4f06-9b7b-575897a65f09`), then recoloured | no railway at all: a wide empty cracked street, no rails, tracks, sleepers or signals; no wheels, it crouches on four short clawed iron legs like a beast; clock faces without numerals, blank pages | `2f1ad810-3d8a-474a-b4f0-fd2f80a04ea0` |
+| `boss-quitter` | The Quiet Quitter | faded rose pink | `f3fcb803-809a-4cd8-8b18-f3282f0e5d15` | very thin and long-limbed like a tall stretched shadow: not muscular, no skin, no bald head, a hood of smoke with only the eyes | `b4148f10-d748-406f-9d71-707697d8f9c3` |
+| `boss-wall` | The Halfway Wall | crimson red | `921e7f2f-10da-44d3-9a3f-f2d9ea2d5fd7` | nothing | `90194360-6775-424e-8c6b-891a359de8f6` |
+| `boss-appetite` | The Old Appetite | toxic acid green | `f89d2763-af1a-4b86-98ab-bd80aec31013` | nothing | `c2324d57-c763-4d6e-b451-d8e8aa2e834b` |
+| `boss-god` | The Bored God | blue-violet | first draft `234a2d83-e39e-41b3-86f7-208518bb7bf7` | no ring of light behind the head, no halo, circle or disc; a body of smoke and storm cloud, no robe or cloth; exactly two arms; an invented being that belongs to no real culture or faith | `43f3e8bc-f1ea-4e95-a80b-b516fe564e93` |
+| `boss-mirror` | The Mirror | electric blue and silver | `29fe06ed-a6df-4bff-b077-eadbf5d27249` | nothing | `f03f57a0-e09b-4d51-9c2a-875a6f4ed78e` |
+| `boss-doubt` | The Last Doubt | pale icy white | `fb838f86-a21d-4088-8f98-1bf46e9ea6e9` | nothing | `bf44e048-2f03-4869-8eec-89d4c1597659` |
+| `boss-self` | The One You Were | deep teal | `3957a9e7-7377-486e-882d-1f797b32148c` | nothing | `df56b359-8e7a-439d-aa95-b373d9cd8c20` |
+
+**Made and not kept (4 Dec):** the Quiet Quitter's first restyle (`4386ef5f-cc70-4cf1-8b23-a4ff00bad0eb`) came back as a
+muscled bald giant, a picture the screening drops, and was painted again with the fix above; the blue-violet restyles
+of the Crowd and the Engine were recoloured.
+
+# The earlier paintings (3 Dec 2026)
+
+The paintings the new ones were made from, generated on 3 Dec 2026 with model `seedream_5_0_flash`, 3:4 at 2k, 0.5
+credits each (seventeen made, ten kept, 8.5 credits): beings of black smoke and ash with ember cracks and glowing orange
+eyes under a pale dusty sky. They are kept here because each prompt says what its boss is. The one painting they
+replaced (`boss`, 28 Nov 2026) was a single picture shared by all ten bosses.
+
+## What every earlier prompt shared
 
 > Anime film still, modern Japanese animation, flat muted colours, clean linework, simple cel shading, soft haze, fine
 > film grain. Dramatic low camera angle from the street. (The boss, below.) It (stands where, below) and fills the upper
@@ -23,7 +72,7 @@ a single picture shared by all ten bosses.
 > it, empty hands at their sides, no glow around them. Warm sepia palette. No text, no letters, no numbers, no logos, no
 > watermark.
 
-## The bosses
+## The earlier bosses
 
 | File | Boss | The boss and where it stands | Job |
 | --- | --- | --- | --- |
@@ -57,7 +106,7 @@ a single picture shared by all ten bosses.
 
 ## What every kept painting was checked for
 
-At full size, before it was kept: no letters, numerals or pretend-writing (the Tomorrow Engine's clock faces carry
+At full size, before it was kept (on 3 Dec and again on 4 Dec): no letters, numerals or pretend-writing (the Tomorrow Engine's clock faces carry
 ticks only, and four of its loose pages, which came out with lines like writing, were made blank by hand: the pixels
 inside four small boxes were smoothed, nothing was added); no mark, flag or sign on clothes, shop fronts or vehicles; no real person, place or product; no religious
 symbol; no blood, wound or weapon (the one who faces the boss holds nothing, has no aura and no glowing eyes); and
