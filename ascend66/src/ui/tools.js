@@ -336,9 +336,11 @@ acts.wgo = () => {
   buzz('tick');
   if (wide.matches || calm.matches) { if (wide.matches) ui.pages = []; acts.tool(null, x.id); return; }
   const name = $('.wtitle .wname'), from = name && name.getBoundingClientRect(), fs = name && parseFloat(getComputedStyle(name).fontSize), col = name && getComputedStyle(name).color;
-  root.classList.add('wleaving');
+  root.classList.add('wleaving', 'wopen');
   acts.tool(null, x.id);
-  setTimeout(() => root.classList.remove('wleaving'), 560);     // under the page the tab is whole again, for a swipe back
+  // Under the page the tab is whole again, for a swipe back. The page keeps its own entrance (`wopen`): were it to go back
+  // to the usual one, it would come in a second time.
+  setTimeout(() => root.classList.remove('wleaving'), 560);
   const pg = $('#pages > .page:last-child'), to = pg && pg.querySelector('.phead h1');
   if (!from || !to) return;
   // The name's own letters fly, a copy laid over everything, to where the title's words are; the title shows as it lands.
@@ -471,7 +473,7 @@ function previewStop() { if (!ui.preview) return; ui.preview = ''; voiceStop(); 
 function afterDraw() {
   const top = ui.pages[ui.pages.length - 1]; if (ui.preview && (!top || top.id !== 'voice' || top.out)) { previewStop(); render(); }
   // back from a tool opened from the wheel: the dial rises again as the page leaves
-  if (root.classList.contains('wleaving') && !ui.pages.some(p => !p.out)) root.classList.remove('wleaving');
+  if (!ui.pages.some(p => !p.out)) root.classList.remove('wleaving', 'wopen');
   roadAfter();
 }
 document.addEventListener('visibilitychange', () => {

@@ -69,7 +69,7 @@
 .wleaving .wstage .wnotch, .wleaving .wstage .key.wgo, .wleaving .wstage .wtitle { animation: wfade .2s var(--exit) both; }
 @keyframes wsink { to { transform: translateY(150px) rotate(18deg); } }
 @keyframes wfade { to { opacity: 0; } }
-.wleaving #pages > .page:last-child { animation: wpage .46s var(--sp-page) both; }
+.wopen #pages > .page:first-child { animation: wpage .46s var(--sp-page) both; }   /* the tool's page, for as long as it is open */
 .wfly { position: fixed; z-index: 9999; margin: 0; color: var(--ink); transform-origin: 0 0; pointer-events: none; }
 .wfly .wword > span { animation: none; }
 .wslot.on:active .wdisc { transform: scale(1.08); }

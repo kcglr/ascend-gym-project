@@ -395,6 +395,18 @@ async function test(name, fn) {
     clean(t);
   });
 
+  await test('a tool opened from the wheel comes in once: its page does not come in a second time when the tab under it is set back', async () => {
+    const t = await start({ seed: own(6, { char: false }, ['deepwork', 'pushups', 'water']) }), { page } = t;
+    await t.act('tab:tools'); await page.waitForTimeout(700);
+    await t.act('wgo'); await page.waitForSelector('#pages > .page');
+    await page.clock.runFor(800); await page.waitForTimeout(100);           // past the moment the tab under it is set back
+    assert.ok(!(await page.evaluate(() => document.documentElement.classList.contains('wleaving'))), 'the tab under the page is whole again');
+    assert.deepEqual(await page.evaluate(() => document.querySelector('#pages > .page').getAnimations().map(a => a.animationName).filter(n => n === 'pagein')), [], 'no second entrance');
+    await t.back(); await t.gone('.page');
+    assert.ok(!(await page.evaluate(() => document.documentElement.classList.contains('wopen'))));
+    clean(t);
+  });
+
   await test('the tools feed their tasks: a focus block that runs out, and a count of reps', async () => {
     const seed = own(6, { char: false }, ['deepwork', 'pushups', 'water']), deep = seed.program.tasks.find(x => x.habit === 'deepwork'), push = seed.program.tasks.find(x => x.habit === 'pushups');
     assert.ok(E.tasksOn(seed, 7).includes(deep) && E.tasksOn(seed, 7).includes(push), 'both are due on Day 7');
