@@ -153,6 +153,12 @@
 .vgate small { font: 700 10px/1.2 var(--label); letter-spacing: .1em; text-transform: uppercase; color: var(--dim); }
 .vgate b { font: 800 16px/1.1 var(--disp); color: var(--ink); opacity: .85; }
 .vgate em { font: 500 12px/1.2 var(--body); font-style: normal; }
+/* The day its boss falls: the painting dims and the gate stands open, lit. */
+.rmap.fell .msky .pic { opacity: .5; filter: saturate(.55); }
+.vgate.open { border: 1px solid rgba(var(--org), .7); background: color-mix(in srgb, var(--or) 14%, transparent); box-shadow: 0 0 26px rgba(var(--org), .3); color: var(--ink); }
+.vgate.open > .ic { color: var(--or); }
+.vgate.open small { color: var(--or); }
+.vgate.open b { opacity: 1; }
 
 /* The ways: dotted ahead, faint where not taken, lit where walked; the ways open today run toward the player. A walked way
    glows with a second, wider stroke under it, not a filter (UI-47). */
@@ -179,6 +185,8 @@
 .mn.sq { background: none; border: 0; box-shadow: none; }
 .mn.sq::before { content: ""; position: absolute; inset: 5px; transform: rotate(45deg); border-radius: 9px; background: radial-gradient(80% 80% at 30% 30%, color-mix(in srgb, var(--kc) 26%, #2c211f), #17100f); border: 1.5px solid color-mix(in srgb, var(--kc) 62%, #000); box-shadow: 0 6px 14px rgba(0, 0, 0, .6), inset 0 0 12px color-mix(in srgb, var(--kc) 25%, transparent); }
 .mn.k-mist::before, .mn.k-mist { border-style: dashed; }
+/* The ring of light that spreads once from a place just picked (road.js, roadGlint). */
+.mring { position: absolute; z-index: 2; width: 46px; height: 46px; margin: -23px 0 0 -23px; border-radius: 50%; border: 2px solid color-mix(in srgb, var(--kc, #fff) 55%, #fff); pointer-events: none; opacity: 0; }
 .mn.ahead { opacity: .7; }
 .mn.near { opacity: .95; }
 .mn.passed { opacity: .3; filter: grayscale(.8); }

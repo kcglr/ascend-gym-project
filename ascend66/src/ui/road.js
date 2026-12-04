@@ -211,11 +211,12 @@ function rmCall(m, t) {
     <p class="mc-h">${ic(p.icon)}<span><small>${head}</small><b>${n.cleared ? 'Mist: ' : ''}${p.name}</b></span></p><p class="mc-l"><span>Asks</span><span>${p.asks}</span></p><p class="mc-l g"><span>Gives</span><span>${p.gives}</span></p>${foot ? `<p class="mc-f">${foot}</p>` : ''}</div>`;
 }
 
-// The top of the map: the next chapter behind its gate, and the boss's painting.
+// The top of the map: the next chapter behind its gate, and the boss's painting. The day the boss falls its painting dims
+// and the gate stands open.
 function rmTop(m) {
   const w = m.w, nx = E.bosses(S, today())[w.c + 1], last = w.chapter === w.chapters;
-  const gate = last ? `<div class="vgate">${ic('flag')}<p><small>The end of the road</small><b>Ten chapters walked</b><em>Then you hold or you climb</em></p></div>`
-    : `<div class="vgate">${ic('gate')}<p><small>Chapter ${w.chapter + 1} of ${w.chapters}</small><b>${m.char && nx ? esc(nx.name) : 'The next rung'}</b><em>${m.char ? `Opens when ${esc(w.boss.name)} falls` : `Opens when chapter ${w.chapter} is walked`}</em></p></div>`;
+  const gate = last ? `<div class="vgate${m.fell ? ' open' : ''}">${ic('flag')}<p><small>The end of the road</small><b>Ten chapters walked</b><em>Then you hold or you climb</em></p></div>`
+    : `<div class="vgate${m.fell ? ' open' : ''}">${ic('gate')}<p><small>Chapter ${w.chapter + 1} of ${w.chapters}</small><b>${m.char && nx ? esc(nx.name) : 'The next rung'}</b><em>${m.fell ? 'Opens tomorrow' : m.char ? `Opens when ${esc(w.boss.name)} falls` : `Opens when chapter ${w.chapter} is walked`}</em></p></div>`;
   return `<i class="msky">${m.char && w.boss.art ? `<i class="pic cover own" style="background-image:url(${art(w.boss.art)})"></i>` : ''}<i class="mshade"></i></i><i class="mstars"></i><div class="mveil">${gate}</div>`;
 }
 
@@ -259,7 +260,7 @@ TABS.road = () => {
   const lines = order.map(st => m.links.filter(l => l.st === st).map(path).join('')).join('');
   const head = `<header class="rhead" data-key="rhead"><div><p class="eyebrow">Chapter ${w.chapter} of ${w.chapters}</p><h1>${m.char ? 'Toward ' + esc(w.boss.name) : 'The road'}</h1></div>
     <div class="rh-r"><p class="rstep"><b>${m.fell ? w.places : w.atBoss ? w.places - 1 : w.at - 1 + (E.keptRaw(S, t) === true ? 1 : 0)}</b><span>/${w.places}</span><small>steps</small></p>${m.char ? `<button class="rbtn" data-act="sheet:roadKey" aria-label="What is on the road">${ic('list')}<span>Key</span></button>` : ''}<button class="rbtn" data-act="page:insight" aria-label="Insight">${ic('chart')}<span>Insight</span>${sug ? '<i class="dot"></i>' : ''}</button></div></header>`;
-  const map = `<div class="rmap${m.char ? '' : ' plain'}" style="height:${RM_H()}px" data-key="rmap-${m.c}" data-act="spotOff">${rmTop(m)}
+  const map = `<div class="rmap${m.char ? '' : ' plain'}${m.fell ? ' fell' : ''}" style="height:${RM_H()}px" data-key="rmap-${m.c}" data-act="spotOff">${rmTop(m)}
       <svg class="mlines" viewBox="0 0 ${RM.W} ${RM_H()}" width="${RM.W}" height="${RM_H()}" aria-hidden="true">${lines}</svg>
       ${rmBoss(m, t)}<i class="mn foot${m.stand < 0 ? ' here' : ''}" style="left:${m.foot.x}px;top:${m.foot.y}px">${ic('flag')}<small>${m.stand < 0 && !m.today ? 'You' : 'Chapter ' + w.chapter}</small></i>
       ${m.nodes.flat().map(n => rmNode(n, m)).join('')}${rmCall(m, t)}</div>`;
@@ -271,10 +272,22 @@ TABS.road = () => {
 acts.spot = (el, i, lane) => {
   const m = roadModel(Math.min(today(), S.program.len)), n = (m.nodes[+i] || []).find(x => String(x.lane) === lane);
   if (!n) return;
-  if (n.st === 'open') { const ev = E.goTo(S, +lane, now()); if (ev.some(e => e.type === 'way')) { sfx.tap(); buzz('select'); ui.spot = { c: m.c, i: +i, lane }; commit(); return; } }
+  if (n.st === 'open') { const ev = E.goTo(S, +lane, now()); if (ev.some(e => e.type === 'way')) { sfx.tap(); buzz('select'); ui.spot = { c: m.c, i: +i, lane }; commit(); roadGlint(); return; } }
   const same = ui.spot && ui.spot.c === m.c && ui.spot.i === +i && ui.spot.lane === lane;
   ui.spot = same ? null : { c: m.c, i: +i, lane }; sfx.tap(); render();
 };
+// A pick: as its way draws in (.ml.lit), a ring of light spreads once from the place it reaches and the place glows (A-72's
+// touch on a ticked task, here on the map). The ring is drawn with transform and opacity only (UI-47); a redraw that comes
+// before it ends simply drops it.
+function roadGlint() {
+  const to = $('.rmap .mn.chosen');
+  if (!to || calm.matches || !to.animate) return;
+  const r = document.createElement('i');
+  r.className = 'mring ' + Array.from(to.classList).filter(c => c.startsWith('k-')).join(' '); r.setAttribute('aria-hidden', 'true');
+  r.style.left = to.style.left; r.style.top = to.style.top; to.after(r);
+  r.animate([{ transform: 'scale(.9)', opacity: .9 }, { transform: 'scale(2.4)', opacity: 0 }], { duration: 720, delay: 200, easing: 'cubic-bezier(.16, 1, .3, 1)', fill: 'both' }).onfinish = () => r.remove();
+  to.animate([{ filter: 'brightness(1.6)' }, { filter: 'none' }], { duration: 620, delay: 200, easing: 'cubic-bezier(.16, 1, .3, 1)' });
+}
 acts.spotOff = () => { if (ui.spot) { ui.spot = null; render(); } };
 // The Road tab from anywhere: what was open over the tabs closes, and the map opens where the player stands.
 acts.road = () => { ui.pages = []; ui.sheet = null; ui.spot = null; if (ui.tab !== 'road') { ui.tab = 'road'; ui.day = 0; } sfx.tap(); render(); roadFocus(false); };
@@ -288,7 +301,7 @@ function roadFocus(smooth, what) {
   if (what == null && ui.walk != null) what = RM_WALK[ui.walk][0];            // the first visit begins at the boss
   const box = wide.matches ? $('.t-road .pa') : el.view, map = $('.rmap');
   if (!box || !map) return;
-  const at = what === 'mboss' ? $('.rmap .mboss .bplate') : what === 'open' ? $('.rmap .mn.open, .rmap .mn.chosen, .rmap .mn.near') : $('.rmap .mn.now, .rmap .mboss.here, .rmap .mn.foot.here') || $('.rmap .mn.open');
+  const at = what === 'mboss' ? $('.rmap .mboss .bplate') : what === 'open' ? $('.rmap .mn.open, .rmap .mn.chosen, .rmap .mn.near') : $('.rmap .mn.now, .rmap .mboss.here, .rmap .mboss.won, .rmap .mn.foot.here') || $('.rmap .mn.open');
   if (!at) return;
   const r = at.getBoundingClientRect(), b = box.getBoundingClientRect(), top = box.scrollTop + r.top - b.top - (box.clientHeight || innerHeight) * (what === 'mboss' ? .3 : .48);
   box.scrollTo({ top: Math.max(0, top), behavior: smooth && !calm.matches ? 'smooth' : 'auto' });
@@ -340,6 +353,10 @@ function roadReplay() {
   if (way) way.animate([{ strokeDashoffset: 1, strokeDasharray: '1 1' }, { strokeDashoffset: 0, strokeDasharray: '1 1' }], { duration: 480, easing: 'cubic-bezier(.65,0,.35,1)', fill: 'backwards' });
   if (now) now.animate([{ translate: '0 12px', opacity: 0 }, { translate: '0 0', opacity: 1 }], { duration: 560, delay: 380, easing: SET, fill: 'backwards' });
   next.forEach((e, j) => e.animate([{ opacity: 0, translate: '0 8px' }, { opacity: 1, translate: '0 0' }], { duration: 420, delay: 760 + j * 70, easing: SET, fill: 'backwards' }));
+  // The boss has fallen: its painting dims, and the gate of the next chapter opens and a light crosses it.
+  const pic = $('.rmap.fell .msky .pic'), gate = $('.rmap .vgate.open');
+  if (pic) pic.animate([{ opacity: 1, filter: 'none' }], { duration: 1200, delay: 500, easing: SET, fill: 'backwards' });
+  if (gate) { gate.animate([{ opacity: .45, translate: '0 10px', boxShadow: '0 0 0 rgba(0, 0, 0, 0)' }], { duration: 700, delay: 1000, easing: SET, fill: 'backwards' }); setTimeout(() => { if (gate.isConnected) sweep(gate); }, 1500); }
   if (now) setTimeout(() => buzz('select'), 520);
 }
 

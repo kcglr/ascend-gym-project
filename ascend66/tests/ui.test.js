@@ -964,6 +964,44 @@ async function test(name, fn) {
     clean(t);
   });
 
+  // Six full days: the boss stands on day 7, and the last tick fells it. It falls between the bars in front of its own
+  // painting; then the Road tab dims that painting and opens the gate of the next chapter, and a light crosses the gate.
+  await test('a boss falls in front of its own painting, and the Road then opens the gate of the next chapter', async () => {
+    const seed = own(6); seed.seen.walk = 1;
+    const t = await start({ seed }), { page } = t;
+    const w = E.place(E.load(await t.saved()), 7, 7);
+    assert.deepEqual([w.chapter, w.atBoss], [1, true]);
+    await t.act('tab:road'); await page.waitForSelector('.tabview.t-road');
+    assert.match(await page.textContent('.vgate'), /Chapter 2 of 10\s*The Hollow Crowd\s*Opens when The Comfort King falls/);
+    assert.equal(await page.locator('.rmap.fell, .vgate.open').count(), 0);
+    await t.act('tab:home'); await page.waitForSelector('.tabview.t-home');
+    const ids = await page.locator('.list .task').evaluateAll(n => n.map(x => x.dataset.id));
+    // The windows of each tick are closed one after another; the boss's is looked at before it closes.
+    let scene = null;
+    const windows = async () => {
+      for (let quiet = 0, i = 0; quiet < 4 && i < 60; i++) {
+        if (await page.locator('.modal:not(.out) .mbox').count()) {
+          quiet = 0;
+          if (!scene && await page.locator('.modal:not(.out) .killbox').count()) scene = await page.evaluate(() => ({ pic: (document.querySelector('.cine-scene .pic') || { style: {} }).style.backgroundImage, bars: document.querySelectorAll('.cine .cine-bar').length, pill: document.querySelector('.modal .killbox .pill').textContent }));
+          await page.locator('.modal:not(.out) [data-act="closeModal"]').last().click();
+          await page.waitForFunction(() => !document.querySelector('.modal.out'));
+        } else if (await page.locator('.modal').count()) await page.waitForTimeout(60);
+        else { quiet++; await page.waitForTimeout(160); }
+      }
+    };
+    for (const id of ids) { await t.card(id).locator('.check').click(); await t.gone(`.list .task[data-id="${id}"]`); await windows(); }
+    assert.ok(scene && /Boss defeated/.test(scene.pill) && /boss-king\.webp/.test(scene.pic) && scene.bars === 2, 'the boss falls between the bars over its own painting: ' + JSON.stringify(scene));
+    await t.act('tab:road'); await page.waitForSelector('.rmap.fell');
+    assert.match(await page.textContent('.vgate.open'), /Chapter 2 of 10\s*The Hollow Crowd\s*Opens tomorrow/);
+    assert.match(await page.textContent('.rnext'), /The Comfort King has fallen/);
+    await page.waitForSelector('.tsweep', { state: 'attached', timeout: 4000 });
+    const plate = await page.evaluate(() => { const r = document.querySelector('.mboss .bplate').getBoundingClientRect(), n = document.querySelector('.rnext').getBoundingClientRect(); return { top: r.top, bottom: r.bottom, next: n.top }; });
+    assert.ok(plate.top > 0 && plate.bottom < plate.next, 'the Road opens on the fallen boss, clear of the card under the map: ' + JSON.stringify(plate));
+    assert.equal(await page.evaluate(() => getComputedStyle(document.querySelector('.rmap.fell .msky .pic')).opacity), '0.5', 'its painting dims');
+    assert.deepEqual(await t.wide(), []);
+    clean(t);
+  });
+
   // Day 2 of a road with nothing done yet: the map offers a Shadow or a Cache. A tap on a glowing place picks it at once and
   // says what it is; the pick changes Today and holds from the first task; the Cache opens a card the collection does not
   // have at half the board; a kept day opens tomorrow's pick on the map.
@@ -978,8 +1016,11 @@ async function test(name, fn) {
     assert.equal((await t.saved()).seen.walk, 1);
     assert.deepEqual(await page.locator('.rmap .mn.open').evaluateAll(n => n.map(x => x.getAttribute('aria-label'))), ['Shadow', 'Cache']);
     assert.match(await page.textContent('.rnext'), /Choose today’s place[\s\S]*you go to the Shadow/);
+    await page.evaluate(() => { window.rings = 0; new MutationObserver(r => r.forEach(x => x.addedNodes.forEach(n => { if (n.classList && n.classList.contains('mring')) window.rings++; }))).observe(document.getElementById('app'), { childList: true, subtree: true }); });
     await tapPlace(page, '.rmap .mn.open.k-cache'); await page.waitForSelector('.rmap .mn.chosen.k-cache');
     assert.match(await page.textContent('.mcall'), /Today’s place\s*Cache\s*AsksHalf the board/);
+    assert.equal(await page.evaluate(() => window.rings), 1, 'a ring of light spreads once from the place picked');
+    await t.gone('.rmap .mring');
     assert.match(await page.textContent('.rnext'), /Today · step 2 of 7\s*Cache/);
     assert.equal((await t.saved()).program.way[1], 'cache');
     // A tap on the map away from a place closes what was said about it.

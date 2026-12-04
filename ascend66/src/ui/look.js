@@ -283,11 +283,11 @@ function sweep(card, chk) {
   b.firstChild.animate([{ transform: 'translateX(-110%)' }, { transform: `translateX(${Math.round(r.width * 2.4)}px)` }], { duration: 520, easing: 'cubic-bezier(.4, 0, .2, 1)', fill: 'both' }).onfinish = () => b.remove();
   if (chk && chk.animate) chk.animate([{ filter: 'brightness(1.6)' }, { filter: 'none' }], { duration: 600, easing: EASE });
 }
-// The window of a fallen foe: staged when it can be, else its sound and strike as it opens. `party` throws the confetti of a
-// win that stands alone (not after a cleared day).
+// The window of a fallen foe: staged when it can be, else its sound and strike as it opens. A boss falls in front of its own
+// painting, between the bars. `party` throws the confetti of a win that stands alone (not after a cleared day).
 const killWin = (kill, party) => {
   const cf = party ? [tok('--or'), tok('--cream'), tok('--orhi')] : null;
-  return { kill, cine: {}, enter: () => { if (killIn(ui.modal, kill.foe.boss, cf)) return; sfx.hit(); buzz('kill'); if (cf) fx.confetti(cf); } };
+  return { kill, cine: kill.foe.boss && kill.foe.art ? { art: kill.foe.art } : {}, enter: () => { if (killIn(ui.modal, kill.foe.boss, cf)) return; sfx.hit(); buzz('kill'); if (cf) fx.confetti(cf); } };
 };
 
 // ---------- what follows from a change: one place decides how loudly each thing is celebrated ----------
