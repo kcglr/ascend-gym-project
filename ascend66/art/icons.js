@@ -4,8 +4,8 @@
 // ascend66/native/android. With no word it makes the web app's icons and launch pictures.
 //
 // It needs Playwright with Chromium (npm install --no-save playwright && npx playwright install chromium).
-// The icon is one picture, art/src/icon.png: two chevrons of sunrise glass on a cream tile, 1024 pixels square and
-// filling the square (icon.md says how it was made, and icon-dark.py makes its dark version). This script only scales it and cuts its corners, and sets
+// The icon is one picture, art/src/icon.png: the hunter's face with one gold eye in a band of light, 1024 pixels
+// square and filling the square (icon.md says how it was made, and icon-variants.py makes its dark and tinted versions). This script only scales it and cuts its corners, and sets
 // it on the app's own background with the name for the launch pictures. Re-running gives the same files.
 // It writes ascend66/icons/*.png, ascend66/splash/*.jpg and ascend66/splash/splash.json (the list build.js
 // turns into <link> tags).
@@ -32,8 +32,8 @@ const PHONES = [
 ];
 
 // The icon picture. `round` is the corner radius as a share of the side (0 leaves the square whole, for icons
-// the phone cuts to its own shape). The chevrons sit inside the middle 55 percent, so a phone that cuts the
-// square to a circle keeps all of them.
+// the phone cuts to its own shape). The eye and the band of light sit inside the middle of the square, so a
+// phone that cuts it to a circle keeps them.
 const ICON = 'data:image/png;base64,' + fs.readFileSync(path.join(__dirname, 'src', 'icon.png')).toString('base64');
 const tile = round => `<img src="${ICON}" alt="" style="display:block;width:100%;height:100%;border-radius:${round * 100}%">`;
 
@@ -45,12 +45,12 @@ const splashPage = () => `<!doctype html><meta charset="utf-8"><style>
 html, body { height: 100%; }
 body { display: grid; place-items: center; background: radial-gradient(120% 46% at 50% -8%, rgba(255, 168, 130, .17), transparent 62%), radial-gradient(90% 40% at 100% 108%, rgba(255, 120, 160, .1), transparent 60%), #1b1422; color: #fff4ec; }
 main { display: grid; justify-items: center; gap: 22px; margin-top: -6vh; }
-.mark { width: 104px; height: 104px; border-radius: 25px; overflow: hidden; box-shadow: 0 7px 0 #b98a78, 0 0 70px rgba(255, 168, 130, .4); }
+.mark { width: 104px; height: 104px; border-radius: 25px; overflow: hidden; box-shadow: 0 7px 0 #7a5530, 0 0 70px rgba(255, 196, 110, .38); }   /* the gold of the icon's band of light */
 h1 { font: 900 50px/.9 "Saira", sans-serif; font-stretch: 62%; letter-spacing: .01em; text-transform: uppercase; }
 h1 b { position: relative; background: linear-gradient(100deg, #ffd27a, #ff9a8b 46%, #d39bff); -webkit-background-clip: text; background-clip: text; color: transparent; }   /* the app's --sheen */
 h1 b::after { content: "Logged"; position: absolute; inset: 0; z-index: -1; color: transparent; text-shadow: 0 0 34px rgba(255, 168, 130, .6); }   /* its glow, behind the letters */
 p { font: 600 10.5px/1 "JetBrains Mono", monospace; letter-spacing: .2em; text-transform: uppercase; color: #c8b5bd; }
-</style><main><div class="mark">${tile(0)}</div><h1><b>Logged</b> In</h1><p>Sixty-six days. One new baseline.</p></main>`;
+</style><main><div class="mark">${tile(0)}</div><h1><b>Logged</b> In</h1><p>Ten bosses. One new baseline.</p></main>`;
 
 // The launch picture of the native app. Every size is a share of the picture's height, so one page serves a
 // phone in portrait, a phone on its side and the square an iPhone cuts its launch screen from (it shows the
@@ -62,11 +62,11 @@ const launchPage = () => `<!doctype html><meta charset="utf-8"><style>
 html, body { height: 100%; }
 body { display: grid; place-items: center; background: #1b1422; color: #fff4ec; overflow: hidden; } /* flat on purpose: a wide glow makes these pictures many times larger */
 main { display: grid; justify-items: center; gap: 2.6vh; margin-top: -6vh; }
-.mark { width: 12.2vh; height: 12.2vh; border-radius: 2.93vh; overflow: hidden; box-shadow: 0 .82vh 0 #b98a78, 0 0 8.2vh rgba(255, 168, 130, .45); }
+.mark { width: 12.2vh; height: 12.2vh; border-radius: 2.93vh; overflow: hidden; box-shadow: 0 .82vh 0 #7a5530, 0 0 8.2vh rgba(255, 196, 110, .42); }   /* the gold of the icon's band of light */
 h1 { font: 900 5.87vh/.9 "Saira", sans-serif; font-stretch: 62%; letter-spacing: .01em; text-transform: uppercase; white-space: nowrap; }
 h1 b { color: #ffb08a; text-shadow: 0 0 4vh rgba(255, 168, 130, .55); }
 p { font: 600 1.23vh/1 "JetBrains Mono", monospace; letter-spacing: .2em; text-transform: uppercase; color: #c8b5bd; white-space: nowrap; }
-</style><main><div class="mark">${tile(0)}</div><h1><b>Logged</b> In</h1><p>Sixty-six days. One new baseline.</p></main>`;
+</style><main><div class="mark">${tile(0)}</div><h1><b>Logged</b> In</h1><p>Ten bosses. One new baseline.</p></main>`;
 
 // Android: folder suffix, the side of a launcher icon, and the side of the layer an adaptive icon is cut from.
 const DENSITIES = [['mdpi', 48, 108], ['hdpi', 72, 162], ['xhdpi', 96, 216], ['xxhdpi', 144, 324], ['xxxhdpi', 192, 432]];
@@ -94,6 +94,9 @@ const LAUNCH = [['drawable', 480, 320], ['drawable-land-mdpi', 480, 320], ['draw
     // The dark version, which the iPhone shows in dark mode (AppIcon.appiconset/Contents.json names it for that look).
     const DARK = 'data:image/png;base64,' + fs.readFileSync(path.join(__dirname, 'src', 'icon-dark.png')).toString('base64');
     await shot(`<!doctype html><style>html, body { margin: 0; height: 100%; }</style><img src="${DARK}" alt="" style="display:block;width:100%;height:100%">`, 1024, 1024, 1, ios('AppIcon.appiconset', 'AppIcon-dark.png'), { type: 'png' });
+    // The tinted version, grey, which the iPhone colours when the person tints their icons (Contents.json names it too).
+    const TINTED = 'data:image/png;base64,' + fs.readFileSync(path.join(__dirname, 'src', 'icon-tinted.png')).toString('base64');
+    await shot(`<!doctype html><style>html, body { margin: 0; height: 100%; }</style><img src="${TINTED}" alt="" style="display:block;width:100%;height:100%">`, 1024, 1024, 1, ios('AppIcon.appiconset', 'AppIcon-tinted.png'), { type: 'png' });
     // One square launch picture, which the launch screen scales to cover the phone. The template keeps it under three names.
     await shot(launch, 1366, 1366, 2, ios('Splash.imageset', 'splash-2732x2732.png'), { type: 'png' });
     for (const copy of ['splash-2732x2732-1.png', 'splash-2732x2732-2.png']) fs.copyFileSync(ios('Splash.imageset', 'splash-2732x2732.png'), ios('Splash.imageset', copy));

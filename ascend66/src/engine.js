@@ -95,7 +95,7 @@ const E66 = (() => {
       life: { tasks: 0, perfect: 0, journal: 0, mood: 0, habit: {}, day: 0, tasks2: {} },   // counts carried over from finished or restarted programs
       ach: {}, seen: {}, cards: {}, deck: {}, season: null, seasons: [], friends: [],
       hero: { gear: [], on: {}, kills: 0, bosses: 0 },
-      tools: { focus: [], calm: [], lifts: [], lock: [], books: {}, fuel: {}, cap: {} },
+      tools: { focus: [], calm: [], lifts: [], lock: [], books: {}, fuel: {}, cap: {}, mx: {} },
       past: [], keeps: [], marks: {}, tbest: {}, dismissed: {}, settings: { sound: true, haptic: true, tap: 'off', tapVol: 1, voice: true, voiceWho: 'f', shift: 0, backupAt: '' }, sample: false,
     };
   }
@@ -219,6 +219,9 @@ const E66 = (() => {
       lifts: flist(T.lifts, x => ({ at: fint(x.at, 0, TS, 0), name: fstr(x.name, 40), min: fnum(x.min, 0, 1e4, 0), sets: fint(x.sets, 0, 1e4, 0), vol: fint(x.vol, 0, 1e9, 0), moves: (Array.isArray(x.moves) ? x.moves : []).filter(Array.isArray).map(m => [fstr(m[0], 40), fint(m[1], 0, 1e3, 0)]) })),
       books: fmap(T.books, fid, fdate), fuel: fmap(T.fuel, fdate, l => (Array.isArray(l) ? l.filter(isObj).map(f => ({ n: fstr(f.n, 40), k: fint(f.k, 0, 1e5, 0), p: fint(f.p, 0, 1e4, 0) })) : null)),
       cap: fmap(T.cap, fdate, c => fmap(c, fid, v => fint(v, 0, 1e3, 0))) };
+    // How much each tool has been used in all (its skill, A-81), kept apart from the logs, which are cut short. A save from
+    // before skills starts from what its logs still hold.
+    s.tools.mx = isObj(T.mx) ? fmap(T.mx, k => (SKILL[k] ? k : null), v => fnum(v, 0, 1e9, 0)) : skillSeed(s.tools);
     s.keeps = flist(s.keeps, k => ({ id: fid(k.id) || 'p0', arc: fint(k.arc, 1, 1e4, 1), hold: !!k.hold, date: fdate(k.date) || '', start: fdate(k.start) || '', name: fstr(k.name, 20), cls: fid(k.cls) || 'all', r0: ratingOf(k.r0), r1: ratingOf(k.r1),
       // `len` is how many days the arc had: a keepsake made before arcs were ten weeks long has none, and was 66 days.
       len: fint(k.len, 1, FAR, OLD_LEN), kept: fint(k.kept, 0, FAR, 0), clear: fint(k.clear, 0, FAR, 0), best: fint(k.best, 0, 1e5, 0), level: fint(k.level, 1, 1e4, 1), seen: k.seen ? 1 : 0,
@@ -692,6 +695,8 @@ const E66 = (() => {
     });
   }
   const addAmount = (S, id, by, now) => { const e = entry(S, today(S, now), id); return setAmount(S, id, (e ? e.v : 0) + by, now); };
+  // Reps counted on the rep counter: added to their task, and to the counter's skill.
+  const logReps = (S, id, by, now) => { const ev = addAmount(S, id, by, now); grow(S, 'counter', by, ev); return ev; };
   function undo(S, id, now) {
     return act(S, now, (ev, day) => { const t = task(S, id), e = entry(S, day, id); if (!t || !e) return; unfinish(S, day, t); e.v = 0; e.skip = 0; });
   }
@@ -1621,6 +1626,28 @@ const E66 = (() => {
   const drawCard = (S, now) => act(S, now, () => { card(S, now, true); });
 
   // ----- the tools: each one feeds the matching task of the day -----
+  // A tool's skill grows with use and gives nothing but its level: [how much use the first level takes, how much more each
+  // next level takes], in minutes, sets, reps, books or meals. A book is one level each, so the eight books are eight levels.
+  const SKILL = { focus: [25, 1], calm: [10, 1], lift: [12, 1], counter: [60, 1], books: [1, 0], lock: [30, 1], fuel: [6, 1] };
+  const sum = (l, f) => l.reduce((n, x) => n + f(x), 0);
+  function skillSeed(T) {
+    const m = { focus: sum(T.focus, x => x.min), calm: sum(T.calm, x => x.min), lock: sum(T.lock, x => x.min), lift: sum(T.lifts, x => x.sets),
+      books: Object.keys(T.books).length, fuel: Object.values(T.fuel).reduce((n, l) => n + l.length, 0) };
+    for (const k in m) if (!m[k]) delete m[k];
+    return m;
+  }
+  // Level n of a skill, how far into it, and what it takes: { n, into, need, p }.
+  function skill(S, id) {
+    const k = SKILL[id]; let pts = (S.tools.mx || {})[id] || 0, n = 1, need = k[0];
+    while (pts >= need && n < 99) { pts -= need; n++; need = k[0] * (1 + k[1] * (n - 1)); }
+    return { n, into: pts, need, p: pts / need };
+  }
+  function grow(S, id, by, ev) {
+    if (!SKILL[id] || !(by > 0)) return;
+    const was = skill(S, id).n, mx = S.tools.mx || (S.tools.mx = {});
+    mx[id] = snap((mx[id] || 0) + by, .001);
+    const n = skill(S, id).n; if (n > was) ev.push({ type: 'skill', id, n });
+  }
   function capped(S, now, what, max) { const k = dayKey(now), c = S.tools.cap[k] || (S.tools.cap = { [k]: {} })[k]; if ((c[what] || 0) >= max) return true; c[what] = (c[what] || 0) + 1; return false; }
   function feed(S, tool, by, now, ev, day) {
     const t = tasksOn(S, day).find(x => H(x).tool === tool && !(entry(S, day, x.id) || {}).done);
@@ -1629,9 +1656,9 @@ const E66 = (() => {
     if (e.v >= target(t, day)) finish(S, day, t, now, ev); else ev.push({ type: 'fed', id: t.id, by });
   }
   function toolXp(S, now, ev, what, max, xp) { if (!capped(S, now, what, max)) { gain(S, xp, dayKey(now)); ev.push({ type: 'bonus', what, xp }); } }
-  const logFocus = (S, min, now) => act(S, now, (ev, day) => { S.tools.focus.push({ at: now, min }); toolXp(S, now, ev, 'focus', 4, 5); feed(S, 'focus', min, now, ev, day); });
-  const logCalm = (S, id, min, now) => act(S, now, (ev, day) => { S.tools.calm.push({ at: now, id, min }); toolXp(S, now, ev, 'calm', 2, 5); feed(S, 'calm', min, now, ev, day); });
-  const logLock = (S, min, now) => act(S, now, (ev, day) => { S.tools.lock.push({ at: now, min }); toolXp(S, now, ev, 'lock', 2, 5); feed(S, 'lock', min, now, ev, day); });
+  const logFocus = (S, min, now) => act(S, now, (ev, day) => { S.tools.focus.push({ at: now, min }); grow(S, 'focus', min, ev); toolXp(S, now, ev, 'focus', 4, 5); feed(S, 'focus', min, now, ev, day); });
+  const logCalm = (S, id, min, now) => act(S, now, (ev, day) => { S.tools.calm.push({ at: now, id, min }); grow(S, 'calm', min, ev); toolXp(S, now, ev, 'calm', 2, 5); feed(S, 'calm', min, now, ev, day); });
+  const logLock = (S, min, now) => act(S, now, (ev, day) => { S.tools.lock.push({ at: now, min }); grow(S, 'lock', min, ev); toolXp(S, now, ev, 'lock', 2, 5); feed(S, 'lock', min, now, ev, day); });
   // session: { name, min, moves: [{ name, sets: [{ reps, kg }] }] }
   function logLift(S, session, now) {
     return act(S, now, (ev, day) => {
@@ -1643,16 +1670,18 @@ const E66 = (() => {
       }
       S.tools.lifts.push({ at: now, name: session.name, min: session.min, sets, vol: Math.round(vol), moves: session.moves.filter(m => m.sets.length).map(m => [m.name, m.sets.length]) });
       if (S.tools.lifts.length > 60) S.tools.lifts.shift();
+      grow(S, 'lift', sets, ev);
       toolXp(S, now, ev, 'lift', 1, 10);
       feed(S, 'lift', session.min, now, ev, day);
       for (const h of Object.keys(reps)) if (reps[h]) { const t = tasksOn(S, day).find(x => x.habit === h); if (t && !(entry(S, day, t.id) || {}).done) { const e = touch(S, day, t.id); e.v += reps[h]; if (e.v >= target(t, day)) finish(S, day, t, now, ev); } }
     });
   }
-  const finishBook = (S, id, now) => act(S, now, ev => { if (!S.tools.books[id]) { S.tools.books[id] = dayKey(now); gain(S, 10, dayKey(now)); ev.push({ type: 'bonus', what: 'book', xp: 10 }); } });
+  const finishBook = (S, id, now) => act(S, now, ev => { if (!S.tools.books[id]) { S.tools.books[id] = dayKey(now); grow(S, 'books', 1, ev); gain(S, 10, dayKey(now)); ev.push({ type: 'bonus', what: 'book', xp: 10 }); } });
   function logFood(S, item, now) {
     return act(S, now, (ev, day) => {
       const k = dayKey(now), list = S.tools.fuel[k] || (S.tools.fuel[k] = []);
       list.push({ n: String(item.n).slice(0, 40), k: Math.max(0, Math.round(item.k) || 0), p: Math.max(0, Math.round(item.p) || 0) });
+      grow(S, 'fuel', 1, ev);
       const t = tasksOn(S, day).find(x => x.habit === 'protein'), sum = list.reduce((n, f) => n + f.p, 0);
       if (t) { const e = touch(S, day, t.id); e.v = sum; e.skip = 0; if (sum >= target(t, day)) finish(S, day, t, now, ev); }
     });
@@ -1767,6 +1796,6 @@ const E66 = (() => {
     progressText, freqText, H, entry, status, doneCount, allDone, kept, streak, taskStreak, taskFacts, taskMark, tkey, level, need, complete, setAmount, addAmount, undo, skip, unskip, setMood, setNote, ratings, overall, klass, counts, achievements,
     bosses, place, foe, battle, chart, nodesAt, route, spot, hidden, edge, way, goTo, LANES, ROWS, MIST_IS, stay, dareOf, decline, KINDS, QUIET, PACK, CACHE_AT, PAGE_LINES, LONG_XP, CROSS_XP, PAGE_XP, EDGE, TERMS, power, equip, gearBonus, settle, lastActive, leaveHard, restart, canEdit, lastDay, keptRaw, restDay, holding, blockStart, repaired, mendable, mendNeed, mendUsed, fullBoard, paused, pauseOf, planned, pausedDays, pauseLeft, canPause, pause, resume, resumeOn,
     ceiling, climbTo, climbs, keepsake, seeKeep, choice, choose, unchoose, easiest, played, inBack, addTask, removeTask, editTask, setPic, setMine, MY_LEN, seasonId, monthName, seasonXp, tier, joinSeason, board, myCode, readCode, addFriend, card, drawCard,
-    logFocus, logCalm, logLock, logLift, finishBook, logFood, dropFood, fuel, series, shifts, week, rates, suggestions, takeSuggestion, sample };
+    logFocus, logCalm, logLock, logLift, finishBook, logReps, skill, SKILL, logFood, dropFood, fuel, series, shifts, week, rates, suggestions, takeSuggestion, sample };
 })();
 if (typeof module !== 'undefined') module.exports = E66;

@@ -483,7 +483,7 @@ function bridge(opt) {
     await page.waitForFunction(() => !document.querySelector('.page'));
     // A session: the first line a moment after the bell, in the chosen voice.
     await page.click('[data-act="tab:tools"]');
-    await page.click('[data-act="page:calm"]');
+    await page.click('[data-act="sheet:tlist"]'); await page.click('.sheet [data-act="wpick:calm"]');
     await page.click('.page.p-calm [data-act="caStart:box"]');
     await page.waitForSelector('.calmrun');
     for (let i = 0; i < 50 && heard.filter(h => h === 'm-box-0').length < 2; i++) await page.waitForTimeout(100);   // fetched in the tap, then played
@@ -502,7 +502,7 @@ function bridge(opt) {
     await page.waitForSelector('h1.day');
     await page.evaluate(() => { window.__said = []; speechSynthesis.speak = u => { window.__said.push(u.text); }; speechSynthesis.cancel = () => {}; });
     await page.click('[data-act="tab:tools"]');
-    await page.click('[data-act="page:calm"]');
+    await page.click('[data-act="sheet:tlist"]'); await page.click('.sheet [data-act="wpick:calm"]');
     await page.click('.page.p-calm [data-act="caStart:box"]');
     await page.waitForSelector('.calmrun');
     await page.waitForFunction(() => window.__said.length > 0, null, { timeout: 8000 });

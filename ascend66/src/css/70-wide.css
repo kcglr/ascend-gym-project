@@ -49,13 +49,7 @@
   .pa .chip.hard span { display: none; }
   .pa .hd .when .lg { display: none; }
   .pa .hd .when .sm { display: inline; }
-  .pa .stone small .lg { display: none; }
   .pa .thead h1 { font-size: 40px; }
-  .pa .tgrid { gap: 8px; }
-  .pa .tcard { min-height: 138px; }
-  .pa .tcard b { font-size: 18px; }
-  .pa .tcard.wide { min-height: 160px; }
-  .pa .tcard.wide b { font-size: 25px; }
   .pa .rail { grid-template-columns: minmax(0, 1fr); }                /* the shadow and the card of the day, one above the other */
   .pa .lg-top { grid-template-columns: auto minmax(0, 1fr); row-gap: 10px; padding: 16px; }
   .pa .lg-top > div { grid-column: 1 / -1; grid-row: 2; }
@@ -74,9 +68,16 @@
   .mbox .row { gap: calc(var(--fold) * 2); }                       /* two keys side by side each end the fold's own distance from it */
 
   /* ----- a tool's half, before a tool is opened ----- */
-  .taside { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; align-content: start; }
-  .taside .thero.tall { min-height: 260px; }
-  .tfeeds { display: grid; gap: 8px; }
+  /* the Tools wheel fills the left half; the list of all seven stands in the right */
+  .tabview.t-tools { margin: 0; }
+  .t-tools .pa { display: block; padding: 0; }
+  .wstage { --nt: calc(var(--sab) + 10px); --cap: 178px; height: 100%; min-height: 0; }
+  .wstage .wheel { scale: .86; transform-origin: 50% 0; }
+  .wstage .wslot.far { display: none; }                         /* beyond the half: never drawn, never under a finger on the fold */      /* a half is narrower: the discs beside the chosen one stay clear of the fold */
+  .wname { font-size: clamp(28px, 4.4vw, 40px); }
+  .wside { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; align-content: start; }
+  .t-tools .wcount { display: none; }
+  .wside .lab b { font-weight: 500; color: var(--mut); text-transform: none; letter-spacing: 0; }
 
   /* ----- the opening: the painting on the left half, the steps on the right ----- */
   .flow #view { left: 50%; overflow: hidden auto; }                  /* the steps scroll as on a phone, in the right half */

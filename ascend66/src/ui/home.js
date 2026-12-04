@@ -77,61 +77,147 @@ function rail(t) {
 // Each stat's colour for small text and marks on the plum ground (Strength's red and Wisdom's violet are lifted).
 const STAT_HUE = { bl: 'var(--bl)', cy: 'var(--cy)', rd: 'var(--st-rd)', gr: 'var(--gr)', pu: 'var(--st-pu)' };
 
-// ----- the episode -----
-// The top of Today is the player's day told as an episode of their own series (the owner, 4 Dec 2026, "switch the today
-// with episode design", after the storyboard was on his phone). The next task is the scene: its painting fills the card.
-// The player's name is the title, their class and level above it, and the subtitle is their own reason for that task (the
-// reason the habit gives when they wrote none). Along the top: the day (or the step of the road) and where it stands, and
-// what is next. Along the bottom: one bar for each task of the day, lit when done, the next one glowing. A tick changes the
-// scene to the next task. A tap opens the task in the scene. Another day shows how it went; a paused day waits (`still`).
-function episode(day, t, still) {
-  const P = S.program, live = day === t && !still, all = E.tasksOn(S, day).map(x => ({ t: x, s: E.status(S, day, x) })), n = all.length, done = all.filter(x => x.s.st === 'done').length;
-  // The scene: today, the first task still to do (when none is left, the last one done); on another day, the first of the day.
-  const lead = !n ? null : !live ? all[0] : all.find(x => x.s.st === 'todo') || all.slice().reverse().find(x => x.s.st === 'done') || all[0];
-  const full = n > 0 && done >= n, word = x => (x.s.st === 'done' ? 'Done' : x.s.st === 'skip' ? 'Skipped' : day < t ? 'Missed' : day > t ? 'Planned' : 'To do');
-  const head = !lead ? '' : still ? 'Paused' : !live ? word(lead) : lead.s.st === 'todo' ? 'Next' : full ? 'Day complete' : 'Nothing left to do';
-  const who = String(S.name || '').trim(), named = who && who !== 'Player', kl = E.klass(E.ratings(S, 'now')), here = placeOf(day), lv = E.level(S.xp).n;
-  const title = named ? who : kl.name, size = title.length > 12 ? ' xl' : title.length > 9 ? ' l' : title.length > 6 ? ' m' : '';
-  // The subtitle: the player's own words for the task in the scene, or the habit's reason; a finished day says so.
-  const own = lead && lead.t.my, why = lead && !own ? E.H(lead.t).why : '';
-  const sub = !lead ? 'Nothing is scheduled today. Rest counts too.' : live && full ? 'Every task was done.' : own ? `<span data-l10n-off>“${esc(own)}”</span>` : why ? `<span>${esc(why)}</span>` : '';
-  const tag = still || !lead ? 'div' : 'button', act = tag === 'button' ? ` data-act="task:${lead.t.id}"` : '';
-  const seg = x => `<i class="${x.s.st === 'done' ? 'on' : x.s.st === 'skip' ? 'no' : live && x === lead ? 'nx' : ''}"></i>`;
-  const num = here.road ? here.step : dayNo(P, day);
-  return `<div class="episode${day !== t ? ' off' : ''}${full ? ' full' : ''}${boardEnter(P.id + ':' + day) ? ' enter' : ''}" data-key="episode">
-    <${tag} class="ep-c${live && lead && lead.s.st === 'todo' ? ' next' : ''}"${act} data-key="ep-${lead ? lead.t.id : 'free'}"${lead ? ` aria-label="${head === 'Next' ? 'Up next' : head === 'Paused' ? 'Waiting' : head}: ${esc(E.title(lead.t, day))}"` : ''}>
-      ${cover(lead ? taskArt(lead.t) : 'desk', 'ep-art')}<i class="ep-sh" aria-hidden="true"></i>
-      <div class="ep-top">
-        <h1 class="day"><span>${here.road ? 'Step' : 'Day'}</span> <b data-roll="${num}" data-keep>${num}</b> <em>${P.hold ? 'Hold' : `${(P.arc || 1) > 1 ? `Arc ${P.arc} · ` : ''}${here.road ? stageOf(day) : 'of ' + P.len}`}</em></h1>
-        ${lead ? `<p class="ep-nx${(full && live) || still ? ' fin' : ''}"><small>${still ? ic('pause') : live ? ic(full ? 'check' : 'play') : ''}${head}</small>${(full && live) || still ? '' : `<b>${esc(E.title(lead.t, day))}</b>`}</p>` : ''}
-      </div>
-      <div class="ep-low">
-        <div class="ep-who">
-          <p class="ep-cls">${ic('shield')}${named ? `<span>${esc(kl.name)}</span>` : ''}<span>Lv ${lv}</span></p>
-          <p class="ep-nm${size}"${named ? ' data-l10n-off' : ''}>${esc(title)}</p>
-        </div>
-        ${n ? `<p class="cnt" aria-label="${done} of ${n} done"><b><span data-roll="${done}" data-keep>${done}</span><i>/${n}</i></b><small>done</small></p>` : ''}
-      </div>
-      ${sub ? `<p class="ep-sub">${sub}</p>` : ''}
-      ${n ? `<div class="ep-seg" aria-hidden="true">${all.map(seg).join('')}</div>` : ''}
-    </${tag}>
-  </div>`;
-}
-// The episode comes in when the page is new (the first draw, another day) and for the 900 ms after, never when Today is
-// drawn again.
+// The card comes in when the page is new (the first draw), never when Today is drawn again.
 let boardKey = null, boardAt = 0;
 function boardEnter(k) { if (k !== boardKey) { boardKey = k; boardAt = performance.now(); } return performance.now() - boardAt < 900; }
-// The four stones under the episode: the streak, the level with its way to the next one, all XP (where flying XP lands) and the
-// achievements. Each opens its own place.
-function stones(streak, ach) {
-  const L = E.level(S.xp), left = L.need - L.into, wide = fmt(S.xp).length;
-  return `<div class="stones${wide > 6 ? ' xp-xl' : wide > 5 ? ' xp-long' : ''}">
-    <button class="stone fire${streak ? ' lit' : ''}" data-act="sheet:streak" aria-label="Streak: ${plural(streak, 'day')}"><span class="r">${ic('flame')}<b data-roll="${streak}" data-delay="200" data-keep>${streak}</b></span><small><span class="lg">day </span>streak</small></button>
-    <button class="stone lv" data-act="page:rating" aria-label="Level ${L.n}. ${fmt(left)} XP to level ${L.n + 1}."><span class="r"><i>Lv</i><b data-roll="${L.n}" data-keep>${L.n}</b></span><span class="lvbar"><i style="--p:${clamp(L.into / L.need, 0, 1).toFixed(4)}"></i></span></button>
-    <button class="stone xp" id="xpchip" data-wait data-act="page:rating" aria-label="${fmt(S.xp)} XP in all"><span class="r">${ic('spark')}<b class="xpt" data-roll="${S.xp}" data-keep>${fmt(S.xp)}</b></span><small>XP</small></button>
-    <button class="stone" data-act="page:ach" aria-label="Achievements: ${ach} of ${D.ACH.length}"><span class="r">${ic('trophy')}<b data-roll="${ach}" data-keep>${ach}</b></span><small>of ${D.ACH.length}</small></button>
+// ----- the player card -----
+// The top of Today is the player's own card (the owner, 4 Dec 2026: "i want to see the playercard style (add insight somewhere
+// there too) on the todays page as well. but make sure to make it much more cooler"; he picked the two-sided card). The front
+// is who they are: the painting of their level (a new one every five levels), class and level, their name, the way to the
+// next level and their rating, with the streak, all XP (where flying XP lands) and the achievements. A tap on the card turns
+// it over to Insight: how much of the last two weeks was kept, a bar a day, the five stats, the strongest day and the task
+// that gets away, and the way to the whole of Insight. The card is who the player is now, the same on every day; under it,
+// the day: what is next (or how the day went) with a bar for each task. A tick, another day or another tab turns it back.
+// Paused, the card dims and its line says how far the pause has come (`still`).
+const KEEP_FROM = 3;                                             // Insight speaks once this many days have been counted
+function hcard(day, t, still) {
+  const P = S.program, L = E.level(S.xp), r = E.ratings(S, 'now'), r0 = E.ratings(S, 'day1'), kl = E.klass(r), here = placeOf(day);
+  const who = String(S.name || '').trim(), title = who || kl.name, size = title.length > 12 ? ' xl' : title.length > 9 ? ' l' : title.length > 6 ? ' m' : '';
+  const ov = E.overall(r), up = ov - E.overall(r0), streak = E.streak(S, t), ach = Object.keys(S.ach).length, num = here.road ? here.step : dayNo(P, day);
+  if (ui.hcDay !== day) { ui.hcDay = day; ui.hcTurned = false; }
+  const turned = !still && !!ui.hcTurned, first = boardEnter('hc:' + P.id);
+  // The last two weeks, up to yesterday: today is still being played, so its open tasks are not misses yet.
+  const bars = []; let kept = 0, due = 0;
+  for (let d = Math.max(1, t - 14); d < t; d++) { const ts = E.tasksOn(S, d), k = ts.filter(x => E.status(S, d, x).st === 'done').length; kept += k; due += ts.length; bars.push(ts.length ? k / ts.length : null); }
+  while (bars.length < 14) bars.unshift(undefined);
+  const counted = bars.filter(v => v != null).length, speaks = counted >= KEEP_FROM && due > 0, pct = speaks ? Math.round(kept / due * 100) : null;
+  const ra = E.rates(S, t), WDN = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
+  const wd = ra.weekdays.map((v, i) => [v, i]).filter(x => x[0] != null), hi = speaks && wd.length >= 3 ? wd.reduce((a, b) => (b[0] > a[0] ? b : a)) : null;
+  const away = speaks && ra.worst && ra.best && ra.worst.rate < ra.best.rate - .1 ? ra.worst : null, ideas = E.suggestions(S, t).length;
+  const spark = bars.map(v => `<i class="${v === undefined ? 'nd' : v == null ? 'na' : v >= 1 ? 'all' : ''}" style="--v:${v == null ? .1 : Math.max(.14, v).toFixed(2)}"></i>`).join('');
+  const stats = D.STATS.map(s => `<div class="hc-st h-${s.hue}"><p>${ic(s.icon)}<b>${r[s.id]}</b></p><i style="--p:${(r[s.id] / 99).toFixed(3)}"></i><small>${s.short}</small></div>`).join('');
+  const where = still ? `<h1 class="day"><span>${here.road ? 'Step' : 'Day'}</span> <b data-roll="${num}" data-keep>${num}</b> <em>${still}</em></h1>`
+    : `<h1 class="day"><span>${here.road ? 'Step' : 'Day'}</span> <b data-roll="${num}" data-keep>${num}</b> <em>${P.hold ? 'Hold' : `${(P.arc || 1) > 1 ? `Arc ${P.arc} · ` : ''}${here.road ? stageOf(day) : 'of ' + P.len}`}</em></h1>`;
+  const off = turned ? ' inert aria-hidden="true"' : '', boff = turned ? '' : ' inert aria-hidden="true"';
+  return `<div class="hcard${turned ? ' turned' : ''}${still ? ' still' : ''}${first ? ' enter' : ''}" data-key="hcard">
+    <div class="hc-in">
+      <div class="hc-face hc-front"${still ? '' : ' data-act="hcTurn"'}${off}>
+        <i class="pic cover own hc-art" style="background-image:url(${LV_ART[lvScene(L.n)]})"></i><i class="hc-sh" aria-hidden="true"></i><i class="hc-foil" aria-hidden="true"></i>
+        <div class="hc-top">${where}${still ? '' : `<button class="hc-chip" data-act="hcTurn" aria-label="Turn the card over to Insight">${ic('chart')}<span>Insight</span>${pct != null ? `<b>${pct}%</b>` : ''}</button>`}</div>
+        <div class="hc-id">
+          <button class="hc-rate" data-act="page:rating" aria-label="Rating ${ov}${up > 0 ? ', up ' + up + ' since Day 1' : ''}"><b data-roll="${ov}" data-keep>${ov}</b><span><small>Rating</small>${up > 0 ? `<em>${ic('tri')}${up}</em>` : ''}</span></button>
+          <p class="hc-cls">${ic('shield')}<span>${esc(kl.name)}</span><span>Lv ${L.n}</span></p>
+          <p class="hc-nm${size}"${who ? ' data-l10n-off' : ''}>${esc(title)}</p>
+          <span class="hc-xp" aria-hidden="true"><i style="--p:${clamp(L.into / L.need, 0, 1).toFixed(4)}"></i></span>
+          <p class="hc-xpt"><b>${fmt(L.need - L.into)} XP</b> to level ${L.n + 1}</p>
+        </div>
+        <div class="hc-boxes">
+          <button class="hc-box fire${streak ? ' lit' : ''}" data-act="sheet:streak" aria-label="Streak: ${plural(streak, 'day')}">${ic(still ? 'pause' : 'flame')}<b data-roll="${streak}" data-delay="200" data-keep>${streak}</b><small>streak</small></button>
+          <button class="hc-box xp" id="xpchip" data-wait data-act="page:rating" aria-label="${fmt(S.xp)} XP in all">${ic('spark')}<b class="xpt" data-roll="${S.xp}" data-keep>${fmt(S.xp)}</b><small>XP</small></button>
+          <button class="hc-box" data-act="page:ach" aria-label="Achievements: ${ach} of ${D.ACH.length}">${ic('trophy')}<b data-roll="${ach}" data-keep>${ach}</b><small>of ${D.ACH.length}</small></button>
+        </div>
+      </div>
+      ${still ? '' : `<div class="hc-face hc-back" data-act="hcTurn"${boff}>
+        <i class="pic cover own hc-art" style="background-image:url(${LV_ART[lvScene(L.n)]})"></i><i class="hc-bsh" aria-hidden="true"></i><i class="hc-foil" aria-hidden="true"></i>
+        <div class="hc-top"><p class="hc-bh">${ic('chart')}<span>Insight</span></p><button class="hc-chip" data-act="hcTurn" aria-label="Turn the card back">${ic('undo')}<span>Card</span></button></div>
+        <div class="hc-big">${speaks ? `<p><b>${pct}<i>%</i></b><small>of your tasks kept, up to yesterday</small></p>` : `<p class="wait"><small>Your first read comes after day ${KEEP_FROM}.</small></p>`}<div class="hc-sp"><span class="hc-spark" aria-hidden="true">${spark}</span><small>last two weeks</small></div></div>
+        <div class="hc-stats">${stats}</div>
+        ${hi || away ? `<div class="hc-lines">
+          ${hi ? `<p>${ic('trend')}<span><b>${WDN[hi[1]]}</b> is your strongest day</span><em>${Math.round(hi[0] * 100)}%</em></p>` : ''}
+          ${away ? `<p>${ic('target')}<span><b>${esc(E.H(away.t).name)}</b> gets away</span><em>${Math.round(away.rate * 100)}%</em></p>` : ''}
+        </div>` : ''}
+        <button class="hc-open" data-act="page:insight"><span>All of Insight</span>${ideas ? `<i>${plural(ideas, 'idea')}</i>` : ''}${ic('right')}</button>
+      </div>`}
+    </div>
   </div>`;
 }
+// The day under the card: what is next and one bar for each task. Today it opens that task; done, it says so; another day
+// says how it went. On the open Duo the list stands beside it with the same task first, so there it only counts.
+function hday(day, t) {
+  const live = day === t, all = E.tasksOn(S, day).map(x => ({ t: x, s: E.status(S, day, x) })), n = all.length, done = all.filter(x => x.s.st === 'done').length;
+  if (!n) return `<div class="hday free" data-key="hday"><p class="hd-l">${ic('moon')}<span><b>A free day.</b> Rest counts too.</span></p></div>`;
+  const lead = live ? all.find(x => x.s.st === 'todo') : null, full = done >= n;
+  const seg = x => `<i class="${x.s.st === 'done' ? 'on' : x.s.st === 'skip' ? 'no' : day < t ? 'ms' : live && x === lead ? 'nx' : ''}"></i>`;
+  const bars = `<span class="hd-seg" aria-hidden="true">${all.map(seg).join('')}</span>`, cnt = `<span class="hd-n" aria-label="${done} of ${n} done"><b data-roll="${done}" data-keep>${done}</b><i>/${n}</i></span>`;
+  if (lead) {
+    const own = lead.t.my;
+    return `<button class="hday next" data-act="task:${lead.t.id}" data-key="hday" aria-label="Up next: ${esc(E.title(lead.t, day))}"><p class="hd-l">${ic('play')}<small>Next</small><b>${esc(E.title(lead.t, day))}</b><span class="hd-of">${done} of ${n} done</span></p>${cnt}${own ? `<p class="hd-why" data-l10n-off>“${esc(own)}”</p>` : ''}${bars}</button>`;
+  }
+  const line = live && full ? `${ic('check')}<small>Day complete</small><span class="hd-t">+${fmt(S.xpLog[E.dateOf(S, day)] || 0)} XP today</span>`
+    : live ? `${ic('check')}<small>Nothing left to do</small>` : day < t ? `${ic('calendar')}<span class="hd-t"><b>${done} of ${n}</b> kept</span>` : `${ic('calendar')}<small>Planned</small><span class="hd-t">${plural(n, 'task')}</span>`;
+  return `<div class="hday${live && full ? ' full' : ''}${live ? '' : ' off'}" data-key="hday"><p class="hd-l">${line}</p>${live ? cnt : ''}${bars}</div>`;
+}
+// The card turns over on a tap anywhere on it (its keys keep their own), or follows a finger sideways and turns when let go
+// past halfway or flicked. A tap during a turn sends it back from wherever it is. It turns in place, not redrawn: the card
+// lifts at the halfway point, the foil passes over the face that arrives, and a second light tap lands with it.
+let hcLand = 0;
+function hcSet(turned, e) {
+  const el = $('.hcard'); if (!el || el.classList.contains('still')) return false;
+  ui.hcAt = performance.now(); ui.hcTurned = turned; el.classList.toggle('turned', turned); el.classList.remove('enter');
+  const f = $('.hc-front', el), b = $('.hc-back', el), inn = $('.hc-in', el), to = turned ? b : f;
+  for (const [n, on] of [[f, !turned], [b, turned]]) if (n) { n.inert = !on; if (on) n.removeAttribute('aria-hidden'); else n.setAttribute('aria-hidden', 'true'); }
+  clearTimeout(hcLand);
+  if (!calm.matches && inn && inn.animate) {
+    inn.animate([{ scale: 1 }, { scale: 1.035, offset: .32 }, { scale: 1 }], { duration: 380, easing: 'cubic-bezier(.2,.8,.2,1)' });
+    const foil = to && $('.hc-foil', to);
+    if (foil) foil.animate([{ opacity: .7, transform: `translateX(${turned ? -45 : 45}%)` }, { opacity: 0, transform: `translateX(${turned ? 45 : -45}%)` }], { duration: 700, delay: 110, easing: 'cubic-bezier(.4,0,.2,1)' });
+    hcLand = setTimeout(() => buzz('land'), 300);
+  }
+  // Without a finger (VoiceOver, a keyboard) the focus goes to the key of the face that arrived.
+  if (e && e.detail === 0) setTimeout(() => { const k = to && $('.hc-chip', to); if (k) k.focus({ preventScroll: true }); }, 130);
+  return true;
+}
+acts.hcTurn = (t, e) => {
+  if (performance.now() - (ui.hcAt || 0) < 120) return;            // one tap fires once
+  if (hcSet(!ui.hcTurned, e)) buzz('select');
+};
+// Before XP flies to the card or the day moves, the front comes back. True when it had to turn.
+const hcFront = () => { if (!ui.hcTurned) return false; return hcSet(false) || (ui.hcTurned = false); };
+(() => {
+  let s = null;
+  document.addEventListener('pointerdown', e => {
+    const card = e.target.closest('.hcard'); s = null;
+    if (!card || calm.matches || card.classList.contains('still') || e.target.closest('button:not(.hc-face)') || (e.pointerType === 'mouse' && e.button)) return;
+    const inn = $('.hc-in', card);
+    s = { card, inn, x: e.clientX, y: e.clientY, lock: 0, base: ui.hcTurned ? 180 : 0, a: 0, w: card.offsetWidth, pts: [], half: false };
+  }, { passive: true });
+  document.addEventListener('pointermove', e => {
+    if (!s) return;
+    const dx = e.clientX - s.x, dy = e.clientY - s.y;
+    if (!s.lock) { if (Math.abs(dx) < 9 && Math.abs(dy) < 9) return; s.lock = Math.abs(dx) > Math.abs(dy) * 1.2 ? 1 : 2; if (s.lock === 1) s.inn.style.transition = 'none'; }
+    if (s.lock !== 1) return;
+    s.a = clamp(s.base + dx / s.w * 180, s.base - 180, s.base + 180);
+    s.inn.style.transform = `rotateY(${s.a.toFixed(1)}deg)`;
+    s.pts.push([performance.now(), e.clientX]); if (s.pts.length > 8) s.pts.shift();
+    const half = Math.abs(s.a - s.base) > 90; if (half !== s.half) buzz('select'); s.half = half;
+  }, { passive: true });
+  const end = () => {
+    if (!s) return;
+    if (s.lock === 1) {
+      dragged = true; setTimeout(() => { dragged = false; }, 60);
+      const v = velocity(s.pts), moved = s.a - s.base, go = Math.abs(moved) > 90 || (Math.abs(v) > .45 && Math.sign(v) === Math.sign(moved) && Math.abs(moved) > 12);
+      const inn = s.inn;
+      // Land on the face it is nearer to: the next turn of 180 in the way it was going, or back where it started.
+      const target = go ? s.base + (moved > 0 ? 180 : -180) : s.base;
+      inn.style.transition = ''; void inn.offsetWidth; inn.style.transform = `rotateY(${target}deg)`;
+      if (go) { hcSet(!ui.hcTurned); }
+      setTimeout(() => { if (inn.isConnected) { inn.style.transition = 'none'; inn.style.transform = ''; void inn.offsetWidth; inn.style.transition = ''; } }, 640);
+    }
+    s = null;
+  };
+  document.addEventListener('pointerup', end, { passive: true });
+  document.addEventListener('pointercancel', end, { passive: true });
+})();
 const WDL = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
 
 TABS.home = () => {
@@ -161,8 +247,8 @@ TABS.home = () => {
         <div class="arrows"><button class="key sq" data-act="day:-1" aria-label="Previous day"${day <= 1 ? ' disabled' : ''}>${ic('left')}</button><button class="key sq" data-act="day:1" aria-label="Next day"${day >= P.len ? ' disabled' : ''}>${ic('right')}</button></div>
         <button class="key sq" data-act="page:settings" aria-label="Settings">${ic('gear')}</button>
       </div>
-      ${episode(day, t)}
-      ${stones(streak, ach)}
+      ${hcard(day, t)}
+      ${hday(day, t)}
       <p class="say">${live ? '' : `<button class="backnow" data-act="day:0">${ic('undo')}Today</button>`}<span class="sayl" aria-live="polite">${sayLine(day, t, tasks.length, tasks.filter(x => x.s.st === 'done').length)}</span></p>
     </header>
     ${live ? arcCard() || rail(t) : ''}`, `
@@ -241,6 +327,7 @@ async function finishTask(id, from) {
   // The tap shows in the next frame: the sound, the tap and the light come first, the save straight after.
   sfx.done(); buzz(ev.some(e => e.type === 'streak') ? 'success' : 'tick');
   if (card && ui.filter === 'todo') ui.settling.set(id, now());
+  const back = hcFront();
   render();
   setTimeout(save, 0);
   card = cardOf(id);
@@ -251,13 +338,13 @@ async function finishTask(id, from) {
   taskMoment(id, ev);
   after.push(ev);
   mote(btn && btn.isConnected ? btn : $('#xpchip'), done.xp);
-  if (ev.some(e => e.type === 'streak')) ignite();
+  if (ev.some(e => e.type === 'streak')) { if (back) setTimeout(ignite, 320); else ignite(); }
   if (ui.settling.size) settleSoon(); else setTimeout(fold, 600);
 }
-// The second task of the day keeps the streak: the flame in the streak stone flares, embers rise from it, and its number turns
+// The second task of the day keeps the streak: the flame in the card's streak box flares, embers rise from it, and its number turns
 // at the peak.
 function ignite() {
-  const chip = $('.stone.fire'); if (!chip || calm.matches) return;
+  const chip = $('.hc-box.fire'); if (!chip || calm.matches) return;
   const fl = $('.ic', chip);
   if (fl && fl.animate) fl.animate([{ transform: 'none' }, { transform: 'translateY(-3px) scale(1.45) rotate(-6deg)', offset: .45 }, { transform: 'scale(.96) rotate(4deg)', offset: .75 }, { transform: 'none' }], { duration: 560, easing: 'cubic-bezier(.34,1.56,.64,1)' });
   chip.animate([{ boxShadow: '0 0 0 0 rgba(255,150,60,0)' }, { boxShadow: '0 0 22px 4px rgba(255,150,60,.55)', offset: .4 }, { boxShadow: '0 0 0 0 rgba(255,150,60,0)' }], { duration: 560 });
