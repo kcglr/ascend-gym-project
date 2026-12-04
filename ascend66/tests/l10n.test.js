@@ -147,7 +147,7 @@ function dataTexts() {
     // what English itself cuts (a long task title) is known and not held against a language.
     const cramped = page => page.evaluate(() => {
       const out = [];
-      for (const el of document.querySelectorAll('button, .seg, .pill, .tag, .lab, .eyebrow, .tab, .stone, h1, h2, h3, b, small, em, span, p')) {
+      for (const el of document.querySelectorAll('button, .seg, .pill, .tag, .lab, .eyebrow, .tab, .hc-box, h1, h2, h3, b, small, em, span, p')) {
         const cs = getComputedStyle(el), r = el.getBoundingClientRect();
         if (!r.width || !r.height || r.bottom < 0 || r.top > innerHeight || el.closest('[data-l10n-off]')) continue;
         const name = (el.className && String(el.className).split(' ')[0]) || el.nodeName, said = el.textContent.trim().slice(0, 50);

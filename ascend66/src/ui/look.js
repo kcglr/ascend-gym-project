@@ -116,7 +116,7 @@ acts.tab = (t, id) => {
     if (id === 'home') { if (ui.day) { ui.day = 0; render(); } const sun = $('#nav .sun'); if (sun && !calm.matches) { sun.classList.remove('swell'); void sun.offsetWidth; sun.classList.add('swell'); } }
     return;
   }
-  ui.tab = id; ui.day = 0; ui.filter = 'todo'; ui.spot = null; if (open) ui.pages = []; sfx.tap(); render(); el.view.scrollTop = 0;
+  ui.tab = id; ui.day = 0; ui.filter = 'todo'; ui.spot = null; ui.hcTurned = false; if (open) ui.pages = []; sfx.tap(); render(); el.view.scrollTop = 0;
   if (id === 'road') roadFocus(false);                           // the Road opens where the player stands
 };
 

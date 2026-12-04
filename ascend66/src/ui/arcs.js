@@ -245,12 +245,11 @@ acts.resume = () => { if (!E.resume(S, now())) return; sfx.rise(); ui.day = 0; c
 // Today while paused: the day that waits, one block that says when it ends, and the waiting board.
 function pausedHome(t) {
   const P = S.program, g = E.pauseOf(S, now()), k = E.dayKey(now()), of = E.diffDays(g.to, g.from) + 1, at = E.diffDays(k, g.from) + 1, end = E.addDays(g.to, 1), can = E.resumeOn(S, now()) <= k;
-  const streak = E.streak(S, t), tasks = E.tasksOn(S, t).map(x => ({ t: x, s: E.status(S, t, x) }));
+  const tasks = E.tasksOn(S, t).map(x => ({ t: x, s: E.status(S, t, x) }));
   return `<div class="home paused" data-key="home-paused">${panes(`
     <header class="hd">
       <div class="chips"><span class="when">${E.onRoad(P) ? 'Day ' + dayNo(P, t) : 'Week ' + Math.ceil(dayNo(P, t) / 7)} · <b>Paused</b></span><i class="sp"></i><button class="key sq" data-act="page:settings" aria-label="Settings">${ic('gear')}</button></div>
-      ${episode(t, t, true)}
-      ${stones(streak, Object.keys(S.ach).length)}
+      ${hcard(t, t, `Paused · ${at} of ${of} days`)}
     </header>
     <div class="pausebox" data-key="pausebox">${cover('sleep')}<i class="shade"></i><p class="pill">${ic('pause')} Paused · ${at} of ${of} days</p><h3>Back on ${WD[E.noon(end).getDay()]}${of - at >= 6 ? ' ' + E.noon(end).getDate() + ' ' + MON[E.noon(end).getMonth()] : ''}</h3><p>Day ${dayNo(P, t)} waits for you, and so does your streak.</p>
       ${can ? `<button class="key gh" data-act="resume">${ic('play')}End the pause today</button>` : `<p class="fine">You can end it early from ${dateText(E.resumeOn(S, now()))}.</p>`}</div>`, `

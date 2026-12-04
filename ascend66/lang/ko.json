@@ -2306,5 +2306,19 @@
 "The end of the road": "길의 끝",
 "Ten chapters walked": "열 개의 장을 다 걸었어요",
 "Then you hold or you climb": "그다음엔 유지하거나 도약해요",
-"Opens tomorrow": "내일 열려요"
+"Opens tomorrow": "내일 열려요",
+"Turn the card over to Insight": "카드를 뒤집어 인사이트 보기",
+"Turn the card back": "카드 다시 뒤집기",
+"Card": "카드",
+"Rating {0}": "평가 {0}",
+"Rating {0}, up {1} since Day {2}": "평가 {0}, {2}일차부터 +{1}",
+"of your tasks kept, up to yesterday": "어제까지 지킨 할 일 비율",
+"Your first read comes after day {0}.": "첫 분석은 {0}일차 이후에 나와요.",
+"<1>{a}</1> is your strongest day": "가장 강한 요일은 <1>{a}</1>",
+"<1>{a}</1> gets away": "자주 놓치는 건 <1>{a}</1>",
+"All of Insight": "인사이트 전체",
+"{0} idea": "제안 {0}개",
+"+{0} XP today": "오늘 +{0} XP",
+"<1>{0} of {1}</1> kept": "<1>{1}개 중 {0}개</1> 지킴",
+"<1>A free day.</1> Rest counts too.": "<1>자유로운 하루.</1> 쉬는 것도 중요해요."
 }

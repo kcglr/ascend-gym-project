@@ -78,7 +78,7 @@ async function test(name, fn) {
       ctx, page, errors,
       act: a => page.locator(`[data-act="${a}"]`).first().click(),
       saved: () => page.evaluate(k => JSON.parse(localStorage.getItem(k)), KEY),
-      day: () => num('h1.day b'), xp: () => num('#xpchip .xpt'), streak: () => num('.stone.fire b'),
+      day: () => num('h1.day b'), xp: () => num('#xpchip .xpt'), streak: () => num('.hc-box.fire b'),
       count: async k => Number(await page.textContent(`[data-key="seg-${k}"] b`)),
       card: id => page.locator(`.list .task[data-id="${id}"]`),
       gone: sel => page.waitForFunction(s => !document.querySelector(s), sel),
@@ -842,47 +842,61 @@ async function test(name, fn) {
     assert.ok(seen[0] <= 50 && seen.every((s, i) => !i || s > seen[i - 1]), 'the flame grows: ' + seen);
   });
 
-  // The top of Today: the episode (the next task is the scene, the player's name the title, their reason the subtitle) and
-  // its four stones.
-  await test('the episode shows the next task as its scene with the player as the title, a tick moves it on, and the stones open their places', async () => {
+  // The top of Today: the player card (the painting of their level, rating, class, name, the way to the next level and three
+  // boxes) that turns over to Insight, and under it the day: what is next and a bar for each task.
+  await test('the player card shows the player, turns over to Insight and back, and the day under it moves on with a tick', async () => {
     const seed = own(13, {}, null, i => i === 9 || i === 10), t = await start({ seed }), { page } = t;
     assert.equal(await t.day(), 12, 'on a road the page counts steps: day 14 is step 12');
-    assert.equal(await page.locator('.hd .dial, .hd .sun, .hd svg .t, .board .pn').count(), 0, 'nothing of the sun or the storyboard is left at the top of Today');
+    assert.equal(await page.locator('.hd .dial, .hd .sun, .board .pn, .episode, .stones').count(), 0, 'nothing of the dial, the storyboard or the episode is left');
     const n = await page.locator('.list .task').count();
-    assert.equal(await page.locator('.episode .ep-seg i').count(), n, 'one bar for each task of the day');
-    assert.match(await page.textContent('.episode h1.day'), /Step\s*12\s*Chapter 2 of 10/);
-    assert.equal((await page.textContent('.episode .ep-nm')).trim(), 'Mika', 'the title is the player');
-    assert.match(await page.textContent('.episode .ep-cls'), /\w+\s*Lv \d+/, 'with class and level above it');
-    assert.match(await page.textContent('.episode .cnt'), new RegExp('^0/' + n));
+    assert.equal(await page.locator('.hday .hd-seg i').count(), n, 'one bar for each task of the day');
+    assert.match(await page.textContent('.hcard h1.day'), /Step\s*12\s*Chapter 2 of 10/);
+    assert.equal((await page.textContent('.hc-nm')).trim(), 'Mika', 'the card carries the player’s name');
+    assert.match(await page.textContent('.hc-cls'), /\w+\s*Lv \d+/, 'with class and level above it');
+    assert.match(await page.textContent('.hc-xpt'), /^[\d,]+ XP to level \d+$/);
+    assert.match(await page.getAttribute('.hc-front .hc-art', 'style'), /lv-/, 'the painting is the one of their level');
+    assert.match(await page.textContent('.hday .hd-n'), new RegExp('^0/' + n));
     const first = await page.getAttribute('.list .task', 'data-id'), title = (await page.textContent('.list .task h3')).trim();
     const esc = x => x.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-    assert.match(await page.textContent('.episode .ep-nx'), new RegExp('Next\\s*' + esc(title), 'i'), 'what is next is the first task still to do');
-    assert.equal(await page.getAttribute('.episode .ep-c', 'data-key'), 'ep-' + first, 'and it is the scene');
-    assert.ok((await page.textContent('.episode .ep-sub')).trim().length > 8, 'the subtitle gives a reason for it');
-    assert.equal(await page.locator('.episode .ep-c.next').count(), 1, 'it has the lit rim');
-    assert.equal(await page.locator('.episode .ep-seg i.nx').count(), 1, 'and its bar glows');
+    assert.match(await page.textContent('.hday .hd-l'), new RegExp('Next\\s*' + esc(title), 'i'), 'what is next is the first task still to do');
+    assert.equal(await page.locator('.hd-seg i.nx').count(), 1, 'its bar glows');
     // Everything inside the card, nothing cut off (measured once it has come in).
-    await page.waitForFunction(() => document.querySelector('.episode').getAnimations({ subtree: true }).every(a => a.playState !== 'running' || a.effect.getTiming().iterations === Infinity));
-    assert.deepEqual(await page.evaluate(() => { const c = document.querySelector('.episode .ep-c').getBoundingClientRect(); return Array.from(document.querySelectorAll('.episode .ep-top, .episode .ep-low, .episode .ep-sub, .episode .ep-seg'), e => { const r = e.getBoundingClientRect(); return r.left >= c.left - .5 && r.right <= c.right + .5 && r.top >= c.top - .5 && r.bottom <= c.bottom + .5 ? '' : e.className + ' leaves the card'; }).filter(Boolean); }), []);
-    // A tap on the scene opens its task. The sheet is closed by its own handle: the middle of the scrim lies under a sheet that has landed.
-    await page.locator('.episode .ep-c').click(); await page.waitForSelector('.sheet.s-task'); await page.locator('.sheet:not(.out) .grab').click(); await t.gone('.sheet');
-    // A tick: the next task becomes the scene, and the done one's bar is lit.
+    await page.waitForFunction(() => document.querySelector('.hcard').getAnimations({ subtree: true }).every(a => a.playState !== 'running' || a.effect.getTiming().iterations === Infinity));
+    assert.deepEqual(await page.evaluate(() => { const c = document.querySelector('.hc-front').getBoundingClientRect(); return Array.from(document.querySelectorAll('.hc-front .hc-top, .hc-front .hc-id, .hc-front .hc-boxes'), e => { const r = e.getBoundingClientRect(); return r.left >= c.left - .5 && r.right <= c.right + .5 && r.top >= c.top - .5 && r.bottom <= c.bottom + .5 ? '' : e.className + ' leaves the card'; }).filter(Boolean); }), []);
+    // Turned over: Insight is the face that can be reached, the front cannot; a tap anywhere on the back turns it back.
+    assert.equal(await page.locator('.hc-back[inert]').count(), 1, 'the back is out of reach until the card is turned');
+    await page.locator('.hc-chip').first().click();
+    await page.waitForSelector('.hcard.turned .hc-front[inert]');
+    assert.equal(await page.locator('.hc-back[inert]').count(), 0);
+    assert.equal(await page.locator('.hc-back .hc-st').count(), 5, 'the five stats');
+    assert.match(await page.textContent('.hc-back .hc-big'), /\d+%\s*of your tasks kept/);
+    await page.waitForTimeout(650);
+    await page.locator('.hc-back .hc-open').click(); await page.waitForSelector('.page.p-insight'); await t.back();
+    assert.equal(await page.locator('.hcard.turned').count(), 1, 'coming back from Insight the card is still turned');
+    await page.locator('.hc-back .hc-lines, .hc-back .hc-big').first().click();
+    await page.waitForFunction(() => !document.querySelector('.hcard.turned'));
+    // A tap on what is next opens its task. The sheet is closed by its own handle.
+    await page.locator('.hday').click(); await page.waitForSelector('.sheet.s-task'); await page.locator('.sheet:not(.out) .grab').click(); await t.gone('.sheet');
+    // A tick turns a turned card back first, then the next task moves up and the done one's bar is lit.
+    await page.waitForTimeout(650);
+    await page.locator('.hc-chip').first().click(); await page.waitForSelector('.hcard.turned');
     await t.tick(first);
-    await page.waitForFunction(id => document.querySelector('.episode .ep-c').dataset.key !== 'ep-' + id && document.querySelectorAll('.episode .ep-seg i.on').length === 1, first);
-    assert.match(await page.textContent('.episode .cnt'), new RegExp('^1/' + n));
-    // Another day: how it went, without the rim; "Today" comes back.
+    await page.waitForFunction(() => !document.querySelector('.hcard.turned') && document.querySelectorAll('.hd-seg i.on').length === 1);
+    assert.match(await page.textContent('.hday .hd-n'), new RegExp('^1/' + n));
+    assert.doesNotMatch(await page.textContent('.hday .hd-l'), new RegExp(esc(title)), 'the next task is another one');
+    // Another day: how it went; "Today" comes back.
     await t.act('day:-1');
     await page.waitForFunction(() => document.querySelector('h1.day b').dataset.roll === '11');
-    assert.equal(await page.locator('.episode.off').count(), 1);
-    assert.equal(await page.locator('.episode .ep-c.next').count(), 0);
+    assert.equal(await page.locator('.hday.off').count(), 1);
+    assert.match(await page.textContent('.hday'), /\d+ of \d+\s*kept/);
     await t.act('day:0');
     await page.waitForFunction(() => document.querySelector('h1.day b').dataset.roll === '12');
-    // The stones: the streak sheet, the rating (level and XP), the achievements.
-    assert.match(await page.getAttribute('.stone.lv', 'aria-label'), /^Level \d+\. [\d,]+ XP to level \d+\.$/);
-    await page.locator('.stone.fire').click(); await page.waitForSelector('.sheet.s-streak'); await page.locator('.sheet:not(.out) .grab').click(); await t.gone('.sheet');
-    await page.locator('.stone.lv').click(); await page.waitForSelector('.page.p-rating'); await t.back();
+    // The boxes and the rating open their places: the streak sheet, the rating, the achievements.
+    await page.locator('.hc-box.fire').click(); await page.waitForSelector('.sheet.s-streak'); await page.locator('.sheet:not(.out) .grab').click(); await t.gone('.sheet');
+    await page.locator('.hc-rate').click(); await page.waitForSelector('.page.p-rating'); await t.back();
     await page.locator('#xpchip').click(); await page.waitForSelector('.page.p-rating'); await t.back();
-    await page.locator('.stones .stone').nth(3).click(); await page.waitForSelector('.page.p-ach'); await t.back();
+    await page.locator('.hc-boxes .hc-box').nth(2).click(); await page.waitForSelector('.page.p-ach'); await t.back();
+    assert.equal(await page.locator('.hcard.turned').count(), 0, 'no tap on a box turned the card');
     assert.deepEqual(await t.wide(), []);
     clean(t);
   });
@@ -895,7 +909,7 @@ async function test(name, fn) {
     const t = await start({ seed }), { page } = t;
     const w = E.place(E.load(await t.saved()), 14, 14);
     assert.deepEqual([w.road, w.chapter, w.at, w.step, w.left], [true, 2, 5, 12, 2]);
-    assert.match(await page.textContent('.episode h1.day'), /Step\s*12\s*Chapter 2 of 10/);
+    assert.match(await page.textContent('.hcard h1.day'), /Step\s*12\s*Chapter 2 of 10/);
     assert.equal(await page.textContent('.tile.rd .rd-top b'), '2 steps to The Hollow Crowd');
     assert.deepEqual([await page.locator('.rline .sn.done').count(), await page.locator('.rline .sn.now').count(), await page.locator('.rline .sn.boss').count()], [4, 1, 1]);
     const lit = await page.evaluate(() => getComputedStyle(document.querySelector('.rline')).getPropertyValue('--lit').trim());
@@ -1121,9 +1135,9 @@ async function test(name, fn) {
     assert.deepEqual(await t.wide(), []);
     const edge = await page.evaluate(() => Math.max.apply(null, Array.from(document.querySelectorAll('.hd .chips > *'), n => n.getBoundingClientRect().right)) - document.querySelector('.hd').getBoundingClientRect().right);
     assert.ok(edge <= .5, 'the row ends ' + edge + 'px past its column');
-    // The four stones under the episode hold their numbers and words without pressing on their edges.
-    const tight = await page.evaluate(() => Array.from(document.querySelectorAll('.stone'), n => { const pad = parseFloat(getComputedStyle(n).paddingRight), r = n.getBoundingClientRect(); return Math.max.apply(null, Array.from(n.querySelectorAll('.r > *, small'), k => k.getBoundingClientRect().right)) - (r.right - pad); }));
-    assert.ok(tight.length === 4 && tight.every(d => d <= .5), 'a stone is too narrow for what it shows: ' + tight);
+    // The three boxes of the card hold their numbers and words without pressing on their edges.
+    const tight = await page.evaluate(() => Array.from(document.querySelectorAll('.hc-box'), n => { const pad = parseFloat(getComputedStyle(n).paddingRight), r = n.getBoundingClientRect(); return Math.max.apply(null, Array.from(n.querySelectorAll('b, small'), k => k.getBoundingClientRect().right)) - (r.right - pad); }));
+    assert.ok(tight.length === 3 && tight.every(d => d <= .5), 'a box is too narrow for what it shows: ' + tight);
     clean(t);
   });
 
@@ -1182,7 +1196,7 @@ async function test(name, fn) {
     assert.match(await page.textContent('h1.day'), /Hold/i);
     assert.equal(await t.streak(), E.LEN);
     assert.equal(await page.locator('.arccard .kpill').count(), 1);
-    assert.equal(await page.locator('.episode .ep-c').count(), 1, 'a Hold shows its day as an episode');
+    assert.equal(await page.locator('.hcard .hc-front').count(), 1, 'a Hold shows the player card');
     let s = await t.saved();
     assert.deepEqual([s.program.arc, s.program.hold, s.program.auto, s.program.carry], [2, true, true, E.LEN]);
     assert.equal(s.past.length, 1);

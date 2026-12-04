@@ -49,7 +49,6 @@
   .pa .chip.hard span { display: none; }
   .pa .hd .when .lg { display: none; }
   .pa .hd .when .sm { display: inline; }
-  .pa .stone small .lg { display: none; }
   .pa .thead h1 { font-size: 40px; }
   .pa .tgrid { gap: 8px; }
   .pa .tcard { min-height: 138px; }
