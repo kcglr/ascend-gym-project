@@ -190,7 +190,7 @@ function rmBoss(m, t) {
   const w = m.w, g = E.siege(S, t), b = m.char ? E.battle(S, t) : null, won = m.fell || !!(b && b.foe.boss && b.won), pct = v => Math.round(v * 100);
   if (!m.char) return `<button class="mboss end${m.fell ? ' won' : ''}" data-act="page:road" style="left:${RM.W / 2}px;top:${RM.TOP}px" data-key="mboss"><span class="bplate">${ic(m.fell ? 'check' : 'flag')}<small>Chapter ${w.chapter} ends</small><b>Goals step up</b></span></button>`;
   const line = won ? `${ic('check')}Fallen` : `${Math.min(100, pct(g.ratio))}% of ${pct(g.mark)}% done${w.tries ? ` · try ${w.tries + 1}` : ''}`;
-  return `<button class="mboss${won ? ' won' : ''}${w.atBoss && !won ? ' here' : ''}" data-act="page:road" style="left:${RM.W / 2}px;top:${RM.TOP}px" data-key="mboss"><span class="bplate"><small>${ic('crown')}Boss ${w.chapter} of ${w.chapters}</small><b>${esc(w.boss.name)}</b><em>${line}</em><i class="bbar"><i style="width:${won ? 100 : Math.min(100, pct(g.ratio / g.mark))}%"></i></i></span>${w.atBoss && !m.fell ? '<i class="you"><b>You</b></i>' : ''}</button>`;
+  return `<button class="mboss${won ? ' won' : ''}${w.atBoss && !won ? ' here' : ''}" data-act="page:road" style="left:${RM.W / 2}px;top:${RM.TOP}px" data-key="mboss"><span class="bplate"><small>${ic('crown')}Boss ${w.chapter} of ${w.chapters}</small><b>${esc(w.boss.name)}</b><em>${line}</em><i class="bbar"><i style="width:${won ? 100 : Math.min(100, pct(g.ratio / g.mark))}%"></i></i></span>${w.atBoss && !m.fell ? '<i class="you" aria-hidden="true"><b>You</b></i>' : ''}</button>`;
 }
 
 // A place on the map. A place that glows is picked with one tap; any other tells what it is.
@@ -277,7 +277,7 @@ TABS.road = () => {
   const kc = l => (m.char && l.B.kind ? ' k-' + l.B.kind : '');
   const lines = (m.char ? by(l => `<path class="me ${l.st}${kc(l)}" d="${rmCurve(l.A, l.B)}"/>`) + by(l => `<path class="mb ${l.st}${kc(l)}" d="${rmCurve(l.A, l.B)}"/>`) : '')
     + by(l => `<path class="ml ${l.st}${kc(l)}" d="${rmCurve(l.A, l.B)}" pathLength="1"/>`);
-  const head = `<header class="rhead" data-key="rhead"><div><p class="eyebrow">Chapter ${w.chapter} of ${w.chapters}</p><h1>${m.char ? 'Toward ' + esc(w.boss.name) : 'The road'}</h1></div>
+  const head = `<header class="rhead" data-key="rhead"><div><p class="eyebrow">Chapter ${w.chapter} of ${w.chapters}</p><h1${m.char ? ' class="gold"' : ''}>${m.char ? 'Toward ' + esc(w.boss.name) : 'The road'}</h1></div>
     <div class="rh-r"><p class="rstep"><b>${m.fell ? w.places : w.atBoss ? w.places - 1 : w.at - 1 + (E.keptRaw(S, t) === true ? 1 : 0)}</b><span>/${w.places}</span><small>steps</small></p>${m.char ? `<button class="rbtn" data-act="sheet:roadKey" aria-label="What is on the road">${ic('list')}<span>Key</span></button>` : ''}<button class="rbtn" data-act="page:insight" aria-label="Insight">${ic('chart')}<span>Insight</span>${sug ? '<i class="dot"></i>' : ''}</button></div></header>`;
   const call = rmCall(m, t);
   const map = `<div class="rmap${m.char ? '' : ' plain'}${m.fell ? ' fell' : ''}" style="height:${RM_H()}px" data-key="rmap-${m.c}" data-act="spotOff">${rmTop(m)}

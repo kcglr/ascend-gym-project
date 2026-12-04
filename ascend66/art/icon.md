@@ -12,6 +12,8 @@ drawing anything new:
   white (in plain grey the gold iris is darker than the lit skin) and the hair and the ground taken to black;
 - `assets/mark.webp`, the logo inside the app: the eye and the band of light cut out of the painting, because the
   whole face at 32 points is a dark blur with a dot.
+- `assets/key-eye.webp`, the face of the Today key in the tab bar: closer still, the eye and the band of light alone,
+  in a ring of gold (the owner's pick of 4 Dec 2026, "B The icon's own eye", A-97).
 
 `icons.js` scales them into the home-screen icons, the icons of the native app (light, dark and tinted) and the
 launch pictures, where the glow around the icon is the gold of its band of light.

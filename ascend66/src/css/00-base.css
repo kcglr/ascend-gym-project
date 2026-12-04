@@ -138,6 +138,13 @@ ul { list-style: none; padding: 0; }
 .nv.mid.on .sun svg { stroke: var(--onac); filter: drop-shadow(0 1px 0 rgba(255, 255, 255, .42)); }
 .nv.mid:active .sun { transform: translateY(3px); box-shadow: 0 0 0 var(--ks), 0 3px 6px -2px rgba(var(--scr), .7); }
 .nv.mid.on:active .sun { box-shadow: 0 0 0 var(--ks), 0 3px 6px -2px rgba(var(--scr), .7), 0 3px 12px rgba(var(--acg), .3); }
+/* The Today key's face is the app icon's eye and band of light, painted, in a ring of gold (A-97). At rest (another tab open)
+   it is a little dimmed; on Today it is full and its gold catches the light, its warmth on the bar around it as before. */
+.sun.eye { border: 2px solid transparent; background: url(assets/key-eye.webp) center / cover no-repeat padding-box, linear-gradient(180deg, #ffd27a, #c96a2a) border-box; transition: transform .09s var(--out), box-shadow .09s var(--out), filter .3s; }
+.sun.eye::before { display: none; }
+.nv.mid:not(.on) .sun.eye { filter: saturate(.75) brightness(.8); }
+.nv.mid.on .sun.eye { --ks: #6a2a10; box-shadow: 0 3px 0 var(--ks), 0 0 0 3px rgba(255, 190, 100, .35), 0 8px 26px rgba(255, 150, 60, .6); }
+.nv.mid.on:active .sun.eye { box-shadow: 0 0 0 var(--ks), 0 0 0 3px rgba(255, 190, 100, .35), 0 3px 12px rgba(255, 150, 60, .5); }
 .sun.swell { animation: sunswell .42s var(--spring); }
 @keyframes sunswell { 35% { transform: scale(1.09); } }
 .dot { position: absolute; top: 11px; left: calc(50% + 9px); width: 7px; height: 7px; border-radius: 50%; background: var(--or); box-shadow: 0 0 0 2px var(--p2), 0 0 8px var(--or); }

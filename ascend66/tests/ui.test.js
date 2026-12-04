@@ -1169,6 +1169,21 @@ async function test(name, fn) {
     clean(t);
   });
 
+  // The owner's picks of 4 Dec 2026: the boss's name is a gold title over its painting (A-95, K-45 "A Gold title"), and the
+  // Today key wears the app icon's own painted eye (A-97, K-46 "B The icon's own eye").
+  await test('the boss’s name is a gold title on the Road, and the Today key wears the icon’s own eye', async () => {
+    const t = await start({ seed: own(2) }), { page } = t;
+    await t.act('tab:road'); await page.waitForSelector('.tabview.t-road .rmap .mboss .bplate b');
+    const look = await page.evaluate(() => { const b = document.querySelector('.rmap .mboss .bplate b'), p = b.parentElement, h = document.querySelector('.rhead h1'), cs = getComputedStyle(b);
+      return { clip: cs.webkitBackgroundClip || cs.backgroundClip, gold: /gradient/.test(cs.backgroundImage), size: parseFloat(cs.fontSize), box: getComputedStyle(p).borderTopWidth, head: h.classList.contains('gold'), text: b.textContent }; });
+    assert.deepEqual([look.clip, look.gold, look.size >= 40, look.box, look.head], ['text', true, true, '0px', true], 'gold leaf, big, no box, and the title above in gold: ' + JSON.stringify(look));
+    assert.match(look.text, /Comfort King/, 'the name is still text that is read out');
+    const key = await page.evaluate(() => { const k = document.querySelector('#nav .nv.mid .sun'); return { eye: k.classList.contains('eye'), pic: getComputedStyle(k).backgroundImage, svg: !!k.querySelector('svg'), hidden: k.getAttribute('aria-hidden') }; });
+    assert.deepEqual([key.eye, /key-eye\.webp/.test(key.pic), key.svg, key.hidden], [true, true, false, 'true'], 'the key is the painted eye: ' + JSON.stringify(key));
+    assert.deepEqual(await t.wide(), []);
+    clean(t);
+  });
+
   // The closed iPhone Duo has its camera island at the side (owner, 4 Dec 2026: "on the folded duo screen the insight and key get
   // blocked by the camera"): the Road's header buttons, the card under the map and the first visit's note keep clear of it.
   await test('on the closed iPhone Duo the Road keeps its buttons and cards clear of the camera at the side', async () => {
