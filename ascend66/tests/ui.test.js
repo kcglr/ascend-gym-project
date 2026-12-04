@@ -76,7 +76,7 @@ async function test(name, fn) {
     const num = async sel => Number(await page.getAttribute(sel, 'data-roll'));
     const t = {
       ctx, page, errors,
-      act: a => page.locator(`[data-act="${a}"]`).first().click(),
+      act: a => page.locator(`[data-act="${a}"]:visible`).first().click(),
       saved: () => page.evaluate(k => JSON.parse(localStorage.getItem(k)), KEY),
       day: () => num('h1.day b'), xp: () => num('#xpchip .xpt'), streak: () => num('.stone.fire b'),
       count: async k => Number(await page.textContent(`[data-key="seg-${k}"] b`)),
@@ -403,8 +403,10 @@ async function test(name, fn) {
     const t = await start({ seed }), { page } = t;
     assert.equal(await t.day(), 7);
     await t.act('tab:tools');
-    await t.act('page:focus');
-    await t.act('foPick:' + goal);
+    await t.act('sheet:tlist'); await t.act('wpick:focus');
+    const at = D.FOCUS.findIndex(o => o.min === goal);                     // the dial is turned to the goal's length, if it is not there
+    if (await page.getAttribute('.wh-focus .wslot.on', 'data-i') !== String(at)) { await t.act('whTap:focus:' + at); await page.clock.runFor(1500); }
+    assert.equal(await page.getAttribute('.st-go .wgo', 'aria-label'), 'Start ' + goal + ' minutes');
     await t.act('foStart');
     await page.waitForSelector('#fo');
     await page.clock.fastForward(goal * 60000 - 90000);
@@ -421,7 +423,7 @@ async function test(name, fn) {
     assert.ok(s.days[7].t[deep.id].done > 0, 'the block finished the deep work task');
     await t.back();
 
-    await t.act('page:counter');
+    await t.act('sheet:tlist'); await t.act('wpick:counter');
     for (let i = 0; i < 7; i++) await t.act('ctTap');
     assert.equal(await page.textContent('#ct-n'), '7');
     await page.waitForTimeout(450);                                         // the keys under the pad rest for a moment after a count
@@ -1288,18 +1290,21 @@ async function test(name, fn) {
     await page.keyboard.press('Escape'); await t.gone('.sheet');
     await t.act('card'); await page.waitForSelector('.modal .cardbox'); await look('card of the day');
     await t.act('deck'); await page.waitForSelector('.page.p-deck'); await look('collection'); await t.back();
-    for (const tab of ['road', 'journal', 'league', 'tools']) { await t.act('tab:' + tab); await page.waitForSelector('.tabview.t-' + tab); await look(tab); }
+    for (const tab of ['road', 'journal', 'league', 'tools']) { await t.act('tab:' + tab); await page.waitForSelector('.tabview.t-' + tab); if (tab === 'tools') await page.waitForTimeout(700); await look(tab); }   // the dial rises first
     // Behind the Road tab's buttons: the chapter's page from its boss, the Key, and Insight as a page.
     await t.act('tab:road'); await page.locator('.mboss').evaluate(b => b.scrollIntoView({ block: 'center' }));
     await page.locator('.mboss').click(); await page.waitForSelector('.page.p-road'); await look('road'); await t.back();
     await t.act('sheet:roadKey'); await page.waitForSelector('.sheet .keyl'); await look('the key of the road');
     await page.keyboard.press('Escape'); await t.gone('.sheet');
     await t.act('page:insight'); await page.waitForSelector('.page.p-insight'); await look('insight'); await t.back();
-    await t.act('tab:tools'); await page.waitForSelector('.tabview.t-tools');
-    for (const id of ['focus', 'calm', 'lift', 'counter', 'books', 'lock', 'fuel']) { await t.act('page:' + id); await page.waitForSelector('.page.p-' + id); await look(id); await t.back(); }
-    await t.act('page:lift'); await t.act('liStart:push'); await t.act('liLog:0'); await look('a running workout');
+    await t.act('tab:tools'); await page.waitForSelector('.tabview.t-tools'); await page.waitForTimeout(700);   // the dial has risen
+    // A tool from the list: on a phone the list is a sheet; the open Duo has it beside the dial, which turns to the tool and settles.
+    const pick = async id => { if (width > 700) { await t.act('wpick:' + id); await page.waitForTimeout(1200); } else { await t.act('sheet:tlist'); await t.act('wpick:' + id); } };
+    await look('tools');
+    for (const id of ['focus', 'calm', 'lift', 'counter', 'books', 'lock', 'fuel']) { await pick(id); await page.waitForSelector('.page.p-' + id); await look(id); await t.back(); }
+    await pick('lift'); await t.act('liStart:push'); await t.act('liLog:0'); await look('a running workout');
     await page.locator('.page [data-act="liDrop"]').click(); await yes(t); await t.gone('.page');   // a set is logged, so the bin asks; then the page leaves
-    await t.act('page:books'); await page.locator('.bcard').first().click(); await page.waitForSelector('.page.p-book'); await look('book'); await t.back(); await t.back();
+    await pick('books'); await page.locator('.page [data-act^="page:book:"]').first().click(); await page.waitForSelector('.page.p-book'); await look('book'); await t.back(); await t.back();
     await t.act('tab:league'); await t.act('lgView:friends'); await look('friends');
     assert.deepEqual(bad, []);
     clean(t);
@@ -1348,8 +1353,8 @@ async function test(name, fn) {
     // Another tab closes the pages that belonged to this one.
     await t.act('tab:tools'); await page.waitForSelector('.tabview.t-tools');
     await page.waitForFunction(() => !document.querySelector('.page'));
-    assert.ok(await page.locator('.taside').isVisible(), 'the right half of Tools says which tools count today');
-    await page.locator('.pa [data-act="page:focus"]').click(); await page.waitForSelector('.page.p-focus');
+    assert.ok(await page.locator('.wside').isVisible(), 'the right half of Tools lists all seven beside the dial');
+    await page.locator('.wside [data-act="wpick:focus"]').click(); await page.waitForSelector('.page.p-focus');
     assert.ok((await box('.page.p-focus')).l >= half - 1, 'a tool opens beside the tools');
     await t.act('tab:home'); await page.waitForFunction(() => !document.querySelector('.page'));
     // A sheet comes up in the right half too. A window (the card of the day here) stands in the middle of the whole screen.

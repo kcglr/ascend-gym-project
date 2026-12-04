@@ -2306,5 +2306,16 @@
 "The end of the road": "道路的尽头",
 "Ten chapters walked": "十章已走完",
 "Then you hold or you climb": "之后你可以保持或进阶",
-"Opens tomorrow": "明天开启"
+"Opens tomorrow": "明天开启",
+"All tools": "全部工具",
+"Breathe": "呼吸",
+"Reps": "计数",
+"Books": "书",
+"Phone": "手机",
+"Fuel": "饮食",
+"Each one levels up as you use it.": "每个工具都会越用越升级。",
+"Skill up": "技能提升",
+"Last time": "上次",
+"Counts toward today": "计入今天",
+"counts toward <1>{a}</1>": "计入<1>{a}</1>"
 }

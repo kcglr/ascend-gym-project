@@ -2306,5 +2306,16 @@
 "The end of the road": "Конец дороги",
 "Ten chapters walked": "Десять глав пройдено",
 "Then you hold or you climb": "Потом держишь или поднимаешься",
-"Opens tomorrow": "Откроется завтра"
+"Opens tomorrow": "Откроется завтра",
+"All tools": "Все практики",
+"Breathe": "Дыхание",
+"Reps": "Повторы",
+"Books": "Книги",
+"Phone": "Телефон",
+"Fuel": "Топливо",
+"Each one levels up as you use it.": "Каждая растёт в уровне, пока ты ей пользуешься.",
+"Skill up": "Навык вырос",
+"Last time": "В прошлый раз",
+"Counts toward today": "Идёт в зачёт сегодня",
+"counts toward <1>{a}</1>": "идёт в <1>{a}</1>"
 }

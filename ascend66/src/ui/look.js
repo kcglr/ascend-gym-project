@@ -116,6 +116,7 @@ acts.tab = (t, id) => {
     if (id === 'home') { if (ui.day) { ui.day = 0; render(); } const sun = $('#nav .sun'); if (sun && !calm.matches) { sun.classList.remove('swell'); void sun.offsetWidth; sun.classList.add('swell'); } }
     return;
   }
+  if (id === 'tools') ui.wsel = null;                            // the Tools wheel opens on what leads: a running tool, else the next one
   ui.tab = id; ui.day = 0; ui.filter = 'todo'; ui.spot = null; if (open) ui.pages = []; sfx.tap(); render(); el.view.scrollTop = 0;
   if (id === 'road') roadFocus(false);                           // the Road opens where the player stands
 };
@@ -297,6 +298,7 @@ function release() { if (!held.length || isField(document.activeElement)) return
 function celebrate(ev, opt) {
   opt = opt || {};
   if (isField(document.activeElement)) { held = held.concat(ev); return; }
+  skillUps(ev);                                                    // a tool's skill that went up (tools.js)
   const get = t => ev.filter(e => e.type === t), one = t => get(t)[0];
   const clear = one('clear'), kill = one('kill'), level = one('level'), streak = one('streak'), mile = one('milestone'), mend = one('mended'), grad = one('graduate'), ach = get('ach');
   const slain = kill && (kill.foe.boss || kill.gear), ends = grad && S.program.grad;

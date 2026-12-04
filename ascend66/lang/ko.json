@@ -2306,5 +2306,16 @@
 "The end of the road": "길의 끝",
 "Ten chapters walked": "열 개의 장을 다 걸었어요",
 "Then you hold or you climb": "그다음엔 유지하거나 도약해요",
-"Opens tomorrow": "내일 열려요"
+"Opens tomorrow": "내일 열려요",
+"All tools": "모든 도구",
+"Breathe": "호흡",
+"Reps": "횟수",
+"Books": "책",
+"Phone": "휴대폰",
+"Fuel": "식사",
+"Each one levels up as you use it.": "쓸수록 각각 레벨이 올라요.",
+"Skill up": "스킬 업",
+"Last time": "지난번",
+"Counts toward today": "오늘에 반영",
+"counts toward <1>{a}</1>": "<1>{a}</1>에 반영"
 }

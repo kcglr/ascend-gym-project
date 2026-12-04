@@ -2306,5 +2306,16 @@
 "The end of the road": "La fin de la route",
 "Ten chapters walked": "Dix chapitres parcourus",
 "Then you hold or you climb": "Puis tu tiens ou tu grimpes",
-"Opens tomorrow": "S’ouvre demain"
+"Opens tomorrow": "S’ouvre demain",
+"All tools": "Tous les outils",
+"Breathe": "Respirer",
+"Reps": "Répét.",
+"Books": "Livres",
+"Phone": "Téléphone",
+"Fuel": "Carburant",
+"Each one levels up as you use it.": "Chacun monte de niveau à l’usage.",
+"Skill up": "Compétence en hausse",
+"Last time": "La dernière fois",
+"Counts toward today": "Compte aujourd’hui",
+"counts toward <1>{a}</1>": "compte pour <1>{a}</1>"
 }

@@ -70,16 +70,20 @@ const finStage = (o) => `<div class="pbody stage fin${o.moon ? ' moon' : ''}${o.
   <div class="st-low"><div class="row${o.again ? '' : ' one'}">${o.again ? `<button class="key big" data-act="${o.again[0]}">${o.again[1]}</button>` : ''}<button class="key or big" data-act="finDone" data-l10n-as="close">Done</button></div></div>
 </div>`;
 acts.finDone = () => { tl.fin = null; sfx.tap(); closePage(); };
+// A tool that is set before it starts: what it will do beside the round key that starts it, then the dial at the thumb that
+// sets it, the same dial as on the Tools tab.
+const stGo = (said, act, name, icon) => `<div class="st-go" data-key="st-go"><div class="st-said">${said}</div><button class="key or wgo" data-act="${act}" data-key="st-key" aria-label="${esc(name)}">${ic(icon || 'play')}</button></div>`;
+const stDial = (id, label) => `<div class="st-dial" data-key="st-dial">${dialHtml(id, label)}</div>`;
 
 // Each tool: its painting, today's figure when there is one (`fig`), and its plain line.
 const TOOLS = [
-  { id: 'focus', name: 'Focus timer', art: 'desk', icon: 'timer', plain: 'One block, one task', fig: () => { const m = todayOnly(S.tools.focus).reduce((n, x) => n + x.min, 0); return m ? E.span(m) + ' today' : ''; } },
-  { id: 'calm', name: 'Guided sessions', art: 'meditate', icon: 'lotus', plain: 'Breathing and stillness', fig: () => { const n = todayOnly(S.tools.calm).length; return n ? plural(n, 'session') + ' today' : ''; } },
-  { id: 'lift', name: 'Workout tracker', art: 'strength', icon: 'dumbbell', plain: 'Sets, reps and rest', fig: () => { const l = todayOnly(S.tools.lifts); return l.length ? plural(l.reduce((n, x) => n + x.sets, 0), 'set') + ' today' : ''; } },
-  { id: 'counter', name: 'Rep counter', art: 'hero', icon: 'hand', plain: 'One tap for each rep', fig: () => { const tk = toolTask('counter'), t = today(); return tk ? E.progressText(tk, t, E.status(S, t, tk).v) : ''; } },
-  { id: 'books', name: 'Book summaries', art: 'read', icon: 'book', plain: 'Eight old books, five ideas each', fig: () => { const n = Object.keys(S.tools.books).length; return n ? n + ' of ' + D.BOOKS.length + ' read' : ''; } },
-  { id: 'lock', name: 'Phone down', art: 'phone', icon: 'phone', plain: 'A timer that notices if you leave', fig: () => { const m = todayOnly(S.tools.lock).reduce((n, x) => n + x.min, 0); return m ? E.span(m) + ' today' : ''; } },
-  { id: 'fuel', name: 'Fuel log', art: 'meal', icon: 'bowl', plain: 'Protein and calories', fig: () => { const f = E.fuel(S, now()); return f.list.length ? f.protein + ' g protein today' : ''; } },
+  { id: 'focus', short: 'Focus', name: 'Focus timer', art: 'desk', icon: 'timer', plain: 'One block, one task', fig: () => { const m = todayOnly(S.tools.focus).reduce((n, x) => n + x.min, 0); return m ? E.span(m) + ' today' : ''; } },
+  { id: 'calm', short: 'Breathe', name: 'Guided sessions', art: 'meditate', icon: 'lotus', plain: 'Breathing and stillness', fig: () => { const n = todayOnly(S.tools.calm).length; return n ? plural(n, 'session') + ' today' : ''; } },
+  { id: 'lift', short: 'Workout', name: 'Workout tracker', art: 'strength', icon: 'dumbbell', plain: 'Sets, reps and rest', fig: () => { const l = todayOnly(S.tools.lifts); return l.length ? plural(l.reduce((n, x) => n + x.sets, 0), 'set') + ' today' : ''; } },
+  { id: 'counter', short: 'Reps', name: 'Rep counter', art: 'hero', icon: 'hand', plain: 'One tap for each rep', fig: () => { const tk = toolTask('counter'), t = today(); return tk ? E.progressText(tk, t, E.status(S, t, tk).v) : ''; } },
+  { id: 'books', short: 'Books', name: 'Book summaries', art: 'read', icon: 'book', plain: 'Eight old books, five ideas each', fig: () => { const n = Object.keys(S.tools.books).length; return n ? n + ' of ' + D.BOOKS.length + ' read' : ''; } },
+  { id: 'lock', short: 'Phone', name: 'Phone down', art: 'phone', icon: 'phone', plain: 'A timer that notices if you leave', fig: () => { const m = todayOnly(S.tools.lock).reduce((n, x) => n + x.min, 0); return m ? E.span(m) + ' today' : ''; } },
+  { id: 'fuel', short: 'Fuel', name: 'Fuel log', art: 'meal', icon: 'bowl', plain: 'Protein and calories', fig: () => { const f = E.fuel(S, now()); return f.list.length ? f.protein + ' g protein today' : ''; } },
 ];
 // What a tool that is in use says of itself, written into the page as it is drawn so the card never reads "running"
 // while it is paused (UI-39). `still` is a session that waits: paused, or reps counted and not yet added.
@@ -92,6 +96,17 @@ function liveOf(id) {
   if (id === 'counter' && r && r.n) return { still: true, text: plural(r.n, 'rep') + ' · not added' };
   return null;
 }
+// ----- the Tools tab: the wheel (A-81, kadir's pick "B Wheel with skill levels", 4 Dec 2026) -----
+// The chosen tool fills the screen with its painting and its name; under the thumb a dial turns from tool to tool with a
+// felt notch at each. Each tool has a skill that grows with use (E.skill): a quiet track round its disc on the dial, the
+// number only on the chosen one. The same dial sits at the thumb inside the tools that are set before they start (the length
+// of a focus block or of Phone down, the guided session): one instrument from the tab into the tool.
+// A dial is drawn at rest by render(), and while a finger or a spring turns it, its offset from that rest (--wd) and the turn
+// of its ticks (--wt) are written on it, by the code between draws and by render() itself, so a redraw never fights a finger.
+// The painting behind the tab is run by the code (data-keep): two layers that take turns, so a fast turn never stacks pictures.
+const WSTEP = 34;                                // degrees from one notch to the next
+const SCENE = { focus: ['big-t-deepwork', '68% 30%'], calm: ['big-t-meditate', '84% 34%'], lift: ['big-t-workout', '72% 34%'], counter: ['t-pushups', '66% 50%'],
+  books: ['big-t-read', '86% 30%'], lock: ['big-t-screen', '50% 34%'], fuel: ['t-protein', '60% 52%'] };
 const toolLine = x => { const tk = toolTask(x.id); return x.fig() || (tk ? 'Counts toward ' + esc(E.title(tk, today())) : x.plain); };
 // What leads the tab: a tool in use; else the tool that the first open task of today's board needs; else nothing.
 function toolNext() {
@@ -99,27 +114,217 @@ function toolNext() {
   const t = liveDay(), tk = t ? E.tasksOn(S, t).find(k => E.H(k).tool && TOOLS.some(x => x.id === E.H(k).tool) && !(E.entry(S, t, k.id) || {}).done) : null;
   return tk ? { x: TOOLS.find(x => x.id === E.H(tk).tool), tk } : null;
 }
-const toolCard = (x, wide) => { const lv = liveOf(x.id); return `<button class="tcard${wide ? ' wide' : ''}${lv ? (lv.still ? ' held' : ' live') : ''}" data-act="page:${x.id}" data-key="tc-${x.id}">${cover(x.art)}<i class="shade"></i>${lv ? `<em class="livechip">${ic(lv.still ? 'pause' : 'play')}<span id="lv-${x.id}">${lv.text}</span></em>` : ''}<i class="tic">${ic(x.icon)}</i><b>${x.name}</b><small>${toolLine(x)}</small></button>`; };
-TABS.tools = () => {
-  const nx = toolNext(), lv = nx && nx.live, rest = nx ? TOOLS.filter(x => x !== nx.x) : TOOLS;
-  return `<div class="tools" data-key="tools">${panes(`
-  <header class="thead"><h1>Tools</h1></header>
-  ${nx ? `<button class="thero tnext${lv ? (lv.still ? ' held' : ' live') : ''}" data-act="page:${nx.x.id}" data-key="tn-${nx.x.id}">${cover(nx.x.art)}<i class="shade"></i>
-    <p class="mono">${lv ? (lv.still ? 'Waiting for you' : 'Running now') : 'Up next'}</p><h2>${nx.x.name}</h2>
-    ${lv ? `<b class="tnow" id="lv-${nx.x.id}">${lv.text}</b>` : `<p class="bkmeta"><span>Counts toward ${esc(E.title(nx.tk, today()))}</span></p>`}
-    <em class="key cr">${ic(lv ? 'right' : 'play')}${lv ? 'Open' : 'Start'}</em></button>`
-    : `<p class="tquiet">None of today's open tasks needs a tool. They are here whenever you want one.</p>`}
-  <div class="tgrid">${rest.map((x, i) => toolCard(x, !nx && i === 0)).join('')}</div>`, toolsAside())}
-</div>`;
+const wselOf = () => { if (ui.wsel == null) { const nx = toolNext(); ui.wsel = nx ? TOOLS.indexOf(nx.x) : 0; } return ui.wsel; };
+// How many notches item i stands from the chosen one: round the loop on the tab, along a line on a page.
+const wk = (i, sel, n, loop) => { if (!loop) return i - sel; let k = ((i - sel) % n + n) % n; if (k > n / 2) k -= n; return k; };
+// A name set in letter by letter. Each word stays whole on its line; the letters are hidden from VoiceOver, which reads the name.
+const lettered = s => { s = L10N.s(s); let i = 0; return `<span class="wls" aria-hidden="true" data-l10n-off>${s.split(' ').map(w => `<span class="wword">${[...w].map(c => `<span style="--i:${i++}">${esc(c)}</span>`).join('')}</span>`).join(' ')}</span>`; };
+const wscene = x => { const s = SCENE[x.id]; return `<i class="wlayer"><i class="pic cover" style="background-image:url(${art(s[0])});background-position:${s[1]}"></i></i>`; };
+const sktrack = p => `<i class="sktrack"><i style="--p:${clamp(p, 0, 1).toFixed(3)}"></i></i>`;
+
+// The dials. Each says how many notches it has, which is chosen, what a notch shows, what choosing one does and what its
+// key does. `loop`: the tab's dial goes round; a page's dial stops at its ends.
+const WHEELS = {
+  tools: { loop: true, n: () => TOOLS.length, sel: () => wselOf(), name: i => TOOLS[i].name,
+    slot: i => { const t = TOOLS[i], lv = liveOf(t.id); return { cls: lv ? (lv.still ? 'held' : 'run') : '', disc: ic(t.icon), p: E.skill(S, t.id).p, label: t.short }; },
+    pick: (i, dir) => wswap(i, dir), go: () => acts.wgo() },
+  focus: { n: () => D.FOCUS.length, sel: () => Math.max(0, D.FOCUS.findIndex(o => o.min === (ui.fmin || 25))), name: i => D.FOCUS[i].min + ' min',
+    slot: i => ({ disc: `<b>${D.FOCUS[i].min}</b>`, label: D.FOCUS[i].name }), pick: i => { ui.fmin = D.FOCUS[i].min; render(); }, go: () => acts.foStart() },
+  lock: { n: () => LOCKS.length, sel: () => Math.max(0, LOCKS.indexOf(ui.lmin || 30)), name: i => LOCKS[i] + ' min',
+    slot: i => ({ disc: `<b>${LOCKS[i]}</b>`, label: 'min' }), pick: i => { ui.lmin = LOCKS[i]; render(); }, go: () => acts.lkStart() },
+  calm: { n: () => D.CALM.length, sel: () => Math.max(0, D.CALM.findIndex(s => s.id === (ui.csel || 'box'))), name: i => D.CALM[i].name,
+    slot: i => ({ disc: `<b>${D.CALM[i].min}</b>`, label: D.CALM[i].name }), pick: i => { ui.csel = D.CALM[i].id; render(); }, go: () => acts.caStart(null, ui.csel || 'box') },
 };
-// The right half of Tools on a wide screen, until a tool is opened there: which tools count toward today's tasks.
-function toolsAside() {
-  const t = liveDay(), feeds = TOOLS.map(x => [x, toolTask(x.id)]).filter(x => x[1]);
-  return `<div class="taside wideonly" data-key="taside">
-    <div class="thero tall">${cover('meditate')}<i class="shade"></i><p class="mono">Pick one on the left</p><h2>Seven small tools</h2></div>
-    ${feeds.length ? `<section class="panel">${lab('Counting toward today', plural(feeds.length, 'task'))}<div class="tfeeds">${feeds.map(([x, tk]) => `<button class="rowbtn" data-act="page:${x.id}">${ic(x.icon)}<span><b>${x.name}</b><small>Counts toward ${esc(E.title(tk, t))}</small></span>${ic('right')}</button>`).join('')}</div></section>`
-      : `<p class="why">${ic('info')}<span>None of today's tasks needs a tool. They are here whenever you want one, and what you do in them is kept.</span></p>`}
+const LOCKS = [15, 30, 45, 60];
+// The workout's plans, then an empty session; the books, the next one to read first chosen.
+const liftPlans = () => D.LIFTS.concat([{ id: 'free', name: 'Empty session', moves: [] }]);
+WHEELS.lift = { n: () => liftPlans().length, sel: () => Math.max(0, liftPlans().findIndex(l => l.id === (ui.lsel || liftLast()))), name: i => liftPlans()[i].name,
+  slot: i => { const l = liftPlans()[i]; return { disc: l.id === 'free' ? ic('plus') : `<b>${l.moves.length}</b>`, label: l.id === 'free' ? 'Empty' : l.name }; },
+  pick: i => { ui.lsel = liftPlans()[i].id; render(); }, go: () => acts.liStart(null, liftPlans()[WHEELS.lift.sel()].id) };
+WHEELS.books = { n: () => D.BOOKS.length, sel: () => Math.max(0, D.BOOKS.findIndex(b => b.id === (ui.bsel || (bkNext() || D.BOOKS[0]).id))), name: i => D.BOOKS[i].title,
+  slot: i => ({ cls: S.tools.books[D.BOOKS[i].id] ? 'done' : '', disc: S.tools.books[D.BOOKS[i].id] ? ic('check') : ic('book'), label: L10N.s(D.BOOKS[i].who).split(/[\s・·]/).pop(), off: true }),
+  pick: i => { ui.bsel = D.BOOKS[i].id; render(); }, go: () => openPage('book', { a: D.BOOKS[WHEELS.books.sel()].id }) };
+// A dial, drawn at its rest with what a finger has turned it so far.
+function dialHtml(id, label) {
+  const w = WHEELS[id], n = w.n(), sel = w.sel(), on = wheel.id === id;
+  return `<div class="wheel wh-${id}" data-wh="${id}" data-key="wheel-${id}" style="--wd:${on ? wheel.d.toFixed(3) : 0}deg;--wt:${on ? (wheel.tot + wheel.d).toFixed(3) : 0}deg" role="slider" tabindex="0" aria-label="${esc(label)}" aria-valuemin="1" aria-valuemax="${n}" aria-valuenow="${sel + 1}" aria-valuetext="${esc(L10N.s(w.name(sel)))}">
+    <i class="wh-face"></i><i class="wh-ticks"></i><i class="wh-rim"></i>
+    ${Array.from({ length: n }, (_, i) => { const k = wk(i, sel, n, w.loop), s = w.slot(i);
+      return `<button class="wslot${k ? '' : ' on'}${Math.abs(k) > 2 ? ' gone' : Math.abs(k) > 1 ? ' far' : ''}${s.cls ? ' ' + s.cls : ''}" style="--k:${k}" data-i="${i}" data-act="whTap:${id}:${i}" data-key="ws-${i}" tabindex="-1" aria-hidden="true">
+        <i class="wdisc${s.p == null ? ' bare' : ''}" style="--p:${clamp(s.p || 0, 0, 1).toFixed(3)}">${s.disc}</i><small${s.off ? ' data-l10n-off' : ''}>${esc(s.label)}</small></button>`; }).join('')}
+  </div><i class="wnotch" data-key="wnotch-${id}"></i>`;
+}
+function wtitle(x) {
+  const lv = liveOf(x.id), sk = E.skill(S, x.id), nx = toolNext(), feeds = !lv && toolTask(x.id);
+  const eye = lv ? (lv.still ? 'Waiting for you' : 'Running now') : nx && nx.x === x ? 'Up next' : feeds ? 'Counts toward today' : '';
+  return `<div class="wtitle${lv ? (lv.still ? ' held' : ' live') : ''}" data-key="wt-${x.id}">
+    <p class="weye"><b>Lv ${sk.n}</b>${sktrack(sk.p)}${eye ? `<span>${eye}</span>` : ''}</p>
+    <h2 class="wname" aria-label="${esc(x.name)}">${lettered(x.name)}</h2>
+    ${lv ? `<p class="wline"><b class="wtime" id="lv-${x.id}">${lv.text}</b></p>` : `<p class="wline">${toolLine(x)}</p>`}
   </div>`;
+}
+// The list of all seven: in a sheet on a phone (the key at the top right), beside the dial on the open Duo.
+const wrow = (x, i, sel) => { const sk = E.skill(S, x.id), lv = liveOf(x.id);
+  return `<button class="wrow${i === sel ? ' on' : ''}${lv ? ' live' : ''}" data-act="wpick:${x.id}" data-key="wr-${x.id}"><i class="wri">${ic(x.icon)}</i><span><b>${x.name}</b><small>${lv ? (lv.still ? 'Waiting for you' : 'Running now') : toolLine(x)}</small></span><em><b>Lv ${sk.n}</b>${sktrack(sk.p)}</em></button>`; };
+const wlist = sel => TOOLS.map((x, i) => wrow(x, i, sel)).join('');
+SHEETS.tlist = () => `<div class="sh-body"><h2 class="sh-h">All tools</h2><p class="sub">Each one levels up as you use it.</p><div class="wlist">${wlist(wselOf())}</div></div>`;
+TABS.tools = () => {
+  const sel = wselOf(), x = TOOLS[sel], lv = liveOf(x.id), on = TOOLS.findIndex(t => liveOf(t.id)), away = on >= 0 && on !== sel ? TOOLS[on] : null;
+  return `<div class="tools wtab" data-key="tools">${panes(`<div class="wstage" data-key="wstage">
+    <div class="wscene" data-key="wscene" data-keep data-tool="${x.id}">${wscene(x)}</div>
+    <header class="whead" data-key="whead"><h1>Tools</h1>${away ? `<button class="wchip" data-act="wto:${on}" data-key="wchip">${ic('timer')}<span>${away.short}</span><b id="lv-${away.id}">${liveOf(away.id).text}</b></button>`
+      : `<button class="wcount" data-act="sheet:tlist" data-key="wcount" aria-label="${esc('All tools')}">${ic('list')}<span><b>${sel + 1}</b> / ${TOOLS.length}</span></button>`}</header>
+    ${wtitle(x)}
+    <button class="key or wgo" data-act="wgo" data-key="wgo" aria-label="${esc(lv ? 'Open' : 'Start')}">${ic(lv ? 'right' : 'play')}</button>
+    ${dialHtml('tools', 'Tools')}
+  </div>`, `<div class="wside wideonly" data-key="wside"><p class="lab"><span>All tools</span><b>Each one levels up as you use it.</b></p><div class="wlist">${wlist(sel)}</div></div>`)}</div>`;
+};
+
+// ----- turning a dial -----
+// A finger turns it as if it pushed the rim (the gain keeps the disc under the thumb). Each notch passed chooses at once, with
+// a selection tick; on release the dial goes on with the finger's speed and settles on the nearest notch, at most three notches
+// on. A dial with ends gives a little past them and springs back. A tap on a side disc turns there; a tap on the chosen one is
+// its key. On the tab, a swipe across the painting turns the dial too.
+const wheel = { id: '', d: 0, tot: 0, v: 0, raf: 0, to: null, drag: null, dragged: 0 };
+const WGAIN = 180 / (Math.PI * 252);
+const wel = () => $(`.wheel[data-wh="${wheel.id}"]`);
+function wset(d) {
+  wheel.d = d; const w = wel(); if (!w) return;
+  w.style.setProperty('--wd', d.toFixed(3) + 'deg'); w.style.setProperty('--wt', (wheel.tot + d).toFixed(3) + 'deg');
+}
+// The offset has passed half a notch: the next item is chosen and the offset is counted from it. At the end of a dial that
+// does not go round, the offset is held back instead (the further past the end, the harder).
+function wnorm() {
+  const w = WHEELS[wheel.id]; if (!w) return;
+  const n = w.n(), sel = w.sel();
+  let moved = 0;
+  while (wheel.d > WSTEP / 2 && (w.loop || sel + moved - 1 >= 0)) { wheel.d -= WSTEP; wheel.tot += WSTEP; moved--; }
+  while (wheel.d < -WSTEP / 2 && (w.loop || sel + moved + 1 <= n - 1)) { wheel.d += WSTEP; wheel.tot -= WSTEP; moved++; }
+  if (!moved) return;
+  if (wheel.to != null) wheel.to += WSTEP * moved;
+  selTick('change');
+  w.pick(((sel + moved) % n + n) % n, moved > 0 ? 1 : -1);
+  wset(wheel.d);
+}
+const wedge = d => { const w = WHEELS[wheel.id]; if (!w || w.loop) return d; const sel = w.sel(), n = w.n(), lim = WSTEP * .5;
+  if (sel === 0 && d > lim) return lim + (d - lim) * .25; if (sel === n - 1 && d < -lim) return -lim + (d + lim) * .25; return d; };
+// The chosen tool changes: the painting crosses over (two layers in turn), the name is set in, the dial is drawn at its new rest.
+function wswap(i, dir) {
+  const was = ui.wsel; ui.wsel = i; if (was === i) return;
+  render();
+  const x = TOOLS[i], sc = $('.wscene'); if (!sc) return;
+  sc.dataset.tool = x.id;
+  const old = sc.querySelector('.wlayer:last-child');
+  sc.insertAdjacentHTML('beforeend', wscene(x)); const nu = sc.lastElementChild;
+  for (const l of sc.querySelectorAll('.wlayer')) if (l !== old && l !== nu) l.remove();      // never more than two
+  const fade = (el, kf) => el.animate(kf, { duration: calm.matches ? 160 : 480, easing: 'cubic-bezier(.16,1,.3,1)', fill: 'forwards' });
+  if (calm.matches) { fade(nu, [{ opacity: 0 }, { opacity: 1 }]); if (old) fade(old, [{ opacity: 1 }, { opacity: 0 }]).finished.then(() => old.remove()).catch(() => {}); return; }
+  fade(nu, [{ opacity: 0, transform: `translateX(${dir * 9}%) scale(1.05)` }, { opacity: 1, transform: 'none' }]);
+  if (old) fade(old, [{ opacity: 1, transform: 'none' }, { opacity: 0, transform: `translateX(${-dir * 6}%)` }]).finished.then(() => old.remove()).catch(() => {});
+}
+// The settling: a spring from where the dial is, with the speed it has, to a notch (`to`, an offset in degrees).
+function wspin(to, v) {
+  cancelAnimationFrame(wheel.raf); wheel.to = to; wheel.v = calm.matches ? 0 : v || 0;
+  const K = calm.matches ? 900 : 260, C = calm.matches ? 60 : 27;
+  let last = performance.now();
+  const step = t => {
+    const dt = Math.min(.032, (t - last) / 1000); last = t;
+    const x = wheel.d - wheel.to; wheel.v += (-K * x - C * wheel.v) * dt; wset(wheel.d + wheel.v * dt); wnorm();
+    if (Math.abs(wheel.d - wheel.to) < .05 && Math.abs(wheel.v) < 2) { wset(wheel.to); wheel.to = null; wheel.v = 0; selTick('end'); return; }
+    wheel.raf = requestAnimationFrame(step);
+  };
+  wheel.raf = requestAnimationFrame(step);
+}
+// Turn a dial by n notches (a tap on a side disc, the arrow keys, the list).
+function wturn(id, n) {
+  if (!n) return;
+  if (wheel.id !== id) { cancelAnimationFrame(wheel.raf); wheel.id = id; wheel.d = 0; wheel.to = null; }
+  selTick('start'); wspin((wheel.to != null ? wheel.to : 0) - n * WSTEP, wheel.v);
+}
+acts.wto = (t, i) => {
+  i = Number(i); if (ui.sheet) closeSheet();
+  if (ui.tab !== 'tools') return;
+  const w = WHEELS.tools, k = wk(i, w.sel(), w.n(), true); if (k) wturn('tools', k);
+};
+// A row of the list opens its tool at once; the dial is turned to it (on a phone under the page, on the open Duo beside it).
+acts.wpick = (t, id) => {
+  const i = TOOLS.findIndex(x => x.id === id); if (i < 0) return;
+  if (ui.tab === 'tools' && wide.matches) { const k = wk(i, wselOf(), TOOLS.length, true); if (k) wturn('tools', k); ui.pages = []; }
+  else { if (wheel.id === 'tools') { cancelAnimationFrame(wheel.raf); wheel.to = null; wheel.d = 0; } ui.wsel = i; }
+  acts.tool(null, id);
+};
+// A tap on a disc: the chosen one is the dial's key, a side one turns the dial there. A click that ends a drag is not a tap.
+acts.whTap = (t, id, i) => {
+  const w = WHEELS[id]; if (!w || performance.now() - wheel.dragged < 350) return;
+  const k = wk(Number(i), w.sel(), w.n(), w.loop); if (k) wturn(id, k); else w.go();
+};
+// Pointer events: the dial and the painting take no panning (touch-action: none), so the web view never cancels them.
+(() => {
+  const at = e => [e.clientX, e.clientY];
+  const down = e => {
+    if (!e.isPrimary || (e.pointerType === 'mouse' && e.button !== 0)) return;
+    let w = e.target.closest('.wheel');
+    if (!w && ui.tab === 'tools' && !ui.pages.some(p => !p.out) && !ui.sheet && e.target.closest('.wscene, .wtitle')) w = $('.wheel[data-wh="tools"]');
+    if (!w || !w.dataset.wh) return;
+    const [x, y] = at(e), id = w.dataset.wh;
+    cancelAnimationFrame(wheel.raf); wheel.to = null;
+    if (wheel.id !== id) { wheel.id = id; wheel.d = 0; }
+    wheel.drag = { x, y, t0: wheel.tot + wheel.d, on: false, dial: e.target.closest('.wheel') === w, pts: [[performance.now(), x]] };
+  };
+  const move = e => {
+    const g = wheel.drag; if (!g) return;
+    const [x, y] = at(e), dx = x - g.x, dy = y - g.y;
+    if (!g.on) {
+      if (Math.abs(dx) < 6 && Math.abs(dy) < 6) return;
+      if (Math.abs(dx) < Math.abs(dy) && !g.dial) { wheel.drag = null; return; }
+      g.on = true; selTick('start');
+    }
+    if (e.cancelable) e.preventDefault();
+    g.pts.push([performance.now(), x]); if (g.pts.length > 8) g.pts.shift();
+    wset(wedge(g.t0 + dx * WGAIN - wheel.tot)); wnorm();      // where the finger has turned it, counted from what is now chosen
+  };
+  const up = () => {
+    const g = wheel.drag; wheel.drag = null; if (!g) return;
+    const w = WHEELS[wheel.id]; if (!w || !g.on) return;          // a tap is the disc's own (acts.whTap)
+    wheel.dragged = performance.now();
+    const v = velocity(g.pts) * 1000 * WGAIN;      // degrees a second
+    let to = Math.round((wheel.d + clamp(v * .3, -3 * WSTEP, 3 * WSTEP)) / WSTEP) * WSTEP;
+    if (!w.loop) { const sel = w.sel(); to = clamp(to, -(w.n() - 1 - sel) * WSTEP, sel * WSTEP); }
+    wspin(to, v);
+  };
+  document.addEventListener('pointerdown', down);
+  document.addEventListener('pointermove', e => { if (wheel.drag && e.isPrimary) move(e); });
+  document.addEventListener('pointerup', e => { if (e.isPrimary) up(); });
+  document.addEventListener('pointercancel', e => { if (e.isPrimary) up(); });
+  document.addEventListener('keydown', e => {
+    const w = e.target.closest && e.target.closest('.wheel'); if (!w) return;
+    const id = w.dataset.wh;
+    if (e.key === 'ArrowRight' || e.key === 'ArrowUp') { e.preventDefault(); wturn(id, 1); }
+    else if (e.key === 'ArrowLeft' || e.key === 'ArrowDown') { e.preventDefault(); wturn(id, -1); }
+    else if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); WHEELS[id].go(); }
+  });
+})();
+
+// ----- opening the chosen tool -----
+// The dial sinks, the painting stays and the tool's page comes up over it, the name flying from the tab into the page's
+// title. On the open Duo the page opens beside the dial, which stays.
+acts.wgo = () => {
+  const x = TOOLS[wselOf()]; if (!x) return;
+  buzz('tick');
+  if (wide.matches || calm.matches) { if (wide.matches) ui.pages = []; acts.tool(null, x.id); return; }
+  const name = $('.wtitle .wname'), from = name && name.getBoundingClientRect();
+  root.classList.add('wleaving');
+  acts.tool(null, x.id);
+  const pg = $('#pages > .page:last-child'), to = pg && pg.querySelector('.phead h1');
+  if (from && to) {
+    const r = to.getBoundingClientRect(), s = parseFloat(getComputedStyle(name).fontSize) / Math.max(1, parseFloat(getComputedStyle(to).fontSize));
+    to.animate([{ transform: `translate(${from.left - r.left}px, ${from.top - r.top}px) scale(${s})`, transformOrigin: '0 0' }, { transform: 'none', transformOrigin: '0 0' }], { duration: 460, easing: 'cubic-bezier(.2,.9,.3,1)' });
+  }
+};
+// A tool's skill went up (E.skill): a small notice once the windows of the moment have gone, with the felt land.
+function skillUps(ev) {
+  for (const e of ev) if (e.type === 'skill') { const x = TOOLS.find(t => t.id === e.id); if (x) toastAfter(`${ic('tri')}<span>Skill up · ${x.name} · Lv ${e.n}</span>`, 'xp', 3200); }
+  if (ev.some(e => e.type === 'skill')) setTimeout(() => { toastsOut(); buzz('land'); }, 700);
 }
 acts.tool = (t, kind, tid) => { closeSheet(); if (kind === 'counter') tl.count = null; openPage(kind, { tid }); };
 
@@ -134,12 +339,9 @@ PAGES.focus = () => {
     const blocks = todayOnly(S.tools.focus), mins = blocks.reduce((n, x) => n + x.min, 0), o = D.FOCUS.find(x => x.min === min);
     return `${phead('Focus timer')}<div class="pbody stage set" data-key="st-fo">
       <div class="st-inst">${tdial({ id: 'fo', n: min, p: 0, art: 'desk', big: min + ':00', small: o ? o.name : 'minutes' })}</div>
-      <p class="st-status">Ends at <b>${clockAt(Date.now() + min * 60000)}</b>${feed ? ' · ' + feed : ''}</p>
-      <div class="st-low">
-        ${blocks.length ? `<p class="st-today">${blocks.slice(-6).map(() => '<i></i>').join('')}<span><b>${plural(blocks.length, 'block')}</b> today · ${E.span(mins)}</span></p>` : ''}
-        <div class="presets">${D.FOCUS.map(o => `<button class="preset${min === o.min ? ' on' : ''}" data-act="foPick:${o.min}" data-key="fp-${o.min}"><b>${o.min}</b><small>${o.name}</small></button>`).join('')}</div>
-        <button class="key or big" data-act="foStart">Start ${min} minutes</button>
-      </div></div>`;
+      ${stGo(`<p class="st-status">Ends at <b>${clockAt(Date.now() + min * 60000)}</b>${feed ? ' · ' + feed : ''}</p>
+        ${blocks.length ? `<p class="st-today">${blocks.slice(-6).map(() => '<i></i>').join('')}<span><b>${plural(blocks.length, 'block')}</b> today · ${E.span(mins)}</span></p>` : ''}`, 'foStart', 'Start ' + min + ' minutes')}
+      ${stDial('focus', 'Focus timer')}</div>`;
   }
   const left = focusLeft(f);
   return `${phead('Focus timer')}<div class="pbody stage run${f.paused ? ' paused' : ''}" data-key="st-fo">
@@ -233,7 +435,12 @@ function previewPlay(id) {
   playClip(id + '-hello', () => { end(); toast(`${ic('ban')} That sample could not be played.`, 'bad'); }, end);
 }
 function previewStop() { if (!ui.preview) return; ui.preview = ''; voiceStop(); if (!tl.calm) sessType('ambient'); }
-function afterDraw() { const top = ui.pages[ui.pages.length - 1]; if (ui.preview && (!top || top.id !== 'voice' || top.out)) { previewStop(); render(); } roadAfter(); }
+function afterDraw() {
+  const top = ui.pages[ui.pages.length - 1]; if (ui.preview && (!top || top.id !== 'voice' || top.out)) { previewStop(); render(); }
+  // back from a tool opened from the wheel: the dial rises again as the page leaves
+  if (root.classList.contains('wleaving') && !ui.pages.some(p => !p.out)) root.classList.remove('wleaving');
+  roadAfter();
+}
 document.addEventListener('visibilitychange', () => {
   if (!document.hidden) return;
   if (ui.preview) { previewStop(); render(); }
@@ -275,10 +482,13 @@ function breathShape(c, s) {
 PAGES.calm = () => {
   const c = tl.calm, fin = tl.fin && tl.fin.kind === 'calm' ? tl.fin : null;
   if (fin && !c) return `${phead(fin.name)}${finStage({ id: 'ca', n: fin.of, art: 'meditate', big: fin.min, small: fin.min === 1 ? 'quiet minute' : 'quiet minutes', line: fin.line, again: ['caStart:' + fin.id, 'Once more'] })}`;
-  if (!c) return `${phead('Guided sessions')}<div class="pbody tool">${thero('meditate', 'Breathe on purpose', 'Stillness')}
-    ${feedsLine('calm')}
-    ${D.CALM.map(s => `<button class="rowbtn sess" data-act="caStart:${s.id}"><i class="smin"><b>${s.min}</b>min</i><span><b>${s.name}</b><small>${s.line}</small></span>${ic('play')}</button>`).join('')}
-    <button class="rowbtn" data-act="page:voice" data-key="ca-voice">${ic('mic')}<span><b>Spoken guidance</b><small>${S.settings.voice ? (speech || CLIPS ? `${whoName()} reads each line aloud. The lines are shown as well.` : 'No voice is available here, so the lines are shown instead.') : 'Off. The lines are shown on the screen.'}</small></span>${ic('right')}</button></div>`;
+  if (!c) {
+    const s = D.CALM.find(x => x.id === (ui.csel || 'box')) || D.CALM[0], feed = feeds('calm');
+    return `${phead('Guided sessions', `<button class="key sq gh" data-act="page:voice" data-key="ca-voice" aria-label="${esc('Spoken guidance')}">${ic(S.settings.voice ? 'mic' : 'sound')}</button>`)}<div class="pbody stage set" data-key="st-ca">
+      <div class="st-inst">${tdial({ id: 'ca', n: s.min, p: 0, art: 'meditate', big: s.min + ':00', small: s.name })}</div>
+      ${stGo(`<p class="st-status">${s.line}${feed ? ' · ' + feed : ''}</p>`, 'caStart:' + s.id, s.name)}
+      ${stDial('calm', 'Guided sessions')}</div>`;
+  }
   const s = D.CALM.find(x => x.id === c.id);
   return `${phead(s.name)}<div class="pbody stage run calmrun${c.paused ? ' paused' : ''}" data-key="st-ca">
     <div class="st-inst">${breathShape(c, s)}</div>
@@ -374,11 +584,8 @@ PAGES.lock = () => {
   if (fin && !k) return `${phead('Phone down')}${finStage({ id: 'lk', n: fin.of, art: 'phone', moon: true, bad: fin.bad, big: fin.bad ? '0' : fin.min, small: fin.bad ? 'nothing logged' : 'minutes, phone down', line: fin.line, again: fin.bad ? ['lkShort', 'Try ' + fin.next + ' minutes'] : ['lkAgain', 'Another ' + fin.of] })}`;
   if (!k) return `${phead('Phone down')}<div class="pbody stage set moon" data-key="st-lk">
     <div class="st-inst">${tdial({ id: 'lk', n: min, p: 0, art: 'phone', moon: true, big: min + ':00', small: 'The feed can wait' })}</div>
-    <p class="st-status">It keeps this screen awake and notices if you leave${feed ? ' · ' + feed : '.'}</p>
-    <div class="st-low">
-      <div class="presets">${[15, 30, 45, 60].map(m => `<button class="preset${min === m ? ' on' : ''}" data-act="lkPick:${m}" data-key="lp-${m}"><b>${m}</b><small>min</small></button>`).join('')}</div>
-      <button class="key or big" data-act="lkStart">${ic('lock')}Put it down for ${min} minutes</button>
-    </div></div>`;
+    ${stGo(`<p class="st-status">It keeps this screen awake and notices if you leave${feed ? ' · ' + feed : '.'}</p>`, 'lkStart', 'Put it down for ' + min + ' minutes', 'phone')}
+    ${stDial('lock', 'Phone down')}</div>`;
   const left = Math.max(0, k.end - Date.now());
   return `${phead('Phone down')}<div class="pbody stage run moon${k.rest ? ' resting' : ''}" data-key="st-lk">
     <div class="st-inst">${tdial({ id: 'lk', n: k.min, p: 1 - Math.ceil(left / 1000) * 1000 / (k.min * 60000), art: 'phone', moon: true, big: mmss(left / 1000), small: k.strict ? 'Watching' : 'Running' })}</div>
@@ -431,7 +638,8 @@ document.addEventListener('pointerdown', () => { const k = tl.lock; if (!k) retu
 // A logbook, not a stage: one move is open and the others are rows, so the eye has one place to go. The rest between two
 // sets is a small cool ring in a dock that stays above the thumb (DES-51, UI-38).
 const isBody = name => /push-up|sit-up|pull-up|dip|plank|lunge|bridge|squat|calf/i.test(name);
-const LIFT_ART = { push: 't-pushups', pull: 'strength', legs: 't-squats', hero: 't-workout', home: 't-situps' };
+const LIFT_ART = { push: 't-pushups', pull: 'strength', legs: 't-squats', hero: 't-workout', home: 't-situps', free: 'strength' };
+const liftLast = () => { const h = S.tools.lifts[S.tools.lifts.length - 1], l = h && D.LIFTS.find(x => x.name === h.name); return l ? l.id : 'push'; };
 const REST = 90000;
 const unitOf = m => (/\(sec\)/.test(m.name) ? 'sec' : 'reps');
 const mvName = m => esc(m.name.replace(' (sec)', ''));
@@ -459,13 +667,12 @@ PAGES.lift = () => {
   const w = tl.lift, fin = tl.fin && tl.fin.kind === 'lift' ? tl.fin : null;
   if (fin && !w) return `${phead(esc(fin.name))}${finStage({ id: 'li', n: clamp(fin.sets, 1, 60), art: fin.art, big: fin.sets, small: fin.sets === 1 ? 'set' : 'sets', line: fin.line })}`;
   if (!w) {
-    const hist = S.tools.lifts.slice(-3).reverse(), last = hist[0] ? hist[0].name : '';
-    return `${phead('Workout tracker')}<div class="pbody tool">${thero('strength', 'Sets, reps, rest', 'Train')}
-      ${feedsLine('lift')}
-      <section>${lab('Start from a plan')}
-      ${D.LIFTS.map(l => `<button class="plan${l.name === last ? ' last' : ''}" data-act="liStart:${l.id}" data-key="pl-${l.id}"><i class="plan-pic">${cover(LIFT_ART[l.id] || 'strength')}</i><span><b>${l.name}</b><small>${l.line || `${plural(l.moves.length, 'move')} · ${l.moves.reduce((n, m) => n + m[1], 0)} sets`}</small></span>${ic('play')}</button>`).join('')}
-      <button class="rowbtn" data-act="liStart:free">${ic('plus')}<span><b>Empty session</b><small>Add your own moves as you go.</small></span>${ic('play')}</button></section>
-      ${hist.length ? `<section>${lab('Last sessions')}<ul class="lhist">${hist.map(h => `<li><b>${esc(h.name)}</b><small>${dateText(E.dayKey(h.at))} · ${plural(h.sets, 'set')} · ${h.min} min${h.vol ? ' · ' + fmt(h.vol) + ' kg' : ''}</small></li>`).join('')}</ul></section>` : ''}</div>`;
+    const l = liftPlans()[WHEELS.lift.sel()], sets = l.moves.reduce((n, m) => n + m[1], 0), h = S.tools.lifts[S.tools.lifts.length - 1], feed = feeds('lift');
+    return `${phead('Workout tracker')}<div class="pbody stage set" data-key="st-li">
+      <div class="st-inst">${tdial({ id: 'li', n: Math.max(1, sets), p: 0, art: LIFT_ART[l.id] || 'strength', big: l.id === 'free' ? '+' : sets, small: l.id === 'free' ? l.name : plural(sets, 'set') })}</div>
+      ${stGo(`<p class="st-status st-nm">${esc(l.name)}</p><p class="st-status">${l.line || (l.moves.length ? plural(l.moves.length, 'move') + ' · ' + plural(sets, 'set') : 'Add your own moves as you go.')}</p>
+        ${h ? `<p class="st-today"><span>Last time · ${esc(h.name)} · ${dateText(E.dayKey(h.at))} · ${plural(h.sets, 'set')}</span></p>` : feed ? `<p class="st-today"><span>${feed}</span></p>` : ''}`, 'liStart:' + l.id, 'Start')}
+      ${stDial('lift', 'Workout tracker')}</div>`;
   }
   const sum = liftSum(w), resting = tl.rest > Date.now() || tl.go > Date.now();
   return `${phead(esc(w.name), `<button class="key sq gh" data-act="liDrop" aria-label="Discard the session">${ic('trash')}</button>`)}<div class="pbody tool lifting" data-key="lifting">
@@ -619,7 +826,7 @@ acts.ctSave = () => {
   const tk = c.tid ? E.task(S, c.tid) : null;
   tl.count = null;
   if (!tk) { closePage(); return; }
-  const ev = E.addAmount(S, tk.id, c.n, now()), done = ev.find(e => e.type === 'done'); commit(); closePage();
+  const ev = E.logReps(S, tk.id, c.n, now()), done = ev.find(e => e.type === 'done'); commit(); closePage();
   if (done) { sfx.done(); toastAfter(`${ic('check')} <b>${esc(E.title(tk, today()))}</b> done. +${done.xp} XP`, 'xp', 3000); } else toastAfter(`${ic('plus')} ${c.n} added to ${esc(E.H(tk).name)}.`, 'good');
   celebrate(ev, { quiet: true });
 };
@@ -629,11 +836,11 @@ acts.ctSave = () => {
 const bkNext = not => D.BOOKS.find(b => !S.tools.books[b.id] && b.id !== not) || null;
 const bkHero = (b, over) => `<button class="thero bknext" data-act="page:book:${b.id}" data-key="bk-next">${cover(b.art)}<i class="shade"></i><p class="mono">${over}</p><h2>${b.title}</h2><p class="bkmeta"><span>${b.who}</span><span>${b.ideas.length} ideas · about 5 min</span></p><em class="key cr">${ic('book')}Read</em></button>`;
 PAGES.books = () => {
-  const read = D.BOOKS.filter(b => S.tools.books[b.id]).length, next = bkNext(), rest = D.BOOKS.filter(b => b !== next);
-  return `${phead('Book summaries')}<div class="pbody tool books">
-    <div class="bkcount"><b>${read} of ${D.BOOKS.length} read</b><i class="pips">${D.BOOKS.map(b => `<i${S.tools.books[b.id] ? ' class="on"' : ''}></i>`).join('')}</i></div>
-    ${next ? bkHero(next, 'Next') : `<p class="aim">${ic('check')}<span>All eight are read. Open any of them again whenever you like.</span></p>`}
-    <div class="bgrid">${rest.map(b => `<button class="bcard${S.tools.books[b.id] ? ' read' : ''}" data-act="page:book:${b.id}" data-key="bk-${b.id}">${cover(b.art)}<i class="shade"></i><small>${b.who}</small><b>${b.title}</b><em${S.tools.books[b.id] ? ' data-l10n-as="done"' : ''}>${S.tools.books[b.id] ? ic('check') + 'Read' : b.year}</em></button>`).join('')}</div></div>`;
+  const read = D.BOOKS.filter(b => S.tools.books[b.id]).length, b = D.BOOKS[WHEELS.books.sel()], done = !!S.tools.books[b.id];
+  return `${phead('Book summaries')}<div class="pbody stage set books" data-key="st-bk">
+    <div class="st-inst">${tdial({ id: 'bk', n: b.ideas.length, p: done ? 1 : 0, art: b.art, big: read + '/' + D.BOOKS.length, small: 'Books', cls: 'bkdial' })}</div>
+    ${stGo(`<p class="st-status st-nm">${b.title}</p><p class="st-status">${b.who} · ${b.year}</p><p class="st-today"><span>${plural(b.ideas.length, 'idea')}</span></p>`, 'page:book:' + b.id, 'Read', 'book')}
+    ${stDial('books', 'Book summaries')}</div>`;
 };
 PAGES.book = p => {
   const b = D.BOOKS.find(x => x.id === p.a); if (!b) return phead('Summary');

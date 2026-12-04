@@ -459,6 +459,19 @@ const buzz = p => {
   } catch (e) {}
 };
 
+// The notches of a dial (the Tools wheel): the iPhone's own selection feel, the tick of a picker. Made ready when a turn begins
+// ('start'), one tick for each notch passed ('change', never two within 40 ms and never queued) and let go when the dial has
+// settled ('end'). A browser gets nothing: a buzz for each notch would be noise.
+let selAt = 0;
+function selTick(what) {
+  if ((S && !S.settings.haptic) || !touched()) return;
+  const c = window.Capacitor;
+  if (!c || typeof c.nativePromise !== 'function' || !Array.isArray(c.PluginHeaders) || !c.PluginHeaders.some(x => x && x.name === 'Haptics')) return;
+  if (typeof c.getPlatform === 'function' && c.getPlatform() !== 'ios') return;
+  if (what === 'change') { const t = performance.now(); if (t - selAt < 40) return; selAt = t; }
+  try { c.nativePromise('Haptics', what === 'start' ? 'selectionStart' : what === 'end' ? 'selectionEnd' : 'selectionChanged', {}).catch(() => {}); } catch (e) {}
+}
+
 // ---------- sparks: one canvas over everything, used for bursts only ----------
 const fx = (() => {
   const c = el.fx, g = c.getContext('2d');

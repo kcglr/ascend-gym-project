@@ -1,31 +1,89 @@
-/* ---------- the tools: the grid of seven, then each tool's own screen ---------- */
-.tgrid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
-.tcard { position: relative; isolation: isolate; display: grid; align-content: end; gap: 4px; min-height: 152px; padding: 12px; border-radius: 18px; overflow: hidden; background: var(--p1); border: 1px solid var(--line); text-align: left; transition: transform .14s var(--out), border-color .2s, box-shadow .2s; }
-.tcard:active { transform: scale(.97); }
-.tcard.wide { grid-column: 1 / -1; min-height: 176px; }
-.tcard .pic { z-index: -2; }
-.tcard .shade { z-index: -1; background: linear-gradient(rgba(var(--bgr), .08) 18%, rgba(var(--bgr), .93) 86%); }
-.tcard b { font: 900 20px/1 var(--disp); font-stretch: 86%; letter-spacing: .01em; text-transform: uppercase; }
-.tcard.wide b { font-size: 27px; font-stretch: 80%; }
-.tcard small { font-size: 12.5px; line-height: 1.3; color: var(--mut); }
-.tic { position: absolute; top: 10px; left: 10px; display: grid; place-items: center; width: 34px; height: 34px; border-radius: 10px; background: rgba(var(--bgr), .62); border: 1px solid var(--line2); -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); color: var(--or2); }
-.tic .ic { width: 18px; height: 18px; }
-.tcard.live { border-color: var(--ac); box-shadow: 0 0 0 1px rgba(var(--acg), .4), 0 0 26px rgba(var(--acg), .28); }
-.tcard.held { border-color: var(--line2); }
-.livechip { position: absolute; top: 12px; right: 10px; display: inline-flex; align-items: center; gap: 5px; padding: 6px 9px; border-radius: 99px; background: var(--ac); color: var(--onac); font: 800 11px/1 var(--body); font-style: normal; font-variant-numeric: tabular-nums; }
-.held .livechip { background: var(--p3); color: var(--ink); border: 1px solid var(--line2); }
-.livechip .ic { width: 11px; height: 11px; }
-.tools .tcard { min-height: 136px; }
-.tools .tcard.wide { min-height: 168px; }
-.thero.tnext { width: 100%; min-height: 168px; text-align: left; transition: transform .14s var(--out), border-color .2s, box-shadow .2s; }
-.thero.tnext:active { transform: scale(.985); }
-.thero.tnext h2 { max-width: 64%; font: 800 26px/1 var(--disp); font-stretch: 100%; text-transform: none; }
-.thero.tnext .key { position: absolute; right: 14px; bottom: 14px; min-height: 44px; padding: 0 16px; font-style: normal; }
-.thero.tnext .key .ic { width: 15px; height: 15px; }
-.thero.tnext.live { border-color: var(--ac); box-shadow: 0 0 0 1px rgba(var(--acg), .4), 0 0 26px rgba(var(--acg), .28); }
-.tnow { font: 800 44px/.9 var(--disp); font-stretch: 84%; font-variant-numeric: tabular-nums; }
-.held .tnow { font-size: 26px; line-height: 1.1; color: var(--mut); }
-.tquiet { margin: -4px 2px 0; font-size: 14px; line-height: 1.4; color: var(--mut); }
+/* ---------- the tools: the wheel (A-81), then each tool's own screen ----------
+   The Tools tab is one screen that does not scroll: the chosen tool's painting fills it, its name is set in letter by
+   letter, and a dial rises from behind the tab bar with a notch for each tool. --wd (the dial's turn away from its rest)
+   and --wt (the turn of its ticks, which never resets) are set on the root by tools.js while a finger or a spring turns it. */
+.tabview.t-tools { margin: calc(-14px - var(--sat)) calc(0px - var(--edge-r)) calc(-38px - var(--navh) - var(--sab)) calc(0px - var(--edge-l)); overflow: clip; }
+.wstage { --nt: calc(var(--navh) + var(--sab) + 8px); --cap: 196px; position: relative; height: 100vh; height: 100dvh; min-height: 520px; overflow: hidden; overflow: clip; isolation: isolate; touch-action: none; }
+.wscene { position: absolute; z-index: -1; left: 0; right: 0; top: 0; height: calc(100% - var(--nt) - var(--cap) + 70px); overflow: hidden; background: var(--bg); }
+.wlayer { position: absolute; inset: 0; }
+.wlayer .pic { animation: wkb 16s ease-in-out infinite alternate; }
+@keyframes wkb { from { transform: scale(1.1) translate(-1.2%, .8%); } to { transform: scale(1.02) translate(1.2%, -.8%); } }
+.wscene::after { content: ""; position: absolute; inset: 0; pointer-events: none; background: linear-gradient(rgba(var(--bgr), .62), rgba(var(--bgr), 0) calc(var(--sat) + 90px), rgba(var(--bgr), 0) 42%, rgba(var(--bgr), .86) 78%, var(--bg)); }
+.whead { position: absolute; z-index: 2; top: calc(var(--sat) + 14px); left: var(--edge-l); right: var(--edge-r); display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.whead h1 { font: 900 22px/1 var(--disp); letter-spacing: .08em; text-transform: uppercase; text-shadow: 0 2px 12px rgba(0, 0, 0, .6); }
+.wcount, .wchip { display: inline-flex; align-items: center; gap: 8px; min-height: 40px; padding: 0 13px 0 11px; border-radius: 99px; border: 1px solid var(--line2); background: rgba(var(--p1r), .62); -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); color: var(--ink); font: 600 12px/1 var(--mono); letter-spacing: .08em; }
+.wcount .ic, .wchip .ic { width: 16px; height: 16px; }
+.wcount span { color: var(--mut); }
+.wcount b { color: var(--ink); font-weight: 700; }
+.wchip { border-color: transparent; background: var(--sheen); color: var(--onor); font: 800 13px/1 var(--disp); letter-spacing: .02em; box-shadow: 0 6px 20px rgba(var(--org), .35); }
+.wchip b { font-variant-numeric: tabular-nums; }
+.wtitle { position: absolute; z-index: 2; left: var(--edge-l); right: calc(var(--edge-r) + 78px); bottom: calc(var(--nt) + var(--cap) + 26px); }
+.weye { display: flex; align-items: center; gap: 9px; min-height: 16px; font: 600 10.5px/1 var(--mono); letter-spacing: .16em; text-transform: uppercase; color: var(--mut); }
+.weye b { font: 800 13px/1 var(--disp); letter-spacing: .04em; color: var(--or2); }
+.weye span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.wtitle.live .weye span, .wtitle.held .weye span { color: var(--or2); }
+.sktrack { position: relative; flex: none; display: block; width: 46px; height: 4px; border-radius: 4px; background: rgba(var(--inkr), .16); overflow: hidden; }
+.sktrack i { display: block; height: 100%; width: calc(var(--p) * 100%); border-radius: inherit; background: var(--sheen); box-shadow: 0 0 8px rgba(var(--org), .7); }
+.wname { margin-top: 10px; font: 900 clamp(30px, 10.4vw, 46px)/.94 var(--disp); text-transform: uppercase; letter-spacing: .005em; text-shadow: 0 4px 22px rgba(0, 0, 0, .55); }
+.wword { display: inline-block; white-space: nowrap; }
+.wword > span { display: inline-block; animation: wlet .52s cubic-bezier(.16, 1, .3, 1) both; animation-delay: calc(var(--i) * 16ms); }
+@keyframes wlet { from { opacity: 0; transform: translateY(58%); } }
+.wline { margin-top: 10px; font: 600 15px/1.3 var(--body); color: var(--mut); animation: wrise .42s .12s var(--out) both; }
+.wline b { color: var(--ink); }
+.wtime { font: 800 32px/1 var(--disp); font-variant-numeric: tabular-nums; }
+@keyframes wrise { from { opacity: 0; transform: translateY(8px); } }
+.key.wgo { position: absolute; z-index: 2; right: var(--edge-r); bottom: calc(var(--nt) + var(--cap) + 30px); width: 62px; min-height: 0; height: 62px; padding: 0; border-radius: 50%; }
+.key.wgo .ic { width: 24px; height: 24px; }
+/* the dial: a disc much wider than the screen, of which only the top shows above the tab bar */
+.wheel { position: absolute; left: 50%; top: calc(100% - var(--nt) - var(--cap)); width: 640px; height: 640px; margin-left: -320px; border-radius: 50%; outline: none; }
+.wh-face { position: absolute; inset: 0; border-radius: 50%; background: radial-gradient(circle, rgba(var(--org), .1) 0 24%, transparent 46%), radial-gradient(circle, #2a2033 0 58%, #33283f 58.2% 70%, #241b2c 70.2%); box-shadow: 0 -10px 40px rgba(0, 0, 0, .6), inset 0 2px 0 rgba(255, 255, 255, .08); }
+.wh-ticks { position: absolute; inset: 0; border-radius: 50%; transform: rotate(var(--wt, 0deg)); will-change: transform; background: repeating-conic-gradient(rgba(var(--inkr), .34) 0 .35deg, transparent .35deg 4deg); -webkit-mask: radial-gradient(circle, transparent 300px, #000 301px, #000 312px, transparent 313px); mask: radial-gradient(circle, transparent 300px, #000 301px, #000 312px, transparent 313px); }
+.wh-rim { position: absolute; inset: 0; border-radius: 50%; box-shadow: inset 0 0 0 1px rgba(var(--org), .35), 0 -2px 30px rgba(var(--org), .18); }
+.wh-rim::before { content: ""; position: absolute; inset: -1px; border-radius: 50%; background: conic-gradient(from -40deg, transparent, var(--sh1) 30deg, var(--sh2) 40deg, var(--sh3) 50deg, transparent 80deg); -webkit-mask: radial-gradient(circle, transparent 316px, #000 318px); mask: radial-gradient(circle, transparent 316px, #000 318px); filter: drop-shadow(0 0 6px rgba(var(--org), .9)); }
+.wheel:focus-visible .wh-rim { box-shadow: inset 0 0 0 2px var(--or2), 0 -2px 30px rgba(var(--org), .3); }
+.wnotch { position: absolute; z-index: 1; left: 50%; top: calc(100% - var(--nt) - var(--cap) - 14px); width: 2px; height: 22px; margin-left: -1px; border-radius: 2px; background: var(--or2); box-shadow: 0 0 10px 2px rgba(var(--org), .9); pointer-events: none; }
+.wnotch::before { content: ""; position: absolute; left: -6px; top: -8px; border: 7px solid transparent; border-top-color: var(--or2); }
+/* each tool sits on the rim at its angle from the notch: --k notches, plus the dial's turn */
+.wslot { --a: calc(var(--k) * 34deg + var(--wd, 0deg)); position: absolute; left: 50%; top: 50%; width: 54px; height: 54px; margin: -27px 0 0 -27px; padding: 0; border: 0; background: none; color: var(--mut);
+  transform: rotate(var(--a)) translateY(-252px) rotate(calc(0deg - var(--a))); transition: opacity .25s; -webkit-tap-highlight-color: transparent; }
+.wslot.far { opacity: .38; }
+.wslot.gone { opacity: 0; pointer-events: none; }
+.wdisc { position: relative; display: grid; place-items: center; width: 54px; height: 54px; border-radius: 50%; background: linear-gradient(160deg, #43344f, #2a2033); border: 1px solid var(--line2); box-shadow: 0 6px 14px rgba(0, 0, 0, .45); }
+.wdisc .ic { width: 23px; height: 23px; }
+/* the skill: a quiet track round the disc, filling toward the next level */
+.wdisc::before { content: ""; position: absolute; inset: -6px; border-radius: 50%; background: conic-gradient(var(--or) calc(var(--p) * 360deg), rgba(var(--inkr), .13) 0); -webkit-mask: radial-gradient(circle, transparent 31px, #000 32px); mask: radial-gradient(circle, transparent 31px, #000 32px); }
+.wslot small { position: absolute; left: 50%; top: 66px; transform: translateX(-50%); font: 700 10.5px/1 var(--body); letter-spacing: .12em; text-transform: uppercase; color: var(--dim); white-space: nowrap; }
+.wslot.on { color: var(--ink); }
+.wslot.on .wdisc { transform: scale(1.16); background: linear-gradient(160deg, #5b4569, #34283f); border-color: var(--or2); box-shadow: 0 0 0 4px rgba(var(--org), .14), 0 0 24px rgba(var(--org), .55); }
+.wslot.on small { opacity: 0; }
+.wslot.run .wdisc::after, .wslot.held .wdisc::after { content: ""; position: absolute; inset: -11px; border-radius: 50%; border: 2px solid rgba(var(--org), .9); animation: wpulse 1.8s ease-out infinite; }
+.wslot.held .wdisc::after { animation: none; border-style: dashed; opacity: .7; }
+@keyframes wpulse { from { transform: scale(.86); opacity: 1; } to { transform: scale(1.22); opacity: 0; } }
+/* coming to the tab: the dial rises from behind the bar and turns into place; leaving for a tool it sinks again */
+.tabview.t-tools .wheel { animation: wrisewh .62s var(--sp-sheet) both; }
+.tabview.t-tools .wnotch, .tabview.t-tools .key.wgo { animation: fade .3s .32s both; }
+@keyframes wrisewh { from { transform: translateY(150px) rotate(-26deg); } }
+.wleaving .wheel { animation: wsink .3s var(--exit) both; }
+.wleaving .wnotch, .wleaving .key.wgo, .wleaving .wtitle { animation: wfade .2s var(--exit) both; }
+@keyframes wsink { to { transform: translateY(150px) rotate(18deg); } }
+@keyframes wfade { to { opacity: 0; } }
+.wleaving #pages > .page:last-child { animation: wpage .46s var(--sp-page) both; }
+@keyframes wpage { from { opacity: 0; transform: translateY(26px) scale(.985); } }
+/* the list of all seven (a sheet on a phone, the right half on the open Duo) */
+.wlist { display: grid; gap: 8px; }
+.wrow { display: grid; grid-template-columns: 42px minmax(0, 1fr) auto; align-items: center; gap: 12px; width: 100%; padding: 10px 12px; border-radius: 16px; background: var(--p1); border: 1px solid var(--line); color: var(--ink); text-align: left; }
+.wrow:active { transform: scale(.985); }
+.wrow.on { border-color: rgba(var(--org), .7); box-shadow: 0 0 0 1px rgba(var(--org), .25), 0 0 20px rgba(var(--org), .18); }
+.wri { display: grid; place-items: center; width: 42px; height: 42px; border-radius: 50%; background: var(--p2); border: 1px solid var(--line2); color: var(--or2); }
+.wri .ic { width: 20px; height: 20px; }
+.wrow b { display: block; font: 800 16px/1.1 var(--disp); text-transform: uppercase; letter-spacing: .02em; }
+.wrow small { display: block; margin-top: 3px; font-size: 12.5px; line-height: 1.3; color: var(--mut); }
+.wrow.live small { color: var(--or2); }
+.wrow em { display: grid; justify-items: end; gap: 6px; font-style: normal; }
+.wrow em b { font: 800 13px/1 var(--disp); color: var(--or2); }
+@media (prefers-reduced-motion: reduce) {
+  .wlayer .pic, .wword > span, .wline, .tabview.t-tools .wheel, .wslot.run .wdisc::after { animation: none; }
+}
 
 .tool > .lab { margin-bottom: -6px; }
 .thero { position: relative; isolation: isolate; display: grid; align-content: end; gap: 6px; min-height: 172px; padding: 16px; border-radius: 20px; overflow: hidden; border: 1px solid var(--line); }
@@ -289,3 +347,20 @@
 @media (max-width: 359px) {
   .tcard b { font-size: 18px; }
 }
+
+/* ---------- a tool that is set before it starts: the round key beside what it will do, the Tools dial at the thumb ---------- */
+.stage.set .st-inst { max-height: 300px; }
+.st-go { flex: none; align-self: stretch; display: flex; align-items: center; gap: 14px; margin-top: auto; padding-top: 14px; text-align: left; }
+.st-said { flex: 1; min-width: 0; display: grid; gap: 8px; }
+.st-go .st-status { margin: 0; min-height: 0; max-width: none; }
+.st-go .st-today { justify-content: flex-start; }
+.st-go .st-nm { margin-bottom: -5px; font-size: 17px; font-weight: 700; color: var(--ink); }
+.st-go .key.wgo { position: relative; right: auto; bottom: auto; flex: none; }
+.st-dial { position: relative; flex: none; align-self: stretch; height: 186px; margin: 12px calc(0px - var(--edge-r)) calc(-22px - var(--sab)) calc(0px - var(--edge-l)); padding-bottom: var(--sab); overflow: hidden; overflow: clip; touch-action: none; }
+.st-dial .wheel { top: 24px; animation: none; }
+.st-dial .wnotch { top: 10px; }
+.wdisc b { font: 900 21px/1 var(--disp); font-variant-numeric: tabular-nums; }
+.wdisc.bare::before { content: none; }
+.moon .wslot.on .wdisc { border-color: var(--moon2); box-shadow: 0 0 0 4px rgba(var(--moonr), .16), 0 0 24px rgba(var(--moonr), .5); }
+.wslot.done .wdisc { color: var(--or2); }
+.bkdial .dread b { font-size: 34cqmin; }
