@@ -19,7 +19,7 @@ const clockAt = ms => new Date(ms).toLocaleTimeString([], { hour: 'numeric', min
 // The journey's time of a moment on the real clock (the Lab may have moved the journey ahead), never later than now: a
 // session that ran out while the phone slept is credited to the day it ended (QA-13).
 const whenReal = ms => Math.min(now(), ms + (now() - Date.now()));
-const onTop = id => { const p = ui.pages[ui.pages.length - 1]; return !!p && p.id === id && !p.out && !ui.sheet && !ui.modal; };
+const onTop = id => { const p = ui.pages[ui.pages.length - 1]; return !!p && p.id === id && !p.out && !(ui.sheet && !ui.sheet.out) && !ui.modal; };
 // What a finished session earned, as one line: the task it ticked or fed, and the XP.
 function earned(ev) {
   const d = ev.find(e => e.type === 'done'), f = ev.find(e => e.type === 'fed'), xp = ev.filter(e => e.type === 'bonus' || e.type === 'done').reduce((n, e) => n + (e.xp || 0), 0), tk = E.task(S, (d || f || {}).id);
