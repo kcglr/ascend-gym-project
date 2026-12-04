@@ -350,7 +350,8 @@ each job id, what was dropped and why, and what every kept painting was checked 
 The ten paintings of the level-up card (`lv-*`, 3 Dec 2026, the two models
 of the task paintings, 2 credits a draft, three drafts a scene) show the same young man at night, one for every five levels;
 `art/level-prompts.md` holds the shared prompt, each scene and each job id. The logo inside the app, the small icons,
-the shadows, the crests and the card backs are drawn as SVG in the code. Each of the 50 achievements has an icon
+the shadows and the crests are drawn as SVG in the code. The back every card shares is a painting since 4 Dec 2026
+(a softly glowing violet crystal in a frame of dark steel, model `nano_banana_pro`, 2k; `art/card-prompts.md`). Each of the 50 achievements has an icon
 of its own since 3 Dec 2026; since 4 Dec it is a relic of dungeon loot in the look of a modern hunter anime, in its
 family's colour, plain and worn for a Common one and blazing with gold and rays for a Mythic one (model `gpt_image_2_6`, high, 1k, one relic a picture on a see-through background, 1.25 credits):
 `art/emblem-prompts.md` holds the shared prompt, each relic, each job id, what was not used and what every icon was

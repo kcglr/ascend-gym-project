@@ -502,12 +502,10 @@ SHEETS.streak = p => {
 // (q-01-s), so a page of fifty cards never opens fifty large paintings.
 const cardArt = (q, small) => `<i class="qart" style="background-image:url(${art(`q-${String(q.id + 1).padStart(2, '0')}${small ? '-s' : ''}`)})"></i>`;
 const gems = r => `<i class="gems" aria-hidden="true">${[0, 1, 2, 3].map(i => `<i${i <= r ? ' class="on"' : ''}></i>`).join('')}</i>`;
-// The back every card shares: the mark inside a ring of ticks, one for each day of an arc.
-const CARD_BACK = (() => {
-  let ring = '';
-  for (let i = 0; i < E.LEN; i++) { const a = (i * 360 / E.LEN - 90) * Math.PI / 180, c = Math.cos(a), q = Math.sin(a); ring += `M${(125 + c * 74).toFixed(1)} ${(175 + q * 74).toFixed(1)}L${(125 + c * 86).toFixed(1)} ${(175 + q * 86).toFixed(1)}`; }
-  return `<svg class="cback" viewBox="0 0 250 350" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><rect class="in" x="13" y="13" width="224" height="324" rx="13"/><path class="dia" d="M125 34l10 10-10 10-10-10zM125 296l10 10-10 10-10-10z"/><circle class="halo" cx="125" cy="175" r="58"/><path class="ring" d="${ring}"/><path class="chev" d="M97 176l28-28 28 28M97 204l28-28 28 28"/></svg>`;
-})();
+// The back every card shares: a softly glowing violet crystal in a frame of dark steel with copper corners, painted in the
+// look of the achievement relics (assets/card-back.webp, art/card-prompts.md). A locked card of the Collection shows its small copy.
+const CARD_BACK = `<i class="cback" style="background-image:url(${art('card-back')})" aria-hidden="true"></i>`;
+const CARD_BACK_S = `<i class="cback" style="background-image:url(${art('card-back-s')})" aria-hidden="true"></i>`;
 // One card, as it is drawn, kept and collected. `r` is the rarity it was drawn in (0 to 3).
 function cardFace(q, r, big) {
   const s = STAT[q.s], ra = D.RARITY[r], n = q.text.length;
@@ -537,7 +535,7 @@ acts.shareCard = (t, id) => { const q = id != null ? D.QUOTES[id] : (E.card(S, n
 acts.deck = () => { closeModal(true); openPage('deck'); };
 PAGES.deck = () => {
   const have = Object.keys(S.deck).length;
-  const mini = q => { const r = S.deck[q.id]; return r ? `<button class="dcard r-${D.RARITY[r - 1].id}" data-act="cardOpen:${q.id}" data-key="dq-${q.id}" aria-label="${esc(q.who)}, ${D.RARITY[r - 1].name}">${cardArt(q, true)}<i class="qveil"></i><i class="qfoil"></i>${gems(r - 1)}<b>${esc(q.who)}</b></button>` : `<div class="dcard no" data-key="dq-${q.id}">${CARD_BACK}${ic('lock')}</div>`; };
+  const mini = q => { const r = S.deck[q.id]; return r ? `<button class="dcard r-${D.RARITY[r - 1].id}" data-act="cardOpen:${q.id}" data-key="dq-${q.id}" aria-label="${esc(q.who)}, ${D.RARITY[r - 1].name}">${cardArt(q, true)}<i class="qveil"></i><i class="qfoil"></i>${gems(r - 1)}<b>${esc(q.who)}</b></button>` : `<div class="dcard no" data-key="dq-${q.id}">${CARD_BACK_S}${ic('lock')}</div>`; };
   return `${phead('Collection')}<div class="pbody"><p class="sub center">You have drawn <b>${have}</b> of ${D.QUOTES.length} cards. Every line is from a real book, with its author. Tap a card to hold it.</p>
     ${S.keeps.length ? `<div class="decksec h-go">${lab(ic('crown') + ' Arcs', plural(S.keeps.length, 'keepsake'))}<div class="deck">${S.keeps.map(k => `<button class="dcard kd r-m" data-act="keepOpen:${k.id}" data-key="dk-${k.id}" aria-label="Arc ${k.arc} keepsake"><i class="qart" style="background-image:url(${art('keepsake')})"></i><i class="qveil"></i><i class="qfoil"></i>${gems(3)}<b>Arc ${k.arc}${k.hold ? ' · Hold' : ''}</b></button>`).join('')}</div></div>` : ''}
     ${D.STATS.map(s => { const all = D.QUOTES.filter(q => q.s === s.id); return `<div class="decksec h-${s.hue}">${lab(ic(s.icon) + ' ' + s.name, all.filter(q => S.deck[q.id]).length + ' / ' + all.length)}<div class="deck">${all.map(mini).join('')}</div></div>`; }).join('')}</div>`;

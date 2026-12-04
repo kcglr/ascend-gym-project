@@ -28,6 +28,7 @@ CARDS = ['q-%02d' % (n + 1) for n in range(DATA['cards'])]        # q-01 is the 
 SIZES = {'hero': (1008, 1792), 'keepsake': (800, 1120)}           # the keepsake card of a finished arc is 5:7 too
 SIZES.update({b: (960, 1280) for b in BOSSES})
 SIZES.update({c: (800, 1120) for c in CARDS})
+SIZES['card-back'] = (800, 1120)          # the back every card shares (art/card-prompts.md), with a small copy for the locked cards of the Collection
 # The level-up card's ten paintings, 3:4, in colour. Their prompts and jobs are in art/level-prompts.md.
 SIZES.update({'lv-' + k: (750, 1000) for k in ('roof', 'stairs', 'hill', 'bag', 'rain', 'track', 'bar', 'bridge', 'path', 'edge')})
 
@@ -53,7 +54,7 @@ for name in SCENES + list(SIZES):
     im.save(to, 'WEBP', quality=82, method=6)
     total += os.path.getsize(to)
     print('%-14s %4dx%-4d %6d bytes' % (name, size[0], size[1], os.path.getsize(to)))
-    if name in BOSSES or name in CARDS:      # a small copy for the Today tile and the list of bosses, and for the Collection, so they never open the large painting
+    if name in BOSSES or name in CARDS or name == 'card-back':      # a small copy for the Today tile and the list of bosses, and for the Collection, so they never open the large painting
         to = os.path.join(out, name + '-s.webp')
         im.resize((180, 240) if name in BOSSES else (360, 504), Image.LANCZOS).save(to, 'WEBP', quality=80, method=6)
         total += os.path.getsize(to)
