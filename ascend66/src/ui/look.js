@@ -79,11 +79,18 @@ function leftText(ms) {
 const mmss = s => { s = Math.max(0, Math.ceil(s)); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); };
 const tierClass = t => 'lg-' + t.name.toLowerCase();
 
-// The crest of a league: its ink painting (art/badges.md), with one pip per division left to climb under it.
-const BADGE = { bronze: art('lg-bronze'), silver: art('lg-silver'), gold: art('lg-gold'), platinum: art('lg-platinum'), diamond: art('lg-diamond'), ascendant: art('lg-ascendant') };
+// The crest of a league (art/badges.md): a hunter's crest painted for each division, its wing blades growing from none in III to one
+// pair in II and two pairs and a crown in I; Ascendant has no divisions. A crest given no division shows the league at its fullest (I).
+// Pips under it count the divisions left to climb.
+const BADGE = {
+  bronze: [art('lg-bronze-1'), art('lg-bronze-2'), art('lg-bronze-3')], silver: [art('lg-silver-1'), art('lg-silver-2'), art('lg-silver-3')],
+  gold: [art('lg-gold-1'), art('lg-gold-2'), art('lg-gold-3')], platinum: [art('lg-platinum-1'), art('lg-platinum-2'), art('lg-platinum-3')],
+  diamond: [art('lg-diamond-1'), art('lg-diamond-2'), art('lg-diamond-3')], ascendant: [art('lg-ascendant')],
+};
 function crest(t, cls, bare) {
   const pips = bare || !t.div ? '' : `<i class="pips">${[1, 2, 3].map(i => `<i class="${i > 3 - t.div ? 'on' : ''}"></i>`).join('')}</i>`;
-  return `<span class="crest ${tierClass(t)} ${cls || ''}" aria-hidden="true"><img src="${BADGE[t.name.toLowerCase()] || BADGE.bronze}" alt="" draggable="false">${pips}</span>`;
+  const set = BADGE[t.name.toLowerCase()] || BADGE.bronze, src = set[Math.min(set.length, Math.max(1, t.div || 1)) - 1];
+  return `<span class="crest ${tierClass(t)} ${cls || ''}" aria-hidden="true"><img src="${src}" alt="" draggable="false">${pips}</span>`;
 }
 
 // A tab in two panes. On a phone they are no boxes at all (display: contents), so the blocks of both stand in one column in this

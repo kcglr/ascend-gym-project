@@ -3,6 +3,8 @@
 // reach each other with a code that holds a snapshot of where they stand.
 const OATHS = ['Run 5 km without stopping', 'Read two books', 'Up before seven, every weekday', 'No phone in bed', 'Train twelve times this month', 'Clear the board ten times'];
 const frameOf = label => String(label || 'Bronze').split(' ')[0].toLowerCase();
+// The crest a past season ended on: its league, and its division from the label ("Gold II").
+const pastCrest = label => { const w = String(label || 'Bronze').split(' '); return { name: w[0].toLowerCase(), div: { III: 3, II: 2, I: 1 }[w[1]] || 0 }; };
 
 function oathView(b) {
   return `<div class="league join" data-key="league-join">${panes(`
@@ -12,7 +14,7 @@ function oathView(b) {
     <button class="key or big" data-act="oathGo"${(ui.oath || '').trim() ? '' : ' disabled'}>Enter the league ${ic('right')}</button>
     <div class="panel">${lab('Six leagues', 'XP earned this month')}<div class="ladder full">${D.LEAGUE.map(l => `<span class="${tierClass(l)}">${crest(l, 'sm', true)}<b>${l.name}</b><small>${fmt(l.min)}+</small></span>`).join('')}</div></div>
     <p class="why">${ic('info')}<span><b>This is a practice league.</b> The app has no accounts and no server, so the ${D.RIVALS.length} rivals on the table are simulated on this device. Friends are real: swap codes with them once you are in.</span></p>
-    ${S.seasons.length ? `<div class="panel">${lab('Earlier seasons')}${S.seasons.slice().reverse().map(s => `<div class="pastrow">${crest({ name: frameOf(s.tier) }, 'sm', true)}<span><b>${E.monthName(s.id)}</b><small>${esc(s.tier)} · ${fmt(s.xp)} XP</small></span></div>`).join('')}</div>` : ''}`)}
+    ${S.seasons.length ? `<div class="panel">${lab('Earlier seasons')}${S.seasons.slice().reverse().map(s => `<div class="pastrow">${crest(pastCrest(s.tier), 'sm', true)}<span><b>${E.monthName(s.id)}</b><small>${esc(s.tier)} · ${fmt(s.xp)} XP</small></span></div>`).join('')}</div>` : ''}`)}
   </div>`;
 }
 function xpBars(b) {
@@ -24,13 +26,13 @@ function tableView(b) {
   let rows = '', last = '';
   for (const r of b.rows) {
     const tr = E.tier(r.xp), mv = r.prev - r.rank;
-    if (tr.name !== last) { rows += `<p class="bdiv ${tierClass(tr)}" data-key="bd-${tr.name}">${crest(tr, 'sm', true)}<b>${tr.name}</b><i></i></p>`; last = tr.name; }
+    if (tr.name !== last) { rows += `<p class="bdiv ${tierClass(tr)}" data-key="bd-${tr.name}">${crest({ name: tr.name }, 'sm', true)}<b>${tr.name}</b><i></i></p>`; last = tr.name; }
     rows += `<div class="brow${r.you ? ' you' : ''}" data-key="br-${r.you ? 'you' : r.i}"><b class="rk${r.rank <= 3 ? ' top' : ''}">${r.rank}</b>${avatar(r.name, '', tr.name.toLowerCase())}<span class="who"><b><span data-l10n-off>${esc(r.name)}</span>${r.you ? ' <i>you</i>' : ''}${r.flag ? ' <span class="fl-g">' + r.flag + '</span>' : ''}</b><small${r.you && r.oath && !S.sample ? ' data-l10n-off' : ''}>${esc(r.oath) || 'No oath'}</small></span><span class="mv${mv > 0 ? ' up' : mv < 0 ? ' dn' : ''}">${mv ? ic('tri') + Math.abs(mv) : ''}</span><span class="xp"><b>${fmt(r.xp)}</b><small>${r.streak ? ic('flame') + r.streak : ''}</small></span></div>`;
   }
   return `<div class="panel lg-chart">${lab('Your XP by day', b.me.today ? '+' + b.me.today + ' today' : 'nothing yet today')}${xpBars(b)}</div>
     <div class="board" data-key="board">${rows}</div>
     <p class="fine center">${ic('info')} Rivals are simulated on this device. The table counts from the day you took the oath.</p>
-    ${S.seasons.length ? `<div class="panel">${lab('Earlier seasons')}${S.seasons.slice().reverse().map(s => `<div class="pastrow">${crest({ name: frameOf(s.tier) }, 'sm', true)}<span><b>${E.monthName(s.id)}</b><small>${esc(s.tier)} · ${fmt(s.xp)} XP</small></span></div>`).join('')}</div>` : ''}`;
+    ${S.seasons.length ? `<div class="panel">${lab('Earlier seasons')}${S.seasons.slice().reverse().map(s => `<div class="pastrow">${crest(pastCrest(s.tier), 'sm', true)}<span><b>${E.monthName(s.id)}</b><small>${esc(s.tier)} · ${fmt(s.xp)} XP</small></span></div>`).join('')}</div>` : ''}`;
 }
 function friendsView() {
   const code = E.myCode(S, now());
@@ -47,7 +49,7 @@ TABS.league = () => {
   return `<div class="league" data-key="league">${panes(`
     <header class="lg-top ${tierClass(tr)}">${crest(tr, 'big')}<div><p class="mono">${b.name} · ${leftText(b.left)} left</p><h1>${tr.label}</h1><p class="oath">${ic('flag')}<span${S.season.oath && !S.sample ? ' data-l10n-off' : ''}>${esc(S.season.oath) || 'No oath'}</span></p></div><b class="rankbig">#${b.me.rank}<small>of ${b.rows.length}</small></b></header>
     <div class="panel lg-prog ${tierClass(tr)}"><div class="row"><b class="sx"><span data-roll="${b.me.xp}" data-keep>${fmt(b.me.xp)}</span> XP this season</b><span>${tr.next ? fmt(tr.next - b.me.xp) + ' to ' + tr.nextLabel : 'The top league'}</span></div>${meter(tr.pct, 'fat')}
-      <div class="ladder">${D.LEAGUE.map((l, i) => `<span class="${tierClass(l)}${i === tr.i ? ' on' : i < tr.i ? ' past' : ''}">${crest(l, 'sm', true)}<small>${l.name}</small></span>`).join('')}</div></div>`, `
+      <div class="ladder">${D.LEAGUE.map((l, i) => `<span class="${tierClass(l)}${i === tr.i ? ' on' : i < tr.i ? ' past' : ''}">${crest(i === tr.i ? tr : l, 'sm', true)}<small>${l.name}</small></span>`).join('')}</div></div>`, `
     <div class="seg2"><button class="${view === 'table' ? 'on' : ''}" data-act="lgView:table">The table</button><button class="${view === 'friends' ? 'on' : ''}" data-act="lgView:friends">Friends${S.friends.length ? ' · ' + S.friends.length : ''}</button></div>
     ${view === 'table' ? tableView(b) : friendsView()}`)}
   </div>`;
