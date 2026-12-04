@@ -343,14 +343,15 @@ one for each habit, so no two tasks in a list share a picture, and eight more fo
 writes; `art/task-prompts.md` holds the shared prompt, each scene and each job id. The eleven large paintings of the opening
 (`big-t-*`, 3 Dec 2026) are the same task paintings, cut from their full-size masters by `art/opening.py`: nothing was
 generated for them and they cost nothing. The ten bosses of Character Mode each have a painting of their own
-since 3 Dec 2026 (model `seedream_5_0_flash`, 0.5 credits each, seventeen made and ten kept): one family of
-smoke, ash and ember, each with a silhouette that shows its name; `art/boss-prompts.md` holds the shared
-prompt, each boss, each job id, what was dropped and why, and what every kept painting was checked for.
+since 3 Dec 2026, and since 4 Dec in the look of a modern hunter anime (model `gpt_image_2_6`, high, 2k, each an
+edit of its earlier painting, 2 credits each): beings of shadow smoke under a rift in the sky, each in a colour of its
+own and with a silhouette that shows its name; `art/boss-prompts.md` holds the shared prompt, each boss, its colour,
+each job id, what was dropped and why, and what every kept painting was checked for.
 The ten paintings of the level-up card (`lv-*`, 3 Dec 2026, the two models
 of the task paintings, 2 credits a draft, three drafts a scene) show the same young man at night, one for every five levels;
 `art/level-prompts.md` holds the shared prompt, each scene and each job id. The logo inside the app, the small icons,
 the shadows, the crests and the card backs are drawn as SVG in the code. Each of the 50 achievements has an icon
-of its own since 3 Dec 2026; since 4 Dec it is a relic of dungeon loot in the look of a modern hunter anime, alone in
-the light of its rank (model `gpt_image_2_6`, high, 1k, one relic a picture on a see-through background, 1.25 credits):
+of its own since 3 Dec 2026; since 4 Dec it is a relic of dungeon loot in the look of a modern hunter anime, in its
+family's colour, plain and worn for a Common one and blazing with gold and rays for a Mythic one (model `gpt_image_2_6`, high, 1k, one relic a picture on a see-through background, 1.25 credits):
 `art/emblem-prompts.md` holds the shared prompt, each relic, each job id, what was not used and what every icon was
 checked for; `art/process.py` joins them from two atlases of colour and mask.
