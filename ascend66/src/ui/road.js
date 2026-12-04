@@ -207,17 +207,23 @@ function rmCall(m, t) {
   const foot = n.st === 'chosen' ? (next ? 'Picked. You can change it until tomorrow’s first task.' : 'Picked. You can change it until your first task.')
     : n.st === 'near' ? 'Keep today, and tomorrow you pick it or its neighbour.' : n.st === 'ahead' ? 'A lit way leads there, or none does.' : '';
   const x = Math.max(134, Math.min(RM.W - 134, n.x)), down = n.i >= E.ROWS - 2;
+  // Today's place just picked: the card under the map steps aside for this one, so its way to Today comes along (DES-80).
+  const go = n.st === 'chosen' && !next ? `<button class="key or" data-act="tab:home">Today${ic('right')}</button>` : '';
   return `<div class="mcall k-${n.kind}${down ? ' dn' : ''}" style="left:${x.toFixed(1)}px;top:${(down ? n.y + 44 : n.y - 40).toFixed(1)}px" data-key="mcall-${at.i}-${at.lane}" role="status"><i class="arr" style="left:${(n.x - x + 118).toFixed(1)}px"></i>
-    <p class="mc-h">${ic(p.icon)}<span><small>${head}</small><b>${n.cleared ? 'Mist: ' : ''}${p.name}</b></span></p><p class="mc-l"><span>Asks</span><span>${p.asks}</span></p><p class="mc-l g"><span>Gives</span><span>${p.gives}</span></p>${foot ? `<p class="mc-f">${foot}</p>` : ''}</div>`;
+    <p class="mc-h">${ic(p.icon)}<span><small>${head}</small><b>${n.cleared ? 'Mist: ' : ''}${p.name}</b></span></p><p class="mc-l"><span>Asks</span><span>${p.asks}</span></p><p class="mc-l g"><span>Gives</span><span>${p.gives}</span></p>${foot ? `<p class="mc-f">${foot}</p>` : ''}${go}</div>`;
 }
 
-// The top of the map: the next chapter behind its gate, and the boss's painting. The day the boss falls its painting dims
-// and the gate stands open.
+// The top of the map: the next chapter behind its gate, and the boss's painting. The painting lives (A-86): it draws
+// slowly nearer, the light in it breathes, embers rise and mist drifts across its foot, all drawn here and in 45-road.css
+// from the one painting. The day the boss falls its painting dims and stills, and the gate stands open.
 function rmTop(m) {
   const w = m.w, nx = E.bosses(S, today())[w.c + 1], last = w.chapter === w.chapters;
   const gate = last ? `<div class="vgate${m.fell ? ' open' : ''}">${ic('flag')}<p><small>The end of the road</small><b>Ten chapters walked</b><em>Then you hold or you climb</em></p></div>`
     : `<div class="vgate${m.fell ? ' open' : ''}">${ic('gate')}<p><small>Chapter ${w.chapter + 1} of ${w.chapters}</small><b>${m.char && nx ? esc(nx.name) : 'The next rung'}</b><em>${m.fell ? 'Opens tomorrow' : m.char ? `Opens when ${esc(w.boss.name)} falls` : `Opens when chapter ${w.chapter} is walked`}</em></p></div>`;
-  return `<i class="msky">${m.char && w.boss.art ? `<i class="pic cover own" style="background-image:url(${art(w.boss.art)})"></i>` : ''}<i class="mshade"></i></i><i class="mstars"></i><div class="mveil">${gate}</div>`;
+  const pic = m.char && w.boss.art ? `url(${art(w.boss.art)})` : '';
+  const sky = pic ? `<i class="mart" aria-hidden="true"><i class="pic cover own" style="background-image:${pic}"></i>${m.fell ? '' : `<i class="pic cover own mlight" style="background-image:${pic}"></i><i class="embers"></i>`}</i>` : '';
+  const tone = pic ? ` style="--bc:${w.boss.hue || '#ffb08a'}"` : '';
+  return `<i class="msky${pic && w.atBoss && !m.fell ? ' here' : ''}"${tone}>${sky}<i class="mmist" aria-hidden="true"></i><i class="mshade"></i></i><i class="mstars"></i><div class="mveil">${gate}</div>`;
 }
 
 // What to do now, under the map: pick today's place, what today's place asks, tomorrow's pick, or the boss.
@@ -328,6 +334,7 @@ function roadAfter() {
   if (ui.tab !== 'road' || !S || !S.program) return;
   roadFit();
   roadCoach();
+  roadShy();
   roadReplay();
 }
 // On the open Duo the map is drawn at the width of the left half, the fold's distance clear of it on both sides. The
@@ -350,9 +357,21 @@ function roadCoach() {
     }
   }
 }
+// The card under the map steps aside while it would lie over the boss's plate, at the top of the map (DES-83). Where it
+// would rest is read without the slide it may be in the middle of.
+function roadShy() {
+  const c = $('.t-road .rnext'), p = $('.rmap .mboss .bplate');
+  if (!c || !p || c.classList.contains('away')) return;
+  const r = c.getBoundingClientRect(), dy = parseFloat(String(getComputedStyle(c).translate).split(' ')[1]) || 0, pr = p.getBoundingClientRect();
+  const on = pr.bottom > r.top - dy - 10 && pr.top < r.bottom - dy;
+  if (on === c.classList.contains('shy')) return;
+  c.classList.toggle('shy', on);
+  if (on) c.setAttribute('aria-hidden', 'true'); else c.removeAttribute('aria-hidden');
+}
 let coachFrame = 0;
-el.view.addEventListener('scroll', () => { if (ui.walk != null && !coachFrame) coachFrame = requestAnimationFrame(() => { coachFrame = 0; roadCoach(); }); }, { passive: true });
-document.addEventListener('scroll', e => { if (ui.walk != null && e.target.classList && e.target.classList.contains('pa') && !coachFrame) coachFrame = requestAnimationFrame(() => { coachFrame = 0; roadCoach(); }); }, { passive: true, capture: true });
+const roadScroll = () => { if (ui.tab === 'road' && !coachFrame) coachFrame = requestAnimationFrame(() => { coachFrame = 0; if (ui.walk != null) roadCoach(); roadShy(); }); };
+el.view.addEventListener('scroll', roadScroll, { passive: true });
+document.addEventListener('scroll', e => { if (e.target.classList && e.target.classList.contains('pa')) roadScroll(); }, { passive: true, capture: true });
 // A step made since the map was last seen, played once.
 function roadReplay() {
   const m = $('.rmap'), mark = (S.program.id || '') + ':' + $$('.rmap .ml.taken').length + ':' + ($('.rmap .mboss.won') ? 1 : 0);

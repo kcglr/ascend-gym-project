@@ -1002,6 +1002,34 @@ async function test(name, fn) {
     await page.waitForFunction(() => !document.querySelector('.rmap.fell .msky .pic').getAnimations().length && !document.querySelector('.vgate.open').getAnimations().length);
     const rest = await page.evaluate(() => [getComputedStyle(document.querySelector('.rmap.fell .msky .pic')).opacity, getComputedStyle(document.querySelector('.vgate.open')).opacity]);
     assert.deepEqual(rest, ['0.5', '1'], 'then the painting stays dim and the gate lit');
+    assert.deepEqual(await page.evaluate(() => [document.querySelectorAll('.rmap.fell .mlight, .rmap.fell .msky .embers').length, getComputedStyle(document.querySelector('.rmap.fell .mart')).animationName]), [0, 'none'], 'and its light, its embers and its push are gone');
+    assert.deepEqual(await t.wide(), []);
+    clean(t);
+  });
+
+  // A-86: the boss's painting lives, drawn from the one painting: it draws nearer, its light breathes, embers in its own
+  // colour rise and mist drifts at its foot. Under Reduce Motion it holds still and keeps its light. At the top of the map
+  // the card under it steps aside rather than lie over the boss's plate (DES-83).
+  await test('the boss’s painting on the Road lives in its own colour and holds still under Reduce Motion, and the card under the map never lies over its plate', async () => {
+    const seed = own(1); seed.seen.walk = 1;
+    const t = await start({ seed }), { page } = t;
+    await t.act('tab:road'); await page.waitForSelector('.tabview.t-road .rmap .mart');
+    const sky = () => page.evaluate(() => ({ moves: document.getAnimations().filter(a => a.effect.target.closest && a.effect.target.closest('.msky')).map(a => a.animationName).sort(), tone: getComputedStyle(document.querySelector('.rmap .msky')).getPropertyValue('--bc').trim(), embers: getComputedStyle(document.querySelector('.rmap .msky .embers')).display, light: getComputedStyle(document.querySelector('.rmap .msky .mlight')).opacity }));
+    const live = await sky();
+    assert.deepEqual(live.moves, ['rbreath', 'rise', 'rise', 'rmist', 'rmist', 'rnear'], 'the painting draws nearer, breathes, and embers rise and mist drifts: ' + live.moves);
+    assert.equal(live.tone, '#e6b63f', 'in the colour of the Comfort King’s own light');
+    // The card under the map and the boss's plate, at the top of the map and at the player's place.
+    const clear = () => page.evaluate(() => { const n = document.querySelector('.rnext'), p = document.querySelector('.mboss .bplate').getBoundingClientRect(), r = n.getBoundingClientRect(), dy = parseFloat(String(getComputedStyle(n).translate).split(' ')[1]) || 0;
+      return { shy: n.classList.contains('shy'), hidden: n.getAttribute('aria-hidden'), over: p.bottom > r.top - dy - 10 && p.top < r.bottom - dy }; });
+    await page.evaluate(() => { document.getElementById('view').scrollTop = 0; });
+    await page.waitForFunction(() => document.querySelector('.rnext').classList.contains('shy'));
+    assert.deepEqual(await clear(), { shy: true, hidden: 'true', over: true }, 'at the top the plate would lie under the card, so the card steps aside');
+    await page.evaluate(() => { const v = document.getElementById('view'); v.scrollTop = v.scrollHeight; });
+    await page.waitForFunction(() => !document.querySelector('.rnext').classList.contains('shy'));
+    assert.deepEqual(await clear(), { shy: false, hidden: null, over: false }, 'and comes back at the player’s place');
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    const still = await sky();
+    assert.deepEqual([still.moves, still.embers, still.light], [[], 'none', '0.22'], 'under Reduce Motion nothing moves and the painting keeps its light: ' + JSON.stringify(still));
     assert.deepEqual(await t.wide(), []);
     clean(t);
   });
@@ -1023,6 +1051,7 @@ async function test(name, fn) {
     await page.evaluate(() => { window.rings = 0; new MutationObserver(r => r.forEach(x => x.addedNodes.forEach(n => { if (n.classList && n.classList.contains('mring')) window.rings++; }))).observe(document.getElementById('app'), { childList: true, subtree: true }); });
     await tapPlace(page, '.rmap .mn.open.k-cache'); await page.waitForSelector('.rmap .mn.chosen.k-cache');
     assert.match(await page.textContent('.mcall'), /Today’s place\s*Cache\s*AsksHalf the board/);
+    assert.equal(await page.locator('.mcall [data-act="tab:home"]').count(), 1, 'the way to Today comes along on the card of today’s place');
     // The card under the map steps aside while a place's card is open, so the two never lie over each other.
     assert.deepEqual(await page.evaluate(() => { const n = document.querySelector('.rnext'); return [n.classList.contains('away'), n.getAttribute('aria-hidden')]; }), [true, 'true']);
     assert.equal(await page.evaluate(() => window.rings), 1, 'a ring of light spreads once from the place picked');
@@ -1053,6 +1082,7 @@ async function test(name, fn) {
     await tapPlace(page, '.rmap .mn.open.k-cross'); await page.waitForSelector('.rmap .mn.chosen.k-cross');
     assert.match(await page.textContent('.rnext'), /Tomorrow\s*Crossroads/);
     assert.match(await page.textContent('.mcall'), /Tomorrow’s place[\s\S]*until tomorrow’s first task/);
+    assert.equal(await page.locator('.mcall [data-act="tab:home"]').count(), 0, 'tomorrow’s place has nothing to do today');
     // A place that does not glow only says what it is.
     await tapPlace(page, '.rmap .mn.ahead'); await page.waitForSelector('.mcall');
     assert.match(await page.textContent('.mcall'), /Further on/);

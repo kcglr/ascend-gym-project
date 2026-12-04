@@ -228,17 +228,18 @@ const D66 = (() => {
     { id: 'numb', name: 'Numb Fog', shape: 4, line: 'Makes everything feel like too much.' },
   ];
   // The ten bosses. Each has a painting of its own (`art`, a picture in assets/; how they were made is in art/boss-prompts.md).
+  // hue: the colour of each painting's own light (measured from its brightest pixels), for its embers and mist on the Road.
   const BOSSES = [
-    { day: 7, art: 'boss-king', name: 'The Comfort King', line: 'He has ruled your mornings for years.' },
-    { day: 14, art: 'boss-crowd', name: 'The Hollow Crowd', line: 'Everyone you compare yourself with, in one body.' },
-    { day: 21, art: 'boss-engine', name: 'The Tomorrow Engine', line: 'It runs on every plan you put off.' },
-    { day: 28, art: 'boss-quitter', name: 'The Quiet Quitter', line: 'It does not attack. It waits for you to stop.' },
-    { day: 35, art: 'boss-wall', name: 'The Halfway Wall', line: 'Most journeys end at this gate.' },
-    { day: 42, art: 'boss-appetite', name: 'The Old Appetite', line: 'It remembers what you used to reach for.' },
-    { day: 49, art: 'boss-god', name: 'The Bored God', line: 'Nothing is new any more. That is the test.' },
-    { day: 56, art: 'boss-mirror', name: 'The Mirror', line: 'It knows every excuse, because they are yours.' },
-    { day: 63, art: 'boss-doubt', name: 'The Last Doubt', line: 'One chapter left, and it asks: why bother?' },
-    { day: 70, art: 'boss-self', name: 'The One You Were', line: 'The final boss was always the person who started.' },
+    { day: 7, art: 'boss-king', hue: '#e6b63f', name: 'The Comfort King', line: 'He has ruled your mornings for years.' },
+    { day: 14, art: 'boss-crowd', hue: '#48e3db', name: 'The Hollow Crowd', line: 'Everyone you compare yourself with, in one body.' },
+    { day: 21, art: 'boss-engine', hue: '#e87a24', name: 'The Tomorrow Engine', line: 'It runs on every plan you put off.' },
+    { day: 28, art: 'boss-quitter', hue: '#e27893', name: 'The Quiet Quitter', line: 'It does not attack. It waits for you to stop.' },
+    { day: 35, art: 'boss-wall', hue: '#e04050', name: 'The Halfway Wall', line: 'Most journeys end at this gate.' },
+    { day: 42, art: 'boss-appetite', hue: '#ace452', name: 'The Old Appetite', line: 'It remembers what you used to reach for.' },
+    { day: 49, art: 'boss-god', hue: '#6370e4', name: 'The Bored God', line: 'Nothing is new any more. That is the test.' },
+    { day: 56, art: 'boss-mirror', hue: '#6da3e2', name: 'The Mirror', line: 'It knows every excuse, because they are yours.' },
+    { day: 63, art: 'boss-doubt', hue: '#ece8f4', name: 'The Last Doubt', line: 'One chapter left, and it asks: why bother?' },
+    { day: 70, art: 'boss-self', hue: '#e5249a', name: 'The One You Were', line: 'The final boss was always the person who started.' },
   ];
   // The places of the road, with Character Mode on: before every step but the boss's the player picks one of two. What
   // each asks of the day's own board, and what it gives (the numbers are the engine's).
