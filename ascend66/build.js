@@ -190,19 +190,41 @@ const voiceBook = JSON.parse(read('voice/voices.json')), voiceFiles = list('voic
   if (lost.length) throw new Error('voice problems:\n  ' + lost.join('\n  '));
 }
 const voiceTable = JSON.stringify(Object.fromEntries(Object.entries(voiceBook.clips).map(([id, c]) => [id, c.s])));   // each clip and its length in seconds
+// The bosses' own loops (motion/; how each was made is in motion/motion.json and art/motion-prompts.md). Only the native
+// app carries them: anywhere else the Road's sky is drawn by the page. Each boss has one, each file is the one described,
+// and none carries a sound track: the phone plays them muted, but a sound track would still be in the app.
+const motionBook = JSON.parse(read('motion/motion.json')), motionFiles = list('motion', '.mp4').map(f => ({ to: 'motion/' + f, bytes: fs.readFileSync(here('motion', f)) }));
+{
+  const lost = [], size = new Map(motionFiles.map(f => [f.to.slice(7, -4), f.bytes]));
+  for (const b of D.BOSSES) if (!motionBook.loops[b.art]) lost.push('motion/motion.json has no loop for ' + b.art);
+  for (const [id, l] of Object.entries(motionBook.loops)) {
+    const bytes = size.get(id);
+    if (!D.BOSSES.some(b => b.art === id)) lost.push('motion/motion.json lists ' + id + ', which is no boss');
+    if (!bytes) { lost.push('motion/' + id + '.mp4 is missing'); continue; }
+    if (bytes.length !== l.bytes) lost.push('motion/' + id + '.mp4 is not the file motion/motion.json describes');
+    if (!l.painting || !l.job || !l.prompt) lost.push('motion/motion.json does not say which painting, job and prompt made ' + id);
+    // Every track of an MP4 names its kind in its handler box ('hdlr', then 8 bytes, then the kind): pictures, never sound.
+    const kinds = []; for (let i = bytes.indexOf('hdlr'); i >= 0; i = bytes.indexOf('hdlr', i + 4)) kinds.push(bytes.toString('latin1', i + 12, i + 16));
+    if (!kinds.includes('vide') || kinds.includes('soun')) lost.push('motion/' + id + '.mp4 has ' + (kinds.includes('soun') ? 'a sound track: a loop carries no sound' : 'no picture track'));
+    if (bytes.indexOf('hvc1') < 0) lost.push('motion/' + id + '.mp4 is not HEVC tagged hvc1, which is what an iPhone plays');
+  }
+  for (const id of size.keys()) if (!motionBook.loops[id]) lost.push('motion/' + id + '.mp4 is not in motion/motion.json');
+  if (lost.length) throw new Error('motion problems:\n  ' + lost.join('\n  '));
+}
+const loopList = JSON.stringify(Object.keys(motionBook.loops).sort());
 const appDraft = fillIn('src/native.html', read('src/native.html'), {
   '/*FONTS*/': read('fonts/fonts.css').trimEnd(), '/*CSS*/': css, '<!--BODY-->': body, '/*SHELL*/': read('src/native.js').trimEnd(), '/*APP*/': app,
 });
 const appPrint = crypto.createHash('sha256').update(appDraft).update(day);
-for (const f of inApp.concat(voiceFiles)) appPrint.update(f.to + '\0').update(f.bytes);
-appPrint.update(voiceTable);
+for (const f of inApp.concat(voiceFiles, motionFiles)) appPrint.update(f.to + '\0').update(f.bytes);
+appPrint.update(voiceTable).update(loopList);
 const appVersion = appPrint.digest('hex').slice(0, 10);
-const appFilled = fillIn('src/native.js', appDraft, { '/*VERSION*/': appVersion, '/*BUILT*/': day, '/*VOICES*/': voiceTable });
+const appFilled = fillIn('src/native.js', appDraft, { '/*VERSION*/': appVersion, '/*BUILT*/': day, '/*VOICES*/': voiceTable, '/*LOOPS*/': loopList });
 // The page's security policy. Only the page's own two scripts may run, named by a hash of their text, so a script
 // that got into the page some other way (a backup with code in it, say) does not. Nothing may be fetched from
 // anywhere: the app carries everything. Pictures and fonts come from the app's own folder ('self', and capacitor:,
 // the iPhone app's own address), photos the player adds come as data: and blob: pictures. The recorded voices are
-// sound files in the app's own folder (media-src). Styles stay inline, as the page sets them on elements. The hashes are of the finished scripts, so this is the last thing filled in.
+// sound files and the bosses' loops video files in the app's own folder (media-src). Styles stay inline, as the page sets them on elements. The hashes are of the finished scripts, so this is the last thing filled in.
 const appScripts = Array.from(appFilled.matchAll(/<script>([\s\S]*?)<\/script>/g), m => m[1]);
 const appPolicy = ["default-src 'none'", 'script-src ' + appScripts.map(t => "'sha256-" + crypto.createHash('sha256').update(t).digest('base64') + "'").join(' '),
   "style-src 'unsafe-inline'", "img-src 'self' capacitor: data: blob:", "font-src 'self' capacitor:", "connect-src 'none'", "media-src 'self' capacitor:",
@@ -225,7 +247,7 @@ const write = (to, data) => { fs.mkdirSync(path.dirname(top('dist', to)), { recu
 for (const d of ['site/66', 'artifact66', 'native66']) fs.rmSync(top('dist', d), { recursive: true, force: true });
 write('artifact66/index.html', artifact);
 write('native66/index.html', appPage);
-for (const f of inApp.concat(voiceFiles)) write('native66/' + f.to, f.bytes);
+for (const f of inApp.concat(voiceFiles, motionFiles)) write('native66/' + f.to, f.bytes);
 write('site/66/index.html', page);
 write('site/66/sw.js', sw);
 for (const f of files) write('site/66/' + f.to, f.bytes);
@@ -236,4 +258,4 @@ const sum = pick => files.filter(f => pick(f.to)).reduce((n, f) => n + f.bytes.l
 console.log('dist/artifact66/index.html  ' + kb(Buffer.byteLength(artifact)) + '. Publish it with the ' + have.size + ' pictures in ascend66/assets/ (' + kb(sum(f => f.startsWith('assets/'))) + ').');
 console.log('dist/site/66/               version ' + version + (day ? ' of ' + day : '') + ': the page ' + kb(Buffer.byteLength(page)) + ', ' + files.length + ' files beside it ('
   + kb(sum(() => true)) + '), ' + offline.length + ' of them kept for offline use (' + kb(Buffer.byteLength(page) + sum(f => offline.includes(f))) + ').');
-console.log('dist/native66/              version ' + appVersion + ': the page ' + kb(Buffer.byteLength(appPage)) + ' and ' + inApp.length + ' files (' + kb(inApp.reduce((n, f) => n + f.bytes.length, 0)) + ') and ' + voiceFiles.length + ' voice clips (' + kb(voiceFiles.reduce((n, f) => n + f.bytes.length, 0)) + '), the web folder of the native app.');
+console.log('dist/native66/              version ' + appVersion + ': the page ' + kb(Buffer.byteLength(appPage)) + ' and ' + inApp.length + ' files (' + kb(inApp.reduce((n, f) => n + f.bytes.length, 0)) + ') and ' + voiceFiles.length + ' voice clips (' + kb(voiceFiles.reduce((n, f) => n + f.bytes.length, 0)) + ') and ' + motionFiles.length + ' boss loops (' + kb(motionFiles.reduce((n, f) => n + f.bytes.length, 0)) + '), the web folder of the native app.');

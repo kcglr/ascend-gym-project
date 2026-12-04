@@ -1016,7 +1016,7 @@ async function test(name, fn) {
     await t.act('tab:road'); await page.waitForSelector('.tabview.t-road .rmap .mart');
     const sky = () => page.evaluate(() => ({ moves: document.getAnimations().filter(a => a.effect.target.closest && a.effect.target.closest('.msky')).map(a => a.animationName).sort(), tone: getComputedStyle(document.querySelector('.rmap .msky')).getPropertyValue('--bc').trim(), embers: getComputedStyle(document.querySelector('.rmap .msky .embers')).display, light: getComputedStyle(document.querySelector('.rmap .msky .mlight')).opacity }));
     const live = await sky();
-    assert.deepEqual(live.moves, ['rbreath', 'rise', 'rise', 'rmist', 'rmist', 'rnear'], 'the painting draws nearer, breathes, and embers rise and mist drifts: ' + live.moves);
+    assert.deepEqual(live.moves, ['rbreath', 'rise', 'rise', 'rmist', 'rnear'], 'the painting draws nearer, breathes, and embers rise and one sheet of mist drifts: ' + live.moves);
     assert.equal(live.tone, '#e6b63f', 'in the colour of the Comfort King’s own light');
     // The card under the map and the boss's plate, at the top of the map and at the player's place.
     const clear = () => page.evaluate(() => { const n = document.querySelector('.rnext'), p = document.querySelector('.mboss .bplate').getBoundingClientRect(), r = n.getBoundingClientRect(), dy = parseFloat(String(getComputedStyle(n).translate).split(' ')[1]) || 0;
@@ -1125,8 +1125,16 @@ async function test(name, fn) {
     let t = await start({ seed }), { page } = t;
     await t.act('tab:road'); await page.waitForSelector('.tabview.t-road');
     await t.act('sheet:roadKey'); await page.waitForSelector('.sheet .keyl');
-    assert.deepEqual(await page.locator('.keyl b').allTextContents(), E.KINDS.concat('mist').map(k => D.PLACES[k].name), 'every place and the Mist');
+    const order = ['shadow', 'long'].concat(E.KINDS.filter(k => k !== 'shadow' && k !== 'long'), 'mist');
+    assert.deepEqual(await page.locator('.keyl b').allTextContents(), order.map(k => D.PLACES[k].name), 'every place and the Mist, the two fights first');
     assert.equal(await page.locator('.keyl > div').count(), 7, 'six places and the Mist');
+    // Each place is its waystone token, the same picture as on the map, and every picture is there.
+    const tokens = await page.locator('.keyl .plc').evaluateAll(n => n.map(x => getComputedStyle(x).backgroundImage.replace(/^.*\/(pl-[a-z]+)\.webp.*$/, '$1')));
+    assert.deepEqual(tokens, order.map(k => 'pl-' + k), 'a token for every place');
+    assert.deepEqual(await page.evaluate(() => Promise.all(['shadow', 'long', 'cache', 'camp', 'cross', 'page', 'mist'].map(k => new Promise(r => { const i = new Image(); i.onload = () => r(i.naturalWidth); i.onerror = () => r(0); i.src = 'assets/pl-' + k + '.webp'; })))), Array(7).fill(256), 'each token is a 256 px picture');
+    assert.equal(await page.locator('.rmap .mn.tk > svg, .rmap .mn.tk > b').count(), 0, 'the map shows the tokens, not drawn icons');
+    const ways = await page.evaluate(() => ['me', 'mb', 'ml'].map(c => document.querySelectorAll('.rmap .mlines.stone .' + c).length));
+    assert.ok(ways[2] > 0 && ways[0] === ways[2] && ways[1] === ways[2], 'every way is cut in stone: a rim and a bed under each vein ' + ways);
     assert.ok(!/Legend|Unknown|Mystery|\?/.test(await page.textContent('.sheet')), 'our own words for the key and the hidden place');
     await page.keyboard.press('Escape'); await t.gone('.sheet');
     await t.act('page:insight'); await page.waitForSelector('.page.p-insight');
@@ -1138,6 +1146,7 @@ async function test(name, fn) {
     await t.act('tab:road'); await page.waitForSelector('.tabview.t-road');
     assert.match(await page.textContent('.rhead'), /Chapter 1 of 10\s*The road\s*3\s*\/7/);
     assert.deepEqual([await page.locator('.rmap.plain button.mn').count(), await page.locator('.rmap .mn.done').count(), await page.locator('[data-act="sheet:roadKey"]').count(), await page.locator('.rcoach').count()], [6, 3, 0, 0]);
+    assert.equal(await page.locator('.rmap .mlines.stone, .rmap .mn.tk, .rmap .me, .rmap .mb').count(), 0, 'a plain road keeps its plain line of steps');
     assert.match(await page.textContent('.mboss'), /Chapter 1 ends\s*Goals step up/);
     assert.match(await page.textContent('.rnext'), /Today · step 4 of 7\s*Keep the day/);
     assert.deepEqual(await t.wide(), []);

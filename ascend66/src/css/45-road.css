@@ -66,20 +66,24 @@
 
 /* ---------- the places of the road ---------- */
 /* Each kind of place has its colour (--kc): a Shadow violet, a Long Shadow red, a Cache gold, a Camp green, a Crossroads
-   cyan, a Page blue, a Mist pale. Its icon sits on a disc of that colour; what is lit glows in it. */
+   cyan, a Page blue, a Mist pale. What is lit glows in it.
+   Each kind is shown by its waystone token (--tok, A-85, K-33): painted obsidian veined in that colour, round for a fight,
+   a diamond for a quiet place. The same token stands on the map, in the Key, on the place's page and on Today. One file
+   of 256 px each, about 14 KB (PERF-R7). */
 .k-shadow { --kc: var(--st-pu); } .k-long { --kc: var(--st-rd); } .k-cache { --kc: var(--go); }
 .k-camp { --kc: var(--gr); } .k-cross { --kc: var(--cy); } .k-page { --kc: color-mix(in srgb, var(--bl) 68%, #fff); }
 .k-mist { --kc: color-mix(in srgb, var(--st-pu) 35%, #e9e3f2); }
-.plc { display: grid; place-items: center; width: 44px; height: 44px; border-radius: 13px; color: color-mix(in srgb, var(--kc) 78%, #fff); background: radial-gradient(90% 90% at 50% 12%, color-mix(in srgb, var(--kc) 36%, transparent), color-mix(in srgb, var(--kc) 7%, var(--p2))); border: 1px solid color-mix(in srgb, var(--kc) 55%, transparent); box-shadow: 0 0 14px color-mix(in srgb, var(--kc) 24%, transparent), inset 0 1px 0 rgba(255, 255, 255, .12); }
-.plc .ic { width: 24px; height: 24px; }
+.k-shadow { --tok: url(assets/pl-shadow.webp); } .k-long { --tok: url(assets/pl-long.webp); } .k-cache { --tok: url(assets/pl-cache.webp); }
+.k-camp { --tok: url(assets/pl-camp.webp); } .k-cross { --tok: url(assets/pl-cross.webp); } .k-page { --tok: url(assets/pl-page.webp); }
+.k-mist { --tok: url(assets/pl-mist.webp); }
+.plc { display: block; flex: none; width: 44px; height: 44px; border-radius: 50%; background: var(--tok) center / contain no-repeat; box-shadow: 0 0 16px color-mix(in srgb, var(--kc) 22%, transparent); }
 .plc.mini { width: 46px; height: 46px; }
-.plc.big { width: 112px; height: 112px; margin: 6px 0 2px; border-radius: 32px; box-shadow: 0 0 0 8px color-mix(in srgb, var(--kc) 12%, transparent), 0 0 46px color-mix(in srgb, var(--kc) 45%, transparent); }
-.plc.big .ic { width: 58px; height: 58px; stroke-width: 1.5; }
-.pl-ico[class*="k-"] { border-color: color-mix(in srgb, var(--kc) 60%, transparent); background: radial-gradient(90% 90% at 50% 14%, color-mix(in srgb, var(--kc) 38%, transparent), color-mix(in srgb, var(--kc) 8%, var(--p2))); color: color-mix(in srgb, var(--kc) 78%, #fff); box-shadow: 0 0 16px color-mix(in srgb, var(--kc) 26%, transparent); }
+.plc.big { width: 112px; height: 112px; margin: 6px 0 2px; box-shadow: 0 0 46px color-mix(in srgb, var(--kc) 45%, transparent); }
 
 /* Today's place on the strip, and tomorrow's once it is picked. */
-.rline .sn.kc.now { color: #fff; border-color: color-mix(in srgb, var(--kc) 70%, #fff); background: radial-gradient(90% 90% at 50% 20%, color-mix(in srgb, var(--kc) 55%, var(--p2)), color-mix(in srgb, var(--kc) 22%, var(--p2))); box-shadow: 0 0 0 4px color-mix(in srgb, var(--kc) 22%, transparent), 0 0 18px color-mix(in srgb, var(--kc) 60%, transparent); }
-.rline .sn.kc.next { border-style: dashed; border-color: color-mix(in srgb, var(--kc) 70%, transparent); color: color-mix(in srgb, var(--kc) 75%, #fff); }
+.rline .sn.kc { border: 0; background: var(--tok) center / contain no-repeat; }
+.rline .sn.kc.now { box-shadow: 0 0 0 3px color-mix(in srgb, var(--kc) 30%, transparent), 0 0 18px color-mix(in srgb, var(--kc) 60%, transparent); }
+.rline .sn.kc.next { opacity: .8; }
 
 /* A quiet place on Today, in the foe's tile: its progress in its own colour. */
 .tile.foe.place { background: radial-gradient(120% 120% at 0% 50%, color-mix(in srgb, var(--kc) 16%, transparent), transparent 58%), var(--p1); border-color: color-mix(in srgb, var(--kc) 40%, transparent); }
@@ -107,8 +111,7 @@
 .fine.pack .ic { flex: none; width: 16px; height: 16px; color: var(--gr); }
 .kindrow { display: grid; grid-template-columns: 38px minmax(0, 1fr) minmax(0, 1fr); align-items: center; gap: 10px; padding: 9px 0; border-top: 1px solid var(--line); }
 .lab + .kindrow { border-top: 0; padding-top: 2px; }
-.kindrow .plc { width: 38px; height: 38px; border-radius: 11px; }
-.kindrow .plc .ic { width: 20px; height: 20px; }
+.kindrow .plc { width: 38px; height: 38px; }
 .kindrow b { display: block; font: 700 14px/1.2 var(--body); }
 .kindrow small { display: block; margin-top: 2px; font: 500 12px/1.3 var(--body); color: var(--mut); }
 .kindrow em { font: 600 12px/1.3 var(--body); font-style: normal; color: color-mix(in srgb, var(--kc) 72%, #fff); text-align: right; }
@@ -157,17 +160,27 @@
 .rmap .msky.here .embers::after { animation-duration: 24s; }
 .rmap .mmist { position: absolute; left: 0; right: 0; top: 470px; height: 300px; overflow: hidden; pointer-events: none; opacity: .75;
   --mc1: color-mix(in srgb, color-mix(in srgb, var(--bc, #ffe4d2) 25%, #ffe4d2) 13%, transparent); --mc2: color-mix(in srgb, color-mix(in srgb, var(--bc, #ffe4d2) 25%, #ffe4d2) 10%, transparent); }
-.rmap .mmist::before, .rmap .mmist::after { content: ""; position: absolute; top: 0; bottom: 0; left: 0; width: 200%; background-repeat: repeat-x; background-size: 50% 100%;
+/* One sheet of mist, and stars that hold still: a second sheet and a twinkle over the whole map cost more to draw than they
+   showed (PERF-R1). */
+.rmap .mmist::before { content: ""; position: absolute; top: 0; bottom: 0; left: 0; width: 200%; background-repeat: repeat-x; background-size: 50% 100%;
   background-image: radial-gradient(34% 22% at 18% 46%, var(--mc1), transparent 70%), radial-gradient(28% 18% at 52% 66%, var(--mc2), transparent 70%), radial-gradient(38% 20% at 84% 40%, var(--mc1), transparent 70%);
   animation: rmist 64s linear infinite; }
-.rmap .mmist::after { top: 50px; opacity: .8; background-size: 50% 90%; animation-duration: 97s; animation-direction: reverse; }
-.mstars { animation: rtwinkle 6s ease-in-out infinite; }
+/* The boss's own loop, on the iPhone (road.js, roadLoop): the painting itself, moving, laid exactly over the still one.
+   It comes in softly once it plays, and then the light and embers drawn here make way for it. */
+.rmap .msky .mloop { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 50% 0; opacity: 0; transition: opacity .9s ease; pointer-events: none; }
+.sky-live .rmap .msky .mloop { opacity: 1; }
+.sky-set .rmap .msky .mlight, .sky-set .rmap .msky .embers { display: none; }
+/* Nobody sees the sky (the painting scrolled away, something over the Road) or the phone saves power (it would not play the
+   loop): the sky holds where it is, so nothing jumps when it comes back (PERF-R2). With something over the Road, or saving
+   power, the open places and ways hold too. */
+:is(.sky-off, .covered, .sky-still) .rmap .mart, :is(.sky-off, .covered, .sky-still) .rmap .mlight, :is(.sky-off, .covered, .sky-still) .rmap .embers::before,
+:is(.sky-off, .covered, .sky-still) .rmap .embers::after, :is(.sky-off, .covered, .sky-still) .rmap .mmist::before,
+:is(.covered, .sky-still) .rmap .ml.open, :is(.covered, .sky-still) .rmap .mn.open, :is(.covered, .sky-still) .rmap .mn.open::after { animation-play-state: paused; }
 .rmap.fell .mart { animation: none; }
 .rmap.fell .mmist { opacity: .4; }
 @keyframes rnear { to { transform: scale(1.065) translateY(-6px); } }
 @keyframes rbreath { 50% { opacity: var(--bmax, .42); } }
 @keyframes rmist { to { transform: translateX(-50%); } }
-@keyframes rtwinkle { 50% { opacity: .38; } }
 .rmap .mshade { position: absolute; inset: 0; background: linear-gradient(#130d16 150px, rgba(19, 13, 22, .15) 240px, rgba(19, 13, 22, .1) 430px, rgba(19, 13, 22, .82) 590px, var(--bg) 730px),
   radial-gradient(120% 40% at 50% 100%, rgba(var(--vio), .1), transparent 70%); }
 .rmap.plain .msky { background: radial-gradient(70% 520px at 50% 470px, rgba(255, 170, 110, .3), rgba(255, 120, 90, .1) 45%, transparent 75%), linear-gradient(#0f0b16, var(--bg) 60%); }
@@ -195,10 +208,27 @@
 .ml.near { stroke: rgba(255, 220, 200, .5); stroke-width: 2.4; stroke-dasharray: .001 .02; }
 .ml.passed { stroke: rgba(var(--inkr), .12); stroke-width: 2; stroke-dasharray: .001 .023; }
 .ml.taken, .ml.lit { stroke: #ff9a5c; stroke-width: 4; }
-.ml.open { stroke: var(--ink); stroke-width: 3; stroke-dasharray: .006 .022; animation: rflow 1.2s linear infinite; }
+.ml.open { stroke: var(--ink); stroke-width: 3; stroke-dasharray: .006 .022; animation: rflow 1.2s steps(6) infinite; }   /* in small steps: a smooth flow redraws the map every frame (PERF-R4) */
 .ml.faded { stroke: rgba(var(--inkr), .16); stroke-width: 2.4; stroke-dasharray: .006 .022; }
 .ml.lit { animation: rlit .38s var(--out, ease-out) both; stroke-dasharray: 1 1; }
 @keyframes rflow { to { stroke-dashoffset: -.056; } }
+/* A character's ways are cut in stone like the tokens (A-87): a pale rim (.me), a bed of obsidian (.mb), and in it a vein
+   (.ml) lit in the colour of the place it leads to. The walked way glows warm; a way passed by is barely there. */
+.stone .me, .stone .mb { fill: none; stroke-linecap: round; }
+.stone .me { stroke: rgba(205, 200, 222, .15); stroke-width: 8.5; }
+.stone .mb { stroke: #0c080f; stroke-width: 6.5; }
+.stone .me.passed, .stone .me.faded { stroke: rgba(205, 200, 222, .07); }
+.stone .me.near, .stone .me.open { stroke: rgba(205, 200, 222, .24); }
+.stone .mb.passed, .stone .mb.faded { stroke: rgba(12, 8, 15, .6); }
+.stone .me.taken, .stone .me.lit { stroke: rgba(255, 190, 140, .55); }
+.stone .mb.taken, .stone .mb.lit { stroke: #2a130c; }
+.stone .ml { stroke: color-mix(in srgb, var(--kc, #ffd2b4) 85%, #fff); }
+.stone .ml.ahead { stroke-width: 1.5; stroke-dasharray: none; opacity: .6; }
+.stone .ml.near { stroke-width: 1.8; stroke-dasharray: none; opacity: .9; }
+.stone .ml.passed { stroke-width: 1; stroke-dasharray: none; opacity: .2; }
+.stone .ml.faded { stroke-width: 1.3; stroke-dasharray: none; opacity: .35; }
+.stone .ml.open { stroke-width: 2.2; stroke-dasharray: .02 .008; }
+.stone .ml.taken, .stone .ml.lit { stroke: #ffc79a; stroke-width: 2.4; }
 @keyframes rlit { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
 
 /* A place. A fight is round; a quiet place is a rounded square stood on its corner (DES-67). */
@@ -244,6 +274,13 @@
 .mn.foot.here { color: var(--onor); border: 2px solid #fff; background: radial-gradient(80% 80% at 50% 25%, #ffd7b0, #ff8a4c); box-shadow: 0 0 24px rgba(255, 150, 90, .7); }
 .mn.foot.here small { padding: 3px 8px; border-radius: 99px; background: var(--cream); color: var(--oncr); }
 .rmap.plain .mn { --kc: var(--or); }
+/* On a character's map each place is its token (.tk, A-85): no disc under it, and what is lit glows round it. */
+.rmap .mn.tk { background: var(--tok) center / 108% no-repeat; border: 0; box-shadow: 0 9px 12px -7px rgba(0, 0, 0, .85); }
+.rmap .mn.tk::before { content: none; }
+.rmap .mn.tk.open { box-shadow: 0 0 0 3px color-mix(in srgb, var(--kc) 26%, transparent), 0 0 28px color-mix(in srgb, var(--kc) 70%, transparent); }
+.rmap .mn.tk.chosen { box-shadow: 0 0 0 3px rgba(255, 244, 236, .85), 0 0 32px color-mix(in srgb, var(--kc) 85%, transparent); }
+.rmap .mn.tk.done { box-shadow: 0 0 0 2px rgba(255, 178, 122, .7), 0 0 14px rgba(255, 150, 90, .55); }
+.rmap .mn.tk.now { box-shadow: 0 0 0 3px #ffe3c8, 0 0 0 8px rgba(var(--org), .25), 0 0 34px rgba(255, 150, 90, .85); }
 
 /* The boss: its plate over its painting, a tap away from the chapter's page. */
 .mboss { position: absolute; z-index: 3; width: 390px; height: 200px; margin: -40px 0 0 -195px; padding: 0; background: none; border: 0; color: var(--ink); }
@@ -269,7 +306,7 @@
 .mcall .arr { position: absolute; bottom: -7px; width: 12px; height: 12px; margin-left: -6px; transform: rotate(45deg); background: rgba(var(--p1r), .97); border-right: 1.5px solid color-mix(in srgb, var(--kc) 60%, transparent); border-bottom: 1.5px solid color-mix(in srgb, var(--kc) 60%, transparent); }
 .mcall.dn .arr { bottom: auto; top: -7px; transform: rotate(225deg); }
 .mc-h { display: flex; align-items: center; gap: 10px; margin-bottom: 8px; }
-.mc-h > .ic { flex: none; width: 26px; height: 26px; color: color-mix(in srgb, var(--kc) 80%, #fff); }
+.mc-h > .plc { width: 34px; height: 34px; box-shadow: none; }
 .mc-h small { display: block; font: 700 9.5px/1.2 var(--label); letter-spacing: .1em; text-transform: uppercase; color: var(--mut); }
 .mc-h b { display: block; font: 900 18px/1.1 var(--disp); text-transform: uppercase; }
 .mc-l { display: grid; grid-template-columns: 50px minmax(0, 1fr); gap: 6px; padding: 5px 0; border-top: 1px solid var(--line); font: 600 13px/1.3 var(--body); }
@@ -310,15 +347,15 @@
 /* The places in a sheet. */
 .keyl { display: grid; gap: 4px; margin: 4px 0 10px; }
 .keyl > div { display: grid; grid-template-columns: 44px minmax(0, 1fr); align-items: center; gap: 12px; padding: 6px 0; }
-.keyl .plc { width: 40px; height: 40px; border-radius: 50%; } .keyl .plc .ic { width: 20px; height: 20px; }
+.keyl .plc { width: 42px; height: 42px; }
 .keyl b { display: block; font: 800 15px/1.2 var(--disp); text-transform: uppercase; }
 .keyl small { display: block; font: 500 13px/1.3 var(--body); color: var(--mut); }
 .tile.rd .rd-top em.ask { background: linear-gradient(100deg, #ffd48a, #ffad8c 45%, #f7a3c4); color: var(--onac); box-shadow: 0 0 14px rgba(var(--org), .5); }
 
 /* Without motion: nothing bobs, pings or flows. */
 @media (prefers-reduced-motion: reduce) {
-  .mn.open, .mn.open::after, .ml.open, .ml.lit, .mcall, .mn.chosen, .rmap .mart, .rmap .mlight, .rmap .mmist::before, .rmap .mmist::after, .mstars { animation: none !important; }
-  .rmap .msky .embers { display: none; }
+  .mn.open, .mn.open::after, .ml.open, .ml.lit, .mcall, .mn.chosen, .rmap .mart, .rmap .mlight, .rmap .mmist::before { animation: none !important; }
+  .rmap .msky .embers, .rmap .msky .mloop { display: none; }
   .rmap .msky .mlight { opacity: .22; }   /* held, so the still painting keeps its light */
   .rcoach .spot, .rcoach .tip { transition: none; }
 }

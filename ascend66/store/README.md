@@ -27,8 +27,11 @@ The app is iPhone only, so App Store Connect needs one set of screenshots (6.9 i
   and no translator is named. `tests/engine.test.js` holds the list of translators that pass.
 - **Pictures.** Generated for this app, or drawn in code. Keep the prompt and the job id of every generated
   picture, in the same change that adds it (`../art/card-prompts.md`, `task-prompts.md`, `boss-prompts.md`, `emblem-prompts.md`,
-  `badges.md`, `icon.md`; the Art section of `../README.md` says which is which). A prompt describes a scene,
+  `badges.md`, `icon.md`, `motion-prompts.md`, `place-prompts.md`; the Art section of `../README.md` says which is which). A prompt describes a scene,
   a palette and a way of drawing, and names nothing and nobody.
+- **Moving paintings** are made only from this app's own paintings. Their motion prompt describes motion and
+  nothing else, their sound is removed, they are screened in motion as well as still, and a watermark is never
+  cut out: a loop that carries one is made again (`../art/motion-prompts.md`, `../motion/motion.json`).
 - **Before a new picture is kept** it is looked at in full size, and dropped on the first of these:
   - *Marks.* A shape that reads as a mark or a patch on shoes, chest, sleeve, cap, bag, the back of a phone, the
     lid of a laptop, headphones, cans, vehicles, shop fronts or screens. Screens are blank light.

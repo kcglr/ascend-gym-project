@@ -8,7 +8,10 @@
 // rise, the ten chapters) opens from the boss.
 
 const PLACE = k => D.PLACES[k] || D.PLACES.shadow;
-const plIco = (k, cls) => `<i class="plc k-${k}${cls ? ' ' + cls : ''}">${ic(PLACE(k).icon)}</i>`;
+// A place is shown by its waystone token (assets/pl-<kind>.webp, set by the kind's class in 45-road.css; A-85, K-33).
+const plIco = (k, cls) => `<i class="plc k-${k}${cls ? ' ' + cls : ''}" aria-hidden="true"></i>`;
+// The Key and the road page list the two fights first, then the quiet places, then the Mist (DES-85).
+const KEY_ORDER = () => ['shadow', 'long'].concat(E.KINDS.filter(k => k !== 'shadow' && k !== 'long'), 'mist');
 // The kind of place at place `k` of the chapter `w` stands in: the one picked, else the first the place before leads to.
 const kindOf = (w, k) => (S.program.way || [])[w.c * w.places + k] || (E.nodesAt(S, w.c, k)[0] || { is: 'shadow' }).is;
 // The seven places of the chapter as `w` (E.place) stands in it: 'done' behind the player, 'now' under them, 'next'
@@ -40,7 +43,7 @@ function roadStrip(t) {
     if (i === w.places - 1) return char ? bossDisc('sn boss ' + s, w.boss, true) : `<i class="sn end ${s}">${ic(s === 'done' ? 'check' : 'flag')}</i>`;
     if (!char) return `<i class="sn ${s}">${s === 'done' ? ic('check') : ''}</i>`;
     const k = s === 'now' ? (pick && pick.when === 'today' ? pick.chosen : E.hidden(S, t) ? 'mist' : kindOf(w, i)) : soon && soon.at - 1 === i && soon.chosen ? soon.chosen : null;
-    return `<i class="sn ${s}${k ? ' kc k-' + k : ''}">${s === 'done' ? ic('check') : k ? ic(PLACE(k).icon) : ''}</i>`;
+    return `<i class="sn ${s}${k ? ' kc k-' + k : ''}">${s === 'done' ? ic('check') : ''}</i>`;               // a place: its token (45-road.css)
   }).join('');
   const lit = fell ? 1 : (w.at - 1) / (w.places - 1), ask = pick && !pick.chosen;
   const top = `<span class="rd-top"><span><small>The road</small><b>${roadHead(w, fell)}</b></span><em${ask ? ' class="ask"' : ''}>${ask ? (pick.when === 'today' ? 'Pick today’s place' : 'Pick tomorrow’s') : 'Map'}${ic('right')}</em></span><span class="rline" style="--lit:${lit.toFixed(3)}">${spots}</span>`;
@@ -126,12 +129,12 @@ function roadPanels(t) {
       <p class="stands">${ic('sun')}<span><b>Not beaten at once? It stays, and so do you.</b> Every kept day is another try, and it asks a little less each time. Nothing resets.</span></p>
       <div class="facts three"><div><b>+100</b><span>XP</span></div><div><b>${D.TIERS[tier]}</b><span>gear</span></div><div><b>${last ? 'Keepsake' : 'Step up'}</b><span>${last ? 'the road is walked' : 'your goals'}</span></div></div></div>`;
   return `
-    <div class="panel${quiet ? ' k-' + b.foe.place : ''}" data-key="rd-here">${lab('Today', 'step ' + (fell ? w.places : w.at) + ' of ' + w.places)}<div class="nowrow"><i class="pl-ico${char && !fell && !w.atBoss ? ' k-' + here[0] : ''}">${ic(char && !fell && !w.atBoss ? PLACE(here[0]).icon : here[0])}</i><div><b>${here[1]}</b><p>${here[2]}</p></div></div>
+    <div class="panel${quiet ? ' k-' + b.foe.place : ''}" data-key="rd-here">${lab('Today', 'step ' + (fell ? w.places : w.at) + ' of ' + w.places)}<div class="nowrow">${char && !fell && !w.atBoss ? plIco(here[0], 'mini') : `<i class="pl-ico">${ic(here[0])}</i>`}<div><b>${here[1]}</b><p>${here[2]}</p></div></div>
       ${quiet ? hereStay(t) : ''}${char && P.pack && !(quiet && b.foe.place === 'camp') ? `<p class="fine pack">${ic('bed')}Your pack holds ${plural(P.pack, 'rest day')}. One covers the next day you miss.</p>` : ''}</div>
     ${boss}
     ${last ? '' : `<div class="panel" data-key="rd-ups">${lab(char ? 'When it falls' : 'After this chapter', ups.length === 1 ? '1 goal steps up' : ups.length ? ups.length + ' goals step up' : '')}${ups.length ? ups.map(x => `<div class="uprow">${ic(E.H(x[0]).icon || 'spark')}<b>${esc(x[1])}</b>${ic('right')}<b class="to">${esc(x[2])}</b></div>`).join('') : '<p class="fine">Your goals are where they end up. The road goes on.</p>'}
       <p class="fine">Goals rise when a chapter ends, never by the calendar. Miss a day and the road waits.</p></div>`}
-    ${char ? `<div class="panel" data-key="rd-kinds">${lab('Places on the road', 'one to pick before every step')}${E.KINDS.concat('mist').map(k => `<div class="kindrow">${plIco(k)}<div><b>${PLACE(k).name}</b><small>${PLACE(k).asks}</small></div><em>${PLACE(k).gives}</em></div>`).join('')}</div>` : ''}
+    ${char ? `<div class="panel" data-key="rd-kinds">${lab('Places on the road', 'one to pick before every step')}${KEY_ORDER().map(k => `<div class="kindrow">${plIco(k)}<div><b>${PLACE(k).name}</b><small>${PLACE(k).asks}</small></div><em>${PLACE(k).gives}</em></div>`).join('')}</div>` : ''}
     <div class="panel" data-key="rd-all">${lab('Ten chapters', walked + ' of ' + w.chapters + ' walked')}<div class="chs">${list.map(x => `<i class="ch ${!char && x.st === 'lost' ? 'won' : x.st}${x.n === w.chapter && !w.over ? ' cur' : ''}">${x.st === 'won' || (!char && x.st === 'lost') ? ic('check') : x.n}</i>`).join('')}</div></div>
   `;
 }
@@ -194,8 +197,8 @@ function rmBoss(m, t) {
 function rmNode(n, m) {
   const k = n.kind, sq = QUIET_SHAPE.includes(k) ? ' sq' : '', p = m.char ? PLACE(k) : null;
   const label = n.st === 'now' ? '<i class="you"><b>You</b></i>' : (n.st === 'open' || n.st === 'chosen') && p ? `<i class="nm">${p.name}</i>` : '';
-  const inner = m.char ? ic(p.icon) : n.st === 'done' ? ic('check') : `<b>${n.i + 1}</b>`;
-  return `<button class="mn k-${k}${sq} ${n.st}${n.cleared ? ' cleared' : ''}" style="left:${n.x.toFixed(1)}px;top:${n.y.toFixed(1)}px" data-act="spot:${n.i}:${n.lane}" data-key="mn-${m.c}-${n.i}-${n.lane}" aria-label="${p ? p.name : 'Step ' + (n.i + 1)}">${inner}${label}</button>`;
+  const inner = m.char ? '' : n.st === 'done' ? ic('check') : `<b>${n.i + 1}</b>`;
+  return `<button class="mn k-${k}${sq}${m.char ? ' tk' : ''} ${n.st}${n.cleared ? ' cleared' : ''}" style="left:${n.x.toFixed(1)}px;top:${n.y.toFixed(1)}px" data-act="spot:${n.i}:${n.lane}" data-key="mn-${m.c}-${n.i}-${n.lane}" aria-label="${p ? p.name : 'Step ' + (n.i + 1)}">${inner}${label}</button>`;
 }
 
 // What a tapped place is, beside it: what it asks and gives, and what it is to the player.
@@ -207,21 +210,23 @@ function rmCall(m, t) {
   const foot = n.st === 'chosen' ? (next ? 'Picked. You can change it until tomorrow’s first task.' : 'Picked. You can change it until your first task.')
     : n.st === 'near' ? 'Keep today, and tomorrow you pick it or its neighbour.' : n.st === 'ahead' ? 'A lit way leads there, or none does.' : '';
   const x = Math.max(134, Math.min(RM.W - 134, n.x)), down = n.i >= E.ROWS - 2;
-  // Today's place just picked: the card under the map steps aside for this one, so its way to Today comes along (DES-80).
+  // Today's place just picked: the card under the map steps aside for this one, so its way to Today comes along (DES-79).
   const go = n.st === 'chosen' && !next ? `<button class="key or" data-act="tab:home">Today${ic('right')}</button>` : '';
   return `<div class="mcall k-${n.kind}${down ? ' dn' : ''}" style="left:${x.toFixed(1)}px;top:${(down ? n.y + 44 : n.y - 40).toFixed(1)}px" data-key="mcall-${at.i}-${at.lane}" role="status"><i class="arr" style="left:${(n.x - x + 118).toFixed(1)}px"></i>
-    <p class="mc-h">${ic(p.icon)}<span><small>${head}</small><b>${n.cleared ? 'Mist: ' : ''}${p.name}</b></span></p><p class="mc-l"><span>Asks</span><span>${p.asks}</span></p><p class="mc-l g"><span>Gives</span><span>${p.gives}</span></p>${foot ? `<p class="mc-f">${foot}</p>` : ''}${go}</div>`;
+    <p class="mc-h">${plIco(n.kind)}<span><small>${head}</small><b>${n.cleared ? 'Mist: ' : ''}${p.name}</b></span></p><p class="mc-l"><span>Asks</span><span>${p.asks}</span></p><p class="mc-l g"><span>Gives</span><span>${p.gives}</span></p>${foot ? `<p class="mc-f">${foot}</p>` : ''}${go}</div>`;
 }
 
 // The top of the map: the next chapter behind its gate, and the boss's painting. The painting lives (A-86): it draws
 // slowly nearer, the light in it breathes, embers rise and mist drifts across its foot, all drawn here and in 45-road.css
-// from the one painting. The day the boss falls its painting dims and stills, and the gate stands open.
+// from the one painting. On the iPhone the boss's own loop plays over it (roadLoop). The day the boss falls its painting
+// dims and stills, and the gate stands open.
 function rmTop(m) {
   const w = m.w, nx = E.bosses(S, today())[w.c + 1], last = w.chapter === w.chapters;
   const gate = last ? `<div class="vgate${m.fell ? ' open' : ''}">${ic('flag')}<p><small>The end of the road</small><b>Ten chapters walked</b><em>Then you hold or you climb</em></p></div>`
     : `<div class="vgate${m.fell ? ' open' : ''}">${ic('gate')}<p><small>Chapter ${w.chapter + 1} of ${w.chapters}</small><b>${m.char && nx ? esc(nx.name) : 'The next rung'}</b><em>${m.fell ? 'Opens tomorrow' : m.char ? `Opens when ${esc(w.boss.name)} falls` : `Opens when chapter ${w.chapter} is walked`}</em></p></div>`;
   const pic = m.char && w.boss.art ? `url(${art(w.boss.art)})` : '';
-  const sky = pic ? `<i class="mart" aria-hidden="true"><i class="pic cover own" style="background-image:${pic}"></i>${m.fell ? '' : `<i class="pic cover own mlight" style="background-image:${pic}"></i><i class="embers"></i>`}</i>` : '';
+  const loop = pic && !m.fell && LOOPS.includes(w.boss.art) ? `<video class="mloop" data-key="loop-${w.boss.art}" src="motion/${w.boss.art}.mp4" muted playsinline loop preload="none" disablepictureinpicture disableremoteplayback tabindex="-1"></video>` : '';
+  const sky = pic ? `<i class="mart" aria-hidden="true"><i class="pic cover own" style="background-image:${pic}"></i>${m.fell ? '' : `<i class="pic cover own mlight" style="background-image:${pic}"></i><i class="embers"></i>${loop}`}</i>` : '';
   const tone = pic ? ` style="--bc:${w.boss.hue || '#ffb08a'}"` : '';
   return `<i class="msky${pic && w.atBoss && !m.fell ? ' here' : ''}"${tone}>${sky}<i class="mmist" aria-hidden="true"></i><i class="mshade"></i></i><i class="mstars"></i><div class="mveil">${gate}</div>`;
 }
@@ -262,13 +267,17 @@ TABS.road = () => {
   if (!w.road) return `<div class="road-tab" data-key="road-hold">${panes(`<header class="thead"><h1>The road</h1><p>${hereOf(t)}</p></header>${empty('shield', 'You are holding', 'A Hold has no road: the same goals, week after week. A Climb is the next road.')}`, '')}</div>`;
   const m = roadModel(t), sug = E.suggestions(S, t).length > 0 && !P.hard;
   if (m.char && ui.walk == null && !S.seen.walk && !S.sample) ui.walk = 0;
-  const path = l => `<path class="ml ${l.st}" d="${rmCurve(l.A, l.B)}" pathLength="1"/>`, order = ['passed', 'ahead', 'near', 'faded', 'open', 'taken', 'lit'];
-  const lines = order.map(st => m.links.filter(l => l.st === st).map(path).join('')).join('');
+  // A way on a character's map is cut in stone like the tokens: a rim (.me) and a bed (.mb) under it, and in the bed a vein
+  // (.ml) lit in the colour of the place it leads to (A-87). The ways drawn later lie on top, the walked one last.
+  const order = ['passed', 'ahead', 'near', 'faded', 'open', 'taken', 'lit'], by = f => order.map(st => m.links.filter(l => l.st === st).map(f).join('')).join('');
+  const kc = l => (m.char && l.B.kind ? ' k-' + l.B.kind : '');
+  const lines = (m.char ? by(l => `<path class="me ${l.st}" d="${rmCurve(l.A, l.B)}"/>`) + by(l => `<path class="mb ${l.st}" d="${rmCurve(l.A, l.B)}"/>`) : '')
+    + by(l => `<path class="ml ${l.st}${kc(l)}" d="${rmCurve(l.A, l.B)}" pathLength="1"/>`);
   const head = `<header class="rhead" data-key="rhead"><div><p class="eyebrow">Chapter ${w.chapter} of ${w.chapters}</p><h1>${m.char ? 'Toward ' + esc(w.boss.name) : 'The road'}</h1></div>
     <div class="rh-r"><p class="rstep"><b>${m.fell ? w.places : w.atBoss ? w.places - 1 : w.at - 1 + (E.keptRaw(S, t) === true ? 1 : 0)}</b><span>/${w.places}</span><small>steps</small></p>${m.char ? `<button class="rbtn" data-act="sheet:roadKey" aria-label="What is on the road">${ic('list')}<span>Key</span></button>` : ''}<button class="rbtn" data-act="page:insight" aria-label="Insight">${ic('chart')}<span>Insight</span>${sug ? '<i class="dot"></i>' : ''}</button></div></header>`;
   const call = rmCall(m, t);
   const map = `<div class="rmap${m.char ? '' : ' plain'}${m.fell ? ' fell' : ''}" style="height:${RM_H()}px" data-key="rmap-${m.c}" data-act="spotOff">${rmTop(m)}
-      <svg class="mlines" viewBox="0 0 ${RM.W} ${RM_H()}" width="${RM.W}" height="${RM_H()}" aria-hidden="true">${lines}</svg>
+      <svg class="mlines${m.char ? ' stone' : ''}" viewBox="0 0 ${RM.W} ${RM_H()}" width="${RM.W}" height="${RM_H()}" aria-hidden="true">${lines}</svg>
       ${rmBoss(m, t)}<i class="mn foot${m.stand < 0 ? ' here' : ''}" style="left:${m.foot.x}px;top:${m.foot.y}px">${ic('flag')}<small>${m.stand < 0 && !m.today ? 'You' : 'Chapter ' + w.chapter}</small></i>
       ${m.nodes.flat().map(n => rmNode(n, m)).join('')}${call}</div>`;
   // While a place's card is open, the card under the map steps aside: the two would lie over each other, and after a pick
@@ -331,6 +340,7 @@ function roadFocus(smooth, what) {
 // After every draw: the first visit's note is placed on what it points at, and a step made since the map was last seen is
 // played once: the way draws, the player lands, the next places light one after another.
 function roadAfter() {
+  roadSky();
   if (ui.tab !== 'road' || !S || !S.program) return;
   roadFit();
   roadCoach();
@@ -372,6 +382,48 @@ let coachFrame = 0;
 const roadScroll = () => { if (ui.tab === 'road' && !coachFrame) coachFrame = requestAnimationFrame(() => { coachFrame = 0; if (ui.walk != null) roadCoach(); roadShy(); }); };
 el.view.addEventListener('scroll', roadScroll, { passive: true });
 document.addEventListener('scroll', e => { if (e.target.classList && e.target.classList.contains('pa')) roadScroll(); }, { passive: true, capture: true });
+// The boss's own loop (A-86; his pick of 4 Dec 2026, "Seedance loops for all ten"). The iPhone app carries a short video of
+// each boss (motion/: the painting itself, moved only where a video model moved it; how each was made is in
+// art/motion-prompts.md). It plays over the painting only while someone can see it: the Road on top with nothing over it,
+// the painting in view, the app in front, Reduce Motion off (PERF-R2). It has no sound and is started from here, never by
+// `autoplay`, so a phone that will not play it (Low Power Mode, a hot phone) shows no play button: the painting holds
+// still, and so does the sky drawn over it (`sky-still`). Without the loop (the web app, an Artifact, a phone that cannot
+// play HEVC) the sky drawn in 45-road.css is the motion.
+const LOOPS = (() => { try { return Shell && Array.isArray(Shell.loops) && document.createElement('video').canPlayType('video/mp4; codecs="hvc1"') ? Shell.loops : []; } catch (e) { return []; } })();
+let skyAt = null, skyWatch = null, loopAt = null, refused = new WeakSet();
+function roadSky() {
+  const sky = ui.tab === 'road' ? $('.t-road .rmap .msky .mart') : null;
+  if (sky !== skyAt) {
+    if (skyWatch) skyWatch.disconnect();
+    skyAt = sky; skyWatch = null; root.classList.remove('sky-off');
+    // The painting counts as seen while more than a strip of it shows below the Road's header, which stays on top as the
+    // map scrolls and hides what lies under it.
+    const head = $('.t-road .rhead'), cut = Math.round((head ? head.getBoundingClientRect().height : 0) + 40);
+    if (sky && window.IntersectionObserver) { skyWatch = new IntersectionObserver(es => { root.classList.toggle('sky-off', !es[es.length - 1].isIntersecting); roadLoop(); }, { rootMargin: `-${cut}px 0px 0px 0px` }); skyWatch.observe(sky); }
+  }
+  roadLoop();
+}
+function roadLoop() {
+  const v = skyAt && skyAt.querySelector('.mloop');
+  if (v !== loopAt) { loopAt = v; root.classList.remove('sky-live', 'sky-set', 'sky-still'); }
+  if (!v) return;
+  const seen = !document.hidden && !calm.matches && !root.classList.contains('covered') && !root.classList.contains('sky-off');
+  if (!seen) { if (!v.paused) v.pause(); return; }
+  if (!v.paused || refused.has(v)) return;
+  v.muted = true;
+  const p = v.play();
+  if (p && p.catch) p.catch(e => {
+    if (!e || e.name === 'AbortError') return;                     // paused again before it began: the next look starts it
+    refused.add(v);
+    if (e.name === 'NotAllowedError' && loopAt === v) root.classList.add('sky-still');
+  });
+}
+// The loop has its first frame: it comes in over the still painting, and once it is in, the sky drawn here makes way.
+document.addEventListener('playing', e => { const v = e.target; if (v !== loopAt) return; root.classList.add('sky-live'); setTimeout(() => { if (loopAt === v) root.classList.add('sky-set'); }, 950); }, true);
+document.addEventListener('error', e => { const v = e.target; if (v !== loopAt) return; refused.add(v); root.classList.remove('sky-live', 'sky-set'); }, true);
+// Back in front, a phone that saved power may play again.
+document.addEventListener('visibilitychange', () => { if (!document.hidden) { refused = new WeakSet(); root.classList.remove('sky-still'); } roadLoop(); });
+if (calm.addEventListener) calm.addEventListener('change', roadLoop);
 // A step made since the map was last seen, played once.
 function roadReplay() {
   const m = $('.rmap'), mark = (S.program.id || '') + ':' + $$('.rmap .ml.taken').length + ':' + ($('.rmap .mboss.won') ? 1 : 0);
@@ -397,7 +449,7 @@ function roadReplay() {
 }
 
 // The places of the road, in a sheet.
-SHEETS.roadKey = () => `<div class="sh-body roadkey" data-key="roadkey"><h2 class="sh-h">What’s on the road</h2><div class="keyl">${E.KINDS.concat('mist').map(k => `<div>${plIco(k)}<span><b>${PLACE(k).name}</b><small>${PLACE(k).asks} · ${PLACE(k).gives}</small></span></div>`).join('')}</div>
+SHEETS.roadKey = () => `<div class="sh-body roadkey" data-key="roadkey"><h2 class="sh-h">What’s on the road</h2><div class="keyl">${KEY_ORDER().map(k => `<div>${plIco(k)}<span><b>${PLACE(k).name}</b><small>${PLACE(k).asks} · ${PLACE(k).gives}</small></span></div>`).join('')}</div>
   <p class="fine">The boss of each chapter waits at the top of its map. A place you pick can change until the first task of its day.</p>
   <button class="key cr big" data-act="closeSheet" data-l10n-as="close">Done</button></div>`;
 

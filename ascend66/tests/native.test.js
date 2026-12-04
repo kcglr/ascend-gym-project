@@ -66,6 +66,7 @@ function bridge(opt) {
     open.push(ctx);
     if (opt.platform) await ctx.addInitScript(bridge, { platform: opt.platform, plugins: opt.plugins, fail: opt.fail || null, hang: opt.hang || null, files: opt.files || null });
     // The save is put into web storage once, when the tab opens: a test may clear web storage and load the page again.
+    if (opt.init) await ctx.addInitScript(opt.init[0], opt.init[1]);   // a stand-in for something the phone does, before the page runs
     if (opt.seed) await ctx.addInitScript(([key, json]) => { if (!sessionStorage.getItem('__seeded')) { sessionStorage.setItem('__seeded', '1'); localStorage.setItem(key, json); } }, [KEY, JSON.stringify(opt.seed)]);
     await ctx.addInitScript(() => { window.__buzz = []; navigator.vibrate = p => { window.__buzz.push(p); return true; }; });
     // A phone that clears the storage of a web view does it while the app is shut. Here the page is loaded again
@@ -508,6 +509,82 @@ function bridge(opt) {
     assert.deepEqual(await page.evaluate(() => window.__said), [require('../src/data.js').CALM[0].say[0][1]], 'the first line, once');
     await page.click('.page.p-calm [data-act="caStop"]');
     assert.deepEqual(errors.filter(t => !/Failed to load resource/.test(t)), []);
+    await done();
+  });
+
+  // A phone's video, as far as the page can tell: an iPhone plays HEVC (this Chromium may not), and play() either starts the
+  // loop at once or is refused, as Low Power Mode refuses a video that no tap started.
+  function video(o) {
+    const M = HTMLMediaElement.prototype;
+    window.__loop = { plays: 0, pauses: 0 };
+    M.canPlayType = t => (/hvc1/.test(t) ? 'probably' : '');
+    Object.defineProperty(M, 'paused', { configurable: true, get() { return !this.__on; } });
+    M.play = function () {
+      window.__loop.plays++;
+      if (o.refuse) return Promise.reject(new DOMException('The request is not allowed by the user agent', 'NotAllowedError'));
+      this.__on = true; this.dispatchEvent(new Event('playing')); return Promise.resolve();
+    };
+    M.pause = function () { if (this.__on) window.__loop.pauses++; this.__on = false; this.dispatchEvent(new Event('pause')); };
+  }
+  const D66 = require('../src/data.js');
+
+  await test('the boss’s own loop plays over its painting on the Road: muted, never a play button, only while it can be seen, and still under Reduce Motion', async () => {
+    const book = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'motion', 'motion.json'), 'utf8'));
+    assert.deepEqual(Object.keys(book.loops).sort(), D66.BOSSES.map(b => b.art).sort(), 'every boss has its loop');
+    for (const [id, l] of Object.entries(book.loops)) assert.equal(fs.statSync(path.join(APP, 'motion', id + '.mp4')).size, l.bytes, id + ' is in the folder');
+    const seed = save(); seed.seen.walk = 1;
+    const { page, errors } = await start({ seed, init: [video, { refuse: false }] });
+    await page.waitForSelector('h1.day');
+    assert.deepEqual(await page.evaluate(() => window.AppShell.loops), Object.keys(book.loops).sort(), 'the shell lists every loop');
+    await page.click('[data-act="tab:road"]');
+    const v = '.tabview.t-road .rmap .msky video.mloop';
+    await page.waitForSelector(v);
+    assert.deepEqual(await page.$eval(v, e => [e.getAttribute('src'), e.muted, e.hasAttribute('playsinline'), e.loop, e.autoplay, e.controls]),
+      ['motion/boss-king.mp4', true, true, true, false, false], 'the Comfort King’s loop, muted, inline and looping, started by the page and never by autoplay');
+    const sky = () => page.evaluate(() => ({ cls: ['sky-live', 'sky-set', 'sky-off', 'sky-still'].filter(c => document.documentElement.classList.contains(c)), on: !document.querySelector('.mloop').paused,
+      shown: getComputedStyle(document.querySelector('.mloop')).opacity, push: document.querySelector('.rmap .mart').getAnimations()[0].playState }));
+    await page.evaluate(() => { document.getElementById('view').scrollTop = 0; });
+    await page.waitForFunction(() => document.documentElement.classList.contains('sky-set'));
+    assert.deepEqual((await sky()).cls, ['sky-live', 'sky-set']);
+    await page.waitForFunction(() => getComputedStyle(document.querySelector('.mloop')).opacity === '1');   // its fade in is over
+    assert.equal(await page.$eval('.rmap .msky .mlight', e => getComputedStyle(e).display), 'none', 'once the loop is in, the light drawn by the page makes way');
+    // Scrolled away from the painting (all but a strip of it under the Road's header), the loop and the sky hold; back, they go on.
+    await page.evaluate(() => { const w = document.getElementById('view'); w.scrollTop = w.scrollHeight; });
+    await page.waitForFunction(() => document.documentElement.classList.contains('sky-off'));
+    assert.deepEqual(await sky(), { cls: ['sky-live', 'sky-set', 'sky-off'], on: false, shown: '1', push: 'paused' });
+    await page.evaluate(() => { document.getElementById('view').scrollTop = 0; });
+    await page.waitForFunction(() => !document.documentElement.classList.contains('sky-off') && !document.querySelector('.mloop').paused);
+    // Under the Key, the same.
+    await page.click('[data-act="sheet:roadKey"]'); await page.waitForSelector('.sheet .roadkey');
+    await page.waitForFunction(() => document.querySelector('.mloop').paused);
+    assert.equal((await sky()).push, 'paused');
+    await page.keyboard.press('Escape');
+    await page.waitForFunction(() => !document.documentElement.classList.contains('covered'));
+    await page.waitForFunction(() => !document.querySelector('.mloop').paused);
+    // Under Reduce Motion the still painting shows, and nothing plays.
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await page.waitForFunction(() => document.querySelector('.mloop').paused);
+    assert.equal(await page.$eval(v, e => getComputedStyle(e).display), 'none');
+    // Another tab: the Road's marks go with it.
+    await page.emulateMedia({ reducedMotion: 'no-preference' });
+    await page.click('[data-act="tab:home"]'); await page.waitForSelector('.tabview.t-home');
+    assert.deepEqual(await page.evaluate(() => ['sky-live', 'sky-set', 'sky-off', 'sky-still'].filter(c => document.documentElement.classList.contains(c))), []);
+    assert.deepEqual(errors, []);
+    await done();
+  });
+
+  await test('a phone that will not play the boss’s loop (Low Power Mode) shows the still painting, and its whole sky holds still', async () => {
+    const seed = save(); seed.seen.walk = 1;
+    const { page, errors } = await start({ seed, init: [video, { refuse: true }] });
+    await page.waitForSelector('h1.day');
+    await page.click('[data-act="tab:road"]');
+    await page.waitForFunction(() => document.documentElement.classList.contains('sky-still'));
+    assert.deepEqual(await page.evaluate(() => [getComputedStyle(document.querySelector('.mloop')).opacity, document.querySelector('.rmap .mart').getAnimations()[0].playState, document.querySelector('.rmap .mlight').getAnimations()[0].playState, window.__loop.plays]),
+      ['0', 'paused', 'paused', 1], 'the loop stays out of sight, the painting holds, and the page asks only once');
+    await page.click('[data-act="sheet:roadKey"]'); await page.waitForSelector('.sheet .roadkey');
+    await page.keyboard.press('Escape'); await page.waitForFunction(() => !document.documentElement.classList.contains('covered'));
+    assert.equal(await page.evaluate(() => window.__loop.plays), 1, 'and does not ask again on every draw');
+    assert.deepEqual(errors, []);
     await done();
   });
 
