@@ -1438,7 +1438,10 @@ async function test(name, fn) {
     // A page or a sheet that is open clears with the rest, and does not slide or rise in a second time when the dissolve ends.
     for (const [act, layer, entrance] of [['page:settings', '.page', 'pagein'], ['sheet:streak', '.sheet', 'sheetin']]) {
       await t.act('tab:home'); await page.waitForSelector('[data-act="sheet:streak"]');
-      await t.act(act); await page.waitForSelector(layer); await page.waitForTimeout(600);
+      // Listen only once the layer's own entrance has played out: a slow runner reports it later than any fixed wait, and the
+      // listener then counts it as if it played again. Animations that never end (glows) are left out.
+      await t.act(act); await page.waitForSelector(layer);
+      await page.waitForFunction(() => document.getAnimations().every(a => a.playState !== 'running' || a.effect.getComputedTiming().iterations === Infinity));
       await page.evaluate(() => { window.entrances = []; document.addEventListener('animationstart', e => window.entrances.push(e.animationName), true); });
       for (const size of [DUO.open, DUO.closed]) {
         await page.setViewportSize({ width: size[0], height: size[1] });
