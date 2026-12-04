@@ -50,7 +50,7 @@ h1 { font: 900 50px/.9 "Saira", sans-serif; font-stretch: 62%; letter-spacing: .
 h1 b { position: relative; background: linear-gradient(100deg, #ffd27a, #ff9a8b 46%, #d39bff); -webkit-background-clip: text; background-clip: text; color: transparent; }   /* the app's --sheen */
 h1 b::after { content: "Logged"; position: absolute; inset: 0; z-index: -1; color: transparent; text-shadow: 0 0 34px rgba(255, 168, 130, .6); }   /* its glow, behind the letters */
 p { font: 600 10.5px/1 "JetBrains Mono", monospace; letter-spacing: .2em; text-transform: uppercase; color: #c8b5bd; }
-</style><main><div class="mark">${tile(0)}</div><h1><b>Logged</b> In</h1><p>Sixty-six days. One new baseline.</p></main>`;
+</style><main><div class="mark">${tile(0)}</div><h1><b>Logged</b> In</h1><p>Ten bosses. One new baseline.</p></main>`;
 
 // The launch picture of the native app. Every size is a share of the picture's height, so one page serves a
 // phone in portrait, a phone on its side and the square an iPhone cuts its launch screen from (it shows the
@@ -66,7 +66,7 @@ main { display: grid; justify-items: center; gap: 2.6vh; margin-top: -6vh; }
 h1 { font: 900 5.87vh/.9 "Saira", sans-serif; font-stretch: 62%; letter-spacing: .01em; text-transform: uppercase; white-space: nowrap; }
 h1 b { color: #ffb08a; text-shadow: 0 0 4vh rgba(255, 168, 130, .55); }
 p { font: 600 1.23vh/1 "JetBrains Mono", monospace; letter-spacing: .2em; text-transform: uppercase; color: #c8b5bd; white-space: nowrap; }
-</style><main><div class="mark">${tile(0)}</div><h1><b>Logged</b> In</h1><p>Sixty-six days. One new baseline.</p></main>`;
+</style><main><div class="mark">${tile(0)}</div><h1><b>Logged</b> In</h1><p>Ten bosses. One new baseline.</p></main>`;
 
 // Android: folder suffix, the side of a launcher icon, and the side of the layer an adaptive icon is cut from.
 const DENSITIES = [['mdpi', 48, 108], ['hdpi', 72, 162], ['xhdpi', 96, 216], ['xxhdpi', 144, 324], ['xxxhdpi', 192, 432]];
