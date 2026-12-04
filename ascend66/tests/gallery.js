@@ -90,13 +90,13 @@ const NOW = new Date('2026-03-18T10:30:00'); // a Wednesday in the middle of a m
   await act('lgView:friends'); await snap('friends'); if (await page.locator('.frow').count()) { await tap('.frow'); await snap('friend'); await shut(); }
 
   await act('tab:tools'); await snap('tools'); await down('#view', 400); await snap('tools-2', 100);
-  await act('page:focus'); await snap('focus'); await act('foStart'); await snap('focus-running', 1500); await act('foStop'); await back();
-  await act('page:calm'); await snap('sessions'); await act('caStart:box'); await snap('session-running', 2600); await act('caStop'); await back();
-  await act('page:lift'); await snap('workout'); await act('liStart:push'); await act('liLog:0'); await snap('workout-running', 700); await act('liDrop'); await snap('confirm-sheet', 500); await yes();
-  await act('page:counter'); for (let i = 0; i < 7; i++) await act('ctTap', 90); await snap('counter'); await back();
-  await act('page:books'); await snap('books'); await tap('.bcard'); await snap('book'); await down('.page:last-child', 700); await snap('book-2', 100); await back(); await back();
-  await act('page:lock'); await snap('phone-down'); await act('lkStart'); await snap('phone-down-running', 1200); await act('lkStop'); await yes(); await snap('phone-down-given-up', 300); await back();
-  await act('page:fuel'); await act('fuAdd:0'); await act('fuAdd:3'); await snap('fuel'); await back();
+  await act('sheet:tlist'); await act('wpick:focus'); await snap('focus'); await act('foStart'); await snap('focus-running', 1500); await act('foStop'); await back();
+  await act('sheet:tlist'); await act('wpick:calm'); await snap('sessions'); await act('caStart:box'); await snap('session-running', 2600); await act('caStop'); await back();
+  await act('sheet:tlist'); await act('wpick:lift'); await snap('workout'); await act('liStart:push'); await act('liLog:0'); await snap('workout-running', 700); await act('liDrop'); await snap('confirm-sheet', 500); await yes();
+  await act('sheet:tlist'); await act('wpick:counter'); for (let i = 0; i < 7; i++) await act('ctTap', 90); await snap('counter'); await back();
+  await act('sheet:tlist'); await act('wpick:books'); await snap('books'); await tap('.page [data-act^="page:book:"]'); await snap('book'); await down('.page:last-child', 700); await snap('book-2', 100); await back(); await back();
+  await act('sheet:tlist'); await act('wpick:lock'); await snap('phone-down'); await act('lkStart'); await snap('phone-down-running', 1200); await act('lkStop'); await yes(); await snap('phone-down-given-up', 300); await back();
+  await act('sheet:tlist'); await act('wpick:fuel'); await act('fuAdd:0'); await act('fuAdd:3'); await snap('fuel'); await back();
   await ctx.close();
 
   // ----- the big moments: a cleared board, the days that got away, the last day -----
