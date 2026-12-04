@@ -25,7 +25,8 @@ The app is iPhone only, so App Store Connect needs one set of screenshots (6.9 i
 - **Quotes.** A card may quote a book only if its author died more than 70 years ago, and it may name a
   translator only if the translator did too. Otherwise the line is translated from the original for this app
   and no translator is named. `tests/engine.test.js` holds the list of translators that pass.
-- **Pictures.** Generated for this app, or drawn in code. Keep the prompt and the job id of every generated
+- **Pictures.** Generated for this app, drawn in code, or drawn by the owner himself (the six league badges, `../art/badges.md`
+  says how they were handed over and what was changed in them). Keep the prompt and the job id of every generated
   picture, in the same change that adds it (`../art/card-prompts.md`, `task-prompts.md`, `boss-prompts.md`, `emblem-prompts.md`,
   `badges.md`, `icon.md`; the Art section of `../README.md` says which is which). A prompt describes a scene,
   a palette and a way of drawing, and names nothing and nobody.

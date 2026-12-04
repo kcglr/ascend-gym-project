@@ -2,9 +2,9 @@
 // There is no server. The rivals on the table are simulated on this device (the screen says so), and friends
 // reach each other with a code that holds a snapshot of where they stand.
 const OATHS = ['Run 5 km without stopping', 'Read two books', 'Up before seven, every weekday', 'No phone in bed', 'Train twelve times this month', 'Clear the board ten times'];
-const frameOf = label => String(label || 'Bronze').split(' ')[0].toLowerCase();
-// The crest a past season ended on: its league, and its division from the label ("Gold II").
-const pastCrest = label => { const w = String(label || 'Bronze').split(' '); return { name: w[0].toLowerCase(), div: { III: 3, II: 2, I: 1 }[w[1]] || 0 }; };
+const frameOf = label => String(label || 'Rookie').split(' ')[0].toLowerCase();
+// The badge a past season ended on: its league, and its division from the label ("Veteran II").
+const pastCrest = label => { const w = String(label || 'Rookie').split(' '); return { name: w[0].toLowerCase(), div: { III: 3, II: 2, I: 1 }[w[1]] || 0 }; };
 
 function oathView(b) {
   return `<div class="league join" data-key="league-join">${panes(`

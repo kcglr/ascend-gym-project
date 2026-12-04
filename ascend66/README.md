@@ -285,8 +285,8 @@ npx cap open ios                       # or: npx cap open android
   light: the big moments shimmer from sunrise gold through coral to lilac (`--sheen`), the small marks are
   apricot (`--or`), and the main button is a sunrise. These are a handful of tokens at the top of
   `src/css/00-base.css`, where the night look they replaced is written down too. Gold stays only where it is
-  the name of the thing: the Gold and Ascendant leagues, mythic cards, the top three ranks. Each stat has a
-  hue, each league a colour. Glows are kept for what matters now: the day, the primary button, a reward.
+  the name of the thing: mythic cards, the top three ranks. Each stat has a hue, and each league (Rookie,
+  Adept, Veteran, Elite, Master, Legend) the colour of its badge. Glows are kept for what matters now: the day, the primary button, a reward.
 - **The paintings carry no colour of their own.** `art/process.py` keeps the scenes, the task paintings and
   the welcome picture as light alone, in grey, and the app lays the theme's `--tint` over them, so a new set
   of colours never needs new paintings. The cards and the keepsake are collected for their colours and keep
@@ -350,7 +350,7 @@ each job id, what was dropped and why, and what every kept painting was checked 
 The ten paintings of the level-up card (`lv-*`, 3 Dec 2026, the two models
 of the task paintings, 2 credits a draft, three drafts a scene) show the same young man at night, one for every five levels;
 `art/level-prompts.md` holds the shared prompt, each scene and each job id. The logo inside the app, the small icons,
-the shadows and the crests are drawn as SVG in the code. The back every card shares is a painting since 4 Dec 2026
+the shadows are drawn as SVG in the code. The six league badges were drawn by the owner himself (`art/badges.md`). The back every card shares is a painting since 4 Dec 2026
 (a softly glowing violet crystal in a frame of dark steel, model `nano_banana_pro`, 2k; `art/card-prompts.md`). Each of the 50 achievements has an icon
 of its own since 3 Dec 2026; since 4 Dec it is a relic of dungeon loot in the look of a modern hunter anime, in its
 family's colour, plain and worn for a Common one and blazing with gold and rays for a Mythic one (model `gpt_image_2_6`, high, 1k, one relic a picture on a see-through background, 1.25 credits):

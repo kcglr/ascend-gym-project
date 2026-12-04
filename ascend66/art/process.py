@@ -91,17 +91,17 @@ for n, ids in enumerate(ICONS, 1):
         icons += os.path.getsize(to)
 print('icons', icons)
 
-# ---------- the league crests ----------
-# A hunter's crest for each division of each league (art/badges.md), painted one by one on a see-through background and kept like
-# the relics: four by four squares of LG_SIZE, the colour in art/src/lg.jpg and the mask in art/src/lg-a.jpg, in the order of CRESTS.
-CRESTS = ['%s-%d' % (l, d) for l in ('bronze', 'silver', 'gold', 'platinum', 'diamond') for d in (3, 2, 1)] + ['ascendant']
-LG_SIZE = 360
+# ---------- the league badges ----------
+# One badge for each league (art/badges.md), drawn by the owner, packed by art/league-badges.py: three by two squares of LG_SIZE,
+# the colour in art/src/lg.jpg and the mask in art/src/lg-a.jpg, lowest league first. The division is written by the app.
+CRESTS = ['rookie', 'adept', 'veteran', 'elite', 'master', 'legend']
+LG_SIZE = 420
 col = Image.open(os.path.join(src, 'lg.jpg')).convert('RGB')
 mask = Image.open(os.path.join(src, 'lg-a.jpg')).convert('L')
-assert col.size == mask.size == (4 * LG_SIZE, 4 * LG_SIZE), 'lg is not four by four squares of %d' % LG_SIZE
+assert col.size == mask.size == (3 * LG_SIZE, 2 * LG_SIZE), 'lg is not three by two squares of %d' % LG_SIZE
 crests = 0
 for k, name in enumerate(CRESTS):
-    box = ((k % 4) * LG_SIZE, (k // 4) * LG_SIZE, (k % 4 + 1) * LG_SIZE, (k // 4 + 1) * LG_SIZE)
+    box = ((k % 3) * LG_SIZE, (k // 3) * LG_SIZE, (k % 3 + 1) * LG_SIZE, (k // 3 + 1) * LG_SIZE)
     m = np.asarray(mask.crop(box), dtype=np.float32)
     m = np.clip((m - 6) * 255 / 243, 0, 255).astype(np.uint8)
     rgba = col.crop(box).convert('RGBA'); rgba.putalpha(Image.fromarray(m))

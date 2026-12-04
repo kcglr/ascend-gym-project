@@ -265,9 +265,12 @@ const D66 = (() => {
 
   // The league. With no accounts there is nobody real to rank against, so the rivals are simulated on this
   // device and the app says so. `pace` is the XP a rival makes on an average day.
+  // The six leagues are titles, lowest first (the owner's pick, 4 Dec 2026). Until then they were metals; OLD_LEAGUE maps those
+  // names, still found in saves and in friend codes from older copies, to the title in the same place.
   const LEAGUE = [
-    { name: 'Bronze', min: 0 }, { name: 'Silver', min: 500 }, { name: 'Gold', min: 1400 }, { name: 'Platinum', min: 2800 }, { name: 'Diamond', min: 4400 }, { name: 'Ascendant', min: 5600 },
+    { name: 'Rookie', min: 0 }, { name: 'Adept', min: 500 }, { name: 'Veteran', min: 1400 }, { name: 'Elite', min: 2800 }, { name: 'Master', min: 4400 }, { name: 'Legend', min: 5600 },
   ];
+  const OLD_LEAGUE = { Bronze: 'Rookie', Silver: 'Adept', Gold: 'Veteran', Platinum: 'Elite', Diamond: 'Master', Ascendant: 'Legend' };
   const R = (name, flag, oath, pace) => ({ name, flag, oath, pace });
   const RIVALS = [
     R('Mira', '🇩🇪', 'Run a 10K without stopping', 196), R('Jonas', '🇸🇪', 'Up at six, every weekday', 188), R('Aiko', '🇯🇵', 'Read four books', 181),
@@ -438,6 +441,6 @@ const D66 = (() => {
   // art/task-prompts.md.
   const EXTRA_ART = { 't-x-cook': 'dis', 't-x-plants': 'dis', 't-x-sketch': 'foc', 't-x-learn': 'wis', 't-x-cycle': 'str', 't-x-swim': 'str', 't-x-rope': 'con', 't-x-music': 'con' };
   const CLASSIC_ART = ['run', 'strength', 'meditate', 'read', 'water', 'wake', 'shower', 'sleep', 'phone', 'desk', 'meal'];
-  return { STATS, HABITS, EXTRA_ART, CLASSIC_ART, HERO, HERO_TO, QUIZ, BASE, GOAL_STAT, GOAL_HABITS, FIX, PACE, CLASSES, ACH, TIERS, QUOTES, RARITY, SHADOWS, BOSSES, PLACES, GEAR, SLOTS, LEAGUE, RIVALS, SUGGEST, TIPS, FOCUS, CALM, BOOKS, LIFTS, FOODS, MOODS, LEGAL };
+  return { STATS, HABITS, EXTRA_ART, CLASSIC_ART, HERO, HERO_TO, QUIZ, BASE, GOAL_STAT, GOAL_HABITS, FIX, PACE, CLASSES, ACH, TIERS, QUOTES, RARITY, SHADOWS, BOSSES, PLACES, GEAR, SLOTS, LEAGUE, OLD_LEAGUE, RIVALS, SUGGEST, TIPS, FOCUS, CALM, BOOKS, LIFTS, FOODS, MOODS, LEGAL };
 })();
 if (typeof module !== 'undefined') module.exports = D66;
