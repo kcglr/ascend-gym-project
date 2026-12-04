@@ -132,6 +132,87 @@ function stones(streak, ach) {
     <button class="stone" data-act="page:ach" aria-label="Achievements: ${ach} of ${D.ACH.length}"><span class="r">${ic('trophy')}<b data-roll="${ach}" data-keep>${ach}</b></span><small>of ${D.ACH.length}</small></button>
   </div>`;
 }
+
+// ----- PROTOTYPE: the player card on Today (A-80), three looks for the mock-ups -----
+function pcData(day, t) {
+  const P = S.program, live = day === t, all = E.tasksOn(S, day).map(x => ({ t: x, s: E.status(S, day, x) })), n = all.length, done = all.filter(x => x.s.st === 'done').length;
+  const lead = !n ? null : !live ? all[0] : all.find(x => x.s.st === 'todo') || all.slice().reverse().find(x => x.s.st === 'done') || all[0];
+  const r = E.ratings(S, 'now'), r0 = E.ratings(S, 'day1'), kl = E.klass(r), L = E.level(S.xp), here = placeOf(day), who = String(S.name || '').trim() || kl.name;
+  const sx = S.season ? E.seasonXp(S, S.season.id, S.season.joined) : 0, tr = E.tier(sx);
+  const ra = E.rates(S, today()), wd = ra.weekdays, WDN = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
+  const known = wd.map((v, i) => [v, i]).filter(x => x[0] != null), hi = known.length ? known.reduce((a, b) => (b[0] > a[0] ? b : a)) : null, lo = known.length ? known.reduce((a, b) => (b[0] < a[0] ? b : a)) : null;
+  const days = []; for (let d = Math.max(1, t - 13); d < t; d++) { const ts = E.tasksOn(S, d); const k = ts.filter(x => E.status(S, d, x).st === 'done').length; days.push(ts.length ? k / ts.length : null); }
+  return { P, live, all, n, done, lead, r, r0, kl, L, here, who, tr, ra, hi, lo, WDN, days, full: n > 0 && done >= n, ov: E.overall(r), up: E.overall(r) - E.overall(r0), streak: E.streak(S, t), ach: Object.keys(S.ach).length, scene: LV_ART[lvScene(L.n)], sug: E.suggestions(S, t).length };
+}
+const pcSpark = days => `<span class="pc-spark" aria-hidden="true">${days.map(v => `<i class="${v == null ? 'na' : v >= 1 ? 'all' : ''}" style="--v:${v == null ? .08 : Math.max(.12, v).toFixed(2)}"></i>`).join('')}</span>`;
+const pcSegs = (c, day) => `<span class="pc-segs" aria-hidden="true">${c.all.map(x => `<i class="${x.s.st === 'done' ? 'on' : x.s.st === 'skip' ? 'no' : c.live && x === c.lead ? 'nx' : ''}"></i>`).join('')}</span>`;
+const pcStats = c => `<div class="pc-stats">${D.STATS.map(s => `<div class="pc-st h-${s.hue}"><span>${ic(s.icon)}<b>${c.r[s.id]}</b></span><i style="--p:${(c.r[s.id] / 99).toFixed(3)}"></i><small>${s.name}</small></div>`).join('')}</div>`;
+function pcNext(c, day) {
+  if (!c.lead) return '';
+  const head = c.full && c.live ? 'Day complete' : c.live ? 'Next' : 'First';
+  return `<button class="pc-next${c.full ? ' fin' : ''}" data-act="task:${c.lead.t.id}"><span class="pc-nx">${ic(c.full ? 'check' : 'play')}<small>${head}</small><b>${c.full && c.live ? 'Every task was done' : esc(E.title(c.lead.t, day))}</b></span><span class="pc-cnt"><b>${c.done}</b><i>/${c.n}</i></span>${pcSegs(c, day)}</button>`;
+}
+function playerToday(day, t, v) {
+  const c = pcData(day, t), pct0 = c.ra.total ? Math.round(c.ra.done / c.ra.total * 100) : 0, size = c.who.length > 9 ? ' l' : c.who.length > 6 ? ' m' : '';
+  const where = c.here.road ? `Step ${c.here.step} · ${stageOf(day)}` : `Day ${dayNo(c.P, day)}`;
+  const xpLine = `<span class="pc-xp"><i style="--p:${clamp(c.L.into / c.L.need, 0, 1).toFixed(4)}"></i></span><small class="pc-xpt"><b>${fmt(c.L.need - c.L.into)} XP</b> to level ${c.L.n + 1}</small>`;
+  if (v === 'A') return `<div class="ptc pv-a" data-key="ptc">
+    <div class="pa-win"><i class="pa-cn tl"></i><i class="pa-cn tr"></i><i class="pa-cn bl"></i><i class="pa-cn br"></i><i class="pa-scan" aria-hidden="true"></i>
+      <header class="pa-h"><span class="pa-tag">${ic('spark')}Player</span><span class="pa-wh">${where}</span></header>
+      <div class="pa-main">
+        <div class="pa-por"><i class="pic cover own" style="background-image:url(${c.scene})"></i><b class="pa-lv"><small>Lv</small>${c.L.n}</b></div>
+        <div class="pa-id">
+          <p class="pc-cls">${ic('shield')}${esc(c.kl.name)}<em>${c.tr.name}</em></p>
+          <p class="pc-nm${size}" data-l10n-off>${esc(c.who)}</p>
+          ${xpLine}
+          <p class="pa-nums"><span>${ic('flame')}<b>${c.streak}</b><small>streak</small></span><span>${ic('spark')}<b>${fmt(S.xp)}</b><small>XP</small></span><span>${ic('trophy')}<b>${c.ach}</b><small>/${D.ACH.length}</small></span></p>
+        </div>
+        <div class="pa-ov"><b>${c.ov}</b><small>Rating</small><em>${ic('tri')}${c.up}</em></div>
+      </div>
+      ${pcStats(c)}
+      <button class="pa-ins" data-act="page:insight"><span class="pa-il">${ic('chart')}<small>Insight</small></span>${pcSpark(c.days)}<span class="pa-ir"><b>${pct0}%</b><small>kept${c.hi ? ' · best ' + c.WDN[c.hi[1]].slice(0, 3) : ''}</small></span>${ic('right')}</button>
+    </div>
+    ${pcNext(c, day)}
+  </div>`;
+  if (v === 'B') return `<div class="ptc pv-b${ui.pcFlip ? ' pb-turned' : ''}" data-key="ptc">
+    <div class="pb-card">
+      <div class="pb-face pb-front">
+        <i class="pic cover own pb-art" style="background-image:url(${c.scene})"></i><i class="pb-sh" aria-hidden="true"></i><i class="pb-foil" aria-hidden="true"></i>
+        <div class="pb-top"><p class="pb-where">${where}</p><button class="pb-flipk" data-act="pcFlip" aria-label="Turn the card to Insight">${ic('chart')}<span>Insight</span><b>${pct0}%</b></button></div>
+        <div class="pb-id">
+          <p class="pc-cls">${ic('shield')}${esc(c.kl.name)}<em>Lv ${c.L.n}</em></p>
+          <p class="pc-nm${size}" data-l10n-off>${esc(c.who)}</p>
+          ${xpLine}
+        </div>
+        <div class="pb-ov"><b>${c.ov}</b><small>Rating</small><em>${ic('tri')}${c.up}</em></div>
+        <p class="pb-nums"><span>${ic('flame')}<b>${c.streak}</b><small>day streak</small></span><span>${ic('spark')}<b>${fmt(S.xp)}</b><small>XP</small></span><span>${ic('trophy')}<b>${c.ach}</b><small>of ${D.ACH.length}</small></span></p>
+      </div>
+      <div class="pb-face pb-back">
+        <i class="pic cover own pb-art" style="background-image:url(${c.scene})"></i><i class="pb-bsh" aria-hidden="true"></i>
+        <div class="pb-top"><p class="pb-where">${ic('chart')}Insight · last two weeks</p><button class="pb-flipk" data-act="pcFlip" aria-label="Turn the card back">${ic('undo')}<span>Card</span></button></div>
+        <div class="pb-big"><p><b>${pct0}<i>%</i></b><small>of your tasks kept,<br>up to yesterday</small></p>${pcSpark(c.days)}</div>
+        ${pcStats(c)}
+        <div class="pb-lines">
+          ${c.hi ? `<p>${ic('trend')}<span><b>${c.WDN[c.hi[1]]}</b> is your strongest day</span><em>${Math.round(c.hi[0] * 100)}%</em></p>` : ''}
+          ${c.ra.worst ? `<p>${ic('target')}<span><b>${esc(E.H(c.ra.worst.t).name)}</b> gets away</span><em>${Math.round(c.ra.worst.rate * 100)}%</em></p>` : ''}
+        </div>
+        <button class="pb-open" data-act="page:insight">All of Insight${c.sug ? `<i>${c.sug} ideas</i>` : ''}${ic('right')}</button>
+      </div>
+    </div>
+    ${pcNext(c, day)}
+  </div>`;
+  // C: the episode stays, a player plate under it, Insight speaks one line at a time.
+  const lines = [c.hi && `<b>${c.WDN[c.hi[1]]}</b> is your strongest day (${Math.round(c.hi[0] * 100)}%).`, c.ra.best && `<b>${esc(E.H(c.ra.best.t).name)}</b> is your most reliable habit.`, `You kept <b>${pct0}%</b> of your tasks so far.`].filter(Boolean);
+  return `${episode(day, t)}<div class="ptc pv-c" data-key="ptc">
+    <button class="pcc-plate" data-act="page:profile">
+      <span class="pcc-por"><svg viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="29" class="tr"/><circle cx="32" cy="32" r="29" class="fg" style="stroke-dasharray:${(182.2 * clamp(c.L.into / c.L.need, 0, 1)).toFixed(1)} 200"/></svg><i class="pic cover own" style="background-image:url(${c.scene})"></i><b>${c.L.n}</b></span>
+      <span class="pcc-id"><small>${ic('shield')}${esc(c.kl.name)} · ${c.tr.name}</small><b data-l10n-off>${esc(c.who)}</b>${pcStats(c)}</span>
+      <span class="pa-ov pcc-ov"><b>${c.ov}</b><small>Rating</small><em>${ic('tri')}${c.up}</em></span>
+    </button>
+    <button class="pcc-sys" data-act="page:insight"><span class="pcc-tag">${ic('chart')}Insight</span><span class="pcc-msg">${lines[0]}</span>${pcSpark(c.days.slice(-7))}</button>
+  </div>`;
+}
+acts.pcFlip = () => { ui.pcFlip = !ui.pcFlip; sfx.tap(); const el = $('.pv-b'); if (el) el.classList.toggle('pb-turned', ui.pcFlip); };
 const WDL = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
 
 TABS.home = () => {
@@ -161,8 +242,7 @@ TABS.home = () => {
         <div class="arrows"><button class="key sq" data-act="day:-1" aria-label="Previous day"${day <= 1 ? ' disabled' : ''}>${ic('left')}</button><button class="key sq" data-act="day:1" aria-label="Next day"${day >= P.len ? ' disabled' : ''}>${ic('right')}</button></div>
         <button class="key sq" data-act="page:settings" aria-label="Settings">${ic('gear')}</button>
       </div>
-      ${episode(day, t)}
-      ${stones(streak, ach)}
+      ${(() => { let v = ''; try { v = sessionStorage.getItem('pcv') || ''; } catch (e) {} return v ? playerToday(day, t, v) + (v === 'C' ? '' : '') : episode(day, t) + stones(streak, ach); })()}
       <p class="say">${live ? '' : `<button class="backnow" data-act="day:0">${ic('undo')}Today</button>`}<span class="sayl" aria-live="polite">${sayLine(day, t, tasks.length, tasks.filter(x => x.s.st === 'done').length)}</span></p>
     </header>
     ${live ? arcCard() || rail(t) : ''}`, `
