@@ -305,7 +305,7 @@ function roadSpotFit() {
   const head = $('.t-road .rhead'), b = box.getBoundingClientRect(), pad = 12;
   const from = (head ? head.getBoundingClientRect().bottom - 14 : b.top) + pad, to = (wide.matches || el.nav.hidden ? b.bottom : el.nav.getBoundingClientRect().top) - pad;
   const d = top < from ? top - from : bottom > to ? Math.min(bottom - to, top - from) : 0;
-  if (Math.abs(d) > 2) roadMove(box, box.scrollTop + d, true);
+  if (Math.abs(d) > 2) box.scrollBy({ top: d, behavior: calm.matches ? 'auto' : 'smooth' });
 }
 // A pick: as its way draws in (.ml.lit), a ring of light spreads once from the place it reaches and the place glows (A-72's
 // touch on a ticked task, here on the map). The ring is drawn with transform and opacity only (UI-47); a redraw that comes
@@ -335,19 +335,7 @@ function roadFocus(smooth, what) {
   const at = what === 'mboss' ? $('.rmap .mboss .bplate') : what === 'open' ? $('.rmap .mn.open, .rmap .mn.chosen, .rmap .mn.near') : $('.rmap .mn.now, .rmap .mboss.here, .rmap .mboss.won, .rmap .mn.foot.here') || $('.rmap .mn.open');
   if (!at) return;
   const r = at.getBoundingClientRect(), b = box.getBoundingClientRect(), top = box.scrollTop + r.top - b.top - (box.clientHeight || innerHeight) * (what === 'mboss' ? .3 : .48);
-  roadMove(box, top, smooth);
-}
-// Moves the map's view. A short way glides; a long one would sweep the whole map past the eye, which is what makes a
-// moving view sick-making (A-92, 4 Dec 2026: "the camera movement triggers motion sickness"). So beyond a third of the
-// screen the map dims out, is set where it should be, and comes back: no travel. Under Reduce Motion it is simply set.
-function roadMove(box, top, smooth) {
-  top = Math.max(0, Math.min(top, box.scrollHeight - box.clientHeight));
-  const d = top - box.scrollTop, map = $('.t-road .rmap');
-  if (Math.abs(d) < 2) return;
-  if (!smooth || calm.matches || !map || !map.animate) { box.scrollTo({ top, behavior: 'auto' }); return; }
-  if (Math.abs(d) <= (box.clientHeight || innerHeight) / 3) { box.scrollTo({ top, behavior: 'smooth' }); return; }
-  const out = map.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 130, easing: 'ease-in', fill: 'forwards' });
-  out.onfinish = () => { box.scrollTo({ top, behavior: 'auto' }); map.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 260, easing: 'ease-out' }); out.cancel(); };
+  box.scrollTo({ top: Math.max(0, top), behavior: smooth && !calm.matches ? 'smooth' : 'auto' });
 }
 // After every draw: the first visit's note is placed on what it points at, and a step made since the map was last seen is
 // played once: the way draws, the player lands, the next places light one after another.

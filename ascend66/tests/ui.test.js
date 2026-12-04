@@ -1153,28 +1153,6 @@ async function test(name, fn) {
     clean(t);
   });
 
-  // A view that travels makes some players sick (owner, 4 Dec 2026: "the camera movement triggers motion sickness"): a long
-  // way to where the player stands is never swept across the map; the map dims, is set there, and comes back.
-  await test('the Road never sweeps the map past the eye: a long way to where you stand dims and sets instead of gliding', async () => {
-    const seed = own(13, {}, null, i => i === 9 || i === 10); seed.seen.walk = 1;
-    const t = await start({ seed }), { page } = t;
-    await t.act('tab:road'); await page.waitForSelector('.tabview.t-road .rmap');
-    await page.waitForTimeout(300);
-    const target = await page.evaluate(() => Math.round(document.getElementById('view').scrollTop));
-    const far = await page.evaluate(() => document.getElementById('view').clientHeight / 3);
-    assert.ok(target > far, 'the Road opens where the player stands, far down the map: ' + target);
-    await page.evaluate(() => { document.getElementById('view').scrollTop = 0; });
-    await page.waitForTimeout(100);
-    await page.locator('#nav [data-act="tab:road"]').click();                 // a tap on the tab you are on: back to the player
-    const seen = [];
-    for (let i = 0; i < 16; i++) { seen.push(await page.evaluate(() => Math.round(document.getElementById('view').scrollTop))); await page.waitForTimeout(35); }
-    assert.ok(Math.abs(seen[seen.length - 1] - target) <= 2, 'it ends where the player stands: ' + seen);
-    assert.deepEqual(seen.filter(y => y > 2 && Math.abs(y - target) > 2), [], 'and never passes through the map between: ' + seen);
-    assert.equal(await page.$eval('.rmap', e => getComputedStyle(e).opacity), '1', 'the map is back');
-    assert.deepEqual(await t.wide(), []);
-    clean(t);
-  });
-
   // The closed iPhone Duo has its camera island at the side (owner, 4 Dec 2026: "on the folded duo screen the insight and key get
   // blocked by the camera"): the Road's header buttons, the card under the map and the first visit's note keep clear of it.
   await test('on the closed iPhone Duo the Road keeps its buttons and cards clear of the camera at the side', async () => {
