@@ -354,9 +354,10 @@ function roadReplay() {
   if (now) now.animate([{ translate: '0 12px', opacity: 0 }, { translate: '0 0', opacity: 1 }], { duration: 560, delay: 380, easing: SET, fill: 'backwards' });
   next.forEach((e, j) => e.animate([{ opacity: 0, translate: '0 8px' }, { opacity: 1, translate: '0 0' }], { duration: 420, delay: 760 + j * 70, easing: SET, fill: 'backwards' }));
   // The boss has fallen: its painting dims, and the gate of the next chapter opens and a light crosses it.
+  // Each starts from the keyframe given (offset 0) and ends on the look its rules give it.
   const pic = $('.rmap.fell .msky .pic'), gate = $('.rmap .vgate.open');
-  if (pic) pic.animate([{ opacity: 1, filter: 'none' }], { duration: 1200, delay: 500, easing: SET, fill: 'backwards' });
-  if (gate) { gate.animate([{ opacity: .45, translate: '0 10px', boxShadow: '0 0 0 rgba(0, 0, 0, 0)' }], { duration: 700, delay: 1000, easing: SET, fill: 'backwards' }); setTimeout(() => { if (gate.isConnected) sweep(gate); }, 1500); }
+  if (pic) pic.animate([{ opacity: 1, filter: 'none', offset: 0 }], { duration: 1200, delay: 500, easing: SET, fill: 'backwards' });
+  if (gate) { gate.animate([{ opacity: .45, translate: '0 10px', boxShadow: '0 0 0 rgba(0, 0, 0, 0)', offset: 0 }], { duration: 700, delay: 1000, easing: SET, fill: 'backwards' }); setTimeout(() => { if (gate.isConnected) sweep(gate); }, 1500); }
   if (now) setTimeout(() => buzz('select'), 520);
 }
 

@@ -992,12 +992,17 @@ async function test(name, fn) {
     for (const id of ids) { await t.card(id).locator('.check').click(); await t.gone(`.list .task[data-id="${id}"]`); await windows(); }
     assert.ok(scene && /Boss defeated/.test(scene.pill) && /boss-king\.webp/.test(scene.pic) && scene.bars === 2, 'the boss falls between the bars over its own painting: ' + JSON.stringify(scene));
     await t.act('tab:road'); await page.waitForSelector('.rmap.fell');
+    // Seen for the first time, the painting starts as it was and dims; the gate starts faint and rises to its lit look.
+    const from = await page.evaluate(() => [document.querySelector('.rmap.fell .msky .pic'), document.querySelector('.vgate.open')].map(n => n.getAnimations().map(a => { const k = a.effect.getKeyframes()[0]; return k.offset + ':' + k.opacity; }).join()));
+    assert.deepEqual(from, ['0:1', '0:0.45'], 'the painting dims from full and the gate rises from faint: ' + from);
     assert.match(await page.textContent('.vgate.open'), /Chapter 2 of 10\s*The Hollow Crowd\s*Opens tomorrow/);
     assert.match(await page.textContent('.rnext'), /The Comfort King has fallen/);
     await page.waitForSelector('.tsweep', { state: 'attached', timeout: 4000 });
     const plate = await page.evaluate(() => { const r = document.querySelector('.mboss .bplate').getBoundingClientRect(), n = document.querySelector('.rnext').getBoundingClientRect(); return { top: r.top, bottom: r.bottom, next: n.top }; });
     assert.ok(plate.top > 0 && plate.bottom < plate.next, 'the Road opens on the fallen boss, clear of the card under the map: ' + JSON.stringify(plate));
-    assert.equal(await page.evaluate(() => getComputedStyle(document.querySelector('.rmap.fell .msky .pic')).opacity), '0.5', 'its painting dims');
+    await page.waitForFunction(() => !document.querySelector('.rmap.fell .msky .pic').getAnimations().length && !document.querySelector('.vgate.open').getAnimations().length);
+    const rest = await page.evaluate(() => [getComputedStyle(document.querySelector('.rmap.fell .msky .pic')).opacity, getComputedStyle(document.querySelector('.vgate.open')).opacity]);
+    assert.deepEqual(rest, ['0.5', '1'], 'then the painting stays dim and the gate lit');
     assert.deepEqual(await t.wide(), []);
     clean(t);
   });
