@@ -30,13 +30,12 @@ function own(ago, opt, habits, skip, picks) {
   return S;
 }
 
-// A place on the map bobs while it glows, so a tap on it waits until the map has stopped scrolling and goes where it stands.
+// A tap on a place of the map. The place bobs while it glows, and the Road tab glides to the player (and, on the first
+// visit, from note to note); on a slow runner a glide can begin after the view looked still, so a tap at the place's
+// position landed on whatever moved there (the card under the map). The click goes to the place itself instead: these
+// tests are about what a pick does, not where a finger lands.
 async function tapPlace(page, sel) {
-  // Wait until the view stands still: the Road tab glides to the player, and a tap made on the way can land on the bar
-  // below the map. waitForFunction does not wait for a promise its predicate returns, so the check is polled here.
-  const still = () => page.evaluate(() => new Promise(done => { const v = document.getElementById('view'), a = v.scrollTop; requestAnimationFrame(() => requestAnimationFrame(() => requestAnimationFrame(() => done(v.scrollTop === a)))); }));
-  for (let i = 0; i < 60 && !(await still()); i++) await page.waitForTimeout(50);
-  await page.locator(sel).first().click({ force: true });
+  await page.locator(sel).first().dispatchEvent('click');
 }
 
 const ONLY = process.argv[2] || '';
