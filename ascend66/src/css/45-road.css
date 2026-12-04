@@ -149,7 +149,7 @@
    light in it breathes (.mlight, the same painting lit, coming and going), embers rise from it and a low mist drifts across
    its foot. Only transform and opacity move, on a few layers, and slowly: no flash, no jump (LEGAL-31). Embers are the
    boss's alone. The day it falls the light and the embers go out and the painting stills. */
-.rmap .msky .mart { position: absolute; inset: 150px 0 auto; height: 600px; transform-origin: 50% 42%; animation: rnear 30s ease-in-out infinite alternate; }
+.rmap .msky .mart { position: absolute; inset: 150px 0 auto; height: 600px; transform-origin: 50% 42%; animation: rnear 40s ease-in-out infinite alternate; }
 .rmap .msky .mart .pic { background-size: auto 600px; background-position: 50% 0; }
 .rmap .msky .mlight { opacity: 0; filter: brightness(1.55) contrast(1.3) saturate(1.15); animation: rbreath 7s ease-in-out infinite; }
 .rmap .msky .embers { inset: 60px 0 40px; opacity: .8; --or: var(--bc); --or2: color-mix(in srgb, var(--bc) 65%, #fff); --orhi: color-mix(in srgb, var(--bc) 35%, #fff); }
@@ -175,12 +175,12 @@
 /* Nobody sees the sky (the painting scrolled away, something over the Road) or the phone saves power (it would not play the
    loop): the sky holds where it is, so nothing jumps when it comes back (PERF-R2). With something over the Road, or saving
    power, the open places and ways hold too. */
-:is(.sky-off, .covered, .sky-still) .rmap .mart, :is(.sky-off, .covered, .sky-still) .rmap .mlight, :is(.sky-off, .covered, .sky-still) .rmap .embers::before,
+:is(.sky-off, .covered, .sky-still, .sky-set) .rmap .mart, :is(.sky-off, .covered, .sky-still) .rmap .mlight, :is(.sky-off, .covered, .sky-still) .rmap .embers::before,
 :is(.sky-off, .covered, .sky-still) .rmap .embers::after, :is(.sky-off, .covered, .sky-still) .rmap .mmist::before,
 :is(.covered, .sky-still) .rmap .ml.open, :is(.covered, .sky-still) .rmap .mn.open, :is(.covered, .sky-still) .rmap .mn.open::after { animation-play-state: paused; }
 .rmap.fell .mart { animation: none; }
 .rmap.fell .mmist { opacity: .4; }
-@keyframes rnear { to { transform: scale(1.065) translateY(-6px); } }
+@keyframes rnear { to { transform: scale(1.025); } }       /* a breath of nearness, not a zoom: a view that travels makes some players sick (A-92) */
 @keyframes rbreath { 50% { opacity: var(--bmax, .42); } }
 @keyframes rmist { to { transform: translateX(-50%); } }
 .rmap .mshade { position: absolute; inset: 0; background: linear-gradient(#130d16 150px, rgba(19, 13, 22, .15) 240px, rgba(19, 13, 22, .1) 430px, rgba(19, 13, 22, .82) 590px, var(--bg) 730px),
