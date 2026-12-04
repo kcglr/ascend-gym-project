@@ -397,3 +397,12 @@
 .psc { position: absolute; inset: 0; background: linear-gradient(180deg, rgba(var(--bgr), .6) 0, rgba(var(--bgr), .12) 12%, rgba(var(--bgr), .3) 26%, rgba(var(--bgr), .9) 44%, var(--bg) 60%); }
 .page:has(> .pbody > .pscene) { background: var(--bg); }
 .pbody:has(> .pscene) { isolation: isolate; }      /* the painting sits under this body's own parts, over the page */
+/* a workout under way: the painting above, the figures on a pane of glass, a light for every set of the plan */
+.lifting .lspace { display: block; height: clamp(84px, 17vh, 160px); }
+.lifting .listrip { margin: 0 0 4px; border: 1px solid var(--line); border-radius: 18px; background: rgba(var(--bgr), .72); -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); }
+.ltally { grid-column: 1 / -1; display: flex; gap: 4px; margin: 12px 12px 0; }
+.ltally i { flex: 1; height: 5px; border-radius: 3px; background: rgba(var(--inkr), .14); }
+.ltally i.on { background: var(--or2); box-shadow: 0 0 8px rgba(var(--org), .6); }
+/* the counter's pad is glass over the painting: the scene shows through, the count stays the brightest thing (A-94) */
+.counter:has(> .pscene) .pad { background: radial-gradient(circle at 50% 28%, rgba(75, 59, 86, .62), rgba(30, 23, 38, .74) 72%); -webkit-backdrop-filter: blur(12px) saturate(1.2); backdrop-filter: blur(12px) saturate(1.2); }
+.counter > .pscene .psc { background: linear-gradient(180deg, rgba(var(--bgr), .62) 0, rgba(var(--bgr), .3) 14%, rgba(var(--bgr), .5) 40%, rgba(var(--bgr), .62) 66%, rgba(var(--bgr), .9) 86%); }

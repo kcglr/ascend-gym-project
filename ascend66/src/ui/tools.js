@@ -716,7 +716,8 @@ PAGES.lift = () => {
   }
   const sum = liftSum(w), resting = tl.rest > Date.now() || tl.go > Date.now();
   return `${phead(esc(w.name), `<button class="key sq gh" data-act="liDrop" aria-label="Discard the session">${ic('trash')}</button>`)}<div class="pbody tool lifting" data-key="lifting">${sceneBack('lift')}
-    <div class="listrip" data-key="li-strip"><span><b id="li-time">${mmss((Date.now() - w.t0) / 1000)}</b><small>time</small></span><span><b>${sum.sets}${sum.plan ? `<i> / ${sum.plan}</i>` : ''}</b><small>sets</small></span><span><b>${fmt(sum.vol)}</b><small>kg moved</small></span></div>
+    <i class="lspace" aria-hidden="true"></i>
+    <div class="listrip" data-key="li-strip"><span><b id="li-time">${mmss((Date.now() - w.t0) / 1000)}</b><small>time</small></span><span><b>${sum.sets}${sum.plan ? `<i> / ${sum.plan}</i>` : ''}</b><small>sets</small></span><span><b>${fmt(sum.vol)}</b><small>kg moved</small></span>${sum.plan ? `<p class="ltally" aria-hidden="true">${Array.from({ length: Math.min(sum.plan, 40) }, (_, i) => `<i${i < sum.sets ? ' class="on"' : ''}></i>`).join('')}</p>` : ''}</div>
     ${w.moves.map((m, i) => moveCard(m, i, i === w.open)).join('')}
     <div class="row addmove"><input class="field" id="li-new" placeholder="Add a move" maxlength="30" data-enter="liAdd" autocomplete="off"><button class="key gh sq" data-act="liAdd" aria-label="Add the move">${ic('plus')}</button></div>
     ${resting ? restDock(w) : ''}
