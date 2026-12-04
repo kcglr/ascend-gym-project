@@ -202,8 +202,8 @@
 @keyframes rping { 0% { opacity: .7; transform: scale(.8); } 70%, 100% { opacity: 0; transform: scale(1.35); } }
 @keyframes rpick { from { transform: scale(.9); } }
 .mn .nm { position: absolute; top: 100%; left: 50%; margin-top: 8px; transform: translateX(-50%); white-space: nowrap; padding: 3px 8px; border-radius: 8px; background: rgba(20, 15, 28, .86); font: 800 11px/1.2 var(--disp); font-style: normal; letter-spacing: .06em; text-transform: uppercase; color: color-mix(in srgb, var(--kc) 70%, #fff); }
-.you { position: absolute; top: 100%; left: 50%; z-index: 1; margin-top: 7px; transform: translateX(-50%); padding: 3px 9px; border-radius: 99px; background: var(--cream); color: var(--oncr); font: 800 10px/1.3 var(--label); font-style: normal; letter-spacing: .1em; text-transform: uppercase; box-shadow: 0 4px 10px rgba(0, 0, 0, .4); }
-.you b { font: inherit; }
+.rmap .you { position: absolute; top: 100%; left: 50%; z-index: 1; margin-top: 7px; transform: translateX(-50%); padding: 3px 9px; border-radius: 99px; background: var(--cream); color: var(--oncr); font: 800 10px/1.3 var(--label); font-style: normal; letter-spacing: .1em; text-transform: uppercase; box-shadow: 0 4px 10px rgba(0, 0, 0, .4); }
+.rmap .you b { font: inherit; }
 .mn.foot { width: 40px; height: 40px; margin: -20px 0 0 -20px; color: var(--dim); background: var(--p1); border: 1.5px dashed var(--line2); box-shadow: none; }
 .mn.foot small { position: absolute; top: 100%; margin-top: 6px; font: 700 10px/1 var(--label); letter-spacing: .1em; text-transform: uppercase; white-space: nowrap; }
 .mn.foot.here { color: var(--onor); border: 2px solid #fff; background: radial-gradient(80% 80% at 50% 25%, #ffd7b0, #ff8a4c); box-shadow: 0 0 24px rgba(255, 150, 90, .7); }
