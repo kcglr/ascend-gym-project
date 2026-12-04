@@ -309,19 +309,90 @@ test('the boss of a chapter looks at the whole chapter, and a shadow that was no
 });
 
 // ---------- the places of the road ----------
-test('before every step the road offers two places, never two of a kind, and the first chapter is written by hand', () => {
-  const S = start({ char: true });
-  assert.deepEqual(E.offers(S, 0), [null, ['shadow', 'cache'], ['shadow', 'page'], ['camp', 'long'], ['shadow', 'cross'], ['shadow', 'cache']]);
-  const count = l => l.reduce((o, k) => (o[k] = (o[k] || 0) + 1, o), {});
-  for (let c = 1; c < E.CHAPTERS; c++) {
-    const o = E.offers(S, c);
-    assert.equal(o.length, E.PLACES - 1);
-    for (const p of o) { assert.equal(p.length, 2); assert.notEqual(p[0], p[1], 'chapter ' + (c + 1) + ': ' + p); assert.ok(p.every(k => E.KINDS.includes(k))); }
-    assert.deepEqual(count([].concat(...o)), { shadow: 4, long: 2, cache: 2, cross: 2, camp: 1, page: 1 });
-    assert.deepEqual(E.offers(S, c), o, 'the same on every look');
+test('each chapter is a map: a pick decides what can come next, the first chapter is drawn by hand', () => {
+  const S = start({ char: true }), shown = n => n.kind + (n.kind === 'mist' ? ':' + n.is : '');
+  // The first chapter: its first step a Shadow; after it every route has a pick at four steps or more, and a player who
+  // never picks meets no Long Shadow.
+  const m0 = E.chart(S, 0);
+  assert.deepEqual(m0.rows.map(r => r.map(n => n.lane + ' ' + shown(n))), [['1 shadow'], ['1 shadow', '2 cache'], ['0 page', '1 shadow', '2 cross'], ['0 shadow', '1 camp', '2 long', '3 cache'], ['1 shadow', '2 page', '3 shadow'], ['0 cache', '1 shadow', '2 mist:page', '3 cache']]);
+  const routes = [[]]; for (let i = 0; i < E.ROWS; i++) { const next = []; for (const r of routes) { const from = i ? m0.rows[i - 1].find(n => n.lane === r[i - 1]).to : m0.rows[0].map(n => n.lane); for (const l of from) next.push(r.concat(l)); } routes.splice(0, routes.length, ...next); }
+  for (const r of routes) assert.ok(r.slice(0, -1).filter((l, i) => m0.rows[i].find(n => n.lane === l).to.length > 1).length >= 4, 'picks on ' + r);
+  assert.deepEqual(Array.from({ length: E.ROWS }, (_, i) => E.nodesAt(S, 0, i)[0].kind), ['shadow', 'shadow', 'shadow', 'camp', 'shadow', 'shadow']);
+  // Every other map, for many players: rows of places on four lanes, ways to the next row that never cross, every place
+  // reached, the places one place leads to never of a kind, no Long Shadow first, a Crossroads or a Page and a Camp in
+  // each, no route with more than two Long Shadows, two Crossroads or one Camp.
+  const count = {}, total = { n: 0 };
+  for (let seed = 1; seed <= 60; seed++) {
+    const T = E.fresh(seed); T.program = { arc: 1 + (seed % 3) };
+    for (let c = 1; c < E.CHAPTERS; c++) {
+      const m = E.chart(T, c);
+      assert.equal(m.rows.length, E.ROWS);
+      assert.deepEqual(E.chart(T, c), m, 'the same on every look');
+      m.rows.forEach((row, i) => {
+        assert.ok(row.length >= (i ? 3 : 2) && row.length <= E.LANES, `chapter ${c + 1}, row ${i + 1}: ${row.length} places`);
+        for (const n of row) {
+          count[n.kind] = (count[n.kind] || 0) + 1; total.n++;
+          assert.ok(n.kind === 'mist' ? E.MIST_IS.includes(n.is) : n.is === n.kind && E.KINDS.includes(n.kind));
+          if (i === 0) assert.notEqual(n.kind, 'long', 'never a Long Shadow first');
+          if (i === E.ROWS - 1) { assert.deepEqual(n.to, []); continue; }
+          assert.ok(n.to.length >= 1 && n.to.length <= 2);
+          if (n.to.length === 1) assert.notEqual(m.rows[i + 1].find(x => x.lane === n.to[0]).kind, 'long', 'one way on never leads only to a Long Shadow');
+          for (const l of n.to) { assert.ok(Math.abs(l - n.lane) <= 1); assert.ok(m.rows[i + 1].some(x => x.lane === l)); }
+          for (const o of row) for (const l of n.to) for (const k of o.to) assert.ok(!(n.lane < o.lane && l > k) && !(n.lane > o.lane && l < k), 'ways never cross');
+        }
+        if (i) for (const n of row) assert.ok(m.rows[i - 1].some(x => x.to.includes(n.lane)), 'every place is reached');
+        const groups = i ? m.rows[i - 1].map(x => row.filter(y => x.to.includes(y.lane))) : [row];
+        for (const g of groups) { assert.equal(new Set(g.map(x => x.kind)).size, g.length); assert.equal(new Set(g.map(x => x.is)).size, g.length); }
+      });
+      assert.ok([].concat(...m.rows).some(n => n.kind === 'cross' || n.kind === 'page'));
+      const most = k => { let best = m.rows[0].map(n => +(n.is === k)); for (let i = 1; i < E.ROWS; i++) best = m.rows[i].map(n => Math.max(...m.rows[i - 1].map((x, j) => (x.to.includes(n.lane) ? best[j] : -9))) + (n.is === k)); return Math.max(...best); };
+      assert.ok(most('long') <= 2 && most('camp') <= 1 && most('cross') <= 2);
+      assert.ok([].concat(...m.rows).some(n => n.is === 'camp'), 'a Camp on every map');
+    }
+    assert.notDeepEqual(E.chart(T, 1), E.chart(T, 2), 'chapters differ');
   }
-  assert.notDeepEqual(E.offers(S, 1), E.offers(S, 2), 'chapters differ');
+  // The kinds come about as often as they are meant to.
+  for (const [k, share] of Object.entries({ shadow: .37, long: .1, cache: .14, cross: .1, camp: .07, page: .1, mist: .12 })) assert.ok(Math.abs(count[k] / total.n - share) < .06, k + ': ' + (count[k] / total.n).toFixed(3));
   assert.equal(E.way(start({ char: false }), 1), null, 'without Character Mode the road has no places');
+});
+
+test('a pick decides what the next step offers, a Mist shows what it is with its day’s first task', () => {
+  const S = start({ char: true });
+  play(S, 1);
+  assert.deepEqual(E.way(S, 1).offer, ['shadow', 'cache']);
+  E.goTo(S, 'cache', on(S, 1, 20)); play(S, 2);
+  assert.deepEqual(E.way(S, 2).offer, ['shadow', 'cross'], 'from the Cache');
+  assert.deepEqual(E.route(S, 0, 1), [1, 2]);
+  const U = start({ char: true });
+  play(U, 1); play(U, 2);
+  assert.deepEqual(E.way(U, 2).offer, ['shadow', 'page'], 'from the Shadow');
+  // Up lane 2 to its Page: the next step is a Shadow or a Mist, and a Mist is picked by its lane.
+  for (const [d, k] of [[3, 'cross'], [4, 'long'], [5, 'page']]) { E.goTo(S, k, on(S, d - 1, 21)); play(S, d); }
+  assert.equal(E.spot(S, 5), 'page');
+  const w = E.way(S, 5);
+  assert.deepEqual(w.offer, ['shadow', 'mist']);
+  assert.equal(types(E.goTo(S, 'mist', on(S, 5, 21))).includes('way'), false, 'a Mist is not picked by a kind');
+  const ev = E.goTo(S, 2, on(S, 5, 21)).find(e => e.type === 'way');
+  assert.deepEqual([ev.kind, ev.lane], ['mist', 2], 'nothing says what it is');
+  assert.deepEqual([E.way(S, 5).chosen, E.way(S, 5).lane], ['mist', 2]);
+  // The next morning it is still a Mist; the first task shows what it is, and from then on the day is that place.
+  E.settle(S, on(S, 6, 5));
+  assert.equal(E.hidden(S, 6), true);
+  assert.equal(E.spot(S, 6), 'page', 'the rules know');
+  const shown = E.complete(S, E.tasksOn(S, 6)[0].id, on(S, 6, 8)).find(e => e.type === 'mist');
+  assert.deepEqual([shown.kind, E.hidden(S, 6), S.program.way[5]], ['page', false, 'page']);
+  assert.deepEqual(E.route(S, 0, 5), [1, 2, 2, 2, 2, 2]);
+});
+
+test('a kind the map cannot reach is not taken on an open day, and two dares at most take points off a boss', () => {
+  const S = start({ char: true });
+  play(S, 1); E.settle(S, on(S, 2, 5));
+  S.program.way[1] = 'camp';                                             // an edited save: no Camp on the second row
+  assert.equal(E.spot(S, 2), 'shadow');
+  play(S, 2, 1);
+  assert.equal(S.program.way[1], 'shadow', 'the pick holds as the place it was');
+  for (let k = 0; k < 6; k++) { S.program.way[7 + k] = 'cross'; (S.program.got || (S.program.got = {}))[7 + k] = 9; }
+  assert.equal(E.edge(S, 1), 2 * E.EDGE);
 });
 
 test('a pick can change until the first task of its day, and tomorrow’s opens once today is kept', () => {
@@ -368,66 +439,70 @@ test('each quiet place asks something of the same board and pays once', () => {
   E.undo(S, list[0].id, on(S, 2, 12)); assert.equal(types(E.complete(S, list[0].id, on(S, 2, 12.5))).includes('cache'), false, 'not twice');
   const gone = E.settle(S, on(S, 3, 5));
   assert.equal(gone.filter(e => e.type === 'escaped' || e.type === 'stands').length, 0, 'a place neither gets away nor stands');
+  // Another road, on the first lane: day 3 a Page, day 4 a Camp.
+  const U = start({ char: true });
+  play(U, 1); play(U, 2);
   // Day 3, a Page: three lines in the journal.
-  E.goTo(S, 'page', on(S, 3, 6));
-  const xp = S.xp;
-  assert.equal(types(E.setNote(S, 'One line only.', on(S, 3, 7))).includes('page'), false);
-  ev = E.setNote(S, 'Up early.\nRan the long way round.\nTired, but it was mine.', on(S, 3, 7.5));
+  E.settle(U, on(U, 3, 5)); E.goTo(U, 'page', on(U, 3, 6));
+  const xp = U.xp;
+  assert.equal(types(E.setNote(U, 'One line only.', on(U, 3, 7))).includes('page'), false);
+  ev = E.setNote(U, 'Up early.\nRan the long way round.\nTired, but it was mine.', on(U, 3, 7.5));
   const pg = ev.find(e => e.type === 'page');
   assert.ok(pg && pg.xp === E.PAGE_XP && pg.card.r >= 0);
-  assert.ok(S.xp >= xp + E.PAGE_XP);
-  play(S, 3);
+  assert.ok(U.xp >= xp + E.PAGE_XP);
+  play(U, 3);
   // Day 4, a Camp: kept, it packs a rest day, and the first missed day spends it.
-  E.goTo(S, 'camp', on(S, 3, 21));
-  ev = play(S, 4);
+  E.goTo(U, 'camp', on(U, 3, 21));
+  ev = play(U, 4);
   assert.deepEqual(ev.filter(e => e.type === 'camp').map(e => e.pack), [1]);
-  const made = E.made(S, 4), streak = E.streak(S, 4);
-  ev = E.settle(S, on(S, 6, 5));                                       // day 5 missed
+  const made = E.made(U, 4), streak = E.streak(U, 4);
+  ev = E.settle(U, on(U, 6, 5));                                       // day 5 missed
   assert.deepEqual(ev.filter(e => e.type === 'rested').map(e => [e.day, e.pack]), [[5, 0]]);
   assert.equal(ev.filter(e => e.type === 'missed').length, 0);
-  assert.equal(E.kept(S, 5), null, 'a rest: neither kept nor missed');
-  assert.equal(E.made(S, 5), made, 'the road waited');
-  play(S, 6);
-  assert.equal(E.streak(S, 6), streak + 1, 'and the streak held');
-  assert.equal(S.program.pack, 0);
+  assert.equal(E.kept(U, 5), null, 'a rest: neither kept nor missed');
+  assert.equal(E.made(U, 5), made, 'the road waited');
+  play(U, 6);
+  assert.equal(E.streak(U, 6), streak + 1, 'and the streak held');
+  assert.equal(U.program.pack, 0);
 });
 
 test('a Long Shadow falls only to the whole board, a Crossroads dares one habit a rung higher, and a dare can be turned down', () => {
   const S = start({ char: true });
-  for (const d of [1, 2, 3]) { play(S, d); }
-  // Day 4 offers a Camp or a Long Shadow.
+  play(S, 1); E.goTo(S, 'cache', on(S, 1, 21));
+  play(S, 2); E.goTo(S, 'cross', on(S, 2, 21));
+  // Day 3, a Crossroads: one habit a rung higher.
+  E.settle(S, on(S, 3, 5));
+  const d = E.dareOf(S, 3), t = S.program.tasks.find(x => x.id === d.id);
+  assert.ok(t && d.to > d.from, 'a habit and its next rung');
+  assert.ok(!['cold', 'run', 'water', 'protein', 'nosugar', 'wake', 'sleep'].includes(t.habit), 'never a body, food or clock habit');
+  E.setAmount(S, t.id, d.from, on(S, 3, 8));
+  assert.equal(E.stay(S, 3).got, false, 'the goal of the day is not the dare');
+  const xp = S.xp, ev2 = E.setAmount(S, t.id, d.to, on(S, 3, 9));
+  assert.ok(ev2.some(e => e.type === 'dare'));
+  assert.equal(S.xp, xp + E.CROSS_XP);
+  play(S, 3);
+  // Day 4 offers a Long Shadow or a Cache.
+  assert.deepEqual(E.way(S, 3).offer, ['cache', 'long']);
   E.goTo(S, 'long', on(S, 3, 21));
   E.settle(S, on(S, 4, 5));
   assert.equal(E.foe(S, 4).long, true);
   const list = E.tasksOn(S, 4);
-  list.slice(0, -1).forEach((t, i) => E.complete(S, t.id, on(S, 4, 8 + i * .2)));
+  list.slice(0, -1).forEach((x, i) => E.complete(S, x.id, on(S, 4, 8 + i * .2)));
   assert.ok(E.battle(S, 4).ratio >= E.KILL_AT && E.battle(S, 4).hp > 0, 'three quarters is not enough');
   const ev = E.complete(S, list[list.length - 1].id, on(S, 4, 12));
   const k = ev.find(e => e.type === 'kill');
   assert.ok(k && k.long && k.gear, 'a sure piece of gear');
   assert.equal(k.xp, E.LONG_XP);
-  // Day 5 offers a Shadow or a Crossroads.
-  E.goTo(S, 'cross', on(S, 4, 21));
-  E.settle(S, on(S, 5, 5));
-  const d = E.dareOf(S, 5), t = S.program.tasks.find(x => x.id === d.id);
-  assert.ok(t && d.to > d.from, 'a habit and its next rung');
-  assert.ok(!['cold', 'run', 'water', 'protein', 'nosugar', 'wake', 'sleep'].includes(t.habit), 'never a body, food or clock habit');
-  E.setAmount(S, t.id, d.from, on(S, 5, 8));
-  assert.equal(E.stay(S, 5).got, false, 'the goal of the day is not the dare');
-  const xp = S.xp, ev2 = E.setAmount(S, t.id, d.to, on(S, 5, 9));
-  assert.ok(ev2.some(e => e.type === 'dare'));
-  assert.equal(S.xp, xp + E.CROSS_XP);
   play(S, 5); play(S, 6);
   E.settle(S, on(S, 7, 5));
   assert.equal(E.siege(S, 7).mark, Math.round((E.BOSS_AT - E.EDGE) * 100) / 100, 'the dare took five points off the boss');
   // Another road: the dare turned down.
   const T = start({ char: true });
-  for (const x of [1, 2, 3, 4]) play(T, x);
-  E.goTo(T, 'cross', on(T, 4, 21)); E.settle(T, on(T, 5, 5));
-  assert.ok(types(E.decline(T, on(T, 5, 6))).includes('declined'));
-  const u = E.dareOf(T, 5);
-  assert.equal(types(E.setAmount(T, u.id, u.to, on(T, 5, 8))).includes('dare'), false);
-  assert.equal(E.stay(T, 5).no, true);
+  play(T, 1); E.goTo(T, 'cache', on(T, 1, 21)); play(T, 2); E.goTo(T, 'cross', on(T, 2, 21)); E.settle(T, on(T, 3, 5));
+  assert.ok(types(E.decline(T, on(T, 3, 6))).includes('declined'));
+  const u = E.dareOf(T, 3);
+  assert.equal(types(E.setAmount(T, u.id, u.to, on(T, 3, 8))).includes('dare'), false);
+  assert.equal(E.stay(T, 3).no, true);
 });
 
 test('from the second chapter a boss asks something of its own, and asks less after every second try', () => {

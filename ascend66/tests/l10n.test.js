@@ -176,7 +176,10 @@ function dataTexts() {
       await s.act('page:settings'); await look('settings');
       for (const p of ['profile', 'tasks', 'voice', 'lang']) { await s.act('page:' + p); await look(p); await s.back(); }
       await s.back();
-      for (const t of ['insight', 'journal', 'league', 'tools']) { await s.act('tab:' + t); await s.rest(500); await look(t); }
+      for (const t of ['road', 'journal', 'league', 'tools']) { await s.act('tab:' + t); await s.rest(500); await look(t); }
+      await s.act('tab:road'); await s.act('sheet:roadKey'); await look('road key'); await s.shut();
+      await s.act('page:insight'); await look('insight'); await s.back();
+      await s.act('tab:tools'); await s.rest(500);
       for (const p of ['focus', 'calm', 'lift', 'counter', 'books', 'lock', 'fuel']) { await s.act('page:' + p); await look(p); await s.back(); }
       await s.ctx.close();
       return { errors: s.errors, lacks: [...new Set(s.lacks)], tight };

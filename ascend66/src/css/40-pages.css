@@ -1,10 +1,10 @@
 /* ---------- rating, achievements, insight, journal, Character Mode, settings ---------- */
-.classcard { position: relative; display: grid; align-content: end; gap: 3px; width: 100%; min-height: 178px; padding: 16px; border-radius: 20px; overflow: hidden; isolation: isolate; border: 1px solid var(--line2); text-align: left; transition: transform .12s; }
+.classcard { position: relative; display: grid; grid-template-columns: minmax(0, 1fr); align-content: end; gap: 3px; width: 100%; min-height: 178px; padding: 16px; border-radius: 20px; overflow: hidden; isolation: isolate; border: 1px solid var(--line2); text-align: left; transition: transform .12s; }
 button.classcard:active { transform: scale(.985); }
 .classcard .pic { z-index: -2; }
 .classcard .shade { z-index: -1; background: linear-gradient(180deg, rgba(var(--bgr), .1), rgba(var(--bgr), .93) 82%), linear-gradient(90deg, rgba(var(--bgr), .55), transparent 70%); }
 .classcard .mono { color: var(--or2); text-shadow: 0 1px 8px rgba(0, 0, 0, .8); }
-.classcard > b { font: 900 42px/.94 var(--disp); font-stretch: 66%; text-transform: uppercase; }
+.classcard > b { font: 900 42px/.94 var(--disp); font-stretch: 66%; text-transform: uppercase; min-width: 0; overflow-wrap: anywhere; hyphens: auto; }   /* a long class name in another language breaks rather than widen the card */
 .classcard > em { max-width: 27ch; font-size: 14px; line-height: 1.35; color: #ead8d3; }
 .ov { position: absolute; top: 14px; right: 14px; display: grid; justify-items: end; gap: 2px; text-shadow: 0 2px 14px rgba(0, 0, 0, .8); }
 .ov b { font: 900 46px/.86 var(--disp); font-stretch: 100%; font-variant-numeric: tabular-nums; }

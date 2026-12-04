@@ -92,7 +92,7 @@ const panes = (a, b) => `<div class="pane pa" data-key="pa">${a}</div><div class
 function toTop() { const how = { top: 0, behavior: calm.matches ? 'auto' : 'smooth' }; el.view.scrollTo(how); for (const p of $$('.tabview .pane')) p.scrollTo(how); }
 
 // The tab bar, which is a rail at the side on a wide screen.
-const NAV = [['insight', 'chart', 'Insight'], ['journal', 'feather', 'Journal'], ['home', 'logo', 'Today'], ['league', 'trophy', 'League'], ['tools', 'grid', 'Tools']];
+const NAV = [['road', 'route', 'Road'], ['journal', 'feather', 'Journal'], ['home', 'logo', 'Today'], ['league', 'trophy', 'League'], ['tools', 'grid', 'Tools']];
 // The ground of the tab bar is drawn as one shape: the pill and, over Today, a rise that holds the sun key. The rise is an arc
 // of 33 around the key's centre (0, 6), joined to the top edge by two fillets of 14, so the edge flows over it without a corner.
 // On Today the key's warmth lies on the bar around it (.w): the bar's outline under the rise, filled with a round glow that
@@ -105,18 +105,19 @@ const SUN = `<i class="sun" aria-hidden="true"><svg viewBox="0 0 24 24">${ICONS.
 // The word under the sun key is marked as the tab's own ("Today [tab]" in the tables): a language whose word for today
 // is too long for a tab can name the tab differently there and keep the long word everywhere else.
 function navHtml() {
-  const t = today(), dots = { journal: S.program && t <= S.program.len && !(S.days[t] && S.days[t].mood), league: !S.season, insight: S.program && E.suggestions(S, t).length > 0 && !S.program.hard };
+  const t = today(), dots = { journal: S.program && t <= S.program.len && !(S.days[t] && S.days[t].mood), league: !S.season, road: !!(S.program && (w => w && !w.chosen)(E.way(S, Math.min(t, S.program.len)))) };
   return `<div class="nav-in${ui.tab === 'home' ? ' home' : ''}" data-key="nav-in" role="tablist">${NAV_BG}` + NAV.map(n => `<button class="nv${n[0] === 'home' ? ' mid' : ''}${ui.tab === n[0] ? ' on' : ''}" role="tab" aria-selected="${ui.tab === n[0]}" data-act="tab:${n[0]}" data-key="nv-${n[0]}">${n[0] === 'home' ? SUN : ic(n[1])}<span${n[0] === 'home' ? ' data-l10n-as="tab"' : ''}>${n[2]}</span>${dots[n[0]] ? '<i class="dot"></i>' : ''}</button>`).join('') + '</div>';
 }
 acts.tab = (t, id) => {
   const open = wide.matches && ui.pages.length;                   // on a wide screen the pages beside the tab belong to it
   if (ui.tab === id) {                                           // a tap on the tab you are on still answers: back to the top, and Today back to today
     if (open) { ui.pages = []; sfx.tap(); render(); return; }
-    sfx.tap(); buzz('select'); toTop();
+    sfx.tap(); buzz('select'); if (id === 'road') roadFocus(true); else toTop();
     if (id === 'home') { if (ui.day) { ui.day = 0; render(); } const sun = $('#nav .sun'); if (sun && !calm.matches) { sun.classList.remove('swell'); void sun.offsetWidth; sun.classList.add('swell'); } }
     return;
   }
-  ui.tab = id; ui.day = 0; ui.filter = 'todo'; if (open) ui.pages = []; sfx.tap(); render(); el.view.scrollTop = 0;
+  ui.tab = id; ui.day = 0; ui.filter = 'todo'; ui.spot = null; if (open) ui.pages = []; sfx.tap(); render(); el.view.scrollTop = 0;
+  if (id === 'road') roadFocus(false);                           // the Road opens where the player stands
 };
 
 // ---------- level up ----------
@@ -193,8 +194,9 @@ function celebrate(ev, opt) {
     else if (streak && streak.n > 1) say(`${ic('flame')} Streak safe: <b>${streak.n} days</b>`, 'fire', 2600);
   }
   // The places of the road: the pick said back in a line, a card found in its own window, the rest as lines.
-  const way = one('way'), found = one('cache') || one('page'), camp = one('camp'), dare = one('dare');
-  if (way) say(`${ic(D.PLACES[way.kind].icon)} ${way.when === 'today' ? 'Today' : 'Tomorrow'}: <b>${D.PLACES[way.kind].name}</b>`, '', 1800);
+  // A pick is said on the map itself (UI-44); a Mist that shows itself with the day's first task is said here.
+  const mist = one('mist'), found = one('cache') || one('page'), camp = one('camp'), dare = one('dare');
+  if (mist) say(`${ic('mist')} The mist clears. Today is a <b>${D.PLACES[mist.kind].name}</b>.`, 'good', 3600);
   if (found) showModal('found', { e: found, enter: () => { const wait = calm.matches ? 0 : 450; setTimeout(() => { sfx.card(); buzz('card'); }, wait); if (found.card.r >= 2) setTimeout(() => fx.confetti(), 700 + wait); } });
   if (camp) { sfx.done(); say(`${ic('bed')} Camp made. Your pack holds <b>${plural(camp.pack, 'rest day')}</b>.`, 'good', 3200); }
   if (dare) { sfx.done(); buzz('success'); say(`${ic('fork')} Dare met. +${dare.xp} XP${dare.edge ? ', and the boss asks 5 points less' : ''}.`, 'xp', 3200); }

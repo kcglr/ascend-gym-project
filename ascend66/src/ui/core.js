@@ -99,6 +99,9 @@ const ICONS = {
   mic: '<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.500 11.500a6.500 6.500 0 0 0 13 0M12 18v3"/>',
   expand: '<path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/>',
   tag: '<path d="M3.500 12.500V4.500h8l9 9-8 8z"/><circle cx="8" cy="9" r="1.300"/>',
+  mist: '<path d="M4 9.500c2-1.600 4-1.600 6 0s4 1.600 6 0 3-1.300 4-.6"/><path d="M3.500 14c2-1.600 4-1.600 6 0s4 1.600 6 0 3.500-1.400 5-.4"/><path d="M6 18.500c1.600-1.100 3.200-1.100 4.800 0s3.400 1.100 5 0"/><path d="M8.500 5c1.200-.8 2.400-.8 3.600 0"/>',
+  route: '<circle cx="6" cy="18.500" r="2.300"/><circle cx="18" cy="5.500" r="2.300"/><path d="M8.300 18.500H15a3.300 3.300 0 0 0 0-6.600H9a3.300 3.300 0 0 1 0-6.600h6.700"/>',
+  gate: '<path d="M5 21V9.500a7 7 0 0 1 14 0V21"/><path d="M9 21v-7.500a3 3 0 0 1 6 0V21M3 21h18"/>',
   list: '<path d="M8.500 6.500h12M8.500 12h12M8.500 17.500h12M4 6.500h.5M4 12h.5M4 17.500h.5"/>',
   refresh: '<path d="M20 5v5h-5M4 19v-5h5M19.500 10A8 8 0 0 0 5.500 7.500M4.500 14a8 8 0 0 0 14 2.500"/>',
   };
@@ -525,6 +528,7 @@ const ui = {
   tab: 'home', filter: 'todo', day: 0,            // day 0 = today
   pages: [],                                      // full-screen pages opened over the tabs: [{ id, ... }]
   sheet: null,                                    // one bottom sheet: { id, ... }
+  spot: null, walk: null,                         // the place tapped on the Road's map, and the note of its first visit
   preview: '',                                    // the voice whose sample is playing on the Voice page
   modal: null, queue: [],                         // celebrations, shown one at a time
   ob: null,                                       // the opening flow, while it runs

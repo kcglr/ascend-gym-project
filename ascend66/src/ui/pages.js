@@ -125,6 +125,8 @@ TABS.insight = () => {
     <section class="tips">${lab('For your weakest side')}<div class="tiprow">${tips.map(x => `<div class="tip h-${STAT[x.stat].hue}"><p class="mono">${ic(STAT[x.stat].icon)}${STAT[x.stat].name}</p><b>${esc(x.title)}</b><p>${esc(x.text)}</p></div>`).join('')}</div></section>`)}
   </div>`;
 };
+// Insight opens from the top of the Road tab, whose place in the tab bar it gave up: the same blocks, as a page.
+PAGES.insight = () => `${phead('Insight')}<div class="pbody insight-page">${TABS.insight().replace(/<header class="thead">[\s\S]*?<\/header>/, '')}</div>`;
 const findSug = id => E.suggestions(S, Math.min(today(), S.program.len)).find(s => s.id === id);
 acts.sugTake = (t, id) => { const s = findSug(id); if (!s) return; const tk = E.takeSuggestion(S, s, now()); commit(); sfx.done(); buzz('success'); toast(`${ic('check')} ${s.kind === 'raise' ? 'Goal raised.' : `<b>${esc(tk ? E.H(tk).name : s.title)}</b> joins your program today.`}`, 'good', 3000); };
 acts.sugSkip = (t, id) => { S.dismissed[id] = 1; sfx.tap(); commit(); };
@@ -207,7 +209,7 @@ PAGES.hero = () => {
   let week = ''; for (let d = Math.max(1, t - 6); d <= t; d++) { const x = E.foe(S, d), o = x.quiet ? E.stay(S, d) : null, won = o ? o.got : !!(S.days[d] && S.days[d].won); week += `<div class="wk${won ? ' won' : d === t ? ' now' : ' lost'}${x.boss ? ' boss' : ''}${x.quiet ? ' place' : ''}">${x.boss ? ic('skull') : x.quiet ? ic(x.icon) : foeSvg(x.shape, 'mini')}<b>${d}</b><small>${o ? (won ? 'Done' : d === t ? 'Today' : 'Passed') : won ? 'Fell' : d === t ? 'Today' : 'Got away'}</small></div>`; }
   // A quiet place has no fight: the arena says where the player is, and the road's page says the rest.
   const arena = f.quiet ? `<div class="arena place k-${f.place}">${plIco(f.place, 'big')}<p class="pill">${ic('eye')} No fight today</p><h2>${esc(f.name)}</h2><p class="mtext"><b>${f.asks}</b></p><p class="fine">${f.gives}</p>
-      ${b.won ? `<p class="felled">${ic('check')}Done</p>` : ''}<button class="key gh" data-act="page:road">${ic('right')}See it on the road</button></div>` : '';
+      ${b.won ? `<p class="felled">${ic('check')}Done</p>` : ''}<button class="key gh" data-act="road">${ic('right')}See it on the road</button></div>` : '';
   return `${phead('Character Mode')}<div class="pbody">
     ${arena || `<div class="arena${f.boss ? ' boss' : ''}${f.long ? ' long' : ''}${b.won ? ' won' : ''}">${f.boss ? cover(f.art, 'own') + '<i class="shade"></i>' : foeSvg(f.shape, 'big')}
       <p class="pill">${ic(f.boss ? 'skull' : 'eye')} ${f.boss ? 'Boss ' + f.n + ' of ' + D.BOSSES.length : f.long ? 'Long Shadow of Day ' + t : 'Shadow of Day ' + t}</p><h2>${esc(f.name)}</h2><p class="mtext">${esc(f.line)}</p>
