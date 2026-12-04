@@ -33,6 +33,10 @@ fifth sheet, twice each, and the first take kept: Clean Sweep's corked vial and 
 broom and a drop of water), Dear Diary's journal read as a wallet (now a notebook with a ribbon), and Road Worn's boot came out
 with a heel (now a flat armoured boot). Nothing else was dropped.
 
+A second check by the privacy and legal reviewer passed all fifty. Unbroken Fifty's ring of chain was kept: the rule "no chains
+and nobody bound" is about people, and this chain binds no one. Centurion's horned helm and Signal Lost's crystal ball are never
+used on the road (`place-prompts.md`).
+
 ## The shared prompt
 
 > A sheet of twelve achievement icons for a mobile game, in exactly the drawing style of the reference sheet: chunky, stylised game items made of a few large simple shapes, a thick dark outline, cel shading with one crisp highlight, each floating above a small glowing ring in its colour. Draw only the items listed here, not the items of the reference. Three rows of four, read left to right then top to bottom: (the twelve items, each as "item, colour, rank"). How rich an item is follows its rank: common is plain grey steel, stone, wood or leather with no glow; rare is polished, with a soft glow; epic is glowing veins of light and a strong aura; mythic is inlaid with gold and gems in a blazing aura with light rays. All twelve share the same line weight, lighting and size: bold shapes that read clearly at forty pixels on a phone, no fine engraving, no tiny ornaments. Each item centred in its cell, evenly spaced with generous empty space between them, none touching. No faces, no eyes, no figures. No letters, numbers, runes, symbols of any faith, logos, labels or marks anywhere. Transparent background, no ground, no cast shadow.
