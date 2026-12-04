@@ -15,9 +15,9 @@ genre traits are written: no prompt names a game, a show, an app, an artist or a
 Each new painting is an edit of the boss's earlier painting (model `gpt_image_2_6`, high, 2k, 3:4, the earlier job as
 the image reference, 2 credits each), so the composition, the boss's silhouette and the one who faces it stay as they
 were. For the Hollow Crowd, the Tomorrow Engine and the Bored God the reference is their first draft, the one he liked
-best, with the fixes that had made those drafts be dropped written into the prompt. Thirteen were painted and ten kept
-(26 credits): three restyles in blue-violet, seven in their own colours, then a retake of the Quiet Quitter and the
-Crowd and the Engine recoloured.
+best, with the fixes that had made those drafts be dropped written into the prompt. Fourteen were painted and ten kept
+(28 credits): three restyles in blue-violet, seven in their own colours, then a retake of the Quiet Quitter, the
+Crowd and the Engine recoloured, and The One You Were recoloured from teal, too close to the Crowd's cyan.
 
 ## The prompt every boss shares
 
@@ -31,7 +31,7 @@ Crowd and the Engine recoloured.
 > numbers, symbols or logos anywhere. No blood.
 
 The three first restyles used the same prompt in blue-violet, with a navy and violet sky, and a fix of their own
-(below). The Crowd and the Engine were then recoloured with:
+(below). The Crowd, the Engine and The One You Were were then recoloured with (for the last: every teal and cyan glow, and no teal, cyan or green anywhere):
 
 > Keep this painting exactly as it is, every shape, figure, pose and detail unchanged. Change only the colour of the
 > light: every blue and violet glow, vein, eye, rift, mote and sky tint becomes (colour), against deep shadow. No text,
@@ -50,11 +50,11 @@ The three first restyles used the same prompt in blue-violet, with a navy and vi
 | `boss-god` | The Bored God | blue-violet | first draft `234a2d83-e39e-41b3-86f7-208518bb7bf7` | no ring of light behind the head, no halo, circle or disc; a body of smoke and storm cloud, no robe or cloth; exactly two arms; an invented being that belongs to no real culture or faith | `43f3e8bc-f1ea-4e95-a80b-b516fe564e93` |
 | `boss-mirror` | The Mirror | electric blue and silver | `29fe06ed-a6df-4bff-b077-eadbf5d27249` | nothing | `f03f57a0-e09b-4d51-9c2a-875a6f4ed78e` |
 | `boss-doubt` | The Last Doubt | pale icy white | `fb838f86-a21d-4088-8f98-1bf46e9ea6e9` | nothing | `bf44e048-2f03-4869-8eec-89d4c1597659` |
-| `boss-self` | The One You Were | deep teal | `3957a9e7-7377-486e-882d-1f797b32148c` | nothing | `df56b359-8e7a-439d-aa95-b373d9cd8c20` |
+| `boss-self` | The One You Were | hot magenta | `3957a9e7-7377-486e-882d-1f797b32148c`, restyled in deep teal (`df56b359-8e7a-439d-aa95-b373d9cd8c20`), then recoloured | nothing | `a264bfc0-601d-4dfd-92fa-5a683d108457` |
 
 **Made and not kept (4 Dec):** the Quiet Quitter's first restyle (`4386ef5f-cc70-4cf1-8b23-a4ff00bad0eb`) came back as a
 muscled bald giant, a picture the screening drops, and was painted again with the fix above; the blue-violet restyles
-of the Crowd and the Engine were recoloured.
+of the Crowd and the Engine and the teal one of The One You Were were recoloured.
 
 # The earlier paintings (3 Dec 2026)
 
