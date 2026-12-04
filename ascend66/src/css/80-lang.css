@@ -24,3 +24,5 @@
 .link.lang { display: inline-flex; align-items: center; gap: 6px; }
 .link.lang .ic { width: 15px; height: 15px; }
 /* Japanese and Korean put the word for a day after its number (14日目, 14일차): on Today the word stands over the number, so either order reads. */
+/* The league's name in the header is one line of 34px; Cyrillic and kana fall back to the phone's wider fonts. */
+:root:lang(ru) .lg-top h1, :root:lang(ja) .lg-top h1 { font-size: 26px; }

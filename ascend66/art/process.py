@@ -90,4 +90,24 @@ for n, ids in enumerate(ICONS, 1):
         rgba.save(to, 'WEBP', quality=80, alpha_quality=70, method=6)
         icons += os.path.getsize(to)
 print('icons', icons)
+
+# ---------- the league badges ----------
+# One badge for each league (art/badges.md), drawn by the owner, packed by art/league-badges.py: three by two squares of LG_SIZE,
+# the colour in art/src/lg.jpg and the mask in art/src/lg-a.jpg, lowest league first. The division is written by the app.
+CRESTS = ['rookie', 'adept', 'veteran', 'elite', 'master', 'legend']
+LG_SIZE = 420
+col = Image.open(os.path.join(src, 'lg.jpg')).convert('RGB')
+mask = Image.open(os.path.join(src, 'lg-a.jpg')).convert('L')
+assert col.size == mask.size == (3 * LG_SIZE, 2 * LG_SIZE), 'lg is not three by two squares of %d' % LG_SIZE
+crests = 0
+for k, name in enumerate(CRESTS):
+    box = ((k % 3) * LG_SIZE, (k // 3) * LG_SIZE, (k % 3 + 1) * LG_SIZE, (k // 3 + 1) * LG_SIZE)
+    m = np.asarray(mask.crop(box), dtype=np.float32)
+    m = np.clip((m - 6) * 255 / 243, 0, 255).astype(np.uint8)
+    rgba = col.crop(box).convert('RGBA'); rgba.putalpha(Image.fromarray(m))
+    to = os.path.join(out, 'lg-' + name + '.webp')
+    rgba.save(to, 'WEBP', quality=82, alpha_quality=75, method=6)
+    crests += os.path.getsize(to)
+print('crests', crests)
+icons += crests
 print('total', total + icons)

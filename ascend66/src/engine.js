@@ -209,8 +209,8 @@ const E66 = (() => {
     s.deck = fmap(s.deck, k => (/^\d+$/.test(k) && k < D.QUOTES.length ? k : null), v => fint(v, 1, D.RARITY.length, 1));
     const month = v => (typeof v === 'string' && /^\d{4}-\d{2}$/.test(v) ? v : null);
     s.season = isObj(s.season) && month(s.season.id) ? { id: s.season.id, oath: fstr(s.season.oath, 60), joined: fdate(s.season.joined) || s.season.id + '-01' } : null;
-    s.seasons = flist(s.seasons, x => (month(x.id) ? { id: x.id, xp: fint(x.xp, 0, 1e9, 0), tier: fstr(x.tier, 20), oath: fstr(x.oath, 60) } : null));
-    s.friends = flist(s.friends, f => ({ name: fstr(f.name, 20), day: fint(f.day, 0, 1e4, 0), streak: fint(f.streak, 0, 1e4, 0), level: fint(f.level, 0, 1e4, 0), xp: fint(f.xp, 0, 1e9, 0), tier: fstr(f.tier || 'Bronze III', 20), oath: fstr(f.oath, 60), todayDone: fint(f.todayDone, 0, 100, 0),
+    s.seasons = flist(s.seasons, x => (month(x.id) ? { id: x.id, xp: fint(x.xp, 0, 1e9, 0), tier: tierLabel(fstr(x.tier, 20)), oath: fstr(x.oath, 60) } : null));
+    s.friends = flist(s.friends, f => ({ name: fstr(f.name, 20), day: fint(f.day, 0, 1e4, 0), streak: fint(f.streak, 0, 1e4, 0), level: fint(f.level, 0, 1e4, 0), xp: fint(f.xp, 0, 1e9, 0), tier: tierLabel(fstr(f.tier || 'Rookie III', 20)), oath: fstr(f.oath, 60), todayDone: fint(f.todayDone, 0, 100, 0),
       recent: (Array.isArray(f.recent) ? f.recent : []).slice(0, 5).filter(Array.isArray).map(r => [fstr(r[0], 48), fint(r[1], 0, 1e4, 0), fint(r[2], 0, 1e4, 0)]), at: fdate(f.at) || '', uid: fint(f.uid, 0, 2147483647, 0), added: fdate(f.added) || '', ...(f.sample ? { sample: true } : {}) }));
     const h = isObj(s.hero) ? s.hero : {}, gear = (Array.isArray(h.gear) ? h.gear : []).filter((g, i, a) => D.GEAR.some(x => x.id === g) && a.indexOf(g) === i);
     s.hero = { gear, on: fmap(h.on, k => (D.SLOTS.some(x => x.id === k) ? k : null), g => (gear.includes(g) ? g : null)), kills: fint(h.kills, 0, 1e6, 0), bosses: fint(h.bosses, 0, 1e6, 0) };
@@ -1547,6 +1547,8 @@ const E66 = (() => {
   const monthDays = id => { const p = id.split('-').map(Number); return new Date(p[0], p[1], 0).getDate(); };
   const monthName = id => ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'][Number(id.slice(5)) - 1] + ' ' + id.slice(0, 4);
   function seasonXp(S, id, joined) { let n = 0; for (const k of Object.keys(S.xpLog)) if (k.slice(0, 7) === id && (!joined || k >= joined)) n += S.xpLog[k]; return n; }
+  // A league label kept from before the leagues were renamed ("Gold II") becomes the title in the same place ("Veteran II").
+  const tierLabel = v => String(v || '').replace(/^(Bronze|Silver|Gold|Platinum|Diamond|Ascendant)\b/, w => D.OLD_LEAGUE[w]);
   // Each league has three divisions (III, II, I). The top league has none.
   function tier(xp) {
     const L = D.LEAGUE;
@@ -1596,7 +1598,7 @@ const E66 = (() => {
       const m = /(?:BBD|A66)-([A-Za-z0-9_-]+)/.exec(String(code)); if (!m) return null;   // A66 is what codes began with before 3 Dec 2026
       const o = JSON.parse(b64.from(m[1]));
       if (!o || typeof o.n !== 'string' || typeof o.d !== 'number') return null;
-      return { name: o.n.slice(0, 20), day: o.d | 0, streak: o.s | 0, level: o.l | 0, xp: o.x | 0, tier: String(o.t || 'Bronze III').slice(0, 20), oath: String(o.o || '').slice(0, 60), todayDone: o.k | 0,
+      return { name: o.n.slice(0, 20), day: o.d | 0, streak: o.s | 0, level: o.l | 0, xp: o.x | 0, tier: tierLabel(String(o.t || 'Rookie III').slice(0, 20)), oath: String(o.o || '').slice(0, 60), todayDone: o.k | 0,
         recent: Array.isArray(o.r) ? o.r.slice(0, 5).map(r => [String(r[0]).slice(0, 48), r[1] | 0, r[2] | 0]) : [], at: String(o.a || ''), uid: o.u | 0 };
     } catch (e) { return null; }
   }
@@ -1784,7 +1786,7 @@ const E66 = (() => {
       if (d % 4 === 0) logCalm(S, 'box', 4, base + 3 * 36e5);
     }
     logLift(S, { name: 'Push Day', min: 42, moves: [{ name: 'Bench press', sets: [{ reps: 8, kg: 60 }, { reps: 8, kg: 60 }, { reps: 7, kg: 60 }, { reps: 6, kg: 60 }] }, { name: 'Overhead press', sets: [{ reps: 6, kg: 35 }, { reps: 6, kg: 35 }, { reps: 5, kg: 35 }] }, { name: 'Dip', sets: [{ reps: 8, kg: 0 }, { reps: 8, kg: 0 }, { reps: 6, kg: 0 }] }] }, dayStart(addDays(first, 11)) + 14 * 36e5);
-    S.friends.push({ name: 'Deniz', day: 21, streak: 12, level: 14, xp: 1980, tier: 'Gold II', oath: 'Run a 10K in November', todayDone: 5, recent: [['Lights out by 23:00', 21, 20], ['Drink 2.5 L of water', 21, 10], ['Run 4 km', 20, 30], ['Read 20 pages', 20, 10]], at: dayKey(now), uid: 424242, added: addDays(first, 3), sample: true });
+    S.friends.push({ name: 'Deniz', day: 21, streak: 12, level: 14, xp: 1980, tier: 'Veteran II', oath: 'Run a 10K in November', todayDone: 5, recent: [['Lights out by 23:00', 21, 20], ['Drink 2.5 L of water', 21, 10], ['Run 4 km', 20, 30], ['Read 20 pages', 20, 10]], at: dayKey(now), uid: 424242, added: addDays(first, 3), sample: true });
     settle(S, now);
     if (!S.season) S.season = { id: seasonId(now), oath, joined: seasonId(now) + '-01' };   // the month turned over during the sample: stay in the league
     const t = tasksOn(S, days + 1)[0];

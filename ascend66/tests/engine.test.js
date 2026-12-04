@@ -588,10 +588,10 @@ test('a suggestion that is taken or turned down does not come back', () => {
 
 // ---------- the league ----------
 test('the leagues: three divisions each, and no division at the top', () => {
-  assert.equal(E.tier(0).label, 'Bronze III');
-  assert.equal(E.tier(D.LEAGUE[1].min - 1).label, 'Bronze I');
-  assert.equal(E.tier(D.LEAGUE[1].min).label, 'Silver III');
-  assert.equal(E.tier(D.LEAGUE[1].min - 1).nextLabel, 'Silver III');
+  assert.equal(E.tier(0).label, 'Rookie III');
+  assert.equal(E.tier(D.LEAGUE[1].min - 1).label, 'Rookie I');
+  assert.equal(E.tier(D.LEAGUE[1].min).label, 'Adept III');
+  assert.equal(E.tier(D.LEAGUE[1].min - 1).nextLabel, 'Adept III');
   const top = E.tier(D.LEAGUE[D.LEAGUE.length - 1].min + 5);
   assert.equal(top.div, 0); assert.equal(top.next, null); assert.equal(top.pct, 1);
   assert.equal(E.tier(D.LEAGUE[D.LEAGUE.length - 1].min - 1).nextLabel, D.LEAGUE[D.LEAGUE.length - 1].name);
@@ -631,6 +631,18 @@ test('a season closes with the month and is kept in the record', () => {
   assert.deepEqual(S.seasons.map(s => s.id), ['2026-03']);
   assert.equal(S.seasons[0].xp, E.seasonXp(S, '2026-03', START));
   assert.equal(E.monthName('2026-03'), 'March 2026');
+});
+
+test('league labels from before the rename become the titles in the same place', () => {
+  const S = start({ char: false });
+  S.seasons.push({ id: '2026-01', xp: 1500, tier: 'Gold II', oath: '' }, { id: '2026-02', xp: 6000, tier: 'Ascendant', oath: '' });
+  S.friends.push({ name: 'Old', day: 3, streak: 1, level: 2, xp: 4500, tier: 'Diamond I', oath: '', todayDone: 0, recent: [], at: '', uid: 7 });
+  const back = E.load(JSON.stringify(S));
+  assert.deepEqual(back.seasons.slice(-2).map(x => x.tier), ['Veteran II', 'Legend']);
+  assert.equal(back.friends[back.friends.length - 1].tier, 'Master I');
+  const old = 'BBD-' + Buffer.from(JSON.stringify({ n: 'Old', d: 3, t: 'Silver III' })).toString('base64url');
+  assert.equal(E.readCode(old).tier, 'Adept III');
+  assert.deepEqual(D.LEAGUE.map(l => l.name), ['Rookie', 'Adept', 'Veteran', 'Elite', 'Master', 'Legend']);
 });
 
 // ---------- friends ----------

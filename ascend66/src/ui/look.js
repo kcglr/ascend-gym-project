@@ -79,11 +79,13 @@ function leftText(ms) {
 const mmss = s => { s = Math.max(0, Math.ceil(s)); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); };
 const tierClass = t => 'lg-' + t.name.toLowerCase();
 
-// The crest of a league: its ink painting (art/badges.md), with one pip per division left to climb under it.
-const BADGE = { bronze: art('lg-bronze'), silver: art('lg-silver'), gold: art('lg-gold'), platinum: art('lg-platinum'), diamond: art('lg-diamond'), ascendant: art('lg-ascendant') };
+// The badge of a league (art/badges.md): one frame for each league, drawn by the owner, growing up the ladder around the same dark
+// hexagon. The division (III, II, I) is written in that hexagon in the display type; Legend has no divisions and holds a star.
+// A badge given no division, or asked to stand bare, shows the empty hexagon.
+const BADGE = { rookie: art('lg-rookie'), adept: art('lg-adept'), veteran: art('lg-veteran'), elite: art('lg-elite'), master: art('lg-master'), legend: art('lg-legend') };
 function crest(t, cls, bare) {
-  const pips = bare || !t.div ? '' : `<i class="pips">${[1, 2, 3].map(i => `<i class="${i > 3 - t.div ? 'on' : ''}"></i>`).join('')}</i>`;
-  return `<span class="crest ${tierClass(t)} ${cls || ''}" aria-hidden="true"><img src="${BADGE[t.name.toLowerCase()] || BADGE.bronze}" alt="" draggable="false">${pips}</span>`;
+  const src = BADGE[t.name.toLowerCase()] || BADGE.rookie, dv = bare || !t.div ? '' : `<b class="dv">${['', 'I', 'II', 'III'][t.div]}</b>`;
+  return `<span class="crest ${tierClass(t)} ${cls || ''}" aria-hidden="true"><img src="${src}" alt="" draggable="false">${dv}</span>`;
 }
 
 // A tab in two panes. On a phone they are no boxes at all (display: contents), so the blocks of both stand in one column in this
