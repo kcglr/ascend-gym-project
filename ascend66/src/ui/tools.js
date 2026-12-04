@@ -19,7 +19,7 @@ const clockAt = ms => new Date(ms).toLocaleTimeString([], { hour: 'numeric', min
 // The journey's time of a moment on the real clock (the Lab may have moved the journey ahead), never later than now: a
 // session that ran out while the phone slept is credited to the day it ended (QA-13).
 const whenReal = ms => Math.min(now(), ms + (now() - Date.now()));
-const onTop = id => { const p = ui.pages[ui.pages.length - 1]; return !!p && p.id === id && !p.out && !ui.sheet && !ui.modal; };
+const onTop = id => { const p = ui.pages[ui.pages.length - 1]; return !!p && p.id === id && !p.out && !(ui.sheet && !ui.sheet.out) && !ui.modal; };
 // What a finished session earned, as one line: the task it ticked or fed, and the XP.
 function earned(ev) {
   const d = ev.find(e => e.type === 'done'), f = ev.find(e => e.type === 'fed'), xp = ev.filter(e => e.type === 'bonus' || e.type === 'done').reduce((n, e) => n + (e.xp || 0), 0), tk = E.task(S, (d || f || {}).id);
@@ -47,13 +47,18 @@ function tdial(o) {
   let ticks = '';
   for (let i = 0; i < n; i++) { const a = i / n * 2 * Math.PI, long = i % 5 === 0, r = long ? 137 : 140; ticks += `<line class="${long ? 'l' : ''}${i < lit ? ' on' : ''}" x1="${(150 + r * Math.sin(a)).toFixed(1)}" y1="${(150 - r * Math.cos(a)).toFixed(1)}" x2="${(150 + 148 * Math.sin(a)).toFixed(1)}" y2="${(150 - 148 * Math.cos(a)).toFixed(1)}"/>`; }
   const ring = 'M150 19A131 131 0 1 1 149.9 19';
-  return `<div class="tinst${o.moon ? ' moon' : ''}${o.cls ? ' ' + o.cls : ''}" id="${o.id}" style="--p:${p.toFixed(4)}">
-    <div class="dwin">${pic(o.art, '', 1, true)}<i class="dsc"></i></div>
+  return `<div class="tinst${o.scene ? ' scn' : ''}${o.moon ? ' moon' : ''}${o.cls ? ' ' + o.cls : ''}" id="${o.id}" style="--p:${p.toFixed(4)}">
+    <div class="dwin">${o.scene ? scenePic(o.scene, o.art) : pic(o.art, '', 1, true)}<i class="dsc"></i></div>
     <svg viewBox="0 0 300 300" aria-hidden="true"><circle class="dtr" cx="150" cy="150" r="131"/><g class="dtk">${ticks}</g><path class="dgl" d="${ring}" pathLength="1000"/><path class="darc" d="${ring}" pathLength="1000"/></svg>
     <i class="darm"><i class="dbead"></i></i>
     <div class="dread"><b id="${o.id}-t">${o.big}</b><small id="${o.id}-s">${o.small || ''}</small></div>
   </div>`;
 }
+// The tool's own painting from the Tools tab, the whole page behind the instrument (A-94, look A "Scene"); a book or a plan
+// brings its own painting.
+const scenePic = (id, own) => { const s = SCENE[id] || [own, '50% 40%'], n = own && !SCENE[id] ? own : s[0]; return `<i class="pic cover" style="background-image:url(${art(n)});background-position:${s[1]}"></i>`; };
+// The same painting behind a page that is a list (a workout under way, the rep counter, the fuel log): seen at the top.
+const sceneBack = id => `<div class="pscene" data-key="pscene" aria-hidden="true">${scenePic(id)}<i class="psc"></i></div>`;
 function setDial(sel, p) {
   const n = $(sel); if (!n) return;
   const v = clamp(p, 0, 1).toFixed(4); if (n.style.getPropertyValue('--p') === v) return;
@@ -65,7 +70,7 @@ function setDial(sel, p) {
 const rkey = (act, icon, name, cls) => `<button class="rkey${cls ? ' ' + cls : ''}" data-act="${act}" data-key="rk-${act}"><i>${ic(icon)}</i>${name}</button>`;
 // The session that has just ended, on its own page: the closed ring, what was done and what it earned, and two keys.
 const finStage = (o) => `<div class="pbody stage fin${o.moon ? ' moon' : ''}${o.bad ? ' bad' : ''}" data-key="st-${o.id}">
-  <div class="st-inst">${tdial({ id: o.id, n: o.n, p: o.bad ? 0 : 1, art: o.art, moon: o.moon, big: o.big, small: o.small, cls: 'done' })}</div>
+  <div class="st-inst">${tdial({ id: o.id, n: o.n, p: o.bad ? 0 : 1, art: o.art, scene: o.scene, moon: o.moon, big: o.big, small: o.small, cls: 'done' })}</div>
   <p class="st-status">${o.line}</p>
   <div class="st-low"><div class="row${o.again ? '' : ' one'}">${o.again ? `<button class="key big" data-act="${o.again[0]}">${o.again[1]}</button>` : ''}<button class="key or big" data-act="finDone" data-l10n-as="close">Done</button></div></div>
 </div>`;
@@ -369,18 +374,18 @@ acts.tool = (t, kind, tid) => { closeSheet(); if (kind === 'counter') tl.count =
 const focusLeft = f => (f.paused ? f.left : Math.max(0, f.end - Date.now()));
 PAGES.focus = () => {
   const f = tl.focus, fin = tl.fin && tl.fin.kind === 'focus' ? tl.fin : null, min = f ? f.min : ui.fmin || 25, feed = feeds('focus');
-  if (fin && !f) return `${phead('Focus timer')}${finStage({ id: 'fo', n: fin.of, art: 'desk', big: fin.min, small: fin.min === 1 ? 'minute done' : 'minutes done', line: fin.line, again: ['foAgain', 'Another ' + fin.of] })}`;
+  if (fin && !f) return `${phead('Focus timer')}${finStage({ id: 'fo', n: fin.of, art: 'desk', scene: 'focus', big: fin.min, small: fin.min === 1 ? 'minute done' : 'minutes done', line: fin.line, again: ['foAgain', 'Another ' + fin.of] })}`;
   if (!f) {
     const blocks = todayOnly(S.tools.focus), mins = blocks.reduce((n, x) => n + x.min, 0), o = D.FOCUS.find(x => x.min === min);
     return `${phead('Focus timer')}<div class="pbody stage set" data-key="st-fo">
-      <div class="st-inst">${tdial({ id: 'fo', n: min, p: 0, art: 'desk', big: min + ':00', small: o ? o.name : 'minutes' })}</div>
+      <div class="st-inst">${tdial({ id: 'fo', n: min, p: 0, art: 'desk', scene: 'focus', big: min + ':00', small: 'minutes' })}</div>
       ${stGo(`<p class="st-status">Ends at <b>${clockAt(Date.now() + min * 60000)}</b>${feed ? ' · ' + feed : ''}</p>
         ${blocks.length ? `<p class="st-today">${blocks.slice(-6).map(() => '<i></i>').join('')}<span><b>${plural(blocks.length, 'block')}</b> today · ${E.span(mins)}</span></p>` : ''}`, 'foStart', 'Start ' + min + ' minutes')}
       ${stDial('focus', 'Focus timer')}</div>`;
   }
   const left = focusLeft(f);
   return `${phead('Focus timer')}<div class="pbody stage run${f.paused ? ' paused' : ''}" data-key="st-fo">
-    <div class="st-inst">${tdial({ id: 'fo', n: f.min, p: 1 - Math.ceil(left / 1000) * 1000 / (f.min * 60000), art: 'desk', big: mmss(left / 1000), small: f.paused ? 'Paused' : 'Ends ' + clockAt(f.end) })}</div>
+    <div class="st-inst">${tdial({ id: 'fo', n: f.min, p: 1 - Math.ceil(left / 1000) * 1000 / (f.min * 60000), art: 'desk', scene: 'focus', big: mmss(left / 1000), small: f.paused ? 'Paused' : 'Ends ' + clockAt(f.end) })}</div>
     <p class="st-status">${feed ? feed.charAt(0).toUpperCase() + feed.slice(1) : 'Phone face down. One thing open.'}</p>
     <div class="st-low"><div class="dock">${rkey('foStop', 'x', 'Stop')}${rkey('foPause', f.paused ? 'play' : 'pause', f.paused ? 'Resume' : 'Pause', 'cr')}</div></div></div>`;
 };
@@ -507,8 +512,8 @@ function breathShape(c, s) {
     br.forEach((x, i) => { if (!x) return; const a0 = a + gap, a1 = a + x / ph.cyc * 2 * Math.PI - gap, s0 = pt(a0), s1 = pt(a1); a += x / ph.cyc * 2 * Math.PI;
       parts += `<path class="bs${i === ph.i ? ' on' : ''}${i % 2 ? ' hold' : ''}" data-ph="${i}" d="M${s0[0]} ${s0[1]}A122 122 0 ${a1 - a0 > Math.PI ? 1 : 0} 1 ${s1[0]} ${s1[1]}"/>`; });
   }
-  return `<div class="tinst breath ${box ? 'box' : 'ring'}" id="ca" data-keep data-key="ca-${c.rev || 0}-${ph.free ? 'f' : 'c'}">
-    <div class="dwin">${pic('meditate', '', 1, true)}<i class="dsc"></i></div>
+  return `<div class="tinst scn breath ${box ? 'box' : 'ring'}" id="ca" data-keep data-key="ca-${c.rev || 0}-${ph.free ? 'f' : 'c'}">
+    <div class="dwin">${scenePic('calm')}<i class="dsc"></i></div>
     <svg viewBox="0 0 300 300" aria-hidden="true">${parts}</svg>
     <i class="brun" style="animation-duration:${ph.cyc}s;animation-delay:${(-ph.pos).toFixed(2)}s"><i class="dbead"></i></i>
     <div class="dread"><b id="ca-n">${ph.free ? '' : ph.left}</b><small id="ca-ph" data-l10n-as="breath">${ph.name}</small></div>
@@ -516,11 +521,11 @@ function breathShape(c, s) {
 }
 PAGES.calm = () => {
   const c = tl.calm, fin = tl.fin && tl.fin.kind === 'calm' ? tl.fin : null;
-  if (fin && !c) return `${phead(fin.name)}${finStage({ id: 'ca', n: fin.of, art: 'meditate', big: fin.min, small: fin.min === 1 ? 'quiet minute' : 'quiet minutes', line: fin.line, again: ['caStart:' + fin.id, 'Once more'] })}`;
+  if (fin && !c) return `${phead(fin.name)}${finStage({ id: 'ca', n: fin.of, art: 'meditate', scene: 'calm', big: fin.min, small: fin.min === 1 ? 'quiet minute' : 'quiet minutes', line: fin.line, again: ['caStart:' + fin.id, 'Once more'] })}`;
   if (!c) {
     const s = D.CALM.find(x => x.id === (ui.csel || 'box')) || D.CALM[0], feed = feeds('calm');
     return `${phead('Guided sessions', `<button class="key sq gh" data-act="page:voice" data-key="ca-voice" aria-label="${esc('Spoken guidance')}">${ic(S.settings.voice ? 'mic' : 'sound')}</button>`)}<div class="pbody stage set" data-key="st-ca">
-      <div class="st-inst">${tdial({ id: 'ca', n: s.min, p: 0, art: 'meditate', big: s.min + ':00', small: s.name })}</div>
+      <div class="st-inst">${tdial({ id: 'ca', n: s.min, p: 0, art: 'meditate', scene: 'calm', big: s.min + ':00', small: 'minutes' })}</div>
       ${stGo(`<p class="st-status">${s.line}${feed ? ' · ' + feed : ''}</p>`, 'caStart:' + s.id, s.name)}
       ${stDial('calm', 'Guided sessions')}</div>`;
   }
@@ -616,14 +621,14 @@ async function wake(on) {
 // after ten seconds untouched the stage rests, and a touch wakes it.
 PAGES.lock = () => {
   const k = tl.lock, fin = tl.fin && tl.fin.kind === 'lock' ? tl.fin : null, min = k ? k.min : ui.lmin || 30, feed = feeds('lock');
-  if (fin && !k) return `${phead('Phone down')}${finStage({ id: 'lk', n: fin.of, art: 'phone', moon: true, bad: fin.bad, big: fin.bad ? '0' : fin.min, small: fin.bad ? 'nothing logged' : 'minutes, phone down', line: fin.line, again: fin.bad ? ['lkShort', 'Try ' + fin.next + ' minutes'] : ['lkAgain', 'Another ' + fin.of] })}`;
+  if (fin && !k) return `${phead('Phone down')}${finStage({ id: 'lk', n: fin.of, art: 'phone', scene: 'lock', moon: true, bad: fin.bad, big: fin.bad ? '0' : fin.min, small: fin.bad ? 'nothing logged' : 'minutes, phone down', line: fin.line, again: fin.bad ? ['lkShort', 'Try ' + fin.next + ' minutes'] : ['lkAgain', 'Another ' + fin.of] })}`;
   if (!k) return `${phead('Phone down')}<div class="pbody stage set moon" data-key="st-lk">
-    <div class="st-inst">${tdial({ id: 'lk', n: min, p: 0, art: 'phone', moon: true, big: min + ':00', small: 'The feed can wait' })}</div>
+    <div class="st-inst">${tdial({ id: 'lk', n: min, p: 0, art: 'phone', scene: 'lock', moon: true, big: min + ':00', small: 'The feed can wait' })}</div>
     ${stGo(`<p class="st-status">It keeps this screen awake and notices if you leave${feed ? ' · ' + feed : '.'}</p>`, 'lkStart', 'Put it down for ' + min + ' minutes', 'phone')}
     ${stDial('lock', 'Phone down')}</div>`;
   const left = Math.max(0, k.end - Date.now());
   return `${phead('Phone down')}<div class="pbody stage run moon${k.rest ? ' resting' : ''}" data-key="st-lk">
-    <div class="st-inst">${tdial({ id: 'lk', n: k.min, p: 1 - Math.ceil(left / 1000) * 1000 / (k.min * 60000), art: 'phone', moon: true, big: mmss(left / 1000), small: k.strict ? 'Watching' : 'Running' })}</div>
+    <div class="st-inst">${tdial({ id: 'lk', n: k.min, p: 1 - Math.ceil(left / 1000) * 1000 / (k.min * 60000), art: 'phone', scene: 'lock', moon: true, big: mmss(left / 1000), small: k.strict ? 'Watching' : 'Running' })}</div>
     <p class="st-status">${k.strict ? 'Turn the phone face down. Coming back early ends it, and nothing is logged then.' : 'Turn the phone face down and leave it. The timer keeps its own time.'}</p>
     <div class="st-low"><button class="key big gh" data-act="lkStop">Give up</button></div></div>`;
 };
@@ -700,18 +705,19 @@ function restDock(w) {
 }
 PAGES.lift = () => {
   const w = tl.lift, fin = tl.fin && tl.fin.kind === 'lift' ? tl.fin : null;
-  if (fin && !w) return `${phead(esc(fin.name))}${finStage({ id: 'li', n: clamp(fin.sets, 1, 60), art: fin.art, big: fin.sets, small: fin.sets === 1 ? 'set' : 'sets', line: fin.line })}`;
+  if (fin && !w) return `${phead(esc(fin.name))}${finStage({ id: 'li', n: clamp(fin.sets, 1, 60), art: fin.art, scene: 'lift', big: fin.sets, small: fin.sets === 1 ? 'set' : 'sets', line: fin.line })}`;
   if (!w) {
     const l = liftPlans()[WHEELS.lift.sel()], sets = l.moves.reduce((n, m) => n + m[1], 0), h = S.tools.lifts[S.tools.lifts.length - 1], feed = feeds('lift');
     return `${phead('Workout tracker')}<div class="pbody stage set" data-key="st-li">
-      <div class="st-inst">${tdial({ id: 'li', n: Math.max(1, sets), p: 0, art: LIFT_ART[l.id] || 'strength', big: l.id === 'free' ? '+' : sets, small: l.id === 'free' ? l.name : plural(sets, 'set') })}</div>
-      ${stGo(`<p class="st-status st-nm">${esc(l.name)}</p><p class="st-status">${l.line || (l.moves.length ? plural(l.moves.length, 'move') + ' · ' + plural(sets, 'set') : 'Add your own moves as you go.')}</p>
+      <div class="st-inst">${tdial({ id: 'li', n: Math.max(1, sets), p: 0, art: LIFT_ART[l.id] || 'strength', scene: 'lift', big: l.id === 'free' ? '+' : sets, small: l.id === 'free' ? l.name : sets === 1 ? 'set' : 'sets' })}</div>
+      ${stGo(`<p class="st-status st-nm">${esc(l.name)}</p><p class="st-status">${l.line || (l.moves.length ? plural(l.moves.length, 'move') : 'Add your own moves as you go.')}</p>
         ${h ? `<p class="st-today"><span>Last time · ${esc(h.name)} · ${dateText(E.dayKey(h.at))} · ${plural(h.sets, 'set')}</span></p>` : feed ? `<p class="st-today"><span>${feed}</span></p>` : ''}`, 'liStart:' + l.id, 'Start')}
       ${stDial('lift', 'Workout tracker')}</div>`;
   }
   const sum = liftSum(w), resting = tl.rest > Date.now() || tl.go > Date.now();
-  return `${phead(esc(w.name), `<button class="key sq gh" data-act="liDrop" aria-label="Discard the session">${ic('trash')}</button>`)}<div class="pbody tool lifting" data-key="lifting">
-    <div class="listrip" data-key="li-strip"><span><b id="li-time">${mmss((Date.now() - w.t0) / 1000)}</b><small>time</small></span><span><b>${sum.sets}${sum.plan ? `<i> / ${sum.plan}</i>` : ''}</b><small>sets</small></span><span><b>${fmt(sum.vol)}</b><small>kg moved</small></span></div>
+  return `${phead(esc(w.name), `<button class="key sq gh" data-act="liDrop" aria-label="Discard the session">${ic('trash')}</button>`)}<div class="pbody tool lifting" data-key="lifting">${sceneBack('lift')}
+    <i class="lspace" aria-hidden="true"></i>
+    <div class="listrip" data-key="li-strip"><span><b id="li-time">${mmss((Date.now() - w.t0) / 1000)}</b><small>time</small></span><span><b>${sum.sets}${sum.plan ? `<i> / ${sum.plan}</i>` : ''}</b><small>sets</small></span><span><b>${fmt(sum.vol)}</b><small>kg moved</small></span>${sum.plan ? `<p class="ltally" aria-hidden="true">${Array.from({ length: Math.min(sum.plan, 40) }, (_, i) => `<i${i < sum.sets ? ' class="on"' : ''}></i>`).join('')}</p>` : ''}</div>
     ${w.moves.map((m, i) => moveCard(m, i, i === w.open)).join('')}
     <div class="row addmove"><input class="field" id="li-new" placeholder="Add a move" maxlength="30" data-enter="liAdd" autocomplete="off"><button class="key gh sq" data-act="liAdd" aria-label="Add the move">${ic('plus')}</button></div>
     ${resting ? restDock(w) : ''}
@@ -804,7 +810,7 @@ PAGES.counter = p => {
   const t = liveDay(), list = t ? E.tasksOn(S, t).filter(x => E.H(x).tool === 'counter') : [];
   const c = tl.count || (tl.count = { tid: p.tid && list.some(x => x.id === p.tid) ? p.tid : (list.find(x => !(E.entry(S, t, x.id) || {}).done) || {}).id || '', n: 0, at: 0, was: 0, wasAt: 0 });
   const o = ctOf(c), tk = o.tk, all = o.v + c.n, undo = c.was && Date.now() - c.wasAt < 4000;
-  return `${phead('Rep counter')}<div class="pbody stage counter" data-key="st-ct">
+  return `${phead('Rep counter')}<div class="pbody stage counter" data-key="st-ct">${sceneBack('counter')}
     ${list.length ? `<div class="pickn">${list.map(x => `<button class="${x.id === c.tid ? 'on' : ''}" data-act="ctPick:${x.id}">${esc(E.H(x).name)}</button>`).join('')}<button class="${c.tid ? '' : 'on'}" data-act="ctPick:">Free count</button></div>` : ''}
     <div class="st-inst"><div class="tinst gauge${tk ? '' : ' free'}${tk && all >= o.goal ? ' over' : ''}" id="ct" data-key="ct-${c.tid || 'free'}" style="--p:${tk ? clamp(all / o.goal, 0, 1).toFixed(4) : 0}">
       ${tk ? gauge(o.goal, all) : ''}
@@ -873,7 +879,7 @@ const bkHero = (b, over) => `<button class="thero bknext" data-act="page:book:${
 PAGES.books = () => {
   const read = D.BOOKS.filter(b => S.tools.books[b.id]).length, b = D.BOOKS[WHEELS.books.sel()], done = !!S.tools.books[b.id];
   return `${phead('Book summaries')}<div class="pbody stage set books" data-key="st-bk">
-    <div class="st-inst">${tdial({ id: 'bk', n: b.ideas.length, p: done ? 1 : 0, art: b.art, big: read + '/' + D.BOOKS.length, small: 'Books', cls: 'bkdial' })}</div>
+    <div class="st-inst">${tdial({ id: 'bk', n: b.ideas.length, p: done ? 1 : 0, art: b.art, scene: 'book', big: read + '/' + D.BOOKS.length, small: 'Books', cls: 'bkdial' })}</div>
     ${stGo(`<p class="st-status st-nm">${b.title}</p><p class="st-status">${b.who} · ${b.year}</p><p class="st-today"><span>${plural(b.ideas.length, 'idea')}</span></p>`, 'page:book:' + b.id, 'Read', 'book')}
     ${stDial('books', 'Book summaries')}</div>`;
 };
@@ -911,7 +917,7 @@ function usualFoods() {
 const foodChip = i => { const x = D.FOODS[i]; return `<button class="chip" data-act="fuAdd:${i}" data-key="fd-${i}"><span>${x[0]}</span><small>+${x[2]} g</small></button>`; };
 PAGES.fuel = () => {
   const f = E.fuel(S, now()), t = liveDay(), tk = t ? E.tasksOn(S, t).find(x => x.habit === 'protein') : null, goal = tk ? E.target(tk, t) : 0, usual = usualFoods(), left = Math.max(0, goal - f.protein);
-  return `${phead('Fuel log')}<div class="pbody tool fuel">
+  return `${phead('Fuel log')}<div class="pbody tool fuel">${sceneBack('fuel')}<i class="lspace" aria-hidden="true"></i>
     <div class="fuelcard${goal ? '' : ' plain'}" data-key="fuelcard">
       ${goal ? `<div class="tinst gauge${f.protein >= goal ? ' over' : ''}" style="--p:${clamp(f.protein / goal, 0, 1).toFixed(4)}">${gauge(goal, f.protein)}<div class="dread"><b data-roll="${f.protein}" data-keep>${f.protein}</b></div><p class="gcap">of ${E.num(goal)} g</p></div>`
         : `<div class="ffig"><b data-roll="${f.protein}" data-keep>${f.protein}</b><small>g protein today</small></div>`}

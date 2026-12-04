@@ -369,3 +369,51 @@
 .moon .wslot.on .wdisc { border-color: var(--moon2); box-shadow: 0 0 0 1px var(--moon2), 0 10px 22px rgba(0, 0, 0, .5); }
 .wslot.done .wdisc { color: var(--or2); }
 .bkdial .dread b { font-size: 34cqmin; }
+
+/* ---------- the scene (A-94, look A): the tool's painting is the whole page, the instrument is light on it ----------
+   The painting from the Tools tab carries on behind the page; the ring gives way to big figures and one line of light along
+   the bottom of the painting, lit as far as the time has gone (--p, written once a second; no filter, nothing eases). */
+.page:has(> .stage .tinst.scn) { background: var(--bg); }
+.stage .tinst.scn { isolation: auto; width: 100%; height: 100%; aspect-ratio: auto; container-type: normal; }
+.stage .tinst.scn .dwin { position: fixed; inset: 0; z-index: -1; border-radius: 0; box-shadow: none; background: var(--bg); }
+.stage .tinst.scn .dwin .pic { inset: 0; }
+.stage .tinst.scn .dsc { border-radius: 0; box-shadow: none; background: linear-gradient(180deg, rgba(var(--bgr), .62) 0, rgba(var(--bgr), .08) 15%, rgba(var(--bgr), .1) 34%, rgba(var(--bgr), .78) 58%, rgba(var(--bgr), .97) 76%, var(--bg) 90%); }
+.stage .tinst.scn:not(.breath) svg, .stage .tinst.scn:not(.breath) .darm { display: none; }
+.stage .tinst.scn:not(.breath) .dread { inset: auto 0 22px 0; justify-items: start; align-content: end; gap: 6px; padding: 0; text-align: left; }
+.stage .tinst.scn:not(.breath) .dread small { order: -1; font: 700 11px/1.2 var(--mono); letter-spacing: .16em; }
+.stage .tinst.scn:not(.breath) .dread b { font: 900 clamp(76px, 28vw, 120px)/.86 var(--disp); font-stretch: 78%; text-shadow: 0 6px 40px rgba(0, 0, 0, .55); }
+.stage .tinst.scn:not(.breath)::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 3px; border-radius: 2px; background: linear-gradient(90deg, var(--or2) 0 calc(var(--p) * 100%), rgba(var(--inkr), .16) 0); box-shadow: 0 0 12px rgba(var(--org), calc(.2 + .5 * var(--p))); }
+.stage .tinst.scn:not(.breath)::before { content: ""; position: absolute; z-index: 1; left: calc(var(--p) * 100% - 5px); bottom: -4px; width: 11px; height: 11px; border-radius: 50%; background: #fff; box-shadow: 0 0 0 3px rgba(var(--org), .35), 0 0 16px 4px rgba(var(--org), .85); }
+.stage.set .tinst.scn::before, .stage.set .tinst.scn::after, .stage.fin.bad .tinst.scn::before { display: none; }
+.stage.scnl { text-align: left; }
+.stage:has(.tinst.scn) .st-status { align-self: stretch; max-width: none; text-align: left; }
+.stage:has(.tinst.scn) .st-today { justify-content: flex-start; }
+.stage:has(.tinst.scn) .st-inst { max-height: none; }
+.stage.fin .tinst.scn .dread b { font-size: clamp(76px, 28vw, 120px); }
+/* the breath keeps its shape, drawn as light over the painting, smaller and higher */
+.stage .tinst.scn.breath { width: min(100cqw, 100cqh); height: auto; aspect-ratio: 1; }
+.pscene { position: fixed; inset: 0; z-index: -1; pointer-events: none; background: var(--bg); }
+.pscene .pic { position: absolute; inset: 0; }
+.psc { position: absolute; inset: 0; background: linear-gradient(180deg, rgba(var(--bgr), .6) 0, rgba(var(--bgr), .12) 12%, rgba(var(--bgr), .3) 26%, rgba(var(--bgr), .9) 44%, var(--bg) 60%); }
+.page:has(> .pbody > .pscene) { background: var(--bg); }
+.pbody:has(> .pscene) { isolation: isolate; }      /* the painting sits under this body's own parts, over the page */
+/* a workout under way: the painting above, the figures on a pane of glass, a light for every set of the plan */
+.lifting .lspace, .fuel .lspace { display: block; height: clamp(84px, 17vh, 160px); }
+.lifting .listrip { margin: 0 0 4px; border: 1px solid var(--line); border-radius: 18px; background: rgba(var(--bgr), .72); -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); }
+.ltally { grid-column: 1 / -1; display: flex; gap: 4px; margin: 12px 12px 0; }
+.ltally i { flex: 1; height: 5px; border-radius: 3px; background: rgba(var(--inkr), .14); }
+.ltally i.on { background: var(--or2); box-shadow: 0 0 8px rgba(var(--org), .6); }
+/* the counter's pad is glass over the painting: the scene shows through, the count stays the brightest thing (A-94) */
+.counter:has(> .pscene) .pad { background: radial-gradient(circle at 50% 28%, rgba(75, 59, 86, .62), rgba(30, 23, 38, .74) 72%); -webkit-backdrop-filter: blur(12px) saturate(1.2); backdrop-filter: blur(12px) saturate(1.2); }
+.counter > .pscene .psc { background: linear-gradient(180deg, rgba(var(--bgr), .62) 0, rgba(var(--bgr), .3) 14%, rgba(var(--bgr), .5) 40%, rgba(var(--bgr), .62) 66%, rgba(var(--bgr), .9) 86%); }
+/* a finished session keeps more of its painting: the light reaches down to the line under the figure (A-94, DES review) */
+.stage.fin:not(.bad) .tinst.scn .dsc { background: linear-gradient(180deg, rgba(var(--bgr), .62) 0, rgba(var(--bgr), .06) 15%, rgba(var(--bgr), .08) 40%, rgba(var(--bgr), .78) 70%, rgba(var(--bgr), .97) 84%, var(--bg) 94%); }
+/* the Fuel log is a list page like the workout: a band of painting, then a glass card */
+.fuel:has(> .pscene) .fuelcard { background: rgba(var(--bgr), .72); -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); }
+/* the counter's painting sits lower, so the face is in the free band under the pad, not behind it */
+.counter > .pscene .pic { top: 32%; }
+@media (max-height: 620px) {
+  .stage .tinst.scn:not(.breath) .dread b, .stage.fin .tinst.scn .dread b { font-size: 68px; }
+}
+/* below 60% the shade is solid, so the painting there is never seen: it is not drawn (A-94, PERF review) */
+.pbody.tool > .pscene { clip-path: inset(0 0 40% 0); }
