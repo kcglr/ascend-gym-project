@@ -32,7 +32,10 @@ function own(ago, opt, habits, skip, picks) {
 
 // A place on the map bobs while it glows, so a tap on it waits until the map has stopped scrolling and goes where it stands.
 async function tapPlace(page, sel) {
-  await page.waitForFunction(() => new Promise(done => { const v = document.getElementById('view'), a = v.scrollTop; requestAnimationFrame(() => requestAnimationFrame(() => done(v.scrollTop === a))); }));
+  // Wait until the view stands still: the Road tab glides to the player, and a tap made on the way can land on the bar
+  // below the map. waitForFunction does not wait for a promise its predicate returns, so the check is polled here.
+  const still = () => page.evaluate(() => new Promise(done => { const v = document.getElementById('view'), a = v.scrollTop; requestAnimationFrame(() => requestAnimationFrame(() => requestAnimationFrame(() => done(v.scrollTop === a)))); }));
+  for (let i = 0; i < 60 && !(await still()); i++) await page.waitForTimeout(50);
   await page.locator(sel).first().click({ force: true });
 }
 
