@@ -163,7 +163,7 @@ function lookOpen(id) {
   sfx.clear(); buzz('stamp'); fx.confetti(); fx.rise(90);
 }
 function lookDone() { const o = ui.ob; if (o && o.step === 'look') { E.seeKeep(S, o.id); ui.ob = null; commit(); } }
-acts.look = (t, id) => { closeModal(); lookOpen(id); };
+acts.look = (t, id) => { closeModal(true); lookOpen(id); };
 acts.lookDone = () => { sfx.tap(); lookDone(); };
 acts.lookNext = () => { const o = ui.ob, n = lookSteps(keepOf(o.id)).length; sfx.step(); if (o.i + 1 >= n) { lookDone(); return; } o.i++; el.view.scrollTop = 0; render(); };
 acts.lookBack = () => { const o = ui.ob; sfx.tap(); if (o.i <= 0) { lookDone(); return; } o.i--; el.view.scrollTop = 0; render(); };

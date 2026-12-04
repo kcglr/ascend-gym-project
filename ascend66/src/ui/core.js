@@ -622,10 +622,11 @@ function showModal(id, p) { ui.queue.push(Object.assign({ id, n: ++modalN }, p |
 // A window waits while the player is typing; the clock in main.js lets it in once the field is left.
 function pump() { if (!ui.modal && ui.queue.length && !isField(document.activeElement)) { ui.modal = ui.queue.shift(); render(); if (ui.modal.enter) ui.modal.enter(); } }
 // A window that is still arriving (`hold`, a moment on the page's clock) does not close on a tap: the tap brings the rest of
-// it in (`early`). `leave` lets a window drop what it still had planned.
-async function closeModal() {
+// it in (`early`). A key that leads somewhere else closes it all the same (`now`). `leave` lets a window drop what it still had
+// planned.
+async function closeModal(now) {
   const m = ui.modal; if (!m || m.out) return;
-  if (m.hold && performance.now() < m.hold) { if (m.early) m.early(); return; }
+  if (now !== true && m.hold && performance.now() < m.hold) { if (m.early) m.early(); return; }
   if (m.leave) m.leave();
   m.out = true; render(); await wait(220);
   if (ui.modal === m) ui.modal = null;
