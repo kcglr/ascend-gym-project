@@ -1023,12 +1023,15 @@ async function test(name, fn) {
     await page.evaluate(() => { window.rings = 0; new MutationObserver(r => r.forEach(x => x.addedNodes.forEach(n => { if (n.classList && n.classList.contains('mring')) window.rings++; }))).observe(document.getElementById('app'), { childList: true, subtree: true }); });
     await tapPlace(page, '.rmap .mn.open.k-cache'); await page.waitForSelector('.rmap .mn.chosen.k-cache');
     assert.match(await page.textContent('.mcall'), /Today’s place\s*Cache\s*AsksHalf the board/);
+    // The card under the map steps aside while a place's card is open, so the two never lie over each other.
+    assert.deepEqual(await page.evaluate(() => { const n = document.querySelector('.rnext'); return [n.classList.contains('away'), n.getAttribute('aria-hidden')]; }), [true, 'true']);
     assert.equal(await page.evaluate(() => window.rings), 1, 'a ring of light spreads once from the place picked');
     await t.gone('.rmap .mring');
     assert.match(await page.textContent('.rnext'), /Today · step 2 of 7\s*Cache/);
     assert.equal((await t.saved()).program.way[1], 'cache');
     // A tap on the map away from a place closes what was said about it.
     await page.locator('.rmap').click({ position: { x: 20, y: 900 } }); await t.gone('.mcall');
+    assert.equal(await page.locator('.rnext.away').count(), 0, 'and it comes back when the place card goes');
     await page.locator('.rnext [data-act="tab:home"]').click(); await page.waitForSelector('.tabview.t-home');
     assert.equal(await page.textContent('.tile.foe.place b'), 'Cache');
     assert.equal(await page.locator('.rline .sn.now.k-cache').count(), 1);
@@ -1068,7 +1071,8 @@ async function test(name, fn) {
     await t.act('road'); await page.waitForSelector('.tabview.t-road');
     assert.deepEqual(await page.locator('.rmap .mn.open').evaluateAll(n => n.map(x => x.getAttribute('aria-label'))), ['Shadow', 'Crossroads']);
     await tapPlace(page, '.rmap .mn.open.k-cross'); await page.waitForSelector('.rmap .mn.chosen.k-cross');
-    await t.act('tab:home'); await page.waitForSelector('.tile.foe.place.k-cross');
+    // The card under the map has stepped aside for the place's card, so Today is reached from the tab bar.
+    await page.locator('#nav [data-act="tab:home"]').click(); await page.waitForSelector('.tile.foe.place.k-cross');
     const S = E.load(await t.saved()), d = E.dareOf(S, 3), x = E.task(S, d.id);
     assert.ok(d.to > d.from, 'a rung higher');
     assert.equal(await page.locator(`.list .task[data-id="${d.id}"] .tp.dare`).count(), 1, 'the habit carries the dare');
@@ -1106,6 +1110,19 @@ async function test(name, fn) {
     assert.deepEqual([await page.locator('.rmap.plain button.mn').count(), await page.locator('.rmap .mn.done').count(), await page.locator('[data-act="sheet:roadKey"]').count(), await page.locator('.rcoach').count()], [6, 3, 0, 0]);
     assert.match(await page.textContent('.mboss'), /Chapter 1 ends\s*Goals step up/);
     assert.match(await page.textContent('.rnext'), /Today · step 4 of 7\s*Keep the day/);
+    assert.deepEqual(await t.wide(), []);
+    clean(t);
+  });
+
+  // The closed iPhone Duo has its camera island at the side (owner, 4 Dec 2026: "on the folded duo screen the insight and key get
+  // blocked by the camera"): the Road's header buttons, the card under the map and the first visit's note keep clear of it.
+  await test('on the closed iPhone Duo the Road keeps its buttons and cards clear of the camera at the side', async () => {
+    const seed = own(13, {}, null, i => i === 9 || i === 10);
+    const t = await start({ seed, width: DUO.closed[0], height: DUO.closed[1], insets: DUO.closed[2] }), { page } = t;
+    await t.act('tab:road'); await page.waitForSelector('.tabview.t-road .rcoach .tip');
+    const edge = DUO.closed[0] - DUO.closed[2].right;
+    const right = await page.evaluate(() => ['.rhead [data-act="sheet:roadKey"]', '.rhead [data-act="page:insight"]', '.rnext', '.rcoach .tip'].map(s => [s, Math.round(document.querySelector(s).getBoundingClientRect().right)]));
+    for (const [sel, r] of right) assert.ok(r <= edge, `${sel} ends at ${r}, clear of the island from ${edge}`);
     assert.deepEqual(await t.wide(), []);
     clean(t);
   });

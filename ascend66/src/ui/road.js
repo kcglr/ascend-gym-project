@@ -260,11 +260,15 @@ TABS.road = () => {
   const lines = order.map(st => m.links.filter(l => l.st === st).map(path).join('')).join('');
   const head = `<header class="rhead" data-key="rhead"><div><p class="eyebrow">Chapter ${w.chapter} of ${w.chapters}</p><h1>${m.char ? 'Toward ' + esc(w.boss.name) : 'The road'}</h1></div>
     <div class="rh-r"><p class="rstep"><b>${m.fell ? w.places : w.atBoss ? w.places - 1 : w.at - 1 + (E.keptRaw(S, t) === true ? 1 : 0)}</b><span>/${w.places}</span><small>steps</small></p>${m.char ? `<button class="rbtn" data-act="sheet:roadKey" aria-label="What is on the road">${ic('list')}<span>Key</span></button>` : ''}<button class="rbtn" data-act="page:insight" aria-label="Insight">${ic('chart')}<span>Insight</span>${sug ? '<i class="dot"></i>' : ''}</button></div></header>`;
+  const call = rmCall(m, t);
   const map = `<div class="rmap${m.char ? '' : ' plain'}${m.fell ? ' fell' : ''}" style="height:${RM_H()}px" data-key="rmap-${m.c}" data-act="spotOff">${rmTop(m)}
       <svg class="mlines" viewBox="0 0 ${RM.W} ${RM_H()}" width="${RM.W}" height="${RM_H()}" aria-hidden="true">${lines}</svg>
       ${rmBoss(m, t)}<i class="mn foot${m.stand < 0 ? ' here' : ''}" style="left:${m.foot.x}px;top:${m.foot.y}px">${ic('flag')}<small>${m.stand < 0 && !m.today ? 'You' : 'Chapter ' + w.chapter}</small></i>
-      ${m.nodes.flat().map(n => rmNode(n, m)).join('')}${rmCall(m, t)}</div>`;
-  return `<div class="road-tab" data-key="road">${panes(`${head}${map}${rmNext(m, t)}${rmWalk(m)}`, `<div class="wideonly rpanels">${roadPanels(t)}</div>`)}</div>`;
+      ${m.nodes.flat().map(n => rmNode(n, m)).join('')}${call}</div>`;
+  // While a place's card is open, the card under the map steps aside: the two would lie over each other, and after a pick
+  // they say the same thing (A-84).
+  const next = call ? rmNext(m, t).replace('<div class="rnext', '<div aria-hidden="true" class="rnext away') : rmNext(m, t);
+  return `<div class="road-tab" data-key="road">${panes(`${head}${map}${next}${rmWalk(m)}`, `<div class="wideonly rpanels">${roadPanels(t)}</div>`)}</div>`;
 };
 
 // A tap on a place: one that glows is picked at once (no confirm: it can be changed until its day's first task); any
@@ -272,10 +276,22 @@ TABS.road = () => {
 acts.spot = (el, i, lane) => {
   const m = roadModel(Math.min(today(), S.program.len)), n = (m.nodes[+i] || []).find(x => String(x.lane) === lane);
   if (!n) return;
-  if (n.st === 'open') { const ev = E.goTo(S, +lane, now()); if (ev.some(e => e.type === 'way')) { sfx.tap(); buzz('select'); ui.spot = { c: m.c, i: +i, lane }; commit(); roadGlint(); return; } }
+  if (n.st === 'open') { const ev = E.goTo(S, +lane, now()); if (ev.some(e => e.type === 'way')) { sfx.tap(); buzz('select'); ui.spot = { c: m.c, i: +i, lane }; commit(); roadGlint(); roadSpotFit(); return; } }
   const same = ui.spot && ui.spot.c === m.c && ui.spot.i === +i && ui.spot.lane === lane;
-  ui.spot = same ? null : { c: m.c, i: +i, lane }; sfx.tap(); render();
+  ui.spot = same ? null : { c: m.c, i: +i, lane }; sfx.tap(); render(); roadSpotFit();
 };
+// A place's card and its place glide into the clear part of the screen: under the header, above the tab bar (A-84).
+function roadSpotFit() {
+  const c = $('.rmap .mcall'), at = ui.spot && $(`.rmap .mn[data-act="spot:${ui.spot.i}:${ui.spot.lane}"]`), box = wide.matches ? $('.t-road .pa') : el.view;
+  if (!c || !at || !box) return;
+  // The card is still rising in (it grows from its arrow's end), so its size is taken from its layout, not from the screen.
+  const map = $('.rmap'), z = map.getBoundingClientRect().width / map.offsetWidth || 1, cr = c.getBoundingClientRect(), h = c.offsetHeight * z, dn = c.classList.contains('dn');
+  const ar = at.getBoundingClientRect(), ct = dn ? cr.top : cr.bottom - h, top = Math.min(ct, ar.top), bottom = Math.max(ct + h, ar.bottom);
+  const head = $('.t-road .rhead'), b = box.getBoundingClientRect(), pad = 12;
+  const from = (head ? head.getBoundingClientRect().bottom - 14 : b.top) + pad, to = (wide.matches || el.nav.hidden ? b.bottom : el.nav.getBoundingClientRect().top) - pad;
+  const d = top < from ? top - from : bottom > to ? Math.min(bottom - to, top - from) : 0;
+  if (Math.abs(d) > 2) box.scrollBy({ top: d, behavior: calm.matches ? 'auto' : 'smooth' });
+}
 // A pick: as its way draws in (.ml.lit), a ring of light spreads once from the place it reaches and the place glows (A-72's
 // touch on a ticked task, here on the map). The ring is drawn with transform and opacity only (UI-47); a redraw that comes
 // before it ends simply drops it.
