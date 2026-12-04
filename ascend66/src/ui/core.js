@@ -683,7 +683,8 @@ document.addEventListener('keydown', e => {
 // Touch events, because the web view's own panning cancels pointer events. Only a drag that has begun stops the page from
 // scrolling. Both move through the `translate` property, set from a value on the layer that holds them (the page's own
 // markup is redrawn, the layer's is not), so their keyframes, which own `transform`, carry on from wherever the finger let go.
-const velocity = pts => { const t = performance.now(), a = pts.find(p => t - p[0] <= 80) || pts[0], b = pts[pts.length - 1]; return a && b && b[0] > a[0] ? (b[1] - a[1]) / (b[0] - a[0]) : 0; };
+// A finger that has stopped sends nothing more: held still for 50 ms, it lets go with no speed.
+const velocity = pts => { const t = performance.now(), a = pts.find(p => t - p[0] <= 80) || pts[0], b = pts[pts.length - 1]; return a && b && b[0] > a[0] && t - b[0] <= 50 ? (b[1] - a[1]) / (b[0] - a[0]) : 0; };
 (() => {
   let d = null;
   const set = (y, k) => { el.layer.style.setProperty('--sy', y + 'px'); el.layer.style.setProperty('--so', String(k)); };

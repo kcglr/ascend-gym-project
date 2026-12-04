@@ -131,7 +131,7 @@ const WHEELS = {
   focus: { n: () => D.FOCUS.length, sel: () => Math.max(0, D.FOCUS.findIndex(o => o.min === (ui.fmin || 25))), name: i => D.FOCUS[i].min + ' min',
     slot: i => ({ disc: `<b>${D.FOCUS[i].min}</b>`, label: D.FOCUS[i].name }), pick: i => { ui.fmin = D.FOCUS[i].min; render(); }, go: () => acts.foStart() },
   lock: { n: () => LOCKS.length, sel: () => Math.max(0, LOCKS.indexOf(ui.lmin || 30)), name: i => LOCKS[i] + ' min',
-    slot: i => ({ disc: `<b>${LOCKS[i]}</b>`, label: 'min' }), pick: i => { ui.lmin = LOCKS[i]; render(); }, go: () => acts.lkStart() },
+    slot: i => ({ disc: `<b>${LOCKS[i]}</b>`, label: '' }), pick: i => { ui.lmin = LOCKS[i]; render(); }, go: () => acts.lkStart() },
   calm: { n: () => D.CALM.length, sel: () => Math.max(0, D.CALM.findIndex(s => s.id === (ui.csel || 'box'))), name: i => D.CALM[i].name,
     slot: i => ({ disc: `<b>${D.CALM[i].min}</b>`, label: D.CALM[i].name }), pick: i => { ui.csel = D.CALM[i].id; render(); }, go: () => acts.caStart(null, ui.csel || 'box') },
 };
@@ -139,10 +139,10 @@ const LOCKS = [15, 30, 45, 60];
 // The workout's plans, then an empty session; the books, the next one to read first chosen.
 const liftPlans = () => D.LIFTS.concat([{ id: 'free', name: 'Empty session', moves: [] }]);
 WHEELS.lift = { n: () => liftPlans().length, sel: () => Math.max(0, liftPlans().findIndex(l => l.id === (ui.lsel || liftLast()))), name: i => liftPlans()[i].name,
-  slot: i => { const l = liftPlans()[i]; return { disc: l.id === 'free' ? ic('plus') : `<b>${l.moves.length}</b>`, label: l.id === 'free' ? 'Empty' : l.name }; },
+  slot: i => { const l = liftPlans()[i]; return { disc: l.id === 'free' ? ic('plus') : `<b>${l.moves.reduce((n, m) => n + m[1], 0)}</b>`, label: l.id === 'free' ? 'Empty' : l.name }; },
   pick: i => { ui.lsel = liftPlans()[i].id; render(); }, go: () => acts.liStart(null, liftPlans()[WHEELS.lift.sel()].id) };
 WHEELS.books = { n: () => D.BOOKS.length, sel: () => Math.max(0, D.BOOKS.findIndex(b => b.id === (ui.bsel || (bkNext() || D.BOOKS[0]).id))), name: i => D.BOOKS[i].title,
-  slot: i => ({ cls: S.tools.books[D.BOOKS[i].id] ? 'done' : '', disc: S.tools.books[D.BOOKS[i].id] ? ic('check') : ic('book'), label: L10N.s(D.BOOKS[i].who).split(/[\s・·]/).pop(), off: true }),
+  slot: i => ({ cls: S.tools.books[D.BOOKS[i].id] ? 'done' : '', disc: S.tools.books[D.BOOKS[i].id] ? ic('check') : `<b>${esc([...L10N.s(D.BOOKS[i].title)][0])}</b>`, label: L10N.s(D.BOOKS[i].who).split(/[\s・·]/).pop(), off: true }),
   pick: i => { ui.bsel = D.BOOKS[i].id; render(); }, go: () => openPage('book', { a: D.BOOKS[WHEELS.books.sel()].id }) };
 // A dial, drawn at its rest with what a finger has turned it so far.
 function dialHtml(id, label) {
@@ -158,14 +158,14 @@ function wtitle(x) {
   const lv = liveOf(x.id), sk = E.skill(S, x.id), nx = toolNext(), feeds = !lv && toolTask(x.id);
   const eye = lv ? (lv.still ? 'Waiting for you' : 'Running now') : nx && nx.x === x ? 'Up next' : feeds ? 'Counts toward today' : '';
   return `<div class="wtitle${lv ? (lv.still ? ' held' : ' live') : ''}" data-key="wt-${x.id}">
-    <p class="weye"><b>Lv ${sk.n}</b>${sktrack(sk.p)}${eye ? `<span>${eye}</span>` : ''}</p>
+    <p class="weye"><b>Lv ${sk.n}</b>${sk.n > 1 || sk.into > 0 ? sktrack(sk.p) : ''}${eye ? `<span>${eye}</span>` : ''}</p>
     <h2 class="wname" aria-label="${esc(x.name)}">${lettered(x.name)}</h2>
     ${lv ? `<p class="wline"><b class="wtime" id="lv-${x.id}">${lv.text}</b></p>` : `<p class="wline">${toolLine(x)}</p>`}
   </div>`;
 }
 // The list of all seven: in a sheet on a phone (the key at the top right), beside the dial on the open Duo.
 const wrow = (x, i, sel) => { const sk = E.skill(S, x.id), lv = liveOf(x.id);
-  return `<button class="wrow${i === sel ? ' on' : ''}${lv ? ' live' : ''}" data-act="wpick:${x.id}" data-key="wr-${x.id}"><i class="wri">${ic(x.icon)}</i><span><b>${x.name}</b><small>${lv ? (lv.still ? 'Waiting for you' : 'Running now') : toolLine(x)}</small></span><em><b>Lv ${sk.n}</b>${sktrack(sk.p)}</em></button>`; };
+  return `<button class="wrow${i === sel ? ' on' : ''}${lv ? ' live' : ''}" data-act="wpick:${x.id}" data-key="wr-${x.id}"><i class="wri">${ic(x.icon)}</i><span><b>${x.name}</b><small>${lv ? (lv.still ? 'Waiting for you' : 'Running now') : toolLine(x)}</small></span><em><b>Lv ${sk.n}</b>${sk.n > 1 || sk.into > 0 ? sktrack(sk.p) : ''}</em></button>`; };
 const wlist = sel => TOOLS.map((x, i) => wrow(x, i, sel)).join('');
 SHEETS.tlist = () => `<div class="sh-body"><h2 class="sh-h">All tools</h2><p class="sub">Each one levels up as you use it.</p><div class="wlist">${wlist(wselOf())}</div></div>`;
 TABS.tools = () => {
@@ -235,6 +235,14 @@ function wspin(to, v) {
   };
   wheel.raf = requestAnimationFrame(step);
 }
+// A dial still turning lands at once on the notch it is going to (a tap elsewhere, the key, Enter): what starts is what it shows.
+function wsettle() {
+  if (wheel.to == null) return;
+  const w = WHEELS[wheel.id], n = Math.round(-wheel.to / WSTEP);
+  cancelAnimationFrame(wheel.raf); wheel.tot += wheel.to; wheel.to = null; wheel.v = 0; wheel.d = 0;
+  if (w && n) { const N = w.n(), i = w.sel() + n; w.pick(w.loop ? ((i % N) + N) % N : clamp(i, 0, N - 1), n > 0 ? 1 : -1); }
+  wset(0); selTick('end');
+}
 // Turn a dial by n notches (a tap on a side disc, the arrow keys, the list).
 function wturn(id, n) {
   if (!n) return;
@@ -261,15 +269,28 @@ acts.whTap = (t, id, i) => {
 // Pointer events: the dial and the painting take no panning (touch-action: none), so the web view never cancels them.
 (() => {
   const at = e => [e.clientX, e.clientY];
+  let pend = null;
+  const lift = e => {
+    const p = pend; pend = null; if (!p || Math.hypot(e.clientX - p.x, e.clientY - p.y) > 10) return;
+    let got = false; const on = () => { got = true; };
+    document.addEventListener('click', on, { capture: true, once: true });
+    setTimeout(() => { document.removeEventListener('click', on, true); if (!got && p.t.isConnected) p.t.click(); }, 90);
+  };
   const down = e => {
     if (!e.isPrimary || (e.pointerType === 'mouse' && e.button !== 0)) return;
     let w = e.target.closest('.wheel');
+    // A tap on a key while a dial turns: the dial lands first. The web view may drop the click of a touch that stopped a
+    // motion, so if none comes the key is pressed here.
+    if (!w && wheel.to != null && !(ui.tab === 'tools' && e.target.closest('.wscene, .wtitle'))) { wsettle(); const t = e.target.closest('[data-act]'); if (t) pend = { t, x: e.clientX, y: e.clientY }; }
     if (!w && ui.tab === 'tools' && !ui.pages.some(p => !p.out) && !ui.sheet && e.target.closest('.wscene, .wtitle')) w = $('.wheel[data-wh="tools"]');
     if (!w || !w.dataset.wh) return;
     const [x, y] = at(e), id = w.dataset.wh;
+    // A page's dial is not taken by a swipe from the left edge, which goes back.
+    if (!wide.matches && w.closest('.page') && x <= 20 + (parseFloat(getComputedStyle(root).getPropertyValue('--sal')) || 0)) return;
+    const caught = wheel.id === id && (wheel.to != null || Math.abs(wheel.d) > .5);   // a finger stops a turning dial
     cancelAnimationFrame(wheel.raf); wheel.to = null;
     if (wheel.id !== id) { wheel.id = id; wheel.d = 0; }
-    wheel.drag = { x, y, t0: wheel.tot + wheel.d, on: false, dial: e.target.closest('.wheel') === w, pts: [[performance.now(), x]] };
+    wheel.drag = { x, y, t0: wheel.tot + wheel.d, on: false, dial: e.target.closest('.wheel') === w, caught, pts: [[performance.now(), x]] };
   };
   const move = e => {
     const g = wheel.drag; if (!g) return;
@@ -285,7 +306,8 @@ acts.whTap = (t, id, i) => {
   };
   const up = () => {
     const g = wheel.drag; wheel.drag = null; if (!g) return;
-    const w = WHEELS[wheel.id]; if (!w || !g.on) return;          // a tap is the disc's own (acts.whTap)
+    const w = WHEELS[wheel.id]; if (!w) return;
+    if (!g.on) { if (g.caught) { wheel.dragged = performance.now(); wspin(0, 0); } return; }   // a caught dial settles where it stopped; else a tap is the disc's own (acts.whTap)
     wheel.dragged = performance.now();
     const v = velocity(g.pts) * 1000 * WGAIN;      // degrees a second
     let to = Math.round((wheel.d + clamp(v * .3, -3 * WSTEP, 3 * WSTEP)) / WSTEP) * WSTEP;
@@ -294,14 +316,14 @@ acts.whTap = (t, id, i) => {
   };
   document.addEventListener('pointerdown', down);
   document.addEventListener('pointermove', e => { if (wheel.drag && e.isPrimary) move(e); });
-  document.addEventListener('pointerup', e => { if (e.isPrimary) up(); });
+  document.addEventListener('pointerup', e => { if (e.isPrimary) { lift(e); up(); } });
   document.addEventListener('pointercancel', e => { if (e.isPrimary) up(); });
   document.addEventListener('keydown', e => {
     const w = e.target.closest && e.target.closest('.wheel'); if (!w) return;
     const id = w.dataset.wh;
     if (e.key === 'ArrowRight' || e.key === 'ArrowUp') { e.preventDefault(); wturn(id, 1); }
     else if (e.key === 'ArrowLeft' || e.key === 'ArrowDown') { e.preventDefault(); wturn(id, -1); }
-    else if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); WHEELS[id].go(); }
+    else if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); wsettle(); WHEELS[id].go(); }
   });
 })();
 
@@ -309,17 +331,28 @@ acts.whTap = (t, id, i) => {
 // The dial sinks, the painting stays and the tool's page comes up over it, the name flying from the tab into the page's
 // title. On the open Duo the page opens beside the dial, which stays.
 acts.wgo = () => {
+  wsettle();
   const x = TOOLS[wselOf()]; if (!x) return;
   buzz('tick');
   if (wide.matches || calm.matches) { if (wide.matches) ui.pages = []; acts.tool(null, x.id); return; }
-  const name = $('.wtitle .wname'), from = name && name.getBoundingClientRect();
+  const name = $('.wtitle .wname'), from = name && name.getBoundingClientRect(), fs = name && parseFloat(getComputedStyle(name).fontSize), col = name && getComputedStyle(name).color;
   root.classList.add('wleaving');
   acts.tool(null, x.id);
+  setTimeout(() => root.classList.remove('wleaving'), 560);     // under the page the tab is whole again, for a swipe back
   const pg = $('#pages > .page:last-child'), to = pg && pg.querySelector('.phead h1');
-  if (from && to) {
-    const r = to.getBoundingClientRect(), s = parseFloat(getComputedStyle(name).fontSize) / Math.max(1, parseFloat(getComputedStyle(to).fontSize));
-    to.animate([{ transform: `translate(${from.left - r.left}px, ${from.top - r.top}px) scale(${s})`, transformOrigin: '0 0' }, { transform: 'none', transformOrigin: '0 0' }], { duration: 460, easing: 'cubic-bezier(.2,.9,.3,1)' });
-  }
+  if (!from || !to) return;
+  // The name's own letters fly, a copy laid over everything, to where the title's words are; the title shows as it lands.
+  const rg = document.createRange(); rg.selectNodeContents(to);
+  const r = rg.getBoundingClientRect(), s = parseFloat(getComputedStyle(to).fontSize) / Math.max(1, fs);
+  const fly = name.cloneNode(true);
+  fly.classList.add('wfly'); fly.removeAttribute('aria-label'); fly.setAttribute('aria-hidden', 'true');
+  Object.assign(fly.style, { left: from.left + 'px', top: from.top + 'px', width: from.width + 'px', color: col });
+  document.body.appendChild(fly);
+  name.style.visibility = 'hidden';                             // one name on the screen; the next draw shows it again
+  const dx = r.left + r.width / 2 - (from.left + from.width * s / 2), dy = r.top + r.height / 2 - (from.top + from.height * s / 2);
+  fly.animate([{ transform: 'none', opacity: 1 }, { opacity: 1, offset: .74 }, { transform: `translate(${dx}px, ${dy}px) scale(${s})`, opacity: 0 }], { duration: 460, easing: 'cubic-bezier(.2,.9,.3,1)', fill: 'forwards' })
+    .finished.then(() => fly.remove(), () => fly.remove());
+  to.animate([{ opacity: 0 }, { opacity: 0, offset: .66 }, { opacity: 1 }], { duration: 460 });
 };
 // A tool's skill went up (E.skill): a small notice once the windows of the moment have gone, with the felt land.
 function skillUps(ev) {

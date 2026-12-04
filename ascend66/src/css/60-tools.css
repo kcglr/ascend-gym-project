@@ -36,7 +36,7 @@
 .key.wgo .ic { width: 24px; height: 24px; }
 /* the dial: a disc much wider than the screen, of which only the top shows above the tab bar */
 .wheel { position: absolute; left: 50%; top: calc(100% - var(--nt) - var(--cap)); width: 640px; height: 640px; margin-left: -320px; border-radius: 50%; outline: none; }
-.wh-face { position: absolute; inset: 0; border-radius: 50%; background: radial-gradient(circle, rgba(var(--org), .1) 0 24%, transparent 46%), radial-gradient(circle, #2a2033 0 58%, #33283f 58.2% 70%, #241b2c 70.2%); box-shadow: 0 -10px 40px rgba(0, 0, 0, .6), inset 0 2px 0 rgba(255, 255, 255, .08); }
+.wh-face { position: absolute; inset: 0; border-radius: 50%; background: radial-gradient(circle, rgba(var(--org), .1) 0 24%, transparent 46%), radial-gradient(circle, var(--p1) 0 58%, var(--p2) 58.2% 70%, color-mix(in srgb, var(--p1), #000 12%) 70.2%); box-shadow: 0 -10px 40px rgba(0, 0, 0, .6), inset 0 2px 0 rgba(255, 255, 255, .08); }
 .wh-ticks { position: absolute; inset: 0; border-radius: 50%; transform: rotate(var(--wt, 0deg)); will-change: transform; background: repeating-conic-gradient(rgba(var(--inkr), .34) 0 .35deg, transparent .35deg 4deg); -webkit-mask: radial-gradient(circle, transparent 300px, #000 301px, #000 312px, transparent 313px); mask: radial-gradient(circle, transparent 300px, #000 301px, #000 312px, transparent 313px); }
 .wh-rim { position: absolute; inset: 0; border-radius: 50%; box-shadow: inset 0 0 0 1px rgba(var(--org), .35), 0 -2px 30px rgba(var(--org), .18); }
 .wh-rim::before { content: ""; position: absolute; inset: -1px; border-radius: 50%; background: conic-gradient(from -40deg, transparent, var(--sh1) 30deg, var(--sh2) 40deg, var(--sh3) 50deg, transparent 80deg); -webkit-mask: radial-gradient(circle, transparent 316px, #000 318px); mask: radial-gradient(circle, transparent 316px, #000 318px); filter: drop-shadow(0 0 6px rgba(var(--org), .9)); }
@@ -48,14 +48,16 @@
   transform: rotate(var(--a)) translateY(-252px) rotate(calc(0deg - var(--a))); transition: opacity .25s; -webkit-tap-highlight-color: transparent; }
 .wslot.far { opacity: .38; }
 .wslot.gone { opacity: 0; pointer-events: none; }
-.wdisc { position: relative; display: grid; place-items: center; width: 54px; height: 54px; border-radius: 50%; background: linear-gradient(160deg, #43344f, #2a2033); border: 1px solid var(--line2); box-shadow: 0 6px 14px rgba(0, 0, 0, .45); }
+.wdisc { position: relative; display: grid; place-items: center; width: 54px; height: 54px; border-radius: 50%; background: linear-gradient(160deg, var(--p3), var(--p1)); border: 1px solid var(--line2); box-shadow: 0 6px 14px rgba(0, 0, 0, .45); }
 .wdisc .ic { width: 23px; height: 23px; }
 /* the skill: a quiet track round the disc, filling toward the next level */
 .wdisc::before { content: ""; position: absolute; inset: -6px; border-radius: 50%; background: conic-gradient(var(--or) calc(var(--p) * 360deg), rgba(var(--inkr), .13) 0); -webkit-mask: radial-gradient(circle, transparent 31px, #000 32px); mask: radial-gradient(circle, transparent 31px, #000 32px); }
 .wslot small { position: absolute; left: 50%; top: 66px; transform: translateX(-50%); font: 700 10.5px/1 var(--body); letter-spacing: .12em; text-transform: uppercase; color: var(--dim); white-space: nowrap; }
 .wslot.on { color: var(--ink); }
-.wslot.on .wdisc { transform: scale(1.16); background: linear-gradient(160deg, #5b4569, #34283f); border-color: var(--or2); box-shadow: 0 0 0 4px rgba(var(--org), .14), 0 0 24px rgba(var(--org), .55); }
+.wslot.on .wdisc { transform: scale(1.16); background: linear-gradient(160deg, color-mix(in srgb, var(--p3), var(--ink) 12%), var(--p2)); border-color: var(--or2); box-shadow: 0 0 0 1px var(--or2), 0 10px 22px rgba(0, 0, 0, .5); }
+.wslot.on .wdisc::before { background: conic-gradient(var(--or2) calc(var(--p) * 360deg), rgba(var(--inkr), .2) 0); }   /* the lit disc's glow is its level; the key is the one that shines */
 .wslot.on small { opacity: 0; }
+.st-dial .wslot.on small { opacity: 1; color: var(--ink); }     /* a dial that sets a tool names what it points at */
 .wslot.run .wdisc::after, .wslot.held .wdisc::after { content: ""; position: absolute; inset: -11px; border-radius: 50%; border: 2px solid rgba(var(--org), .9); animation: wpulse 1.8s ease-out infinite; }
 .wslot.held .wdisc::after { animation: none; border-style: dashed; opacity: .7; }
 @keyframes wpulse { from { transform: scale(.86); opacity: 1; } to { transform: scale(1.22); opacity: 0; } }
@@ -63,11 +65,14 @@
 .tabview.t-tools .wheel { animation: wrisewh .62s var(--sp-sheet) both; }
 .tabview.t-tools .wnotch, .tabview.t-tools .key.wgo { animation: fade .3s .32s both; }
 @keyframes wrisewh { from { transform: translateY(150px) rotate(-26deg); } }
-.wleaving .wheel { animation: wsink .3s var(--exit) both; }
-.wleaving .wnotch, .wleaving .key.wgo, .wleaving .wtitle { animation: wfade .2s var(--exit) both; }
+.wleaving .wstage .wheel { animation: wsink .3s var(--exit) both; }
+.wleaving .wstage .wnotch, .wleaving .wstage .key.wgo, .wleaving .wstage .wtitle { animation: wfade .2s var(--exit) both; }
 @keyframes wsink { to { transform: translateY(150px) rotate(18deg); } }
 @keyframes wfade { to { opacity: 0; } }
 .wleaving #pages > .page:last-child { animation: wpage .46s var(--sp-page) both; }
+.wfly { position: fixed; z-index: 9999; margin: 0; color: var(--ink); transform-origin: 0 0; pointer-events: none; }
+.wfly .wword > span { animation: none; }
+.wslot.on:active .wdisc { transform: scale(1.08); }
 @keyframes wpage { from { opacity: 0; transform: translateY(26px) scale(.985); } }
 /* the list of all seven (a sheet on a phone, the right half on the open Duo) */
 .wlist { display: grid; gap: 8px; }
@@ -349,7 +354,7 @@
 }
 
 /* ---------- a tool that is set before it starts: the round key beside what it will do, the Tools dial at the thumb ---------- */
-.stage.set .st-inst { max-height: 300px; }
+.stage.set .st-inst { max-height: none; }
 .st-go { flex: none; align-self: stretch; display: flex; align-items: center; gap: 14px; margin-top: auto; padding-top: 14px; text-align: left; }
 .st-said { flex: 1; min-width: 0; display: grid; gap: 8px; }
 .st-go .st-status { margin: 0; min-height: 0; max-width: none; }
@@ -361,6 +366,6 @@
 .st-dial .wnotch { top: 10px; }
 .wdisc b { font: 900 21px/1 var(--disp); font-variant-numeric: tabular-nums; }
 .wdisc.bare::before { content: none; }
-.moon .wslot.on .wdisc { border-color: var(--moon2); box-shadow: 0 0 0 4px rgba(var(--moonr), .16), 0 0 24px rgba(var(--moonr), .5); }
+.moon .wslot.on .wdisc { border-color: var(--moon2); box-shadow: 0 0 0 1px var(--moon2), 0 10px 22px rgba(0, 0, 0, .5); }
 .wslot.done .wdisc { color: var(--or2); }
 .bkdial .dread b { font-size: 34cqmin; }
