@@ -231,23 +231,27 @@ function rmTop(m) {
   return `<i class="msky${pic && w.atBoss && !m.fell ? ' here' : ''}"${tone}>${sky}<i class="mmist" aria-hidden="true"></i><i class="mshade"></i></i><i class="mstars"></i><div class="mveil">${gate}</div>`;
 }
 
-// What to do now, under the map: pick today's place, what today's place asks, tomorrow's pick, or the boss.
+// What to do now, under the map: pick today's place, what today's place asks, or the boss. Once today is kept the card
+// goes: a bar that only speaks of tomorrow is one thing too many (A-96, 4 Dec 2026: "The tomorrow noti bar should go").
+// The glowing places on the map still ask for tomorrow's pick, and the place's own card tells what it asks.
 function rmNext(m, t) {
   const w = m.w, kept = E.keptRaw(S, t) === true, P = S.program, step = `step ${m.fell ? w.places : w.at} of ${w.places}`;
   const go = `<button class="key or" data-act="tab:home">Today${ic('right')}</button>`;
   if (w.over) return `<div class="rnext" data-key="rnext-over">${ic('flag', 'rn-i')}<span><small>The road</small><b>Ten chapters walked</b><em>The road is walked. Your keepsake is made, and tomorrow you hold or you climb.</em></span></div>`;
   if (m.fell) return `<div class="rnext won" data-key="rnext-fell"><i class="rn-i">${ic(m.char ? 'crown' : 'flag')}</i><span><small>Today · ${step}</small><b>${m.char ? esc(w.boss.name) + ' has fallen' : 'Chapter ' + w.chapter + ' is walked'}</b><em>${w.chapter === w.chapters ? 'The road is walked. Your keepsake is made, and tomorrow you hold or you climb.' : `Chapter ${w.chapter + 1} begins tomorrow, and your goals step up.`}</em></span></div>`;
+  if (m.open && !m.today) return '';
   if (m.open && !m.open.chosen) {
     const first = PLACE(m.open.nodes[0].kind).name;
-    return `<div class="rnext ask" data-key="rnext-ask"><i class="rn-i">${ic('route')}</i><span><small>${m.today ? 'Today · ' + step : 'Today is kept'}</small><b>${m.today ? 'Choose today’s place' : 'Choose tomorrow’s place'}</b><em>Tap a glowing place.${m.open.nodes[0].kind === 'mist' ? '' : ` Choose none and you go to the ${first}.`}</em></span></div>`;
+    return `<div class="rnext ask" data-key="rnext-ask"><i class="rn-i">${ic('route')}</i><span><small>Today · ${step}</small><b>Choose today’s place</b><em>Tap a glowing place.${m.open.nodes[0].kind === 'mist' ? '' : ` Choose none and you go to the ${first}.`}</em></span></div>`;
   }
   if (m.open) {
     const k = m.open.chosen, p = PLACE(k);
-    return `<div class="rnext on k-${k}" data-key="rnext-on">${plIco(k)}<span><small>${m.today ? 'Today · ' + step : 'Tomorrow'}</small><b>${p.name}</b><em>${k === 'mist' ? 'Your first task there shows what it is.' : p.asks}</em></span>${m.today ? go : ''}</div>`;
+    return `<div class="rnext on k-${k}" data-key="rnext-on">${plIco(k)}<span><small>Today · ${step}</small><b>${p.name}</b><em>${k === 'mist' ? 'Your first task there shows what it is.' : p.asks}</em></span>${go}</div>`;
   }
   if (w.atBoss && m.char) return `<div class="rnext boss" data-key="rnext-boss"><i class="rn-i">${ic('crown')}</i><span><small>Today · the boss${w.tries ? ' · try ' + (w.tries + 1) : ''}</small><b>${esc(w.boss.name)}</b><em>${kept ? 'Today is kept, so today is a try.' : 'Keep the day, and the day is a try.'}</em></span>${go}</div>`;
+  if (kept) return '';
   const k = m.char ? (E.hidden(S, t) ? 'mist' : E.spot(S, t)) : null, p = k && k !== 'boss' ? PLACE(k) : null, done = E.doneCount(S, t);
-  return `<div class="rnext on${p ? ' k-' + k : ''}" data-key="rnext-now">${p ? plIco(k) : `<i class="rn-i">${ic('flag')}</i>`}<span><small>Today · ${step}</small><b>${p ? p.name : kept ? 'The step is yours' : 'Keep the day'}</b><em>${kept ? 'Today is kept. The next place opens tomorrow.' : `Two tasks keep the day: ${Math.min(done, 2)} of 2 done.`}</em></span>${kept ? '' : go}</div>`;
+  return `<div class="rnext on${p ? ' k-' + k : ''}" data-key="rnext-now">${p ? plIco(k) : `<i class="rn-i">${ic('flag')}</i>`}<span><small>Today · ${step}</small><b>${p ? p.name : 'Keep the day'}</b><em>Two tasks keep the day: ${Math.min(done, 2)} of 2 done.</em></span>${go}</div>`;
 }
 
 // The first visit: three notes, one after another, on the boss, on the player and on the places that glow.

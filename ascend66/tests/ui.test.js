@@ -1093,10 +1093,10 @@ async function test(name, fn) {
     // The day is kept: tomorrow's pick is open on the map, and it can still change.
     assert.equal(await page.textContent('.tile.rd .rd-top em.ask'), 'Pick tomorrow’s');
     await t.act('road'); await page.waitForSelector('.tabview.t-road');
-    assert.match(await page.textContent('.rnext'), /Today is kept\s*Choose tomorrow’s place/);
+    assert.equal(await page.locator('.rnext').count(), 0, 'once today is kept the bar under the map is gone (A-96): the glowing places ask');
     assert.deepEqual(await page.locator('.rmap .mn.open').evaluateAll(n => n.map(x => x.getAttribute('aria-label'))), ['Shadow', 'Crossroads']);
     await tapPlace(page, '.rmap .mn.open.k-cross'); await page.waitForSelector('.rmap .mn.chosen.k-cross');
-    assert.match(await page.textContent('.rnext'), /Tomorrow\s*Crossroads/);
+    assert.equal(await page.locator('.rnext').count(), 0, 'and no bar comes back to say tomorrow’s place');
     assert.match(await page.textContent('.mcall'), /Tomorrow’s place[\s\S]*until tomorrow’s first task/);
     assert.equal(await page.locator('.mcall [data-act="tab:home"]').count(), 0, 'tomorrow’s place has nothing to do today');
     // A place that does not glow only says what it is.
