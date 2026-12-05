@@ -2329,6 +2329,8 @@
 "<1>{a}</1> is your strongest day": "<1>{a}</1> est ton jour le plus fort",
 "<1>{a}</1> gets away": "<1>{a}</1> t’échappe",
 "<1>{a}</1>, your surest": "<1>{a}</1>, ton habitude la plus fiable",
+"<1>{a}</1> is your surest habit": "<1>{a}</1> est ton habitude la plus fiable",
+"Done {0}% of the time.": "Faite {0} % du temps.",
 "Before": "Avant",
 "Now": "Maintenant",
 "All of Insight": "Tout le bilan",

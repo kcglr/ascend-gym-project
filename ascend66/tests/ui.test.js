@@ -977,7 +977,7 @@ async function test(name, fn) {
     assert.equal(await page.textContent('.tile.rd .rd-top em.ask'), 'Pick today’s place');
     await page.locator('.tile.rd .rline').click(); await page.waitForSelector('.tabview.t-road');
     assert.equal(await page.getAttribute('[data-key="nv-road"]', 'aria-selected'), 'true');
-    assert.match(await page.textContent('.rhead'), /Boss 2 of 10\s*4\s*\/7\s*steps\s*Key\s*The Hollow Crowd\s*\d+% of 70% done/);
+    assert.match(await page.textContent('.rhead'), /Boss 2 of 10\s*The Hollow Crowd\s*\d+% of 70% done\s*4\s*\/7\s*steps\s*Key/);
     // The map: four places walked, the player on the fourth, and the two places today can be glowing above.
     assert.deepEqual([await page.locator('.rmap .mn.done').count(), await page.locator('.rmap .mn.now').count(), await page.locator('.rmap .mn.now .you').count()], [3, 1, 1]);
     const glow = await page.locator('.rmap .mn.open').evaluateAll(n => n.map(x => x.getAttribute('aria-label')));
@@ -1023,8 +1023,9 @@ async function test(name, fn) {
     assert.equal(await page.textContent('.tile.rd .rd-top b'), 'Try 3 against The Comfort King');
     assert.equal(await page.locator('.tile.rd.atboss').count(), 1);
     await page.locator('.tile.rd').click(); await page.waitForSelector('.tabview.t-road');
-    assert.match(await page.textContent('.rnext'), /Today · the boss · try 3\s*The Comfort King/);
-    assert.match(await page.textContent('.rhead .rtitle'), /The Comfort King[\s\S]*try 3/);
+    assert.match(await page.textContent('.rnext'), /Today · try 3\s*The boss\s*Keep the day/, 'the quest line does not say the name the header says (DES-1)');
+    assert.equal((await page.textContent('.rhead .rtitle')).trim(), 'The Comfort King', 'the heading is the name alone');
+    assert.doesNotMatch(await page.textContent('.rhead'), /try/, 'the try is said once, by the quest line');
     assert.equal((await page.textContent('.rmap .mn.foot.bend.here')).trim(), 'You', 'the player stands on the finish at the boss’s feet');
     await page.locator('.rhead .rtitle').click(); await page.waitForSelector('.page.p-road');
     assert.match(await page.textContent('.page [data-key="rd-here"]'), /The boss’s place/);
@@ -1065,7 +1066,7 @@ async function test(name, fn) {
     const from = await page.evaluate(() => document.querySelector('.rmap.fell .msky .pic').getAnimations().map(a => { const k = a.effect.getKeyframes()[0]; return k.offset + ':' + k.opacity; }).join());
     assert.equal(from, '0:1', 'the painting dims from full: ' + from);
     assert.equal(await page.locator('.rmap .vgate').count(), 0, 'and no gate box stands over it');
-    assert.match(await page.textContent('.rnext'), /The Comfort King has fallen[\s\S]*Chapter 2 begins tomorrow/);
+    assert.match(await page.textContent('.rnext'), /Boss defeated[\s\S]*Chapter 2 begins tomorrow/);
     const plate = await page.evaluate(() => { const r = document.querySelector('.rmap .mn.foot.bend.won').getBoundingClientRect(), n = document.querySelector('.rnext').getBoundingClientRect(); return { top: r.top, bottom: r.bottom, next: n.top }; });
     assert.ok(plate.top > 0 && plate.bottom < plate.next, 'the Road opens on the fallen boss’s finish, clear of the card under the map: ' + JSON.stringify(plate));
     await page.waitForFunction(() => !document.querySelector('.rmap.fell .msky .pic').getAnimations().length);
@@ -1079,8 +1080,10 @@ async function test(name, fn) {
   // colour rise and mist drifts at its foot. Under Reduce Motion it holds still and keeps its light. At the top of the map
   // the card under it steps aside rather than lie over the finish at the boss's feet (DES-83).
   await test('the boss’s painting on the Road lives in its own colour and holds still under Reduce Motion, and the card under the map never lies over the end of the road', async () => {
+    // On the closed iPhone Duo, the shortest screen, where the finish at the top of the map comes down to the card's place
+    // (on a taller phone the painting now starts under the header, DES-97, and the finish stays above the card).
     const seed = own(1); seed.seen.walk = 1;
-    const t = await start({ seed }), { page } = t;
+    const t = await start({ seed, width: DUO.closed[0], height: DUO.closed[1], insets: DUO.closed[2] }), { page } = t;
     await t.act('tab:road'); await page.waitForSelector('.tabview.t-road .rmap .mart');
     const sky = () => page.evaluate(() => ({ moves: document.getAnimations().filter(a => a.effect.target.closest && a.effect.target.closest('.msky')).map(a => a.animationName).sort(), tone: getComputedStyle(document.querySelector('.rmap .msky')).getPropertyValue('--bc').trim(), embers: getComputedStyle(document.querySelector('.rmap .msky .embers')).display, light: getComputedStyle(document.querySelector('.rmap .msky .mlight')).opacity }));
     const live = await sky();
@@ -1345,7 +1348,7 @@ async function test(name, fn) {
       const pic = e => e && getComputedStyle(e).backgroundImage.replace(/^.*\/(pl-[a-z]+)\.webp.*$/, '$1');
       return { here: !!(c && c.classList.contains('here')), you: c && c.textContent.trim(), plate: document.querySelectorAll('.rmap .mboss').length, end: pic(c), start: pic(st), drawn: document.querySelectorAll('.rmap .mn.foot svg').length, on: !!r && r.top >= 0 && r.bottom <= innerHeight && r.right <= innerWidth }; });
     assert.deepEqual(v, { here: true, you: 'You', plate: 0, end: 'pl-finish', start: 'pl-start', drawn: 0, on: true }, JSON.stringify(v));
-    assert.match(await page.textContent('.rnext'), /Today · the boss · try 3/);
+    assert.match(await page.textContent('.rnext'), /Today · try 3\s*The boss/);
     assert.equal(await page.locator('.rnext.k-end').count(), 1, 'the quest line shows the finish too, not a crown');
     assert.deepEqual(await t.fold(), []);
     clean(t);

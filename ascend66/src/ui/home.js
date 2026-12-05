@@ -189,6 +189,9 @@ acts.hcTurn = (t, e) => {
 };
 // Before XP flies to the card or the day moves, the front comes back. True when it had to turn.
 const hcFront = () => { if (!ui.hcTurned) return false; return hcSet(false) || (ui.hcTurned = false); };
+// On the open Duo, Insight opened from the card's back stands beside the card: the card turns back to the player, so the two
+// halves never read the same lines side by side (DES-2). On a phone the page covers the card, which stays turned.
+{ const page = acts.page; acts.page = (t, id, a) => { if (wide.matches && id === 'insight' && t.closest('.hc-back')) hcFront(); page(t, id, a); }; }
 (() => {
   let s = null;
   document.addEventListener('pointerdown', e => {

@@ -82,8 +82,8 @@ function termRow(x, won) {
 // Today's place on the road's page: what stands there, what it asks and gives, and for a quiet place how far it is.
 function hereNow(w, t, fell, last, kept) {
   const char = !!S.program.char;
-  if (fell) return [char ? 'crown' : 'flag', char ? `${esc(w.boss.name)} has fallen` : `Chapter ${w.chapter} is walked`, last ? 'The road is walked. Your keepsake is made, and tomorrow you hold or you climb.' : `Chapter ${w.chapter + 1} begins tomorrow, and your goals step up.`];
-  if (w.atBoss && char) return ['crown', 'The boss’s place', `${esc(w.boss.name)} stands here until it falls. ${kept ? 'Today is kept, so today is a try.' : 'Keep the day, and the day is a try.'}`];
+  if (fell) return [char ? 'end' : 'flag', char ? `${esc(w.boss.name)} has fallen` : `Chapter ${w.chapter} is walked`, last ? 'The road is walked. Your keepsake is made, and tomorrow you hold or you climb.' : `Chapter ${w.chapter + 1} begins tomorrow, and your goals step up.`];
+  if (w.atBoss && char) return ['end', 'The boss’s place', `${esc(w.boss.name)} stands here until it falls. ${kept ? 'Today is kept, so today is a try.' : 'Keep the day, and the day is a try.'}`];
   if (!char) return ['flag', w.atBoss ? 'The last step' : 'A step', kept ? 'Today is kept: the step is yours.' : 'Two tasks keep the day, and a kept day is a step.'];
   const f = E.foe(S, t), k = f.place || 'shadow', step = kept ? 'Today is kept: the step is yours.' : 'Keep the day and you take the step, whatever it gives.';
   if (k === 'long') return [k, 'A Long Shadow', `${esc(f.name)} falls only to the whole board, and leaves a piece of gear for sure. ${step}`];
@@ -129,7 +129,7 @@ function roadPanels(t) {
       <p class="stands">${ic('sun')}<span><b>Not beaten at once? It stays, and so do you.</b> Every kept day is another try, and it asks a little less each time. Nothing resets.</span></p>
       <div class="facts three"><div><b>+100</b><span>XP</span></div><div><b>${D.TIERS[tier]}</b><span>gear</span></div><div><b>${last ? 'Keepsake' : 'Step up'}</b><span>${last ? 'the road is walked' : 'your goals'}</span></div></div></div>`;
   return `
-    <div class="panel${quiet ? ' k-' + b.foe.place : ''}" data-key="rd-here">${lab('Today', 'step ' + (fell ? w.places : w.at) + ' of ' + w.places)}<div class="nowrow">${char && !fell && !w.atBoss ? plIco(here[0], 'mini') : `<i class="pl-ico">${ic(here[0])}</i>`}<div><b>${here[1]}</b><p>${here[2]}</p></div></div>
+    <div class="panel${quiet ? ' k-' + b.foe.place : ''}" data-key="rd-here">${lab('Today', 'step ' + (fell ? w.places : w.at) + ' of ' + w.places)}<div class="nowrow">${char ? plIco(here[0], 'mini') : `<i class="pl-ico">${ic(here[0])}</i>`}<div><b>${here[1]}</b><p>${here[2]}</p></div></div>
       ${quiet ? hereStay(t) : ''}${char && P.pack && !(quiet && b.foe.place === 'camp') ? `<p class="fine pack">${ic('bed')}Your pack holds ${plural(P.pack, 'rest day')}. One covers the next day you miss.</p>` : ''}</div>
     ${boss}
     ${last ? '' : `<div class="panel" data-key="rd-ups">${lab(char ? 'When it falls' : 'After this chapter', ups.length === 1 ? '1 goal steps up' : ups.length ? ups.length + ' goals step up' : '')}${ups.length ? ups.map(x => `<div class="uprow">${ic(E.H(x[0]).icon || 'spark')}<b>${esc(x[1])}</b>${ic('right')}<b class="to">${esc(x[2])}</b></div>`).join('') : '<p class="fine">Your goals are where they end up. The road goes on.</p>'}
@@ -198,7 +198,8 @@ function roadModel(t) {
 // The chapter's boss: how far the chapter's work is against what it asks, and whether it has fallen.
 function bossOf(m, t) {
   const w = m.w, g = E.siege(S, t), b = m.char ? E.battle(S, t) : null, won = m.fell || !!(b && b.foe.boss && b.won), pct = v => Math.round(v * 100);
-  return { won, line: won ? `${ic('check')}Fallen` : `${Math.min(100, pct(g.ratio))}% of ${pct(g.mark)}% done${w.tries ? ` · try ${w.tries + 1}` : ''}`, bar: won ? 100 : Math.min(100, pct(g.ratio / g.mark)) };
+  // The try is the quest line's to say, on the days the player stands before the boss (DES-1).
+  return { won, line: won ? `${ic('check')}Fallen` : `${Math.min(100, pct(g.ratio))}% of ${pct(g.mark)}% done`, bar: won ? 100 : Math.min(100, pct(g.ratio / g.mark)) };
 }
 // The end of the road. With Character Mode the boss's name is the Road's own title, in its header (rmHead), so nothing lies
 // on its painting (the owner, 5 Dec 2026: "the title covers the art we dont want that", his pick K-61 "A Name in the
@@ -209,7 +210,10 @@ function rmBoss(m, t) {
   const w = m.w;
   if (!m.char) { const at = m.across ? { x: RA.BOSS.x - 40, y: RA.BOSS.y - 70 } : { x: RM.W / 2, y: RM.TOP }; return `<button class="mboss end${m.fell ? ' won' : ''}" data-act="page:road" style="left:${at.x}px;top:${at.y}px" data-key="mboss"><span class="bplate">${ic(m.fell ? 'check' : 'flag')}<small>Chapter ${w.chapter} ends</small><b>Goals step up</b></span></button>`; }
   const at = m.across ? RA.BOSS : m.boss, won = bossOf(m, t).won;
-  return `<i class="mn foot bend${w.atBoss && !won ? ' here' : ''}${won ? ' won' : ''}" style="left:${at.x}px;top:${at.y}px">${w.atBoss && !m.fell ? '<small>You</small>' : ''}</i>`;
+  // Seen, not heard: the header and the quest line say where the player stands (A11Y review). On the day the boss falls the
+  // player still stands on it, lit: the win is not a closed door (DES-6).
+  const at2 = w.atBoss || m.fell;
+  return `<i class="mn foot bend${at2 ? ' here' : ''}${won ? ' won' : ''}" style="left:${at.x}px;top:${at.y}px" aria-hidden="true">${at2 ? '<small>You</small>' : ''}</i>`;
 }
 // The Road's header. With Character Mode it is the boss's title: its rank, its name in gold leaf, and the chapter's work
 // under it as a lit line. The name opens the chapter's page, as the plate on the painting did.
@@ -217,8 +221,11 @@ function rmHead(m, t, steps) {
   const w = m.w;
   if (!m.char) return `<header class="rhead" data-key="rhead"><div><p class="eyebrow">Chapter ${w.chapter} of ${w.chapters}</p><h1>The road</h1></div>${steps}</header>`;
   const B = bossOf(m, t);
-  return `<header class="rhead boss${B.won ? ' won' : w.atBoss ? ' here' : ''}" data-key="rhead"><p class="eyebrow">Boss ${w.chapter} of ${w.chapters}</p>${steps}
-    <h1><button class="rtitle" data-act="page:road" data-key="rtitle"><b>${esc(w.boss.name)}</b><span class="rbar"><i class="bbar"><i style="width:${B.bar}%"></i></i><em>${B.line}</em></span></button></h1></header>`;
+  // The heading is the name alone, and the line of the chapter's work follows it, so VoiceOver reads the rank, the name, the
+  // work, then the steps (A11Y review); a tap on the line opens the chapter too.
+  return `<header class="rhead boss${B.won ? ' won' : w.atBoss ? ' here' : ''}" data-key="rhead"><p class="eyebrow">Boss ${w.chapter} of ${w.chapters}</p>
+    <h1><button class="rtitle" data-act="page:road" data-key="rtitle"><b>${esc(w.boss.name)}</b></button></h1>
+    <p class="rbar" data-act="page:road"><i class="bbar"><i style="width:${B.bar}%"></i></i><em>${B.line}</em></p>${steps}</header>`;
 }
 
 // A place on the map. A place that glows is picked with one tap; any other tells what it is.
@@ -273,7 +280,7 @@ function rmNext(m, t) {
   const go = `<button class="rgo" data-act="tab:home" aria-label="Today">${ic('right')}</button>`;
   const n = Math.min(E.doneCount(S, t), 2), pips = `<span class="rpips"><i${n > 0 ? ' class="on"' : ''}></i><i${n > 1 ? ' class="on"' : ''}></i><u>${n} of 2 done</u></span>`;
   if (w.over) return `<div class="rnext" data-key="rnext-over"><i class="rn-i">${ic('flag')}</i><span><small>The road</small><b>Ten chapters walked</b><em>The road is walked. Your keepsake is made, and tomorrow you hold or you climb.</em></span></div>`;
-  if (m.fell) return `<div class="rnext won${m.char ? ' k-end' : ''}" data-key="rnext-fell">${m.char ? plIco('end') : `<i class="rn-i">${ic('flag')}</i>`}<span><small>Today · ${step}</small><b>${m.char ? esc(w.boss.name) + ' has fallen' : 'Chapter ' + w.chapter + ' is walked'}</b><em>${w.chapter === w.chapters ? 'The road is walked. Your keepsake is made, and tomorrow you hold or you climb.' : `Chapter ${w.chapter + 1} begins tomorrow, and your goals step up.`}</em></span></div>`;
+  if (m.fell) return `<div class="rnext won${m.char ? ' k-end' : ''}" data-key="rnext-fell">${m.char ? plIco('end') : `<i class="rn-i">${ic('flag')}</i>`}<span><small>Today · ${step}</small><b>${m.char ? 'Boss defeated' : 'Chapter ' + w.chapter + ' is walked'}</b><em>${w.chapter === w.chapters ? 'The road is walked. Your keepsake is made, and tomorrow you hold or you climb.' : `Chapter ${w.chapter + 1} begins tomorrow, and your goals step up.`}</em></span></div>`;
   if (m.open && !m.today) return '';
   if (m.open && !m.open.chosen) {
     const first = PLACE(m.open.nodes[0].kind).name;
@@ -283,7 +290,7 @@ function rmNext(m, t) {
     const k = m.open.chosen, p = PLACE(k);
     return `<div class="rnext on k-${k}" data-key="rnext-on">${plIco(k)}<span><small>Today · ${step}</small><b>${p.name}</b><em>${k === 'mist' ? 'Your first task there shows what it is.' : p.asks}</em>${pips}</span>${go}</div>`;
   }
-  if (w.atBoss && m.char) return `<div class="rnext boss k-end" data-key="rnext-boss">${plIco('end')}<span><small>Today · the boss${w.tries ? ' · try ' + (w.tries + 1) : ''}</small><b>${esc(w.boss.name)}</b><em>${kept ? 'Today is kept, so today is a try.' : 'Keep the day, and the day is a try.'}</em>${kept ? '' : pips}</span>${go}</div>`;
+  if (w.atBoss && m.char) return `<div class="rnext boss k-end" data-key="rnext-boss">${plIco('end')}<span><small>Today${w.tries ? ' · try ' + (w.tries + 1) : ''}</small><b>The boss</b><em>${kept ? 'Today is kept, so today is a try.' : 'Keep the day, and the day is a try.'}</em>${kept ? '' : pips}</span>${go}</div>`;
   if (kept) return '';
   const k = m.char ? (E.hidden(S, t) ? 'mist' : E.spot(S, t)) : null, p = k && k !== 'boss' ? PLACE(k) : null;
   return `<div class="rnext on${p ? ' k-' + k : ''}" data-key="rnext-now">${p ? plIco(k) : `<i class="rn-i">${ic('flag')}</i>`}<span><small>Today · ${step}</small><b>${p ? p.name : 'Keep the day'}</b><em>${p ? (k === 'mist' ? 'Your first task there shows what it is.' : p.asks) : `Two tasks keep the day: ${n} of 2 done.`}</em>${p ? pips : ''}</span>${go}</div>`;
@@ -319,7 +326,7 @@ TABS.road = () => {
   const call = rmCall(m, t);
   const map = `<div class="rmap${m.char ? '' : ' plain'}${m.fell ? ' fell' : ''}${m.across ? ' across' : ''}" style="height:${H}px" data-key="rmap-${m.c}${m.across ? '-a' : ''}" data-act="spotOff">${rmTop(m)}
       <svg class="mlines${m.char ? ' stone' : ''}" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" aria-hidden="true">${lines}</svg>
-      ${rmBoss(m, t)}<i class="mn foot${m.stand < 0 ? ' here' : ''}" style="left:${m.foot.x}px;top:${m.foot.y}px">${m.char ? '' : ic('flag')}<small>${m.stand < 0 && !m.today ? 'You' : 'Chapter ' + w.chapter}</small></i>
+      ${rmBoss(m, t)}<i class="mn foot${m.stand < 0 ? ' here' : ''}" style="left:${m.foot.x}px;top:${m.foot.y}px" aria-hidden="true">${m.char ? '' : ic('flag')}<small>${m.stand < 0 && !m.today ? 'You' : 'Chapter ' + w.chapter}</small></i>
       ${m.nodes.flat().map(n => rmNode(n, m)).join('')}${call}</div>`;
   // While a place's card is open, the card under the map steps aside: the two would lie over each other, and after a pick
   // they say the same thing (A-84).

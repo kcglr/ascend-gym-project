@@ -111,22 +111,27 @@ TABS.insight = () => {
   const when = enough && ra.done >= 8 ? ['in the morning', 'in the afternoon', 'in the evening', 'late at night'][ra.hours.indexOf(Math.max.apply(null, ra.hours))] : '';
   const weak = D.STATS.slice().sort((x, y) => r[x.id] - r[y.id]).map(x => x.id), tips = D.TIPS.slice().sort((x, y) => weak.indexOf(x.stat) - weak.indexOf(y.stat)).slice(0, 4);
   const name = h => esc(E.H(h.t).name);
+  // The gold line is the strongest day, or else the surest habit; the numbers under it are what the line does not say. The
+  // share of tasks kept is the chart's own label, so it is not a number here a second time (DES-7), and the card on Today,
+  // which counts two weeks, is never set beside another count with the same words (DES-2).
   const lead = spread ? `<h2><b>${WDN[hi[1]]}</b> is your strongest day</h2><p><b>${WDN[lo[1]]}</b> is where it slips (${pct(lo[0])}). Put the easy ones first that day.</p>`
-    : best ? `<p>Your most reliable habit is <b>${name(best)}</b>, done ${pct(best.rate)} of the time.</p>`
+    : best ? `<h2><b>${name(best)}</b> is your surest habit</h2><p>Done ${pct(best.rate)} of the time.</p>`
     : `<p class="dim">There is not enough to read yet. Come back after a few days.</p>`;
-  const nums = [due ? [pct(did / due), 'of your tasks kept, up to yesterday'] : null, best ? [pct(best.rate), `<b>${name(best)}</b>, your surest`] : null, away ? [pct(away.rate), `<b>${name(away)}</b> gets away`] : null].filter(Boolean);
+  const nums = [spread && best ? [pct(best.rate), `<b>${name(best)}</b>, your surest`] : null, away ? [pct(away.rate), `<b>${name(away)}</b> gets away`] : null].filter(Boolean);
+  // The section names are headings, so VoiceOver can step through a page of rows with no boxes (A11Y review).
+  const hl = (a, b) => lab(a, b).replace('<p class="lab"', '<p class="lab" role="heading" aria-level="2"');
   return `<div class="insight" data-key="insight">
     <header class="thead"><h1>Insight</h1><p>${hereOf(t)}${P.hold ? '' : ' · ' + stageOf(t)}</p></header>
     <div class="ir">
     <section class="ir-lead" data-key="ir-lead"><p class="ir-eb">What the days say</p>${lead}</section>
     ${nums.length ? `<div class="ir-nums" data-key="ir-nums">${nums.map(x => `<p><b>${x[0]}</b><small>${x[1]}</small></p>`).join('')}</div>` : ''}
-    <section class="ir-sec" data-key="ir-chart">${lab('Tasks completed', due ? `${did} of ${due} · ${upto}` : '')}<div class="ir-chart">${lineChart(se.you, plan)}</div><p class="legend"><i class="you"></i>You<i class="plan"></i>The plan</p></section>
-    <section class="ir-sec" data-key="ir-week">${lab('By weekday', 'share of tasks done')}<div class="ir-wk">${[1, 2, 3, 4, 5, 6, 0].map(w => `<p class="${wd[w] == null ? 'na' : wd[w] === top ? 'top' : ''}" style="--p:${(wd[w] || 0).toFixed(3)}"><b>${L10N.wd1(w)}</b><small>${wd[w] == null ? '' : Math.round(wd[w] * 100)}</small></p>`).join('')}</div>
+    <section class="ir-sec" data-key="ir-chart">${hl('Tasks completed', due ? `${did} of ${due} · ${upto}` : '')}<div class="ir-chart">${lineChart(se.you, plan)}</div><p class="legend"><i class="you"></i>You<i class="plan"></i>The plan</p></section>
+    <section class="ir-sec" data-key="ir-week">${hl('By weekday', 'share of tasks done')}<div class="ir-wk">${[1, 2, 3, 4, 5, 6, 0].map(w => `<p class="${wd[w] == null ? 'na' : wd[w] === top ? 'top' : ''}" style="--p:${(wd[w] || 0).toFixed(3)}"><b aria-hidden="true">${L10N.wd1(w)}</b><span class="vh">${WDN[w]}</span><small>${wd[w] == null ? '' : Math.round(wd[w] * 100)}${wd[w] == null ? '' : '<span class="vh">%</span>'}</small></p>`).join('')}</div>
       ${when ? `<p class="ir-when">${ic('clock')}<span>You get most of it done <b>${when}</b>.</span></p>` : ''}</section>
-    ${sh.length ? `<section class="ir-sec" data-key="ir-shifts">${lab('Then and now')}${sh.map(x => `<div class="ir-tn${x.good ? ' good' : ''}"><b>${esc(x.name)}</b><p><span class="vh">Before</span><s>${esc(x.before)}</s>${ic('right')}<span class="vh">Now</span><em>${esc(x.now)}</em></p></div>`).join('')}</section>` : ''}
-    ${sug.length ? `<section class="ir-sec" data-key="sugs">${lab('Suggested for you', sug.length > 1 ? sug.length + ' ideas' : '')}${sug.map(x => `<div class="ir-idea" data-key="sug-${x.id}">${x.kind === 'add' ? `<i class="ir-th">${pic(D.HABITS[x.habit].art, '', 1, true)}</i>` : `<i class="ir-th up">${ic('trend')}</i>`}<div><small>${x.kind === 'raise' ? 'Step up' : 'New habit'}</small><b>${esc(x.title)}</b><p>${esc(x.why)}</p></div>
-      <div class="ir-keys"><button class="key or" data-act="sugTake:${x.id}">${ic(x.kind === 'raise' ? 'trend' : 'plus')}${x.kind === 'raise' ? 'Raise it' : 'Add it'}</button><button class="ir-skip" data-act="sugSkip:${x.id}">Not now</button></div></div>`).join('')}</section>` : ''}
-    <section class="ir-sec" data-key="ir-tips">${lab('For your weakest side')}${tips.map(x => `<div class="ir-tip h-${STAT[x.stat].hue}"><p class="mono">${ic(STAT[x.stat].icon)}${STAT[x.stat].name}</p><b>${esc(x.title)}</b><p>${esc(x.text)}</p></div>`).join('')}</section>
+    ${sh.length ? `<section class="ir-sec" data-key="ir-shifts">${hl('Then and now')}${sh.map(x => `<div class="ir-tn${x.good ? ' good' : ''}"><b>${esc(x.name)}</b><p><span class="vh">Before</span><span class="was">${esc(x.before)}</span>${ic('right')}<span class="vh">Now</span><em>${esc(x.now)}</em>${ic(x.good ? 'trend' : 'hourglass', 'mark')}${x.good ? '<span class="vh">Steady</span>' : ''}</p></div>`).join('')}</section>` : ''}
+    ${sug.length ? `<section class="ir-sec" data-key="sugs">${hl('Suggested for you', sug.length > 1 ? sug.length + ' ideas' : '')}${sug.map((x, i) => `<div class="ir-idea" data-key="sug-${x.id}">${x.kind === 'add' ? `<i class="ir-th">${pic(D.HABITS[x.habit].art, '', 1, true)}</i>` : `<i class="ir-th up">${ic('trend')}</i>`}<div><small>${x.kind === 'raise' ? 'Step up' : 'New habit'}</small><b id="sug-t-${x.id}">${esc(x.title)}</b><p>${esc(x.why)}</p></div>
+      <div class="ir-keys"><button class="key ${i ? 'gh' : 'or'}" data-act="sugTake:${x.id}" aria-describedby="sug-t-${x.id}">${ic(x.kind === 'raise' ? 'trend' : 'plus')}${x.kind === 'raise' ? 'Raise it' : 'Add it'}</button><button class="ir-skip" data-act="sugSkip:${x.id}" aria-describedby="sug-t-${x.id}">Not now</button></div></div>`).join('')}</section>` : ''}
+    <section class="ir-sec" data-key="ir-tips">${hl('For your weakest side')}${tips.map(x => `<div class="ir-tip h-${STAT[x.stat].hue}"><p class="mono">${ic(STAT[x.stat].icon)}${STAT[x.stat].name}</p><b>${esc(x.title)}</b><p>${esc(x.text)}</p></div>`).join('')}</section>
     </div>
   </div>`;
 };

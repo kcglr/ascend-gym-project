@@ -2329,6 +2329,8 @@
 "<1>{a}</1> is your strongest day": "いちばん強い曜日は<1>{a}</1>",
 "<1>{a}</1> gets away": "逃しやすいのは<1>{a}</1>",
 "<1>{a}</1>, your surest": "いちばん安定している習慣は<1>{a}</1>",
+"<1>{a}</1> is your surest habit": "いちばん安定している習慣は<1>{a}</1>",
+"Done {0}% of the time.": "{0}%の確率でできています。",
 "Before": "前",
 "Now": "今",
 "All of Insight": "インサイトをすべて見る",

@@ -143,6 +143,8 @@
 .rbtn .dot { top: 6px; left: auto; right: 7px; }
 
 .rmap { position: relative; width: 390px; max-width: none; margin: -24px auto 0; }
+/* Folded, the dark band over the boss's painting lies under the header, so the name and its painting read as one (DES-5). */
+.rmap:not(.plain):not(.across) { margin-top: -144px; }
 .rmap .msky { position: absolute; z-index: 0; top: 0; bottom: 0; left: calc(195px - 50vw); width: 100vw; overflow: hidden; background: #130d16; }
 /* The boss's painting lives (A-86), drawn here from the one painting and nothing else: it draws slowly nearer (.mart), the
    light in it breathes (.mlight, the same painting lit, coming and going), embers rise from it and a low mist drifts across
@@ -275,8 +277,14 @@
 .rmap:not(.plain) .mn.foot { width: 60px; height: 60px; margin: -44px 0 0 -30px; border: 0; border-radius: 0; background: url(assets/pl-start.webp) center bottom / contain no-repeat; box-shadow: none; filter: drop-shadow(0 6px 8px rgba(0, 0, 0, .55)); }
 .rmap:not(.plain) .mn.foot.bend { width: 76px; height: 76px; margin: -58px 0 0 -38px; background-image: url(assets/pl-finish.webp); }
 .rmap:not(.plain) .mn.foot small { margin-top: 4px; }
+/* The chapter's name under the start wears the places' own dark pill, so a way that runs under it never cuts it (DES-6). */
+.rmap:not(.plain) .mn.foot:not(.here) small { padding: 3px 8px; border-radius: 8px; background: rgba(20, 15, 28, .86); color: #f1e4d6; }
 .rmap:not(.plain) .mn.foot.here { filter: drop-shadow(0 0 10px rgba(255, 176, 96, .85)) drop-shadow(0 0 22px rgba(255, 140, 70, .5)); }
-.rmap:not(.plain) .mn.foot.bend.won { opacity: 1; filter: grayscale(.5) brightness(.8); }
+/* On the boss's day, and the day it falls, the finish is lit like the place the player stands on any other day: a cream ring
+   on the ground round its plinth and a warm glow (DES-6). */
+.rmap:not(.plain) .mn.foot.bend.here { background-image: url(assets/pl-finish.webp), radial-gradient(closest-side, rgba(255, 227, 200, 0) 64%, #ffe3c8 72%, rgba(255, 150, 90, .6) 80%, rgba(255, 150, 90, 0));
+  background-size: contain, 100% 30%; background-position: center bottom, center 102%; background-repeat: no-repeat;
+  filter: drop-shadow(0 0 10px rgba(255, 176, 96, .9)) drop-shadow(0 0 28px rgba(255, 140, 70, .6)); }
 .rmap.plain .mn { --kc: var(--or); }
 /* On a character's map each place is its token (.tk, A-85): the picture lies on .tok, and under it a layer in the token's
    own shape (::before: round for a fight, a diamond for a quiet place) carries what is lit, so a ring, a glow or a ping
@@ -311,31 +319,32 @@
    thin lit line under it. A tap on the name opens the chapter's page. The gold is laid once per line (its height is the
    line's), so a name that wraps is gold on both lines, and the box reaches past the line so an accent above (Ö, Ê, İ) and
    a tail below (Q, Ç) are gold too. A long name (German, Portuguese, French) is balanced over two lines. */
-.rhead.boss { display: grid; grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "ey r" "nm nm"; align-items: center; row-gap: 6px; }
+.rhead.boss { display: grid; grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "ey r" "nm nm" "ln ln"; align-items: center; row-gap: 6px; }
 .rhead.boss .eyebrow { grid-area: ey; margin: 0; }
 .rhead.boss .rh-r { grid-area: r; }
 .rhead.boss h1 { grid-area: nm; min-width: 0; font: inherit; text-transform: none; }
-.rtitle { display: grid; justify-items: start; gap: 10px; width: 100%; padding: 0; background: none; border: 0; text-align: left; color: var(--ink); transform-origin: 0 50%; transition: transform .12s; }
+.rtitle { display: grid; justify-items: start; width: 100%; padding: 0; background: none; border: 0; text-align: left; color: var(--ink); transform-origin: 0 50%; transition: transform .12s; }
 .rtitle:active { transform: scale(.98); }
 .rtitle b { max-width: 100%; padding: .16em 4px .18em 0; margin: -.16em 0 -.18em; font: 900 40px/.9 var(--disp); font-stretch: 70%; letter-spacing: .015em; text-transform: uppercase; text-wrap: balance;
   background: linear-gradient(180deg, #fffaf0 8%, #ffe2a6 38%, #f4a64e 62%, #c76a22 80%, #ffe7b8 100%) 0 .16em / 100% 1lh repeat-y; -webkit-background-clip: text; background-clip: text; color: #ffe2a6; -webkit-text-fill-color: transparent;
-  -webkit-text-stroke: .6px rgba(70, 25, 0, .7); filter: drop-shadow(0 2px 0 #2a0d04) drop-shadow(0 0 16px rgba(255, 140, 50, .45)); }
-.rtitle .rbar { display: grid; grid-template-columns: minmax(0, 190px) auto; align-items: center; gap: 10px; max-width: 100%; }
-.rtitle .bbar { width: auto; height: 3px; margin: 0; background: rgba(255, 255, 255, .16); }
-.rtitle .bbar i { background: linear-gradient(90deg, #c76a22, #ffd48a); box-shadow: 0 0 10px #ffb05a, 0 0 2px #fff; }
-.rtitle em { display: flex; align-items: center; gap: 4px; font: 700 12px/1.2 var(--body); font-style: normal; color: #f6e2cc; white-space: nowrap; }
-.rtitle em .ic { width: 13px; height: 13px; color: var(--gr); }
+  -webkit-text-stroke: .6px rgba(70, 25, 0, .7); filter: drop-shadow(0 2px 0 #2a0d04) drop-shadow(0 0 16px rgba(255, 140, 50, .45));
+  overflow-wrap: break-word; hyphens: auto; }   /* a long word is broken where the language breaks it, not at any letter */
+.rhead .rbar { grid-area: ln; display: grid; grid-template-columns: minmax(0, 190px) auto; align-items: center; gap: 10px; max-width: 100%; margin-top: 4px; }
+.rhead .rbar .bbar { width: auto; height: 3px; margin: 0; background: rgba(255, 255, 255, .16); }
+.rhead .rbar .bbar i { background: linear-gradient(90deg, #c76a22, #ffd48a); box-shadow: 0 0 10px #ffb05a, 0 0 2px #fff; }
+.rhead .rbar em { display: flex; align-items: center; gap: 4px; font: 700 12px/1.2 var(--body); font-style: normal; color: #f6e2cc; white-space: nowrap; }
+.rhead .rbar em .ic { width: 13px; height: 13px; color: var(--gr); }
 /* The player stands before the boss: the name burns brighter (DES-1). */
 .rhead.here .rtitle b { filter: drop-shadow(0 2px 0 #2a0d04) drop-shadow(0 0 26px rgba(255, 150, 60, .9)); }
 /* The boss has fallen: the gold stays, it is the prize, but its glow goes out with the painting's light, and the full bar,
    which would say "Fallen" a second time, goes. */
 .rhead.won .rtitle b { filter: drop-shadow(0 2px 0 #2a0d04); }
-.rhead.won .rtitle .rbar { grid-template-columns: auto; }
-.rhead.won .rtitle .bbar { display: none; }
+.rhead.won .rbar { grid-template-columns: auto; }
+.rhead.won .rbar .bbar { display: none; }
 /* Increase Contrast and Smart Invert: one solid gold, no gradient, no glow (A11Y review of A-95). Under Invert a gradient
    turns into a mid-blue band, a solid fill into dark navy that reads. */
 @media (prefers-contrast: more), (inverted-colors: inverted) {
-  .rtitle b { background: none; color: #ffe2a6; -webkit-text-fill-color: #ffe2a6; -webkit-text-stroke: 0; filter: none; }
+  .rtitle b, .rhead.here .rtitle b, .rhead.won .rtitle b { background: none; color: #ffe2a6; -webkit-text-fill-color: #ffe2a6; -webkit-text-stroke: 0; filter: none; }
 }
 
 /* A tapped place's note: what it asks and gives, and what it is to the player (UI-45: at most 260 wide, on its place). */
