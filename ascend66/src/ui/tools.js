@@ -78,7 +78,33 @@ acts.finDone = () => { tl.fin = null; sfx.tap(); closePage(); };
 // A tool that is set before it starts: what it will do beside the round key that starts it, then the dial at the thumb that
 // sets it, the same dial as on the Tools tab.
 const stGo = (said, act, name, icon) => `<div class="st-go" data-key="st-go"><div class="st-said">${said}</div><button class="key or wgo" data-act="${act}" data-key="st-key" aria-label="${esc(name)}">${ic(icon || 'play')}</button></div>`;
-const stDial = (id, label) => `<div class="st-dial" data-key="st-dial">${dialHtml(id, label)}</div>`;
+// What a tool is set to before it starts (A-108, kadir 5 Dec 2026: "when getting inside tool there is till the wheel visible i
+// dont want that"): a line of light under the big figure, with a stop for each choice. The chosen stop is the bead, and the
+// line is lit up to it; once the tool runs, the same line is its progress. A tap on a stop chooses it, a finger slides along the
+// line, the arrow keys step. With more than four stops only the chosen one is named.
+const stDial = (id, label, bare) => {      // bare: the page names the choice itself, the stops are not named
+  const w = WHEELS[id], n = w.n(), sel = w.sel(), labs = bare ? [] : Array.from({ length: n }, (_, i) => { const t = w.slot(i); return L10N.s(String(t.rail != null ? t.rail : t.label)); }),
+    many = n > 4 || labs.join('').length > 30;          // the names would run into each other: only the chosen one is named
+  return `<div class="st-rail${many ? ' many' : ''}${bare ? ' bare' : ''}" data-rail="${id}" data-key="st-rail-${id}" role="slider" tabindex="0" aria-label="${esc(label)}" aria-valuemin="1" aria-valuemax="${n}" aria-valuenow="${sel + 1}" aria-valuetext="${esc(L10N.s(w.name(sel)))}" style="--n:${Math.max(1, n - 1)};--s:${sel}">
+    <i class="srl"><i></i></i>${Array.from({ length: n }, (_, i) => { const t = w.slot(i), lab = t.rail != null ? t.rail : t.label;
+      return `<button class="srs${i === sel ? ' on' : i < sel ? ' past' : ''}${t.cls ? ' ' + t.cls : ''}${i === 0 ? ' first' : i === n - 1 ? ' last' : ''}" style="--i:${i}" data-act="srPick:${id}:${i}" data-key="srs-${i}" tabindex="-1" aria-hidden="true"><i></i>${lab && !bare ? `<small${t.off ? ' data-l10n-off' : ''}>${esc(lab)}</small>` : ''}</button>`; }).join('')}
+  </div>`;
+};
+let railSlid = 0;      // a slide along the line ends in a click on the stop it began on, which must not choose it again
+acts.srPick = (t, id, i) => { const w = WHEELS[id]; i = Number(i); if (!w || i === w.sel() || performance.now() - railSlid < 350) return; selTick('change'); w.pick(i, i > w.sel() ? 1 : -1); };
+// A finger on the line: the stop under it is chosen as it passes, with a tick; nothing else moves.
+(() => {
+  let on = null;
+  const at = (r, x) => { const w = WHEELS[r.dataset.rail], n = w.n(), b = r.querySelector('.srl').getBoundingClientRect(); return clamp(Math.round((x - b.left) / Math.max(1, b.width) * (n - 1)), 0, n - 1); };
+  const go = (r, x) => { const w = WHEELS[r.dataset.rail], i = at(r, x); if (i !== w.sel()) { selTick('change'); w.pick(i, i > w.sel() ? 1 : -1); } };
+  document.addEventListener('pointerdown', e => { const r = e.target.closest && e.target.closest('.st-rail'); if (!r || !WHEELS[r.dataset.rail]) return; on = { id: r.dataset.rail, x: e.clientX, moved: false }; });
+  document.addEventListener('pointermove', e => { if (!on || !e.isPrimary) return; const r = $(`.st-rail[data-rail="${on.id}"]`); if (!r) return;
+    if (!on.moved && Math.abs(e.clientX - on.x) < 6) return; on.moved = true; go(r, e.clientX); });
+  document.addEventListener('pointerup', () => { if (on && on.moved) railSlid = performance.now(); on = null; });
+  document.addEventListener('pointercancel', () => { on = null; });
+  document.addEventListener('keydown', e => { const r = e.target.closest && e.target.closest('.st-rail'); if (!r || (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight')) return;
+    e.preventDefault(); const w = WHEELS[r.dataset.rail], i = clamp(w.sel() + (e.key === 'ArrowRight' ? 1 : -1), 0, w.n() - 1); if (i !== w.sel()) { selTick('change'); w.pick(i, e.key === 'ArrowRight' ? 1 : -1); } });
+})();
 
 // Each tool: its painting, today's figure when there is one (`fig`), and its plain line.
 const TOOLS = [
@@ -136,7 +162,7 @@ const WHEELS = {
   focus: { n: () => D.FOCUS.length, sel: () => Math.max(0, D.FOCUS.findIndex(o => o.min === (ui.fmin || 25))), name: i => D.FOCUS[i].min + ' min',
     slot: i => ({ disc: `<b>${D.FOCUS[i].min}</b>`, label: D.FOCUS[i].name }), pick: i => { ui.fmin = D.FOCUS[i].min; render(); }, go: () => acts.foStart() },
   lock: { n: () => LOCKS.length, sel: () => Math.max(0, LOCKS.indexOf(ui.lmin || 30)), name: i => LOCKS[i] + ' min',
-    slot: i => ({ disc: `<b>${LOCKS[i]}</b>`, label: '' }), pick: i => { ui.lmin = LOCKS[i]; render(); }, go: () => acts.lkStart() },
+    slot: i => ({ disc: `<b>${LOCKS[i]}</b>`, label: '', rail: String(LOCKS[i]), off: true }), pick: i => { ui.lmin = LOCKS[i]; render(); }, go: () => acts.lkStart() },
   calm: { n: () => D.CALM.length, sel: () => Math.max(0, D.CALM.findIndex(s => s.id === (ui.csel || 'box'))), name: i => D.CALM[i].name,
     slot: i => ({ disc: `<b>${D.CALM[i].min}</b>`, label: D.CALM[i].name }), pick: i => { ui.csel = D.CALM[i].id; render(); }, go: () => acts.caStart(null, ui.csel || 'box') },
 };
@@ -712,7 +738,7 @@ PAGES.lift = () => {
       <div class="st-inst">${tdial({ id: 'li', n: Math.max(1, sets), p: 0, art: LIFT_ART[l.id] || 'strength', scene: 'lift', big: l.id === 'free' ? '+' : sets, small: l.id === 'free' ? l.name : sets === 1 ? 'set' : 'sets' })}</div>
       ${stGo(`<p class="st-status st-nm">${esc(l.name)}</p><p class="st-status">${l.line || (l.moves.length ? plural(l.moves.length, 'move') : 'Add your own moves as you go.')}</p>
         ${h ? `<p class="st-today"><span>Last time · ${esc(h.name)} · ${dateText(E.dayKey(h.at))} · ${plural(h.sets, 'set')}</span></p>` : feed ? `<p class="st-today"><span>${feed}</span></p>` : ''}`, 'liStart:' + l.id, 'Start')}
-      ${stDial('lift', 'Workout tracker')}</div>`;
+      ${stDial('lift', 'Workout tracker', true)}</div>`;
   }
   const sum = liftSum(w), resting = tl.rest > Date.now() || tl.go > Date.now();
   return `${phead(esc(w.name), `<button class="key sq gh" data-act="liDrop" aria-label="Discard the session">${ic('trash')}</button>`)}<div class="pbody tool lifting" data-key="lifting">${sceneBack('lift')}
@@ -881,7 +907,7 @@ PAGES.books = () => {
   return `${phead('Book summaries')}<div class="pbody stage set books" data-key="st-bk">
     <div class="st-inst">${tdial({ id: 'bk', n: b.ideas.length, p: done ? 1 : 0, art: b.art, scene: 'book', big: read + '/' + D.BOOKS.length, small: 'Books', cls: 'bkdial' })}</div>
     ${stGo(`<p class="st-status st-nm">${b.title}</p><p class="st-status">${b.who} · ${b.year}</p><p class="st-today"><span>${plural(b.ideas.length, 'idea')}</span></p>`, 'page:book:' + b.id, 'Read', 'book')}
-    ${stDial('books', 'Book summaries')}</div>`;
+    ${stDial('books', 'Book summaries', true)}</div>`;
 };
 PAGES.book = p => {
   const b = D.BOOKS.find(x => x.id === p.a); if (!b) return phead('Summary');

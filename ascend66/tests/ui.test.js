@@ -407,6 +407,20 @@ async function test(name, fn) {
     clean(t);
   });
 
+  await test('a tool is set on a line of light: a tap on a stop chooses it, a finger slides along it, the arrow keys step', async () => {
+    const t = await start({ seed: own(6, { char: false }, ['deepwork', 'pushups', 'water']) }), { page } = t;
+    await t.act('tab:tools'); await t.act('sheet:tlist'); await t.act('wpick:lock'); await page.waitForSelector('.st-rail[data-rail="lock"]');
+    const on = () => page.getAttribute('.st-rail[data-rail="lock"] .srs.on', 'data-key');
+    await t.act('srPick:lock:0'); assert.equal(await on(), 'srs-0');
+    assert.match(await page.textContent('.page .dread b'), /^15:00$/, 'the figure follows the line');
+    const b = await page.locator('.st-rail[data-rail="lock"] .srl').boundingBox();
+    await page.mouse.move(b.x + 2, b.y + 1); await page.mouse.down(); await page.mouse.move(b.x + b.width * .7, b.y + 1, { steps: 8 }); await page.mouse.up();
+    assert.equal(await on(), 'srs-2', 'a slide stops at the stop under the finger');
+    await page.focus('.st-rail[data-rail="lock"]'); await page.keyboard.press('ArrowRight');
+    assert.equal(await on(), 'srs-3'); assert.equal(await page.getAttribute('.st-rail[data-rail="lock"]', 'aria-valuenow'), '4');
+    clean(t);
+  });
+
   await test('the tools feed their tasks: a focus block that runs out, and a count of reps', async () => {
     const seed = own(6, { char: false }, ['deepwork', 'pushups', 'water']), deep = seed.program.tasks.find(x => x.habit === 'deepwork'), push = seed.program.tasks.find(x => x.habit === 'pushups');
     assert.ok(E.tasksOn(seed, 7).includes(deep) && E.tasksOn(seed, 7).includes(push), 'both are due on Day 7');
@@ -416,8 +430,9 @@ async function test(name, fn) {
     assert.equal(await t.day(), 7);
     await t.act('tab:tools');
     await t.act('sheet:tlist'); await t.act('wpick:focus');
-    const at = D.FOCUS.findIndex(o => o.min === goal);                     // the dial is turned to the goal's length, if it is not there
-    if (await page.getAttribute('.wh-focus .wslot.on', 'data-i') !== String(at)) { await t.act('whTap:focus:' + at); await page.clock.runFor(1500); }
+    const at = D.FOCUS.findIndex(o => o.min === goal);                     // the line is set to the goal's length, if it is not there
+    assert.equal(await page.locator('.page .wheel').count(), 0, 'no dial on a tool\'s page');
+    if (await page.getAttribute('.st-rail[data-rail="focus"] .srs.on', 'data-key') !== 'srs-' + at) await t.act('srPick:focus:' + at);
     assert.equal(await page.getAttribute('.st-go .wgo', 'aria-label'), 'Start ' + goal + ' minutes');
     await t.act('foStart');
     await page.waitForSelector('#fo');
