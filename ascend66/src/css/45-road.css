@@ -188,19 +188,8 @@
 .rmap.plain .msky { background: radial-gradient(70% 520px at 50% 470px, rgba(255, 170, 110, .3), rgba(255, 120, 90, .1) 45%, transparent 75%), linear-gradient(#0f0b16, var(--bg) 60%); }
 .rmap.plain .mshade { display: none; }
 .mstars { position: absolute; z-index: 0; inset: 0; opacity: .25; pointer-events: none; background-image: radial-gradient(1.2px 1.2px at 12% 8%, #fff, transparent), radial-gradient(1px 1px at 78% 14%, #ffe, transparent), radial-gradient(1.4px 1.4px at 40% 22%, #fff, transparent), radial-gradient(1px 1px at 88% 36%, #fff, transparent), radial-gradient(1px 1px at 22% 44%, #fde, transparent), radial-gradient(1.3px 1.3px at 64% 58%, #fff, transparent), radial-gradient(1px 1px at 8% 70%, #fff, transparent), radial-gradient(1px 1px at 92% 80%, #fff, transparent); background-size: 390px 700px; }
-.mveil { position: absolute; z-index: 2; left: 0; right: 0; top: 0; height: 190px; display: flex; align-items: flex-end; justify-content: center; padding-bottom: 20px; }
-.vgate { display: flex; align-items: center; gap: 12px; padding: 12px 16px; border-radius: 16px; background: rgba(var(--inkr), .05); border: 1px dashed rgba(var(--inkr), .22); color: var(--mut); }
-.vgate > .ic { width: 28px; height: 28px; color: var(--dim); }
-.vgate p { display: grid; gap: 2px; }
-.vgate small { font: 700 10px/1.2 var(--label); letter-spacing: .1em; text-transform: uppercase; color: var(--dim); }
-.vgate b { font: 800 16px/1.1 var(--disp); color: var(--ink); opacity: .85; }
-.vgate em { font: 500 12px/1.2 var(--body); font-style: normal; }
-/* The day its boss falls: the painting dims and the gate stands open, lit. */
+/* The day its boss falls: the painting dims. */
 .rmap.fell .msky .pic { opacity: .5; filter: saturate(.55); }
-.vgate.open { border: 1px solid rgba(var(--org), .7); background: color-mix(in srgb, var(--or) 14%, transparent); box-shadow: 0 0 26px rgba(var(--org), .3); color: var(--ink); }
-.vgate.open > .ic { color: var(--or); }
-.vgate.open small { color: var(--or); }
-.vgate.open b { opacity: 1; }
 
 /* The ways: dotted ahead, faint where not taken, lit where walked; the ways open today run toward the player. A walked way
    glows with a second, wider stroke under it, not a filter (UI-47). */

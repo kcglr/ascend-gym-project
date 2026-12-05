@@ -218,19 +218,18 @@ function rmCall(m, t) {
     <p class="mc-h">${plIco(n.kind)}<span><small>${head}</small><b>${n.cleared ? 'Mist: ' : ''}${p.name}</b></span></p><p class="mc-l"><span>Asks</span><span>${p.asks}</span></p><p class="mc-l g"><span>Gives</span><span>${p.gives}</span></p>${foot ? `<p class="mc-f">${foot}</p>` : ''}${go}</div>`;
 }
 
-// The top of the map: the next chapter behind its gate, and the boss's painting. The painting lives (A-86): it draws
-// slowly nearer, the light in it breathes, embers rise and mist drifts across its foot, all drawn here and in 45-road.css
-// from the one painting. On the iPhone the boss's own loop plays over it (roadLoop). The day the boss falls its painting
-// dims and stills, and the gate stands open.
+// The top of the map: the boss's painting. It lives (A-86): it draws slowly nearer, the light in it breathes, embers rise
+// and mist drifts across its foot, all drawn here and in 45-road.css from the one painting. On the iPhone the boss's own
+// loop plays over it (roadLoop). The day the boss falls its painting dims and stills. The box of the next chapter that stood
+// above it is gone (A-102; the owner, 5 Dec 2026: "the boxed texted on top of boss is unnecessary"): the card under the
+// map says when the next chapter begins, and the chapter's page shows all ten.
 function rmTop(m) {
-  const w = m.w, nx = E.bosses(S, today())[w.c + 1], last = w.chapter === w.chapters;
-  const gate = last ? `<div class="vgate${m.fell ? ' open' : ''}">${ic('flag')}<p><small>The end of the road</small><b>Ten chapters walked</b><em>Then you hold or you climb</em></p></div>`
-    : `<div class="vgate${m.fell ? ' open' : ''}">${ic('gate')}<p><small>Chapter ${w.chapter + 1} of ${w.chapters}</small><b>${m.char && nx ? esc(nx.name) : 'The next rung'}</b><em>${m.fell ? 'Opens tomorrow' : m.char ? `Opens when ${esc(w.boss.name)} falls` : `Opens when chapter ${w.chapter} is walked`}</em></p></div>`;
+  const w = m.w;
   const pic = m.char && w.boss.art ? `url(${art(w.boss.art)})` : '';
   const loop = pic && !m.fell && LOOPS.includes(w.boss.art) ? `<video class="mloop" data-key="loop-${w.boss.art}" src="motion/${w.boss.art}.mp4" muted playsinline loop preload="none" disablepictureinpicture disableremoteplayback tabindex="-1"></video>` : '';
   const sky = pic ? `<i class="mart" aria-hidden="true"><i class="pic cover own" style="background-image:${pic}"></i>${m.fell ? '' : `<i class="pic cover own mlight" style="background-image:${pic}"></i><i class="embers"></i>${loop}`}</i>` : '';
   const tone = pic ? ` style="--bc:${w.boss.hue || '#ffb08a'}"` : '';
-  return `<i class="msky${pic && w.atBoss && !m.fell ? ' here' : ''}"${tone}>${sky}<i class="mmist" aria-hidden="true"></i><i class="mshade"></i></i><i class="mstars"></i><div class="mveil">${gate}</div>`;
+  return `<i class="msky${pic && w.atBoss && !m.fell ? ' here' : ''}"${tone}>${sky}<i class="mmist" aria-hidden="true"></i><i class="mshade"></i></i><i class="mstars"></i>`;
 }
 
 // What to do now, under the map: pick today's place, what today's place asks, or the boss. Once today is kept the card
@@ -446,11 +445,9 @@ function roadReplay() {
   if (way) way.animate([{ strokeDashoffset: 1, strokeDasharray: '1 1' }, { strokeDashoffset: 0, strokeDasharray: '1 1' }], { duration: 480, easing: 'cubic-bezier(.65,0,.35,1)', fill: 'backwards' });
   if (now) now.animate([{ translate: '0 12px', opacity: 0 }, { translate: '0 0', opacity: 1 }], { duration: 560, delay: 380, easing: SET, fill: 'backwards' });
   next.forEach((e, j) => e.animate([{ opacity: 0, translate: '0 8px' }, { opacity: 1, translate: '0 0' }], { duration: 420, delay: 760 + j * 70, easing: SET, fill: 'backwards' }));
-  // The boss has fallen: its painting dims, and the gate of the next chapter opens and a light crosses it.
-  // Each starts from the keyframe given (offset 0) and ends on the look its rules give it.
-  const pic = $('.rmap.fell .msky .pic'), gate = $('.rmap .vgate.open');
+  // The boss has fallen: its painting dims, from the keyframe given (offset 0) to the look its rules give it.
+  const pic = $('.rmap.fell .msky .pic');
   if (pic) pic.animate([{ opacity: 1, filter: 'none', offset: 0 }], { duration: 1200, delay: 500, easing: SET, fill: 'backwards' });
-  if (gate) { gate.animate([{ opacity: .45, translate: '0 10px', boxShadow: '0 0 0 rgba(0, 0, 0, 0)', offset: 0 }], { duration: 700, delay: 1000, easing: SET, fill: 'backwards' }); setTimeout(() => { if (gate.isConnected) sweep(gate); }, 1500); }
   if (now) setTimeout(() => buzz('select'), 520);
 }
 
