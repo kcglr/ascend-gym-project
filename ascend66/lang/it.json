@@ -2347,5 +2347,6 @@
 "Fat": "Grassi",
 "{0} g protein, {1} g carbs, {2} g fat": "{0} g di proteine, {1} g di carboidrati, {2} g di grassi",
 "Food numbers": "Valori degli alimenti",
-"The calories and macros the fuel log gives are typical values, rounded from FoodData Central of the U.S. Department of Agriculture, which is in the public domain, and from typical home recipes for the Turkish dishes. They are a rough guide, not a food label.": "Le calorie e i macro di Carburante sono valori tipici, arrotondati da FoodData Central del Dipartimento dell’Agricoltura degli Stati Uniti, che è di pubblico dominio, e da ricette casalinghe tipiche per i piatti turchi. Sono una guida approssimativa, non un’etichetta nutrizionale."
+"The calories and macros the fuel log gives are typical values, rounded from FoodData Central of the U.S. Department of Agriculture, which is in the public domain, and from typical home recipes for the Turkish dishes. They are a rough guide, not a food label.": "Le calorie e i macro di Carburante sono valori tipici, arrotondati da FoodData Central del Dipartimento dell’Agricoltura degli Stati Uniti, che è di pubblico dominio, e da ricette casalinghe tipiche per i piatti turchi. Sono una guida approssimativa, non un’etichetta nutrizionale.",
+"<1>{0} g</1> protein to go": "Mancano <1>{0} g</1> di proteine"
 }

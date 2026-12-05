@@ -2347,5 +2347,6 @@
 "Fat": "Жиры",
 "{0} g protein, {1} g carbs, {2} g fat": "{0} г белка, {1} г углеводов, {2} г жиров",
 "Food numbers": "Пищевая ценность",
-"The calories and macros the fuel log gives are typical values, rounded from FoodData Central of the U.S. Department of Agriculture, which is in the public domain, and from typical home recipes for the Turkish dishes. They are a rough guide, not a food label.": "Калории и макросы в разделе «Топливо» — типичные значения, округлённые по данным FoodData Central Министерства сельского хозяйства США, находящимся в общественном достоянии, и по типичным домашним рецептам турецких блюд. Это примерный ориентир, а не этикетка."
+"The calories and macros the fuel log gives are typical values, rounded from FoodData Central of the U.S. Department of Agriculture, which is in the public domain, and from typical home recipes for the Turkish dishes. They are a rough guide, not a food label.": "Калории и макросы в разделе «Топливо» — типичные значения, округлённые по данным FoodData Central Министерства сельского хозяйства США, находящимся в общественном достоянии, и по типичным домашним рецептам турецких блюд. Это примерный ориентир, а не этикетка.",
+"<1>{0} g</1> protein to go": "Осталось <1>{0} г</1> белка"
 }

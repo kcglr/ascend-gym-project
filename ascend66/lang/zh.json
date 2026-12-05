@@ -2347,5 +2347,6 @@
 "Fat": "脂肪",
 "{0} g protein, {1} g carbs, {2} g fat": "蛋白质 {0} 克，碳水 {1} 克，脂肪 {2} 克",
 "Food numbers": "食物数值",
-"The calories and macros the fuel log gives are typical values, rounded from FoodData Central of the U.S. Department of Agriculture, which is in the public domain, and from typical home recipes for the Turkish dishes. They are a rough guide, not a food label.": "饮食记录给出的热量和三大营养素是常见数值，取自属于公有领域的美国农业部 FoodData Central，土耳其菜则取自常见家常做法，并经四舍五入。它们只是粗略参考，不是营养标签。"
+"The calories and macros the fuel log gives are typical values, rounded from FoodData Central of the U.S. Department of Agriculture, which is in the public domain, and from typical home recipes for the Turkish dishes. They are a rough guide, not a food label.": "饮食记录给出的热量和三大营养素是常见数值，取自属于公有领域的美国农业部 FoodData Central，土耳其菜则取自常见家常做法，并经四舍五入。它们只是粗略参考，不是营养标签。",
+"<1>{0} g</1> protein to go": "还差 <1>{0} 克</1>蛋白质"
 }

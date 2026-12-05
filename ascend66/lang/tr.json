@@ -2326,5 +2326,6 @@
 "Fat": "Yağ",
 "{0} g protein, {1} g carbs, {2} g fat": "{0} g protein, {1} g karbonhidrat, {2} g yağ",
 "Food numbers": "Besin değerleri",
-"The calories and macros the fuel log gives are typical values, rounded from FoodData Central of the U.S. Department of Agriculture, which is in the public domain, and from typical home recipes for the Turkish dishes. They are a rough guide, not a food label.": "Yakıt kaydının verdiği kalori ve makrolar tipik değerlerdir; kamu malı olan ABD Tarım Bakanlığı FoodData Central verilerinden ve Türk yemekleri için tipik ev tariflerinden yuvarlanmıştır. Kaba bir rehberdir, besin etiketi değildir."
+"The calories and macros the fuel log gives are typical values, rounded from FoodData Central of the U.S. Department of Agriculture, which is in the public domain, and from typical home recipes for the Turkish dishes. They are a rough guide, not a food label.": "Yakıt kaydının verdiği kalori ve makrolar tipik değerlerdir; kamu malı olan ABD Tarım Bakanlığı FoodData Central verilerinden ve Türk yemekleri için tipik ev tariflerinden yuvarlanmıştır. Kaba bir rehberdir, besin etiketi değildir.",
+"<1>{0} g</1> protein to go": "<1>{0} g</1> protein kaldı"
 }
