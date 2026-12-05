@@ -80,7 +80,7 @@ const NOW = new Date('2026-03-18T10:30:00'); // a Wednesday in the middle of a m
   await act('day:-1'); await snap('yesterday'); await act('day:0');
 
   await act('tab:road'); await snap('road', 1200); await down('#view', 0); await snap('road-top', 300); await act('sheet:roadKey'); await snap('road-key'); await shut();
-  await act('tab:home'); await tap('.hc-front .hc-chip', 700); await act('page:insight'); await snap('insight'); await down('.page', 640); await snap('insight-2', 100); await down('.page', 1400); await snap('insight-3', 100); await back(); await tap('.hc-back .hc-big', 700);
+  await act('tab:home'); await tap('.hc-front .hc-chip', 700); await act('page:insight'); await snap('insight'); await down('.page', 640); await snap('insight-2', 100); await down('.page', 1400); await snap('insight-3', 100); await back(); if (await page.locator('.hcard.turned').count()) await tap('.hc-back .hc-big', 700);
   await act('tab:journal'); await snap('journal'); await act('mood:4'); await page.fill('#jnote', 'Up at 6:30 and it was almost easy. The run felt long, but I did not stop.'); await snap('journal-written', 1200); await clear(); await snap('journal-saved', 300);
   await down('#view', 620); await tap('.jrow .jhead'); await snap('journal-2', 300);
   await act('tab:league');

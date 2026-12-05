@@ -1551,8 +1551,11 @@ async function test(name, fn) {
     await t.act('sheet:roadKey'); await page.waitForSelector('.sheet .keyl'); await look('the key of the road');
     await page.keyboard.press('Escape'); await t.gone('.sheet');
     await t.act('tab:home'); await page.locator('.hc-chip').first().click(); await page.waitForSelector('.hcard.turned'); await page.waitForTimeout(650);
-    await page.locator('.hc-back .hc-open').click(); await page.waitForSelector('.page.p-insight'); await look('insight'); await t.back();
-    await page.locator('.hc-back .hc-lines, .hc-back .hc-big').first().click(); await page.waitForFunction(() => !document.querySelector('.hcard.turned'));
+    await page.locator('.hc-back .hc-open').click(); await page.waitForSelector('.page.p-insight'); await look('insight');
+    // On the open Duo the card turns back to the player beside the page, so the two halves do not say the same (DES-93).
+    if (width > 700) assert.equal(await page.locator('.hcard.turned').count(), 0, 'beside Insight the card shows the player');
+    await t.back();
+    if (await page.locator('.hcard.turned').count()) { await page.locator('.hc-back .hc-lines, .hc-back .hc-big').first().click(); await page.waitForFunction(() => !document.querySelector('.hcard.turned')); }
     await t.act('tab:tools'); await page.waitForSelector('.tabview.t-tools'); await page.waitForTimeout(700);   // the dial has risen
     // A tool from the list: on a phone the list is a sheet; the open Duo has the other tools as slices beside the chosen one,
     // and a slice chooses its tool, which Start opens.
