@@ -42,7 +42,7 @@ The jobs of every draft, kept or not, are in the owner's project files (`big-lea
 The player picks who is painted into these scenes (Profile, "Your hero"; `S.settings.face`, 1 to 12, `lvArt()` in
 `src/ui/look.js`). Hero 1 is the young man above; heroes 2 to 12 are the same ten scenes repainted with another person, in
 `assets/lv-{scene}-h{2..12}.webp`. Heroes 9 to 12 were added the same evening at the owner's ask for a blond hero and the
-looks players pick most (two portrait drafts each, the better one kept; 24 credits, approved on a card; 6 more to repaint hero 12 with lighter skin, and 7.5 to repaint hero 8 in a long hijab with 2 for its samples). Made with the Higgsfield connector by `seedream_5_0_flash` (3:4, 2k, 0.5 credits a
+looks players pick most (two portrait drafts each, the better one kept; 24 credits, approved on a card; 6 more to repaint hero 12 with lighter skin, 7.5 to repaint hero 8 in a long hijab with 2 for its samples, and 5 to repaint hero 2 with 2.5 for her samples). Made with the Higgsfield connector by `seedream_5_0_flash` (3:4, 2k, 0.5 credits a
 picture): for heroes 2 to 8, 7 portraits and 70 scenes, 38.5 credits, with 4.5 more for the samples the owner chose from;
 quoted to him and approved on a card before it was spent. No prompt names a game, a show, an app, an artist or a real
 person. Every one of the 110 was looked at for letters, marks and likenesses before it went in; none was redrawn.
@@ -57,7 +57,7 @@ person. Every one of the 110 was looked at for letters, marks and likenesses bef
 
 | Hero | The person | Portrait job |
 | --- | --- | --- |
-| 2 | a young woman with brown skin and a short black bob haircut | `53163995-1bb4-45f0-ad2b-1c25a91df05d` |
+| 2 | a young East Asian woman with fair, light porcelain skin and a sleek, glossy jet-black angled bob, short at the nape and longer at the front, with a long side-swept fringe falling across one brow (repainted at the owner's ask; first she had brown skin and a short black bob, portrait `53163995-1bb4-45f0-ad2b-1c25a91df05d`; the scene prompt adds "Her skin is fair and light, as in the second image, not tanned.") | `d305a884-ca4b-42a9-8af1-281a4d9d1a95` |
 | 3 | a broad-shouldered man in his thirties with deep brown skin, a close buzz cut and a short trimmed beard | `d3fada98-7997-4136-9565-3c22d0635a51` |
 | 4 | a young woman with fair freckled skin and a long auburn ponytail | `a3fe8c3e-2a56-4fcd-bc5a-1a841b56b6dc` |
 | 5 | a young man with light olive skin, wavy chestnut hair and thin round glasses | `424b99b8-47b7-4a99-8a0e-342f6bd0b7bd` |
