@@ -51,9 +51,6 @@
   .pa .hd .when .sm { display: inline; }
   .pa .thead h1 { font-size: 40px; }
   .pa .rail { grid-template-columns: minmax(0, 1fr); }                /* the shadow and the card of the day, one above the other */
-  .pa .lg-top { grid-template-columns: auto minmax(0, 1fr); row-gap: 10px; padding: 16px; }
-  .pa .lg-top > div { grid-column: 1 / -1; grid-row: 2; }
-  .pa .lg-top .rankbig { grid-column: 2; grid-row: 1; align-self: start; }
 
   /* ----- the right half: pages and sheets open here ----- */
   .page { left: 50%; right: 0; max-width: none; margin: 0; border-left: 1px solid var(--line); box-shadow: -24px 0 60px rgba(0, 0, 0, .5); --edge-l: var(--fold); }
@@ -95,9 +92,12 @@
   .ob-top { padding-left: var(--fold); }
   .ob-body, .ob-foot { padding-left: max(20px, var(--fold)); }
 }
-/* Blocks that are only drawn for a wide screen. */
+/* Blocks that are only drawn for a wide screen, and blocks only a phone draws (the wide screen has them in the other half). */
 @media not all and (min-width: 700px) and (min-height: 460px) {
   .wideonly { display: none !important; }
+}
+@media (min-width: 700px) and (min-height: 460px) {
+  .phoneonly { display: none !important; }
 }
 
 /* ----- the Road tab on the open Duo: the map in the left half, the chapter's page in the right ----- */
