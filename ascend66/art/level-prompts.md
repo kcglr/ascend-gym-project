@@ -42,7 +42,7 @@ The jobs of every draft, kept or not, are in the owner's project files (`big-lea
 The player picks who is painted into these scenes (Profile, "Your hero"; `S.settings.face`, 1 to 12, `lvArt()` in
 `src/ui/look.js`). Hero 1 is the young man above; heroes 2 to 12 are the same ten scenes repainted with another person, in
 `assets/lv-{scene}-h{2..12}.webp`. Heroes 9 to 12 were added the same evening at the owner's ask for a blond hero and the
-looks players pick most (two portrait drafts each, the better one kept; 24 credits, approved on a card). Made with the Higgsfield connector by `seedream_5_0_flash` (3:4, 2k, 0.5 credits a
+looks players pick most (two portrait drafts each, the better one kept; 24 credits, approved on a card; 6 more to repaint hero 12 with lighter skin). Made with the Higgsfield connector by `seedream_5_0_flash` (3:4, 2k, 0.5 credits a
 picture): for heroes 2 to 8, 7 portraits and 70 scenes, 38.5 credits, with 4.5 more for the samples the owner chose from;
 quoted to him and approved on a card before it was spent. No prompt names a game, a show, an app, an artist or a real
 person. Every one of the 110 was looked at for letters, marks and likenesses before it went in; none was redrawn.
@@ -67,7 +67,7 @@ person. Every one of the 110 was looked at for letters, marks and likenesses bef
 | 9 | a young man with fair skin and short tousled golden-blond hair, warm brown eyes | `161d06a3-70f2-4c60-b739-4b6bcfc9ddbd` |
 | 10 | a young woman with light skin and long loose wavy golden-blonde hair, green eyes | `96e3fdfb-dcc4-4528-9f45-9934d7d3bb29` |
 | 11 | a young man with light brown skin and short neat silver-white hair, grey eyes | `b543b67b-ef0d-4f34-b993-2ca214e3bccf` |
-| 12 | a young woman with tan skin and shoulder-length soft pink hair, hazel eyes | `f8003870-ab9e-4de0-8ecf-5d6a25e35d5e` |
+| 12 | a young woman with fair light skin and shoulder-length soft pink hair, hazel eyes (repainted lighter at the owner's ask; the scene prompt adds "Her skin is fair and light, as in the second image, not tanned.") | `02fe68c5-4d60-49d6-9b6e-9028be40919c` |
 
 The scene jobs, hero by hero in the order roof, stairs, hill, bag, rain, track, bar, bridge, path, edge, are in the
 owner's project files (`player-card/hero-scene-jobs.txt`). The pictures came out of the tool at 750 x 1000 and were
