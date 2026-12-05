@@ -361,7 +361,7 @@
 .rnext.away, .rnext.shy { opacity: 0; translate: 0 18px; pointer-events: none; }   /* a place's card is open (A-84), or the boss's plate is under it (DES-83) */
 .rnext > span { flex: 1; min-width: 0; }
 .rnext > .plc { width: 68px; height: 68px; margin: -14px 0 -10px; border-radius: 0; box-shadow: none; filter: drop-shadow(0 0 14px color-mix(in srgb, var(--kc) 70%, transparent)) drop-shadow(0 6px 8px rgba(0, 0, 0, .6)); }
-.rnext small { display: block; font: 700 9.5px/1.2 var(--label); letter-spacing: .18em; text-transform: uppercase; color: var(--or); }
+.rnext small { display: block; font: 700 11px/1.2 var(--label); letter-spacing: .14em; text-transform: uppercase; color: var(--or); }
 .rnext[class*=" k-"] small { color: color-mix(in srgb, var(--kc) 75%, #fff); }
 .rnext b { display: block; margin: 1px 0 0 -3px; padding: .1em 3px .12em; font: 900 31px/.92 var(--disp); font-stretch: 74%; letter-spacing: .01em; text-transform: uppercase; overflow-wrap: anywhere;
   background: linear-gradient(180deg, #fffaf0 8%, #ffe2a6 38%, #f4a64e 62%, #c76a22 80%, #ffe7b8 100%) 0 .1em / 100% 1lh repeat-y; -webkit-background-clip: text; background-clip: text; color: #ffe2a6; -webkit-text-fill-color: transparent;
@@ -371,17 +371,20 @@
 .rpips { display: flex; align-items: center; gap: 5px; margin-top: 6px; }
 .rpips i { width: 9px; height: 9px; transform: rotate(45deg); border: 1.5px solid color-mix(in srgb, var(--kc, var(--or)) 80%, #fff); border-radius: 2px; }
 .rpips i.on { background: color-mix(in srgb, var(--kc, var(--or)) 85%, #fff); box-shadow: 0 0 8px var(--kc, var(--or)); }
-.rpips u { margin-left: 5px; text-decoration: none; font: 700 9.5px/1 var(--label); letter-spacing: .12em; text-transform: uppercase; color: var(--mut); }
-/* The way to Today: a gold diamond with a hard lower edge, like every key in the app, that sinks when pressed. */
-.rgo { flex: none; display: grid; place-items: center; width: 46px; height: 46px; margin: 0 8px 0 6px; padding: 0; border: 0; border-radius: 9px; rotate: 45deg; color: #3a1606;
+.rpips u { margin-left: 5px; text-decoration: none; font: 700 11px/1 var(--label); letter-spacing: .1em; text-transform: uppercase; color: var(--mut); }
+/* The way to Today: a gold diamond with a hard lower edge, like every key in the app, that sinks when pressed. The button
+   itself stands upright, 48 square, so a tap anywhere near the diamond's middle lands on it; the diamond is its ::before. */
+.rgo { position: relative; flex: none; display: grid; place-items: center; width: 48px; height: 48px; margin: 0 7px 0 5px; padding: 0; border: 0; background: none; color: #3a1606; }
+.rgo::before { content: ""; position: absolute; inset: 1px; z-index: -1; border-radius: 9px; rotate: 45deg;
   background: linear-gradient(135deg, #ffe7b8, #f4a64e 55%, #c76a22); box-shadow: 0 0 0 2px rgba(255, 226, 166, .35), 0 0 22px rgba(255, 160, 70, .5), 4px 4px 0 #6a2a10; transition: translate .09s var(--out), box-shadow .09s var(--out); }
-.rgo .ic { width: 22px; height: 22px; rotate: -45deg; stroke-width: 2.8; }
-.rgo:active { translate: 3px 3px; box-shadow: 0 0 0 2px rgba(255, 226, 166, .35), 0 0 12px rgba(255, 160, 70, .4), 1px 1px 0 #6a2a10; }
+.rgo .ic { width: 22px; height: 22px; stroke-width: 2.8; transition: translate .09s var(--out); }
+.rgo:active::before { translate: 0 4px; box-shadow: 0 0 0 2px rgba(255, 226, 166, .35), 0 0 12px rgba(255, 160, 70, .4), 1px 1px 0 #6a2a10; }
+.rgo:active .ic { translate: 0 4px; }
 /* A card with no place: its mark in a lit gold ring. */
 .rn-i { flex: none; display: grid; place-items: center; width: 52px; height: 52px; border-radius: 50%; color: #ffe2a6; background: radial-gradient(circle, rgba(255, 170, 80, .22), rgba(18, 10, 16, .9) 70%); box-shadow: 0 0 0 1.5px #e9a957, 0 0 18px rgba(255, 160, 70, .35); }
 .rn-i .ic { width: 24px; height: 24px; }
 .rnext.boss .rn-i { color: #ffd0b8; box-shadow: 0 0 0 1.5px #ff8a5a, 0 0 18px rgba(255, 110, 60, .45); }
-@media (prefers-contrast: more), (inverted-colors: inverted) { .rnext b { background: none; -webkit-text-fill-color: currentColor; color: #ffe2a6; filter: none; } .rnext::before { background: rgba(10, 5, 8, .94); } }
+@media (prefers-contrast: more), (prefers-reduced-transparency: reduce), (inverted-colors: inverted) { .rnext b { background: none; -webkit-text-fill-color: currentColor; color: #ffe2a6; filter: none; } .rnext::before { background: rgba(10, 5, 8, .94); } }
 
 /* The first visit: the screen dims around what each note is about. */
 .rcoach { position: fixed; inset: 0; z-index: 40; }

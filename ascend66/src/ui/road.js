@@ -303,9 +303,11 @@ TABS.road = () => {
       ${m.nodes.flat().map(n => rmNode(n, m)).join('')}${call}</div>`;
   // While a place's card is open, the card under the map steps aside: the two would lie over each other, and after a pick
   // they say the same thing (A-84).
-  const next = call ? rmNext(m, t).replace('<div class="rnext', '<div aria-hidden="true" class="rnext away') : rmNext(m, t);
-  // Across, the right half is the boss's: the chapter's page opens there from the gold title, as on the phone.
-  return `<div class="road-tab${m.across ? ' across' : ''}" data-key="road">${panes(`${head}${map}${next}${rmWalk(m)}`, m.across ? '' : `<div class="wideonly rpanels">${roadPanels(t)}</div>`)}</div>`;
+  // Hidden, it is inert too, so Full Keyboard Access and Switch Control cannot land on its diamond.
+  const next = call ? rmNext(m, t).replace('<div class="rnext', '<div aria-hidden="true" inert class="rnext away') : rmNext(m, t);
+  // Across, the right half is the boss's: the chapter's page opens there from the gold title, as on the phone. The quest line
+  // stands over the map there, so VoiceOver reads it before the map, in the order it is seen.
+  return `<div class="road-tab${m.across ? ' across' : ''}" data-key="road">${panes(m.across ? `${head}${next}${map}${rmWalk(m)}` : `${head}${map}${next}${rmWalk(m)}`, m.across ? '' : `<div class="wideonly rpanels">${roadPanels(t)}</div>`)}</div>`;
 };
 
 // A tap on a place: one that glows is picked at once (no confirm: it can be changed until its day's first task); any
@@ -399,7 +401,7 @@ function roadShy() {
   const on = pr.bottom > r.top - dy - 10 && pr.top < r.bottom - dy && pr.left < r.right && pr.right > r.left;   // across, they stand side by side
   if (on === c.classList.contains('shy')) return;
   c.classList.toggle('shy', on);
-  if (on) c.setAttribute('aria-hidden', 'true'); else c.removeAttribute('aria-hidden');
+  c.inert = on; if (on) c.setAttribute('aria-hidden', 'true'); else c.removeAttribute('aria-hidden');
 }
 let coachFrame = 0;
 const roadScroll = () => { if (ui.tab === 'road' && !coachFrame) coachFrame = requestAnimationFrame(() => { coachFrame = 0; if (ui.walk != null) roadCoach(); roadShy(); }); };

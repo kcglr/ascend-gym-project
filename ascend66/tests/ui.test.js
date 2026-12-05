@@ -1195,9 +1195,9 @@ async function test(name, fn) {
     assert.match(look.text, /Comfort King/, 'the name is still text that is read out');
     const clear = await page.evaluate(() => ({ bar: document.querySelector('.rmap .mboss .bbar').getBoundingClientRect().bottom, ways: Math.min(...[...document.querySelectorAll('.rmap svg.mlines path')].map(e => e.getBoundingClientRect().top)) }));
     assert.ok(clear.ways >= clear.bar, 'the ways end at the title’s foot, never behind its words (“it overlaps with the path”): ' + JSON.stringify(clear));
-    const key = await page.evaluate(() => { const k = document.querySelector('#nav .nv.mid .sun'), b = k.querySelector('b'); return { num: b && b.textContent, clip: b && (getComputedStyle(b).webkitBackgroundClip || getComputedStyle(b).backgroundClip), eye: k.classList.contains('eye'), svg: !!k.querySelector('svg'), hidden: k.getAttribute('aria-hidden'), word: k.parentElement.querySelector('span').textContent }; });
-    await t.act('tab:home'); const step = await page.evaluate(() => (document.body.innerText.match(/Step\s*(\d+)/i) || [])[1]);
-    assert.deepEqual([key.num, key.clip, key.eye, key.svg, key.hidden, key.word], [step, 'text', false, false, 'true', 'Today'], 'the key carries today’s step in gold, and the tab is still named Today: ' + JSON.stringify(key) + ' step ' + step);
+    const key = await page.evaluate(() => { const k = document.querySelector('#nav .nv.mid .sun'), b = k.querySelector('b'); return { num: b && b.textContent, clip: b && (getComputedStyle(b).webkitBackgroundClip || getComputedStyle(b).backgroundClip), eye: k.classList.contains('eye'), svg: !!k.querySelector('svg'), hidden: k.getAttribute('aria-hidden'), word: k.parentElement.querySelector('span').textContent, say: (k.parentElement.querySelector('.vh') || {}).textContent }; });
+    await t.act('tab:home'); const step = await page.evaluate(() => (document.querySelector('.tabview').innerText.match(/Step\s*(\d+)/i) || [])[1]);
+    assert.deepEqual([key.num, key.clip, key.eye, key.svg, key.hidden, key.word, key.say], [step, 'text', false, false, 'true', 'Today', 'Step ' + step], 'the key carries today’s step in gold, the tab is still named Today and VoiceOver hears the step after it: ' + JSON.stringify(key) + ' step ' + step);
     const lit = await page.evaluate(() => { const b = document.querySelector('#nav .nv.mid.on .sun b'); return b && getComputedStyle(b).webkitTextFillColor; });
     assert.ok(lit && !/rgba\(0, 0, 0, 0\)|transparent/.test(lit), 'on Today the number is engraved in the lit key, not gold leaf: ' + lit);
     assert.deepEqual(await t.wide(), []);
@@ -1216,7 +1216,13 @@ async function test(name, fn) {
       return { scroll: pa.scrollHeight - pa.clientHeight, pb: getComputedStyle(pb).display, you: seen('.rmap .mn.now, .rmap .mn.foot.here'), boss: seen('.rmap .mboss .bplate b'), card: seen('.rnext:not(.shy):not(.away)') }; });
     assert.deepEqual(v, { scroll: 0, pb: 'none', you: true, boss: true, card: true }, 'one screen, with the boss, you and today’s quest line on it: ' + JSON.stringify(v));
     assert.deepEqual(await t.fold(), [], 'nothing to tap on the fold');
+    // For VoiceOver: the title is still a heading, the quest line comes before the map as it does on the screen, and the
+    // diamond to Today is an upright 48 square, so a tap anywhere near its middle lands (A11Y-1 to A11Y-3).
+    const a = await page.evaluate(() => { const h = document.querySelector('.t-road .rhead h1'), n = document.querySelector('.t-road .rnext'), m = document.querySelector('.t-road .rmap'), g = n.querySelector('.rgo').getBoundingClientRect();
+      return { heading: getComputedStyle(h).display !== 'none' && h.textContent.length > 3, first: !!(n.compareDocumentPosition(m) & Node.DOCUMENT_POSITION_FOLLOWING), go: [Math.round(g.width), Math.round(g.height)] }; });
+    assert.deepEqual(a, { heading: true, first: true, go: [48, 48] }, 'heard in the order it is seen: ' + JSON.stringify(a));
     await tapPlace(page, '.rmap .mn.open, .rmap .mn.near'); await page.waitForSelector('.rmap .mcall'); await page.waitForTimeout(450);
+    assert.equal(await page.evaluate(() => document.querySelector('.rnext').inert), true, 'the hidden quest line cannot take focus');
     const c = await page.evaluate(() => { const r = document.querySelector('.rmap .mcall').getBoundingClientRect(), f = innerWidth / 2; return { half: r.right <= f - 12 || r.left >= f + 12, on: r.top >= 0 && r.bottom <= innerHeight }; });
     assert.deepEqual(c, { half: true, on: true }, 'the place’s card stays in one half, on the screen');
     assert.deepEqual(await t.fold(), [], 'and still nothing to tap on the fold');
