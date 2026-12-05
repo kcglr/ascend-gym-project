@@ -19,7 +19,7 @@
 .wchip b { font-variant-numeric: tabular-nums; }
 .wtitle { position: absolute; z-index: 2; left: var(--edge-l); right: calc(var(--edge-r) + 78px); bottom: calc(var(--nt) + var(--cap) + 26px); }
 .weye { display: flex; align-items: center; gap: 9px; min-height: 16px; font: 600 10.5px/1 var(--mono); letter-spacing: .16em; text-transform: uppercase; color: var(--mut); }
-.weye b { font: 800 13px/1 var(--disp); letter-spacing: .04em; color: var(--or2); }
+.weye b { white-space: nowrap; font: 800 13px/1 var(--disp); letter-spacing: .04em; color: var(--or2); }
 .weye span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .wtitle.live .weye span, .wtitle.held .weye span { color: var(--or2); }
 .sktrack { position: relative; flex: none; display: block; width: 46px; height: 4px; border-radius: 4px; background: rgba(var(--inkr), .16); overflow: hidden; }
@@ -441,3 +441,34 @@ button.plan.last { border-color: var(--ac); box-shadow: 0 0 0 1px rgba(var(--acg
 .srs.first { margin-left: 0; } .srs.first > i { left: 4.5px; }
 .srs.last { margin-left: -46px; } .srs.last > i { left: auto; right: 4.5px; margin: -4.5px -4.5px 0 0; }
 .srs.first small { left: 0; } .srs.last small { right: 0; }
+
+/* ----- the Tools tab, look "E Quieter slices" (A-103, A-108, 5 Dec 2026): the dial gives way to the six other tools as flush
+   painted strips with a hairline between them; no box, icon or level, only the painting and its name ----- */
+.wtab .wstage { --cap: 188px; }
+.wtab .wscene::after { background: linear-gradient(rgba(var(--bgr), .62), rgba(var(--bgr), 0) calc(var(--sat) + 90px), rgba(var(--bgr), 0) 40%, rgba(var(--bgr), .84) 74%, var(--bg)); }
+.wsls { display: flex; }
+.wstage > .wsls { position: absolute; z-index: 2; left: var(--sal); right: var(--sar); bottom: calc(var(--nt) + 12px); height: 168px; }
+.wstage > .wsls::before { content: ""; position: absolute; z-index: 2; left: 0; right: 0; top: -1px; height: 1px; pointer-events: none; background: linear-gradient(90deg, transparent, rgba(var(--org), .7), transparent); }
+.wsl { position: relative; flex: 1 1 0; min-width: 0; overflow: hidden; isolation: isolate; padding: 0; border: 0; border-left: 1px solid rgba(255, 236, 226, .16); border-radius: 0; background: var(--p1); color: var(--ink);
+  -webkit-tap-highlight-color: transparent; animation: wslin .46s var(--out) both; }
+.wsl:first-child { border-left: 0; }
+.wsl .pic { z-index: -1; filter: brightness(.72) saturate(.9); transition: filter .2s, transform .3s var(--out); }
+.wsl::after { content: ""; position: absolute; z-index: -1; inset: 0; background: linear-gradient(180deg, rgba(var(--bgr), .5), rgba(var(--bgr), 0) 30%, rgba(var(--bgr), .86)); }
+.wsl:active .pic { filter: brightness(.95) saturate(1); transform: scale(1.04); }
+.wsl > b { position: absolute; left: 2px; right: 2px; bottom: 14px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-align: center;
+  font: 800 clamp(9.5px, 2.9vw, 12px)/1 var(--disp); letter-spacing: clamp(.02em, calc(2.2vw - 6px), .08em); text-transform: uppercase; text-shadow: 0 2px 10px rgba(0, 0, 0, .9); }
+/* a language whose short names do not fit across stands them up (wslFit in tools.js) */
+.wstage > .wsls.up .wsl > b { left: 50%; right: auto; bottom: 14px; max-height: calc(100% - 28px); writing-mode: vertical-rl; rotate: 180deg; translate: -50% 0; font-size: 13px; font-stretch: 100%; letter-spacing: .06em; }
+/* a tool that is running: its name is lit and a line of light stands over its strip */
+.wsl.live > b { color: var(--or2); }
+.wsl.live::before { content: ""; position: absolute; z-index: 1; left: 0; right: 0; top: 0; height: 2px; background: var(--sheen); box-shadow: 0 0 12px rgba(var(--org), .9); animation: wslpulse 1.8s ease-in-out infinite; }
+@keyframes wslpulse { 50% { opacity: .45; } }
+@keyframes wslin { from { opacity: 0; transform: translateY(24px); } }
+.wslfly { position: absolute; inset: 0; z-index: 1; pointer-events: none; }
+.wslfly .pic { position: absolute; left: 0; right: 0; top: 0; height: var(--h, 100%); }
+.wleaving .wstage .wsls { animation: wfade .2s var(--exit) both; }
+.wsl .wfn { display: none; }
+.tabview.t-tools .wsl { animation-delay: calc(var(--k) * 34ms); }
+@media (max-height: 620px) { .wtab .wstage { --cap: 150px; } .wstage > .wsls { height: 132px; } }
+@media (max-width: 380px) { .wsl > b { left: 0; right: 0; font-stretch: 80%; } }
+@media (prefers-reduced-motion: reduce) { .wsl, .wsl.live::before { animation: none; } }
