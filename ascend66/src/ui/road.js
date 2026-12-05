@@ -237,8 +237,12 @@ function rmTop(m) {
 // The glowing places on the map still ask for tomorrow's pick, and the place's own card tells what it asks.
 function rmNext(m, t) {
   const w = m.w, kept = E.keptRaw(S, t) === true, P = S.program, step = `step ${m.fell ? w.places : w.at} of ${w.places}`;
-  const go = `<button class="key or" data-act="tab:home">Today${ic('right')}</button>`;
-  if (w.over) return `<div class="rnext" data-key="rnext-over">${ic('flag', 'rn-i')}<span><small>The road</small><b>Ten chapters walked</b><em>The road is walked. Your keepsake is made, and tomorrow you hold or you climb.</em></span></div>`;
+  // The card is a quest line (A-107; the owner's pick of 5 Dec 2026, "A Quest line", after the box was "way too big"): no
+  // box, the place's token standing on the map, its name in the gold leaf of the boss's title, what it asks, the day's two
+  // pips, and a gold diamond to Today. A dark haze behind the words (::before) keeps them readable over the map.
+  const go = `<button class="rgo" data-act="tab:home" aria-label="Today">${ic('right')}</button>`;
+  const n = Math.min(E.doneCount(S, t), 2), pips = `<span class="rpips"><i${n > 0 ? ' class="on"' : ''}></i><i${n > 1 ? ' class="on"' : ''}></i><u>${n} of 2 done</u></span>`;
+  if (w.over) return `<div class="rnext" data-key="rnext-over"><i class="rn-i">${ic('flag')}</i><span><small>The road</small><b>Ten chapters walked</b><em>The road is walked. Your keepsake is made, and tomorrow you hold or you climb.</em></span></div>`;
   if (m.fell) return `<div class="rnext won" data-key="rnext-fell"><i class="rn-i">${ic(m.char ? 'crown' : 'flag')}</i><span><small>Today · ${step}</small><b>${m.char ? esc(w.boss.name) + ' has fallen' : 'Chapter ' + w.chapter + ' is walked'}</b><em>${w.chapter === w.chapters ? 'The road is walked. Your keepsake is made, and tomorrow you hold or you climb.' : `Chapter ${w.chapter + 1} begins tomorrow, and your goals step up.`}</em></span></div>`;
   if (m.open && !m.today) return '';
   if (m.open && !m.open.chosen) {
@@ -247,12 +251,12 @@ function rmNext(m, t) {
   }
   if (m.open) {
     const k = m.open.chosen, p = PLACE(k);
-    return `<div class="rnext on k-${k}" data-key="rnext-on">${plIco(k)}<span><small>Today · ${step}</small><b>${p.name}</b><em>${k === 'mist' ? 'Your first task there shows what it is.' : p.asks}</em></span>${go}</div>`;
+    return `<div class="rnext on k-${k}" data-key="rnext-on">${plIco(k)}<span><small>Today · ${step}</small><b>${p.name}</b><em>${k === 'mist' ? 'Your first task there shows what it is.' : p.asks}</em>${pips}</span>${go}</div>`;
   }
-  if (w.atBoss && m.char) return `<div class="rnext boss" data-key="rnext-boss"><i class="rn-i">${ic('crown')}</i><span><small>Today · the boss${w.tries ? ' · try ' + (w.tries + 1) : ''}</small><b>${esc(w.boss.name)}</b><em>${kept ? 'Today is kept, so today is a try.' : 'Keep the day, and the day is a try.'}</em></span>${go}</div>`;
+  if (w.atBoss && m.char) return `<div class="rnext boss" data-key="rnext-boss"><i class="rn-i">${ic('crown')}</i><span><small>Today · the boss${w.tries ? ' · try ' + (w.tries + 1) : ''}</small><b>${esc(w.boss.name)}</b><em>${kept ? 'Today is kept, so today is a try.' : 'Keep the day, and the day is a try.'}</em>${kept ? '' : pips}</span>${go}</div>`;
   if (kept) return '';
-  const k = m.char ? (E.hidden(S, t) ? 'mist' : E.spot(S, t)) : null, p = k && k !== 'boss' ? PLACE(k) : null, done = E.doneCount(S, t);
-  return `<div class="rnext on${p ? ' k-' + k : ''}" data-key="rnext-now">${p ? plIco(k) : `<i class="rn-i">${ic('flag')}</i>`}<span><small>Today · ${step}</small><b>${p ? p.name : 'Keep the day'}</b><em>Two tasks keep the day: ${Math.min(done, 2)} of 2 done.</em></span>${go}</div>`;
+  const k = m.char ? (E.hidden(S, t) ? 'mist' : E.spot(S, t)) : null, p = k && k !== 'boss' ? PLACE(k) : null;
+  return `<div class="rnext on${p ? ' k-' + k : ''}" data-key="rnext-now">${p ? plIco(k) : `<i class="rn-i">${ic('flag')}</i>`}<span><small>Today · ${step}</small><b>${p ? p.name : 'Keep the day'}</b><em>${p ? (k === 'mist' ? 'Your first task there shows what it is.' : p.asks) : `Two tasks keep the day: ${n} of 2 done.`}</em>${p ? pips : ''}</span>${go}</div>`;
 }
 
 // The first visit: three notes, one after another, on the boss, on the player and on the places that glow.
