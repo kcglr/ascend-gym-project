@@ -1105,10 +1105,10 @@ async function test(name, fn) {
     // The day is kept: tomorrow's pick is open on the map, and it can still change.
     assert.equal(await page.textContent('.tile.rd .rd-top em.ask'), 'Pick tomorrow’s');
     await t.act('road'); await page.waitForSelector('.tabview.t-road');
-    assert.match(await page.textContent('.rnext'), /Today is kept\s*Choose tomorrow’s place/);
+    assert.equal(await page.locator('.rnext').count(), 0, 'once today is kept the bar under the map is gone (A-96): the glowing places ask');
     assert.deepEqual(await page.locator('.rmap .mn.open').evaluateAll(n => n.map(x => x.getAttribute('aria-label'))), ['Shadow', 'Crossroads']);
     await tapPlace(page, '.rmap .mn.open.k-cross'); await page.waitForSelector('.rmap .mn.chosen.k-cross');
-    assert.match(await page.textContent('.rnext'), /Tomorrow\s*Crossroads/);
+    assert.equal(await page.locator('.rnext').count(), 0, 'and no bar comes back to say tomorrow’s place');
     assert.match(await page.textContent('.mcall'), /Tomorrow’s place[\s\S]*until tomorrow’s first task/);
     assert.equal(await page.locator('.mcall [data-act="tab:home"]').count(), 0, 'tomorrow’s place has nothing to do today');
     // A place that does not glow only says what it is.
@@ -1177,6 +1177,23 @@ async function test(name, fn) {
     assert.equal(await page.locator('.rmap .mlines.stone, .rmap .mn.tk, .rmap .me, .rmap .mb').count(), 0, 'a plain road keeps its plain line of steps');
     assert.match(await page.textContent('.mboss'), /Chapter 1 ends\s*Goals step up/);
     assert.match(await page.textContent('.rnext'), /Today · step 4 of 7\s*Keep the day/);
+    assert.deepEqual(await t.wide(), []);
+    clean(t);
+  });
+
+  // The owner's picks of 4 Dec 2026: the boss's name is a gold title over its painting (A-95, K-45 "A Gold title"), and the
+  // Today key wears the app icon's own painted eye (A-97, K-46 "B The icon's own eye").
+  await test('the boss’s name is a gold title on the Road, and the Today key wears the icon’s own eye', async () => {
+    const t = await start({ seed: own(2) }), { page } = t;
+    await t.act('tab:road'); await page.waitForSelector('.tabview.t-road .rmap .mboss .bplate b');
+    const look = await page.evaluate(() => { const b = document.querySelector('.rmap .mboss .bplate b'), p = b.parentElement, h = document.querySelector('.rhead h1'), cs = getComputedStyle(b);
+      return { clip: cs.webkitBackgroundClip || cs.backgroundClip, gold: /gradient/.test(cs.backgroundImage), size: parseFloat(cs.fontSize), box: getComputedStyle(p).borderTopWidth, head: h.classList.contains('gold'), text: b.textContent }; });
+    assert.deepEqual([look.clip, look.gold, look.size >= 40, look.box, look.head], ['text', true, true, '0px', true], 'gold leaf, big, no box, and the title above in gold: ' + JSON.stringify(look));
+    assert.match(look.text, /Comfort King/, 'the name is still text that is read out');
+    const clear = await page.evaluate(() => ({ bar: document.querySelector('.rmap .mboss .bbar').getBoundingClientRect().bottom, ways: Math.min(...[...document.querySelectorAll('.rmap svg.mlines path')].map(e => e.getBoundingClientRect().top)) }));
+    assert.ok(clear.ways >= clear.bar, 'the ways end at the title’s foot, never behind its words (“it overlaps with the path”): ' + JSON.stringify(clear));
+    const key = await page.evaluate(() => { const k = document.querySelector('#nav .nv.mid .sun'); return { eye: k.classList.contains('eye'), pic: getComputedStyle(k).backgroundImage, svg: !!k.querySelector('svg'), hidden: k.getAttribute('aria-hidden') }; });
+    assert.deepEqual([key.eye, /key-eye\.webp/.test(key.pic), key.svg, key.hidden], [true, true, false, 'true'], 'the key is the painted eye: ' + JSON.stringify(key));
     assert.deepEqual(await t.wide(), []);
     clean(t);
   });

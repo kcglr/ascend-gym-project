@@ -9,7 +9,9 @@
 #                        brightness. In plain grey the gold iris is darker than the lit skin around it, so the iris is
 #                        lifted to near white, and the levels drop the hair and the ground to black;
 #   assets/mark.webp     the logo in the app (32 points on screen): a square around the eye and the band of light, cut
-#                        out of the painting, since the whole picture that small turns into a dark blur with a dot.
+#                        out of the painting, since the whole picture that small turns into a dark blur with a dot;
+#   assets/key-eye.webp  the face of the Today key in the tab bar (52 points, round): closer still, the eye and the band of
+#                        light alone (A-97, the owner's pick of 4 Dec 2026, "B The icon's own eye").
 # icons.js then scales these into the home-screen icons and the launch pictures.
 import os
 import numpy as np
@@ -40,4 +42,9 @@ Image.fromarray((g * 255 + .5).astype(np.uint8), 'L').convert('RGB').save(src('i
 X0, Y0, SIDE = .36, .22, .56
 box = tuple(round(v * W) for v in (X0, Y0, X0 + SIDE, Y0 + SIDE))
 im.crop(box).resize((168, 168), Image.LANCZOS).save(os.path.join(here, '..', 'assets', 'mark.webp'), 'WEBP', quality=90, method=6)
-print('src/icon-dark.png, src/icon-tinted.png and assets/mark.webp')
+# The Today key: the eye in the middle and the band of light under it, a square of .22 of the side, for a round key of 52
+# points at 3x. Not lower: the shadowed cheek under the band read as a grey half in the key (the owner, 4 Dec 2026).
+X0, Y0, SIDE = .547, .315, .22
+box = tuple(round(v * W) for v in (X0, Y0, X0 + SIDE, Y0 + SIDE))
+im.crop(box).resize((192, 192), Image.LANCZOS).save(os.path.join(here, '..', 'assets', 'key-eye.webp'), 'WEBP', quality=90, method=6)
+print('src/icon-dark.png, src/icon-tinted.png, assets/mark.webp and assets/key-eye.webp')
