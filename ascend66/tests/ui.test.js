@@ -1167,6 +1167,9 @@ async function test(name, fn) {
     await page.keyboard.press('Escape'); await t.gone('.sheet');
     await t.act('page:insight'); await page.waitForSelector('.page.p-insight');
     assert.ok(await page.locator('.page.p-insight .panel').count() > 2, 'Insight opens as a page, with its charts');
+    // The plan's mark in the legend is a short dashed line, not the Tools tab's tall plan card (the class is shared).
+    const mark = await page.evaluate(() => { const i = document.querySelector('.p-insight .legend i.plan'); if (!i) return null; const r = i.getBoundingClientRect(); return [Math.round(r.width), Math.round(r.height)]; });
+    if (mark) assert.ok(mark[0] <= 16 && mark[1] <= 4, `the plan's mark in the legend is a short line, not ${mark}`);
     assert.deepEqual(await t.wide(), []);
     await t.back();
     clean(t);
