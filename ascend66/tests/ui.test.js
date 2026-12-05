@@ -1180,9 +1180,9 @@ async function test(name, fn) {
     clean(t);
   });
 
-  // The owner's picks of 4 Dec 2026: the boss's name is a gold title over its painting (A-95, K-45 "A Gold title"), and the
-  // Today key wears the app icon's own painted eye (A-97, K-46 "B The icon's own eye").
-  await test('the boss’s name is a gold title on the Road, and the Today key wears the icon’s own eye', async () => {
+  // The owner's picks: the boss's name is a gold title over its painting (A-95, K-45 "A Gold title", 4 Dec 2026), and the
+  // Today key carries today's step in gold (A-104, K-52 "A Step number", 5 Dec 2026, in place of the painted eye).
+  await test('the boss’s name is a gold title on the Road, and the Today key carries today’s step', async () => {
     const t = await start({ seed: own(2) }), { page } = t;
     await t.act('tab:road'); await page.waitForSelector('.tabview.t-road .rmap .mboss .bplate b');
     const look = await page.evaluate(() => { const b = document.querySelector('.rmap .mboss .bplate b'), p = b.parentElement, h = document.querySelector('.rhead h1'), cs = getComputedStyle(b);
@@ -1191,8 +1191,11 @@ async function test(name, fn) {
     assert.match(look.text, /Comfort King/, 'the name is still text that is read out');
     const clear = await page.evaluate(() => ({ bar: document.querySelector('.rmap .mboss .bbar').getBoundingClientRect().bottom, ways: Math.min(...[...document.querySelectorAll('.rmap svg.mlines path')].map(e => e.getBoundingClientRect().top)) }));
     assert.ok(clear.ways >= clear.bar, 'the ways end at the title’s foot, never behind its words (“it overlaps with the path”): ' + JSON.stringify(clear));
-    const key = await page.evaluate(() => { const k = document.querySelector('#nav .nv.mid .sun'); return { eye: k.classList.contains('eye'), pic: getComputedStyle(k).backgroundImage, svg: !!k.querySelector('svg'), hidden: k.getAttribute('aria-hidden') }; });
-    assert.deepEqual([key.eye, /key-eye\.webp/.test(key.pic), key.svg, key.hidden], [true, true, false, 'true'], 'the key is the painted eye: ' + JSON.stringify(key));
+    const key = await page.evaluate(() => { const k = document.querySelector('#nav .nv.mid .sun'), b = k.querySelector('b'); return { num: b && b.textContent, clip: b && (getComputedStyle(b).webkitBackgroundClip || getComputedStyle(b).backgroundClip), eye: k.classList.contains('eye'), svg: !!k.querySelector('svg'), hidden: k.getAttribute('aria-hidden'), word: k.parentElement.querySelector('span').textContent }; });
+    await t.act('tab:home'); const step = await page.evaluate(() => (document.body.innerText.match(/Step\s*(\d+)/i) || [])[1]);
+    assert.deepEqual([key.num, key.clip, key.eye, key.svg, key.hidden, key.word], [step, 'text', false, false, 'true', 'Today'], 'the key carries today’s step in gold, and the tab is still named Today: ' + JSON.stringify(key) + ' step ' + step);
+    const lit = await page.evaluate(() => { const b = document.querySelector('#nav .nv.mid.on .sun b'); return b && getComputedStyle(b).webkitTextFillColor; });
+    assert.ok(lit && !/rgba\(0, 0, 0, 0\)|transparent/.test(lit), 'on Today the number is engraved in the lit key, not gold leaf: ' + lit);
     assert.deepEqual(await t.wide(), []);
     clean(t);
   });

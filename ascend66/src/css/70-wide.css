@@ -39,6 +39,8 @@
   .nv.mid::before { content: none; }
   .sun { position: relative; left: auto; top: auto; margin: 0; width: 46px; height: 46px; }
   .sun svg { width: 29px; height: 29px; }
+  .sun.num b { font-size: 24px; }
+  .sun.num.long b { font-size: 19px; }
   .dot { top: 10px; }
   .nv.mid .dot { top: 12px; left: calc(50% + 15px); }
 
