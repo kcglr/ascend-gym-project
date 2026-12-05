@@ -336,6 +336,45 @@ button.plan.last { border-color: var(--ac); box-shadow: 0 0 0 1px rgba(var(--acg
 .flist b { font-size: 15px; }
 .flist small { font-size: 13px; color: var(--mut); }
 .flist .setundo { margin: -8px -10px -8px 0; }
+/* what the player writes, read as they type (A-114): protein apricot, carbs gold, fat lilac; the calories in ink.
+   The box is glass over the painting like the card; each food it reads slides in with its numbers, the totals roll. */
+.fuel { --mp: var(--or); --mc: var(--sh1); --mf: var(--sh3); }
+.fuel .mp { --m: var(--mp); } .fuel .mc { --m: var(--mc); } .fuel .mf { --m: var(--mf); }
+.fday { display: flex; gap: 16px; }
+.fday span, .ftot span { display: grid; gap: 4px; min-width: 0; }
+.fday b { font: 800 20px/1 var(--disp); font-variant-numeric: tabular-nums; color: var(--m); }
+.fday small, .ftot small { font: 700 10.5px/1.1 var(--body); letter-spacing: .08em; text-transform: uppercase; color: var(--mut); }
+.fbar { display: flex; height: 6px; border-radius: 3px; overflow: hidden; gap: 2px; background: rgba(var(--inkr), .1); }
+.fbar.none { opacity: .6; }
+.fbar i { display: block; height: 100%; border-radius: 3px; background: var(--m); box-shadow: 0 0 10px color-mix(in srgb, var(--m) 55%, transparent); transition: flex-grow var(--t-base) var(--out); }
+.fbar .mp { flex: var(--fp) 1 0; } .fbar .mc { flex: var(--fc) 1 0; } .fbar .mf { flex: var(--ff) 1 0; }
+.fwrite { display: grid; gap: 12px; padding: 12px; border-radius: 20px; background: var(--p1); border: 1px solid var(--line); transition: border-color var(--t-base), box-shadow var(--t-base); }
+.fuel:has(> .pscene) .fwrite { background: rgba(var(--bgr), .72); -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); }
+.fwrite:focus-within, .fwrite.on { border-color: rgba(var(--org), .45); box-shadow: 0 0 0 1px rgba(var(--org), .12), 0 10px 30px -12px rgba(var(--org), .45); }
+/* the player writes on the glass itself: one lit frame, no box inside the box (design review) */
+.fwrite .fmeal { min-height: 56px; padding: 6px 4px 0; border: 0; background: transparent; box-shadow: none; font-size: 19px; line-height: 1.4; }
+.fwrite .fmeal::placeholder { color: var(--dim); }
+.fread { display: grid; gap: 2px; }
+.fread li { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 46px; padding: 6px 4px; border-top: 1px solid var(--line); animation: fread-in var(--t-enter) var(--out) both; }
+.fread li:first-child { border-top: 0; }
+.fread li > span:first-child { display: grid; gap: 2px; min-width: 0; }
+.fread b { font-size: 15px; overflow-wrap: anywhere; }
+.fread small { font-size: 12.5px; color: var(--mut); font-variant-numeric: tabular-nums; }
+.fread li.unk { border-top-style: dashed; }
+.fread .unk b { color: var(--mut); }
+.fread .unk small { color: var(--mut); }
+.fread .chip.sm { flex: none; height: 34px; padding: 0 12px; font: 700 13px/1 var(--label); }
+@keyframes fread-in { from { opacity: 0; transform: translateX(-10px); } }
+.fmac { flex: none; display: grid; grid-template-columns: repeat(3, 3.4ch); gap: 6px; font: 700 14px/1 var(--body); font-variant-numeric: tabular-nums; text-align: right; }
+.fmac span { color: var(--m); text-shadow: 0 0 10px color-mix(in srgb, var(--m) 45%, transparent); }
+.ftot { display: grid; grid-template-columns: 1.3fr 1fr 1fr 1fr; gap: 8px; padding: 12px 4px 0; border-top: 1px solid var(--line2); }
+.ftot b { font: 800 20px/1 var(--disp); font-variant-numeric: tabular-nums; color: var(--m, var(--ink)); }
+.ftot small { white-space: nowrap; }
+.ftot .fk b { font-size: 28px; }
+.flist .fmac { margin-left: auto; }
+.fuel .fleft b { color: var(--or); }
+@media (max-width: 359px) { .ftot { grid-template-columns: auto repeat(3, 1fr); } }
+@media (prefers-reduced-motion: reduce) { .fread li { animation: none; } .fbar i { transition: none; } }
 .tdone .mtext { max-width: 32ch; }
 
 @media (max-width: 359px) {

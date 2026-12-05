@@ -2333,5 +2333,21 @@
 "{0} idea": "{0}個のアイデア",
 "+{0} XP today": "今日は+{0} XP",
 "<1>{0} of {1}</1> kept": "<1>{1}件中{0}件</1>達成",
-"<1>A free day.</1> Rest counts too.": "<1>自由な日。</1>休むことも大切です。"
+"<1>A free day.</1> Rest counts too.": "<1>自由な日。</1>休むことも大切です。",
+"Write what you ate": "食べたものを書く",
+"{0} eggs, {1} g chicken, a banana": "{0} eggs, {1} g chicken, a banana",
+"Not in the food list": "食品リストにありません",
+"Set it": "手で入力",
+"{0} g · {1} kcal": "{0}g · {1}kcal",
+"g carbs": "g 炭水化物",
+"g fat": "g 脂質",
+"Type its name, calories and macros.": "名前、カロリー、マクロを入力してください。",
+"Write it above, or tap a food.": "上に書くか、食べものをタップします。",
+"The numbers are typical portions, read on your phone: nothing you write is sent anywhere. This is a rough log, not nutrition advice.": "数値は一般的な量で、スマホの中で計算されます。書いた内容はどこにも送られません。おおよその記録であり、栄養指導ではありません。",
+"Carbs": "炭水化物",
+"Fat": "脂質",
+"{0} g protein, {1} g carbs, {2} g fat": "タンパク質{0}g、炭水化物{1}g、脂質{2}g",
+"Food numbers": "食品の数値",
+"The calories and macros the fuel log gives are typical values, rounded from FoodData Central of the U.S. Department of Agriculture, which is in the public domain, and from typical home recipes for the Turkish dishes. They are a rough guide, not a food label.": "食事記録のカロリーとマクロは一般的な値で、パブリックドメインである米国農務省の FoodData Central と、トルコ料理については一般的な家庭のレシピから丸めたものです。おおよその目安であり、栄養表示ではありません。",
+"<1>{0} g</1> protein to go": "タンパク質あと<1>{0}g</1>"
 }

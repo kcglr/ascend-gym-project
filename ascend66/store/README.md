@@ -25,6 +25,9 @@ The app is iPhone only, so App Store Connect needs one set of screenshots (6.9 i
 - **Quotes.** A card may quote a book only if its author died more than 70 years ago, and it may name a
   translator only if the translator did too. Otherwise the line is translated from the original for this app
   and no translator is named. `tests/engine.test.js` holds the list of translators that pass.
+- **Food numbers.** The fuel log's table (`D66.FOODDB` in `../src/data.js`) holds typical values rounded from the
+  public-domain FoodData Central of the U.S. Department of Agriculture and, for Turkish dishes, typical home recipes. No
+  brand, product or restaurant item is named in it. The credits in Settings say so.
 - **Pictures.** Generated for this app, drawn in code, or drawn by the owner himself (the six league badges, `../art/badges.md`
   says how they were handed over and what was changed in them). Keep the prompt and the job id of every generated
   picture, in the same change that adds it (`../art/card-prompts.md`, `task-prompts.md`, `boss-prompts.md`, `emblem-prompts.md`,

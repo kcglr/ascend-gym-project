@@ -217,7 +217,7 @@ const E66 = (() => {
     const T = isObj(s.tools) ? s.tools : {}, log = x => { const o = { at: fint(x.at, 0, TS, 0), min: fnum(x.min, 0, 1e4, 0) }; if (x.id != null) o.id = fid(x.id) || 'box'; return o; };
     s.tools = { focus: flist(T.focus, log), calm: flist(T.calm, log), lock: flist(T.lock, log),
       lifts: flist(T.lifts, x => ({ at: fint(x.at, 0, TS, 0), name: fstr(x.name, 40), min: fnum(x.min, 0, 1e4, 0), sets: fint(x.sets, 0, 1e4, 0), vol: fint(x.vol, 0, 1e9, 0), moves: (Array.isArray(x.moves) ? x.moves : []).filter(Array.isArray).map(m => [fstr(m[0], 40), fint(m[1], 0, 1e3, 0)]) })),
-      books: fmap(T.books, fid, fdate), fuel: fmap(T.fuel, fdate, l => (Array.isArray(l) ? l.filter(isObj).map(f => ({ n: fstr(f.n, 40), k: fint(f.k, 0, 1e5, 0), p: fint(f.p, 0, 1e4, 0) })) : null)),
+      books: fmap(T.books, fid, fdate), fuel: fmap(T.fuel, fdate, l => (Array.isArray(l) ? l.filter(isObj).map(f => ({ n: fstr(f.n, 40), k: fint(f.k, 0, 1e5, 0), p: fint(f.p, 0, 1e4, 0), c: fint(f.c, 0, 1e4, 0), f: fint(f.f, 0, 1e4, 0) })) : null)),
       cap: fmap(T.cap, fdate, c => fmap(c, fid, v => fint(v, 0, 1e3, 0))) };
     // How much each tool has been used in all (its skill, A-81), kept apart from the logs, which are cut short. A save from
     // before skills starts from what its logs still hold.
@@ -1679,11 +1679,16 @@ const E66 = (() => {
     });
   }
   const finishBook = (S, id, now) => act(S, now, ev => { if (!S.tools.books[id]) { S.tools.books[id] = dayKey(now); grow(S, 'books', 1, ev); gain(S, 10, dayKey(now)); ev.push({ type: 'bonus', what: 'book', xp: 10 }); } });
+  // One food, or several written as one meal: each is { n, k, p, c, f } (name, kcal, protein, carbs and fat in g).
+  const cut40 = t => Array.from(String(t)).slice(0, 40).join('');
+  const foodOf = item => ({ n: cut40(item.n), k: Math.max(0, Math.round(item.k) || 0), p: Math.max(0, Math.round(item.p) || 0), c: Math.max(0, Math.round(item.c) || 0), f: Math.max(0, Math.round(item.f) || 0) });
   function logFood(S, item, now) {
+    const items = (Array.isArray(item) ? item : [item]).filter(x => x && String(x.n).trim());
     return act(S, now, (ev, day) => {
+      if (!items.length) return;
       const k = dayKey(now), list = S.tools.fuel[k] || (S.tools.fuel[k] = []);
-      list.push({ n: String(item.n).slice(0, 40), k: Math.max(0, Math.round(item.k) || 0), p: Math.max(0, Math.round(item.p) || 0) });
-      grow(S, 'fuel', 1, ev);
+      for (const x of items) list.push(foodOf(x));
+      grow(S, 'fuel', items.length, ev);
       const t = tasksOn(S, day).find(x => x.habit === 'protein'), sum = list.reduce((n, f) => n + f.p, 0);
       if (t) { const e = touch(S, day, t.id); e.v = sum; e.skip = 0; if (sum >= target(t, day)) finish(S, day, t, now, ev); }
     });
@@ -1696,7 +1701,108 @@ const E66 = (() => {
       if (t) { const e = touch(S, day, t.id); e.v = sum; if (sum < target(t, day)) unfinish(S, day, t); }
     });
   }
-  const fuel = (S, now) => { const list = S.tools.fuel[dayKey(now)] || []; return { list, kcal: list.reduce((n, f) => n + f.k, 0), protein: list.reduce((n, f) => n + f.p, 0) }; };
+  const fuel = (S, now) => { const list = S.tools.fuel[dayKey(now)] || [], sum = k => list.reduce((n, f) => n + (f[k] || 0), 0); return { list, kcal: sum('k'), protein: sum('p'), carbs: sum('c'), fat: sum('f') }; };
+
+  // ----- reading a meal the player writes -----
+  // "2 eggs, 150 g chicken and a banana" or "iki yumurta, yarım ekmek" becomes items with their calories and macros, from
+  // the food table in data.js (D.FOODDB). Pure and offline: nothing is sent anywhere. Each part of the text between commas,
+  // "and", "with", "+" or a new line is read for an amount (a number, a word for one, a fraction), a unit (g, cup, slice,
+  // bowl...) and a food (its longest name that fits). A part with no food it knows comes back as unknown, with its words.
+  const fold = t => String(t).toLocaleLowerCase('tr').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/ı/g, 'i').replace(/ß/g, 'ss');
+  const FOODTAB = (() => {
+    const foods = [], names = new Map();
+    for (const line of String(D.FOODDB || '').split('\n')) {
+      if (!line.trim()) continue;
+      const [nm, nums, por] = line.split(';').map(x => x.trim()), [kcal, p, c, f] = nums.split(/\s+/).map(Number);
+      const bits = por.split(',').map(x => x.trim()), units = {};
+      let pc = Number(bits[0]), sv = 0;
+      for (const b of bits.slice(1)) { const m = /^([a-z]+)=([\d.]+)$/.exec(b); if (m) units[m[1]] = Number(m[2]); else if (b) sv = Number(b); }
+      const all = nm.split('|').map(x => x.trim()).filter(Boolean), food = { name: all[0], kcal, p, c, f, pc, sv: sv || pc, units };
+      foods.push(food);
+      for (const a of all) { const key = fold(a).split(/\s+/).join(' '); if (!names.has(key)) names.set(key, food); }
+    }
+    return { foods, names, longest: Math.max(1, ...[...names.keys()].map(k => k.split(' ').length)) };
+  })();
+  // Units, in grams or as the food's own piece or serving ('pc', 'sv'). Words are folded (no accents, dotless i is i).
+  const UNITS = [
+    [['g', 'gr', 'gram', 'grams', 'gramme', 'grammes', 'grm'], 1], [['kg', 'kilo', 'kilos', 'kilogram', 'kilograms'], 1000],
+    [['mg'], .001], [['oz', 'ounce', 'ounces'], 28.35], [['lb', 'lbs', 'pound', 'pounds'], 453.6],
+    [['ml', 'mls', 'milliliter', 'millilitre', 'milliliters', 'millilitres'], 1], [['cl'], 10], [['dl'], 100], [['l', 'lt', 'liter', 'litre', 'liters', 'litres', 'litre'], 1000],
+    [['cup', 'cups', 'su bardagi', 'su bardak'], 'cup', 240], [['glass', 'glasses', 'bardak', 'bardagi'], 'glass', 240], [['mug', 'mugs', 'kupa', 'fincan'], 'mug', 250],
+    [['tbsp', 'tablespoon', 'tablespoons', 'yemek kasigi', 'yk', 'kasik', 'kasigi'], 'tbsp', 15], [['tsp', 'teaspoon', 'teaspoons', 'tatli kasigi', 'cay kasigi', 'tk'], 'tsp', 5],
+    [['scoop', 'scoops', 'olcek'], 'scoop', 30], [['handful', 'handfuls', 'avuc', 'avucu'], 'handful', 30],
+    [['slice', 'slices', 'dilim', 'dilimi'], 'slice', 30], [['can', 'cans', 'tin', 'tins', 'kutu', 'konserve'], 'can', 330], [['bar', 'bars'], 'bar', 0],
+    [['bowl', 'bowls', 'kase', 'kasesi'], 'sv', 0], [['plate', 'plates', 'tabak', 'tabagi', 'portion', 'portions', 'porsiyon', 'serving', 'servings'], 'sv', 0],
+    [['piece', 'pieces', 'pc', 'pcs', 'adet', 'tane', 'whole', 'medium', 'large', 'small', 'big'], 'pc', 0],
+  ];
+  const UNIT = new Map(); for (const [ws, u, g] of UNITS) for (const w of ws) UNIT.set(w, typeof u === 'number' ? { g: u } : { u, g });
+  const WORDS = { a: 1, an: 1, one: 1, two: 2, three: 3, four: 4, five: 5, six: 6, seven: 7, eight: 8, nine: 9, ten: 10, eleven: 11, twelve: 12, couple: 2, few: 3, some: 0, half: .5, quarter: .25, dozen: 12,
+    bir: 1, iki: 2, uc: 3, dort: 4, bes: 5, alti: 6, yedi: 7, sekiz: 8, dokuz: 9, yarim: .5, ceyrek: .25, birkac: 3 };
+  const FRAC = { '½': .5, '¼': .25, '¾': .75, '⅓': 1 / 3, '⅔': 2 / 3 };
+  const plain = w => [w, w.replace(/ies$/, 'y'), w.replace(/es$/, ''), w.replace(/s$/, ''), w.replace(/(lar|ler)$/, '')];
+  function readPart(text) {
+    const raw = text.trim(); if (!raw) return [];
+    // Numbers stuck to a unit or a times sign are split off: 150g, 2x, x2, 1.5kg, 2,5.
+    const words = fold(raw).replace(/(\d),(\d{3})(?!\d)/g, '$1$2').replace(/(\d),(\d)/g, '$1.$2').replace(/([½¼¾⅓⅔])/g, ' $1 ').replace(/(\d)([a-z])/g, '$1 $2').replace(/([a-z])(\d)/g, '$1 $2')
+      .replace(/[^a-z0-9.\/½¼¾⅓⅔\s-]/g, ' ').split(/[\s-]+/).filter(Boolean);
+    const out = []; let qty = null, unit = null, gram = null, found = false;
+    const numAt = i => { const w = words[i]; if (w == null) return null; if (/^\d+(\.\d+)?$/.test(w)) return Number(w); if (/^\d+\/\d+$/.test(w)) { const [a, b] = w.split('/').map(Number); return b ? a / b : null; } if (w in FRAC) return FRAC[w]; if (w in WORDS && WORDS[w]) return WORDS[w]; return null; };
+    const unitAt = i => { for (let n = 2; n >= 1; n--) { const u = UNIT.get(words.slice(i, i + n).join(' ')); if (u && i + n <= words.length) return [u, n]; } return null; };
+    const foodAt = i => {
+      for (let n = Math.min(FOODTAB.longest, words.length - i); n >= 1; n--) {
+        const ws = words.slice(i, i + n), last = ws[n - 1];
+        for (const end of plain(last)) { const f = FOODTAB.names.get(ws.slice(0, -1).concat(end).join(' ')); if (f) return [f, n]; }
+        // A Turkish ending on the last word (yumurtalar, tavuklu, ekmekten): a name of four letters or more that it starts with.
+        // But -li, -lu (with, made from) before another word names an ingredient of that dish: "tavuklu pilav" is the pilav.
+        if (last.length > 4) for (let cut = 1; cut <= 4 && last.length - cut >= 4; cut++) { if (/^l[iu]/.test(last.slice(-cut)) && i + n < words.length) continue; const f = FOODTAB.names.get(ws.slice(0, -1).concat(last.slice(0, -cut)).join(' ')); if (f) return [f, n]; }
+      }
+      return null;
+    };
+    const take = (food, label) => {
+      let g;
+      if (gram != null) g = gram * (qty == null ? 1 : qty);
+      else if (unit) { const each = unit.u === 'pc' ? food.pc : unit.u === 'sv' ? food.sv : food.units[unit.u] || unit.g || food.sv; g = each * (qty == null ? 1 : qty); }
+      else g = qty == null ? food.sv : food.pc * qty;
+      g = Math.max(0, Math.min(g, 5000));
+      const r = v => Math.round(v * g / 100);           // whole grams, as they are kept, so the sum shown is the sum logged
+      out.push({ label, food: food.name, g: Math.round(g), k: Math.round(food.kcal * g / 100), p: r(food.p), c: r(food.c), f: r(food.f) });
+      qty = unit = gram = null; found = true;
+    };
+    let from = 0;
+    for (let i = 0; i < words.length;) {
+      const w = words[i], n = numAt(i);
+      // Two amounts in a row: "1 1/2" adds, "half a" multiplies, "bir buçuk" is one and a half.
+      if (n != null) { qty = qty == null ? n : qty >= 1 && n < 1 ? qty + n : qty < 1 && n >= 1 ? qty * n : n; i++; continue; }
+      if (w === 'bucuk' && qty != null) { qty += .5; i++; continue; }
+      const u = unitAt(i);
+      if (u) { if (u[0].u) unit = u[0]; else gram = u[0].g; i += u[1]; continue; }
+      // "3 yumurtalı omlet": the amount belongs to the ingredient, so the dish that follows is one serving of itself.
+      if (i + 1 < words.length && /l[iu]$/.test(w) && w.length > 5 && FOODTAB.names.has(w.slice(0, -2))) { qty = unit = gram = null; i++; continue; }
+      const f = foodAt(i);
+      if (f) {
+        i += f[1];
+        // An amount may come after the food too: "rice 200 g", "eggs x3".
+        if (qty == null && gram == null && !unit) { if (words[i] === 'x') i++; const n2 = numAt(i); if (n2 != null) { qty = n2; i++; const u2 = unitAt(i); if (u2) { if (u2[0].u) unit = u2[0]; else gram = u2[0].g; i += u2[1]; } } }
+        take(f[0], words.slice(from, i).join(' ')); from = i; continue;
+      }
+      i++;
+    }
+    if (!found) return [{ label: cut40(raw).replace(/_/g, ' '), unknown: true, src: raw.replace(/_/g, ' ') }];
+    // The words the player wrote name the item: one food in a part keeps the whole part.
+    if (out.length === 1) out[0].label = cut40(raw).replace(/_/g, ' ');
+    for (const x of out) x.src = raw.replace(/_/g, ' ');
+    return out;
+  }
+  const JOINED = [...FOODTAB.names.keys()].filter(k => / (and|ve) /.test(k)).map(k => new RegExp(k.replace(/ /g, '\\s+'), 'gi'));
+  function readMeal(text) {
+    // A comma between digits is a decimal (1,5 dilim). A food whose name holds "and" or "ve" is kept whole (mac and cheese).
+    let t = String(text || '').slice(0, 600);
+    for (const re of JOINED) t = t.replace(re, m => m.replace(/\s+/g, '_'));
+    const parts = t.split(/\n|(?<!\d),|,(?!\d)|[;+&]|\s(?:and|with|plus|ve|ile|bir de)\s/i);
+    const items = []; for (const p of parts) items.push(...readPart(p));
+    const known = items.filter(x => !x.unknown), sum = k => Math.round(known.reduce((n, x) => n + x[k], 0));
+    return { items, kcal: sum('k'), protein: sum('p'), carbs: sum('c'), fat: sum('f') };
+  }
 
   // ----- insight -----
   function series(S, day) {
@@ -1798,6 +1904,6 @@ const E66 = (() => {
     progressText, freqText, H, entry, status, doneCount, allDone, kept, streak, taskStreak, taskFacts, taskMark, tkey, level, need, complete, setAmount, addAmount, undo, skip, unskip, setMood, setNote, ratings, overall, klass, counts, achievements,
     bosses, place, foe, battle, chart, nodesAt, route, spot, hidden, edge, way, goTo, LANES, ROWS, MIST_IS, stay, dareOf, decline, KINDS, QUIET, PACK, CACHE_AT, PAGE_LINES, LONG_XP, CROSS_XP, PAGE_XP, EDGE, TERMS, power, equip, gearBonus, settle, lastActive, leaveHard, restart, canEdit, lastDay, keptRaw, restDay, holding, blockStart, repaired, mendable, mendNeed, mendUsed, fullBoard, paused, pauseOf, planned, pausedDays, pauseLeft, canPause, pause, resume, resumeOn,
     ceiling, climbTo, climbs, keepsake, seeKeep, choice, choose, unchoose, easiest, played, inBack, addTask, removeTask, editTask, setPic, setMine, MY_LEN, seasonId, monthName, seasonXp, tier, joinSeason, board, myCode, readCode, addFriend, card, drawCard,
-    logFocus, logCalm, logLock, logLift, finishBook, logReps, skill, SKILL, logFood, dropFood, fuel, series, shifts, week, rates, suggestions, takeSuggestion, sample };
+    logFocus, logCalm, logLock, logLift, finishBook, logReps, skill, SKILL, logFood, dropFood, fuel, readMeal, FOODTAB, series, shifts, week, rates, suggestions, takeSuggestion, sample };
 })();
 if (typeof module !== 'undefined') module.exports = E66;

@@ -972,34 +972,60 @@ document.addEventListener('scroll', e => {
 acts.bkDone = (t, id) => { const ev = E.finishBook(S, id, now()); commit(); sfx.done(); buzz('success'); const q = fx.at(t); fx.burst(q[0], q[1], 22); celebrate(ev); };
 
 // ----- fuel log -----
-// One card says how much protein is left; the foods come in three small groups with the player's usual ones first; a
-// food that is not in the list is typed on a sheet (DES-52).
+// One card says how much protein is left and where the day's calories come from. Under it the player writes what they ate,
+// the way they would say it ("2 eggs, 150 g chicken and a banana"): each part is read against the food table on the phone
+// (E.readMeal) and its calories and macros change with every letter (A-114). The foods to tap come in three small groups
+// with the player's usual ones first; a food the table does not know is set by hand on a sheet (DES-52).
 const FOOD_GROUPS = [['Protein', [0, 1, 2, 3, 6, 7, 8, 9, 18]], ['Grains and fruit', [4, 5, 10, 11, 12, 15]], ['The rest', [13, 14, 16, 17, 19]]];
 function usualFoods() {
   const n = {}; for (const k in S.tools.fuel) for (const f of S.tools.fuel[k]) n[f.n] = (n[f.n] || 0) + 1;
   return D.FOODS.map((x, i) => [i, n[x[0]] || 0]).filter(x => x[1] > 1).sort((a, b) => b[1] - a[1]).slice(0, 4).map(x => x[0]);
 }
 const foodChip = i => { const x = D.FOODS[i]; return `<button class="chip" data-act="fuAdd:${i}" data-key="fd-${i}"><span>${x[0]}</span><small>+${x[2]} g</small></button>`; };
+const g1 = v => E.num(Math.round(v));
+// Protein, carbs and fat as three columns of grams in their colours: the colours are named once, in the totals and on the card.
+const macs = x => `<span class="fmac" aria-label="${g1(x.p)} g protein, ${g1(x.c || 0)} g carbs, ${g1(x.f || 0)} g fat"><span class="mp">${g1(x.p)}</span><span class="mc">${g1(x.c || 0)}</span><span class="mf">${g1(x.f || 0)}</span></span>`;
+// The parts of the box as the player wrote them, without those that are in now.
+const parts = (items, drop) => [...new Set(items.filter(drop).map(x => x.src))].join(', ');
+// Where the calories come from: protein and carbs give 4 kcal a gram, fat 9.
+const kbar = x => { const p = x.protein * 4, c = x.carbs * 4, f = x.fat * 9, t = p + c + f; return t ? `<i class="fbar" aria-hidden="true" style="--fp:${(p / t).toFixed(3)};--fc:${(c / t).toFixed(3)};--ff:${(f / t).toFixed(3)}"><i class="mp"></i><i class="mc"></i><i class="mf"></i></i>` : '<i class="fbar none" aria-hidden="true"></i>'; };
+const meal = () => E.readMeal(ui.meal || '');
+function mealHtml() {
+  const r = meal(), any = r.items.length, known = r.items.filter(x => !x.unknown).length;
+  return `<div class="fwrite${any ? ' on' : ''}" data-key="fwrite">
+    <textarea class="field area fmeal" data-in="fuText" rows="2" maxlength="300" placeholder="2 eggs, 150 g chicken, a banana" aria-label="Write what you ate" autocomplete="off" autocorrect="off" spellcheck="false">${esc(ui.meal || '')}</textarea>
+    ${any ? `<ul class="fread">${r.items.map((x, i) => x.unknown
+      ? `<li class="unk" data-key="fr-${i}-u"><span><b data-l10n-off>${esc(x.label)}</b><small>Not in the food list</small></span><button class="chip sm" data-act="fuOther:${i}">Set it</button></li>`
+      : `<li data-key="fr-${i}-${esc(x.food)}"><span><b data-l10n-off>${esc(x.label)}</b><small>${E.num(x.g)} g · ${E.num(x.k)} kcal</small></span>${macs(x)}</li>`).join('')}</ul>
+    ${known ? `<div class="ftot"><span class="fk"><b data-roll="${r.kcal}" data-keep>${fmt(r.kcal)}</b><small>kcal</small></span><span class="mp"><b data-roll="${r.protein}" data-keep>${r.protein}</b><small>g protein</small></span><span class="mc"><b data-roll="${r.carbs}" data-keep>${r.carbs}</b><small>g carbs</small></span><span class="mf"><b data-roll="${r.fat}" data-keep>${r.fat}</b><small>g fat</small></span></div>
+    <button class="key or big" data-act="fuMeal">${ic('plus')}Add it to today</button>` : ''}`
+    : ''}
+  </div>`;
+}
 PAGES.fuel = () => {
   const f = E.fuel(S, now()), t = liveDay(), tk = t ? E.tasksOn(S, t).find(x => x.habit === 'protein') : null, goal = tk ? E.target(tk, t) : 0, usual = usualFoods(), left = Math.max(0, goal - f.protein);
   return `${phead('Fuel log')}<div class="pbody tool fuel">${sceneBack('fuel')}<i class="lspace" aria-hidden="true"></i>
     <div class="fuelcard${goal ? '' : ' plain'}" data-key="fuelcard">
       ${goal ? `<div class="tinst gauge${f.protein >= goal ? ' over' : ''}" style="--p:${clamp(f.protein / goal, 0, 1).toFixed(4)}">${gauge(goal, f.protein)}<div class="dread"><b data-roll="${f.protein}" data-keep>${f.protein}</b></div><p class="gcap">of ${E.num(goal)} g</p></div>`
         : `<div class="ffig"><b data-roll="${f.protein}" data-keep>${f.protein}</b><small>g protein today</small></div>`}
-      <div class="fside">${goal ? `<p class="fleft">${left ? `<b>${E.num(left)} g</b> protein to go` : `${ic('check')}<b>Protein goal reached</b>`}</p>` : ''}<div class="ffig sm"><b data-roll="${f.kcal}" data-keep>${fmt(f.kcal)}</b><small>kcal today</small></div></div>
+      <div class="fside">${goal ? `<p class="fleft">${left ? `<b>${E.num(left)} g</b> protein to go` : `${ic('check')}<b>Protein goal reached</b>`}</p>` : ''}<div class="ffig sm"><b data-roll="${f.kcal}" data-keep>${fmt(f.kcal)}</b><small>kcal today</small></div>
+        <div class="fday"><span class="mc"><b data-roll="${f.carbs}" data-keep>${f.carbs}</b><small>g carbs</small></span><span class="mf"><b data-roll="${f.fat}" data-keep>${f.fat}</b><small>g fat</small></span></div>${kbar(f)}</div>
     </div>
+    <section>${lab('Write what you ate')}${mealHtml()}</section>
     ${usual.length ? `<section>${lab('Your usual')}<div class="foods">${usual.map(foodChip).join('')}</div></section>` : ''}
     ${FOOD_GROUPS.map(g => `<section>${lab(g[0])}<div class="foods">${g[1].filter(i => !usual.includes(i)).map(foodChip).join('')}</div></section>`).join('')}
-    <button class="rowbtn" data-act="sheet:food">${ic('plus')}<span><b>Something else</b><small>Type its name, calories and protein.</small></span>${ic('right')}</button>
+    <button class="rowbtn" data-act="sheet:food">${ic('plus')}<span><b>Something else</b><small>Type its name, calories and macros.</small></span>${ic('right')}</button>
     <section>${lab('Today', f.list.length ? plural(f.list.length, 'item') : '')}
-    ${f.list.length ? `<ul class="flist">${f.list.map((x, i) => `<li><span><b${D.FOODS.some(d => d[0] === x.n) ? '' : ' data-l10n-off'}>${esc(x.n)}</b><small>${x.k} kcal · ${x.p} g protein</small></span><button class="setundo" data-act="fuDrop:${i}" aria-label="Remove">${ic('x')}</button></li>`).join('')}</ul>` : empty('bowl', 'Nothing logged today', 'Tap a food above to add it.')}</section>
-    <p class="fine center">The numbers are typical portions. This is a rough log, not nutrition advice.</p></div>`;
+    ${f.list.length ? `<ul class="flist">${f.list.map((x, i) => `<li><span><b${D.FOODS.some(d => d[0] === x.n) ? '' : ' data-l10n-off'}>${esc(x.n)}</b><small>${E.num(x.k)} kcal</small></span>${macs(x)}<button class="setundo" data-act="fuDrop:${i}" aria-label="Remove">${ic('x')}</button></li>`).join('')}</ul>` : empty('bowl', 'Nothing logged today', 'Write it above, or tap a food.')}</section>
+    <p class="fine center">The numbers are typical portions, read on your phone: nothing you write is sent anywhere. This is a rough log, not nutrition advice.</p></div>`;
 };
+// The sheet for a food the table does not know. A name it does know fills in the numbers the player has not typed yet.
 SHEETS.food = () => {
-  const c = ui.food || (ui.food = { n: '', k: '', p: '' });
+  const c = ui.food || (ui.food = { n: '', k: '', p: '', c: '', f: '', own: {} }), fld = (id, label, ph) => `<label>${label}<input class="field" data-in="fu${id.toUpperCase()}" inputmode="decimal" placeholder="${ph}" value="${esc(c[id])}"></label>`;
   return `<div class="sh-body foodsh"><h2 class="sh-h">Something else</h2>
     <label class="fl">What was it?<input class="field" data-in="fuN" placeholder="Soup, 1 bowl" maxlength="40" value="${esc(c.n)}" autocomplete="off"></label>
-    <div class="fl two"><label>Calories<input class="field" data-in="fuK" inputmode="numeric" placeholder="kcal" value="${esc(c.k)}"></label><label>Protein<input class="field" data-in="fuP" inputmode="numeric" placeholder="grams" value="${esc(c.p)}"></label></div>
+    <div class="fl two">${fld('k', 'Calories', 'kcal')}${fld('p', 'Protein', 'grams')}</div>
+    <div class="fl two">${fld('c', 'Carbs', 'grams')}${fld('f', 'Fat', 'grams')}</div>
     <button class="key or big" data-act="fuCustom">${ic('plus')}Add it to today</button></div>`;
 };
 function fuelAdd(item, from) {
@@ -1008,12 +1034,30 @@ function fuelAdd(item, from) {
   if (done) { sfx.done(); toastAfter(`${ic('check')} Protein goal reached. +${done.xp} XP`, 'xp', 3000); }   // it waits for a window this may open
   celebrate(ev, { quiet: true });
 }
-acts.fuAdd = (t, i) => { const x = D.FOODS[i]; if (x) fuelAdd({ n: x[0], k: x[1], p: x[2] }, t); };
-ins.fuN = t => { ui.food.n = t.value; }; ins.fuK = t => { ui.food.k = t.value; }; ins.fuP = t => { ui.food.p = t.value; };
+acts.fuAdd = (t, i) => { const x = D.FOODS[i]; if (x) fuelAdd({ n: x[0], k: x[1], p: x[2], c: x[3], f: x[4] }, t); };
+ins.fuText = t => { ui.meal = t.value; render(); };
+// The meal goes in as one entry a food. A part the table did not know stays in the box, to be reworded or set by hand.
+acts.fuMeal = t => {
+  const r = meal(), known = r.items.filter(x => !x.unknown); if (!known.length) return;
+  ui.meal = parts(r.items, x => x.unknown);
+  const box = $('.fmeal'); if (box) box.value = ui.meal;   // a box that still has the cursor is not redrawn
+  if (!ui.meal) dropKeys();
+  fuelAdd(known.map(x => ({ n: x.label, k: x.k, p: x.p, c: x.c, f: x.f })), t);
+};
+acts.fuOther = (t, i) => { const x = meal().items[i]; if (!x) return; ui.food = { n: x.label, k: '', p: '', c: '', f: '', own: {}, from: x.src }; dropKeys(); openSheet('food'); };
+ins.fuN = t => {
+  const c = ui.food; c.n = t.value;
+  const r = E.readMeal(c.n), known = r.items.some(x => !x.unknown);
+  for (const [k, v] of [['k', r.kcal], ['p', r.protein], ['c', r.carbs], ['f', r.fat]]) if (!c.own[k]) c[k] = known ? String(v) : '';
+  render();
+};
+for (const k of ['k', 'p', 'c', 'f']) ins['fu' + k.toUpperCase()] = t => { ui.food[k] = t.value; ui.food.own[k] = t.value.trim() !== ''; };
 acts.fuCustom = () => {
   const c = ui.food; if (!c || !c.n.trim()) { toast('Give it a name first.', 'bad'); return; }
-  const item = { n: c.n.trim(), k: parseFloat(c.k) || 0, p: parseFloat(c.p) || 0 };
-  ui.food = { n: '', k: '', p: '' }; if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
+  const n = v => parseFloat(String(v).replace(',', '.')) || 0, item = { n: c.n.trim(), k: n(c.k), p: n(c.p), c: n(c.c), f: n(c.f) };
+  // A part of the written meal that was set here leaves the box.
+  if (c.from && ui.meal) { ui.meal = parts(E.readMeal(ui.meal).items, x => x.src !== c.from); const box = $('.fmeal'); if (box) box.value = ui.meal; }
+  ui.food = null; if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
   closeSheet(); fuelAdd(item, null);
 };
 acts.fuDrop = (t, i) => { E.dropFood(S, Number(i), now()); sfx.undo(); buzz('select'); commit(); };

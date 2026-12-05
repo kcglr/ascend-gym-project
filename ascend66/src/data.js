@@ -394,13 +394,228 @@ const D66 = (() => {
     { id: 'hero', name: 'Hero Routine', art: 'strength', moves: [['Push-up', 5, 20], ['Sit-up', 5, 20], ['Squat', 5, 20]], line: '100 push-ups, 100 sit-ups, 100 squats. Then run.' },
     { id: 'home', name: 'No Kit', art: 'strength', moves: [['Push-up', 3, 12], ['Squat', 3, 15], ['Plank (sec)', 3, 40], ['Glute bridge', 3, 15]] },
   ];
-  // A short food list for the fuel log: [name, kcal, protein in g].
+  // A short food list for the fuel log, the chips to tap: [name, kcal, protein, carbs, fat in g].
   const FOODS = [
-    ['Chicken breast, 150 g', 250, 46], ['Eggs, 2', 150, 13], ['Greek yoghurt, 200 g', 190, 18], ['Protein shake', 130, 24], ['Rice, 1 bowl', 260, 5],
-    ['Oats, 60 g', 230, 8], ['Tuna, 1 can', 130, 28], ['Lentils, 1 bowl', 230, 18], ['Beef, 150 g', 330, 38], ['Salmon, 150 g', 310, 31],
-    ['Bread, 2 slices', 160, 6], ['Banana', 105, 1], ['Apple', 95, 0], ['Nuts, a handful', 180, 6], ['Cheese, 40 g', 160, 10],
-    ['Pasta, 1 plate', 380, 13], ['Salad bowl', 150, 4], ['Milk, 1 glass', 120, 8], ['Tofu, 150 g', 180, 20], ['Chocolate bar', 240, 3],
+    ['Chicken breast, 150 g', 250, 46, 0, 5], ['Eggs, 2', 150, 13, 1, 10], ['Greek yoghurt, 200 g', 190, 18, 8, 10], ['Protein shake', 130, 24, 3, 2], ['Rice, 1 bowl', 260, 5, 57, 1],
+    ['Oats, 60 g', 230, 8, 40, 4], ['Tuna, 1 can', 130, 28, 0, 1], ['Lentils, 1 bowl', 230, 18, 40, 1], ['Beef, 150 g', 330, 38, 0, 20], ['Salmon, 150 g', 310, 31, 0, 20],
+    ['Bread, 2 slices', 160, 6, 30, 2], ['Banana', 105, 1, 27, 0], ['Apple', 95, 0, 25, 0], ['Nuts, a handful', 180, 6, 6, 16], ['Cheese, 40 g', 160, 10, 1, 13],
+    ['Pasta, 1 plate', 380, 13, 75, 2], ['Salad bowl', 150, 4, 10, 11], ['Milk, 1 glass', 120, 8, 12, 5], ['Tofu, 150 g', 180, 20, 5, 10], ['Chocolate bar', 240, 3, 27, 14],
   ];
+  // What the fuel log can read in a meal the player writes (E66.readMeal). One line a food:
+  //   names | ... ; kcal protein carbs fat in 100 g ; one piece in g [, a serving in g] [, unit=g ...]
+  // The first name is English; Turkish names follow, written as a Turkish speaker types them. A count with no unit is
+  // pieces ("2 eggs"); no amount at all is a serving, or one piece when there is no serving. Meat, fish, rice, pasta and
+  // beans are cooked. The numbers are typical values rounded from the public-domain tables of the US Department of
+  // Agriculture (FoodData Central) and, for Turkish dishes, typical home recipes: a rough guide, not a label.
+  const FOODDB = `
+chicken breast|chicken|grilled chicken|tavuk göğsü|tavuk|ızgara tavuk ; 165 31 0 3.6 ; 150
+chicken thigh|chicken thighs|tavuk but ; 209 26 0 10.9 ; 100
+chicken wing|chicken wings|wings|kanat|tavuk kanat ; 266 27 0 17 ; 35, 175
+chicken skewer|chicken kebab|tavuk şiş ; 160 26 2 5 ; 200
+fried chicken|kızarmış tavuk ; 260 25 9 14 ; 120
+chicken nuggets|nuggets|nugget ; 296 15 16 19 ; 17, 100
+turkey|turkey breast|hindi ; 147 30 0 2.1 ; 150
+steak|beef|biftek|bonfile|dana eti|dana|sığır eti|antrikot ; 252 27 0 15 ; 200
+ground beef|mince|minced meat|kıyma ; 254 26 0 17 ; 100
+meatball|meatballs|köfte|izgara köfte ; 230 17 7 15 ; 30, 180
+meat|et ; 250 26 0 16 ; 150
+lamb|kuzu|kuzu eti|pirzola|lamb chops ; 294 25 0 21 ; 150
+doner|döner|doner kebab|döner kebap|et döner|tavuk döner ; 230 18 3 16 ; 150
+doner wrap|dürüm|döner dürüm|durum ; 200 11 20 8 ; 300
+chicken wrap|tavuk dürüm ; 210 13 22 8 ; 250
+kebab|kebap|shish kebab|şiş kebap|şiş ; 190 27 1 8 ; 200
+adana kebab|adana|adana kebap|urfa kebap ; 280 17 2 23 ; 150
+iskender ; 200 11 14 11 ; 350
+tantuni ; 220 14 20 9 ; 180
+sausage|sausages|sosis ; 301 12 2 27 ; 50
+sucuk ; 430 22 2 37 ; 50, 50, slice=8
+bacon ; 541 37 1.4 42 ; 8
+ham|jambon ; 145 21 1.5 6 ; 30
+salami|salam ; 336 22 2 26 ; 10, 40
+salmon|somon ; 208 22 0 13 ; 150
+tuna|ton balığı|ton ; 116 26 0 1 ; 140, 140, can=140
+fish|balık|cod|sea bass|levrek|çipura|hamsi|sardines|sardalya ; 140 24 0 4.5 ; 200
+shrimp|prawns|prawn|karides ; 99 24 0.2 0.3 ; 100
+stuffed mussels|midye dolma|midye ; 180 7 22 7 ; 25, 250
+egg|eggs|boiled egg|boiled eggs|yumurta|haşlanmış yumurta|haşlama yumurta ; 143 12.6 0.7 9.5 ; 50
+fried egg|fried eggs|sahanda yumurta|yumurta kızartması ; 196 13.6 0.8 15 ; 46
+scrambled eggs|scrambled egg|çırpılmış yumurta ; 149 10 1.6 11 ; 120
+egg white|egg whites|yumurta beyazı|yumurta akı ; 52 11 0.7 0.2 ; 33
+omelette|omelet|omlet ; 154 11 0.6 12 ; 120
+menemen ; 120 6 5 9 ; 250
+tofu ; 144 15.7 3.9 8.7 ; 150
+tempeh ; 192 20 8 11 ; 100
+protein shake|protein powder|whey|shake|protein tozu|protein ; 400 80 10 5 ; 30, 30, scoop=30
+protein bar|protein bars ; 350 30 35 12 ; 60
+greek yogurt|greek yoghurt|süzme yoğurt|süzme ; 97 9 3.9 5 ; 170
+yogurt|yoghurt|yoğurt ; 61 3.5 4.7 3.3 ; 200, 200, cup=245
+ayran ; 38 1.7 2.5 2 ; 250
+kefir ; 55 3.5 4.5 2.5 ; 250
+milk|süt|whole milk|tam yağlı süt ; 61 3.2 4.8 3.3 ; 240
+skim milk|skimmed milk|light milk|low fat milk|yağsız süt|light süt|az yağlı süt ; 34 3.4 5 0.1 ; 240
+oat milk|yulaf sütü ; 47 1 7 1.5 ; 240
+almond milk|badem sütü ; 15 0.6 0.3 1.2 ; 240
+cottage cheese|lor|lor peyniri ; 98 11 3.4 4.3 ; 100
+cheese|cheddar|kaşar|kaşar peyniri|gouda ; 403 25 1.3 33 ; 30, 30, slice=20
+white cheese|feta|beyaz peynir|peynir ; 264 14 4 21 ; 40
+mozzarella ; 280 28 3 17 ; 30
+parmesan ; 431 38 4 29 ; 10
+cream cheese|krem peynir ; 342 6 4 34 ; 30
+labneh|labne ; 180 8 4 15 ; 30
+lentils|lentil|mercimek|kırmızı mercimek|yeşil mercimek ; 116 9 20 0.4 ; 200, 200, cup=198
+lentil soup|mercimek çorbası|ezogelin|ezogelin çorbası ; 70 3.5 10 2 ; 300
+chicken soup|tavuk çorbası ; 45 3.5 4 1.5 ; 300
+tomato soup|domates çorbası ; 50 1 7 2 ; 300
+yayla çorbası|yogurt soup ; 60 2.5 7 2.5 ; 300
+soup|çorba ; 50 2.5 6 2 ; 300
+chickpeas|chickpea|nohut ; 164 8.9 27 2.6 ; 150, 150, cup=164
+hummus|humus ; 166 8 14 9.6 ; 50
+beans|kidney beans|black beans|white beans|baked beans ; 127 8.7 22.8 0.5 ; 200, 200, cup=177
+kuru fasulye|bean stew ; 115 6 15 3.5 ; 250
+green beans|taze fasulye ; 60 2 7 3 ; 200
+edamame ; 121 12 9 5 ; 100
+peanut butter|fıstık ezmesi ; 588 25 20 50 ; 16
+peanuts|peanut|fıstık|yer fıstığı ; 567 26 16 49 ; 1, 30
+almonds|almond|badem ; 579 21 22 50 ; 1.2, 28
+walnuts|walnut|ceviz ; 654 15 14 65 ; 5, 28
+hazelnuts|hazelnut|fındık ; 628 15 17 61 ; 1.5, 28
+pistachios|pistachio|antep fıstığı ; 560 20 28 45 ; 0.7, 28
+cashews|cashew|kaju ; 553 18 30 44 ; 1.5, 28
+nuts|mixed nuts|kuruyemiş|çerez ; 607 20 21 54 ; 30
+sunflower seeds|seeds|çekirdek|ay çekirdeği ; 584 21 20 51 ; 30
+chia|chia seeds ; 486 17 42 31 ; 12
+tahini|tahin ; 595 17 21 54 ; 15
+rice|white rice|pirinç|pirinç pilavı|plain rice ; 130 2.7 28 0.3 ; 200, 200, cup=158
+pilaf|rice pilaf|pilav|tereyağlı pilav ; 160 3 28 4 ; 200, 200, cup=158
+brown rice|esmer pirinç ; 123 2.7 26 1 ; 200, 200, cup=195
+bulgur|bulgur pilavı ; 110 3 19 2.5 ; 200, 200, cup=182
+quinoa|kinoa ; 120 4.4 21 1.9 ; 185, 185, cup=185
+couscous|kuskus ; 112 3.8 23 0.2 ; 160, 160, cup=157
+pasta|spaghetti|noodles|makarna|spagetti|penne ; 158 5.8 31 0.9 ; 250, 250, cup=140
+lasagna|lasagne|lazanya ; 160 9 15 7 ; 300
+manti|mantı ; 180 8 24 6 ; 300
+ramen|instant noodles|hazır erişte ; 95 2.5 13 3.7 ; 400
+bread|white bread|toast ; 265 9 49 3.2 ; 30, 60, slice=30
+ekmek|beyaz ekmek|somun ; 265 9 49 3.2 ; 250, 60, slice=30
+whole wheat bread|brown bread|wholegrain bread|tam buğday ekmeği|kepekli ekmek|çavdar ekmeği|rye bread ; 247 13 41 3.4 ; 30, 30, slice=30
+simit ; 290 9.7 52 5.3 ; 110
+bagel ; 257 10 50 1.7 ; 100
+tortilla|wrap|lavaş|lavash ; 310 8 51 8 ; 60
+pita|pita bread ; 275 9 56 1.2 ; 60
+pide|kıymalı pide|kaşarlı pide ; 250 11 30 9 ; 300
+lahmacun ; 200 9 28 6 ; 150
+borek|börek|su böreği|sigara böreği ; 300 9 27 17 ; 150
+gozleme|gözleme ; 240 9 30 9 ; 200
+pogaca|poğaça|açma ; 380 8 42 20 ; 80
+tost|grilled cheese|kaşarlı tost|karışık tost ; 300 13 32 13 ; 130
+sandwich|sandviç|sandwiches ; 250 12 28 10 ; 200
+burger|hamburger|cheeseburger|burgers ; 250 13 24 12 ; 220
+hot dog|sosisli ; 290 10 24 17 ; 100
+pizza ; 266 11 33 10 ; 107, 214, slice=107
+fries|french fries|patates kızartması ; 312 3.4 41 15 ; 120
+oats|oat|rolled oats|yulaf|yulaf ezmesi ; 389 17 66 7 ; 50, 50, cup=80
+oatmeal|porridge|yulaf lapası ; 71 2.5 12 1.5 ; 250
+granola|muesli|müsli ; 471 10 64 20 ; 50
+cereal|cornflakes|mısır gevreği|gevrek ; 357 7.5 84 0.4 ; 40, 40, cup=30
+pancake|pancakes|pankek|krep|crepe|crepes ; 227 6 28 10 ; 75
+waffle|waffles ; 291 8 33 14 ; 75
+potato|potatoes|patates|haşlanmış patates|boiled potato|baked potato|fırın patates ; 87 1.9 20 0.1 ; 170
+kumpir ; 155 4 18 7 ; 450
+mashed potatoes|mashed potato|patates püresi ; 113 2 16 4.2 ; 200
+sweet potato|sweet potatoes|tatlı patates ; 90 2 21 0.2 ; 150
+corn|sweetcorn|mısır ; 96 3.4 21 1.5 ; 150
+rice cake|rice cakes|pirinç patlağı ; 387 8 82 3 ; 9
+crackers|cracker|kraker ; 502 8 61 25 ; 4, 30
+salad|green salad|salata|çoban salata|mevsim salata ; 75 2 5 5.5 ; 200, 200, bowl=200
+caesar salad|sezar salata ; 127 6 6 9 ; 300
+kisir|kısır ; 150 3.5 23 5 ; 150
+cacik|cacık|tzatziki ; 50 2.5 3.5 3 ; 150
+stuffed vine leaves|dolma|sarma|yaprak sarma|biber dolma ; 160 3 20 8 ; 25, 150
+cig kofte|çiğ köfte|çiğ köfte dürüm ; 170 5 30 3 ; 20, 200
+lentil balls|mercimek köftesi ; 150 6 25 3 ; 30, 150
+karniyarik|karnıyarık|imam bayıldı ; 130 5 8 9 ; 250
+mac and cheese|macaroni and cheese ; 164 6.4 17 7.7 ; 250
+fish and chips ; 195 9 17 10 ; 350
+peanut butter and jelly sandwich|peanut butter and jam sandwich|pb and j ; 370 11 46 16 ; 100
+curry|chicken curry ; 150 12 7 8 ; 300
+burrito ; 206 8 27 7 ; 300
+taco|tacos ; 226 9 21 12 ; 100
+sushi ; 145 6 27 1.5 ; 30, 240
+broccoli|brokoli ; 35 2.4 7 0.4 ; 150
+spinach|ıspanak ; 23 2.9 3.6 0.4 ; 100
+tomato|tomatoes|domates ; 18 0.9 3.9 0.2 ; 120
+cucumber|cucumbers|salatalık|hıyar ; 15 0.7 3.6 0.1 ; 200
+carrot|carrots|havuç ; 41 0.9 10 0.2 ; 60
+pepper|peppers|bell pepper|biber ; 31 1 6 0.3 ; 120
+onion|onions|soğan ; 40 1.1 9.3 0.1 ; 110
+avocado|avokado ; 160 2 8.5 14.7 ; 150
+mushrooms|mushroom|mantar ; 28 3 4 0.5 ; 100
+zucchini|courgette|kabak ; 17 1.2 3.1 0.3 ; 200
+eggplant|aubergine|patlıcan ; 35 1 8 0.2 ; 200
+vegetables|veggies|veg|sebze|sebzeler ; 65 2.6 13 0.2 ; 150
+olives|olive|zeytin ; 115 0.8 6 11 ; 4, 30
+banana|bananas|muz ; 89 1.1 23 0.3 ; 118
+apple|apples|elma ; 52 0.3 14 0.2 ; 182
+orange|oranges|portakal ; 47 0.9 12 0.1 ; 130
+mandarin|mandarins|tangerine|clementine|mandalina ; 53 0.8 13 0.3 ; 75
+grapes|grape|üzüm ; 69 0.7 18 0.2 ; 5, 150
+strawberries|strawberry|çilek ; 32 0.7 7.7 0.3 ; 12, 150
+blueberries|berries|blueberry|raspberries|yaban mersini|ahududu ; 57 0.7 14 0.3 ; 1.5, 150
+watermelon|karpuz ; 30 0.6 7.6 0.2 ; 280, 280, slice=280
+melon|kavun ; 34 0.8 8 0.2 ; 200, 200, slice=200
+pear|pears|armut ; 57 0.4 15 0.1 ; 178
+peach|peaches|şeftali ; 39 0.9 10 0.3 ; 150
+apricot|apricots|kayısı ; 48 1.4 11 0.4 ; 35
+dried apricots|dried apricot|kuru kayısı ; 241 3.4 63 0.5 ; 8, 40
+dates|date|hurma ; 277 1.8 75 0.2 ; 20
+figs|fig|incir ; 74 0.8 19 0.3 ; 50
+dried figs|dried fig|kuru incir ; 249 3.3 64 0.9 ; 20
+raisins|kuru üzüm ; 299 3 79 0.5 ; 1, 40
+cherries|cherry|kiraz|vişne ; 63 1 16 0.2 ; 8, 150
+kiwi|kiwis ; 61 1.1 15 0.5 ; 75
+pineapple|ananas ; 50 0.5 13 0.1 ; 165
+mango|mangos|mangoes ; 60 0.8 15 0.4 ; 200
+pomegranate|nar ; 83 1.7 19 1.2 ; 150
+fruit|meyve ; 55 0.7 14 0.2 ; 150
+olive oil|zeytinyağı|oil|yağ|sıvı yağ ; 884 0 0 100 ; 14
+butter|tereyağı|tereyağ ; 717 0.9 0.1 81 ; 10
+mayonnaise|mayo|mayonez ; 680 1 0.6 75 ; 14
+ketchup|ketçap ; 112 1.7 26 0.1 ; 15
+honey|bal ; 304 0.3 82 0 ; 21, 21, tsp=7
+jam|reçel ; 278 0.4 69 0.1 ; 20
+molasses|pekmez ; 293 0 75 0 ; 20
+sugar|şeker|toz şeker ; 387 0 100 0 ; 4
+hazelnut spread|chocolate spread|fındık kreması ; 539 6 58 31 ; 20
+chocolate|chocolate bar|çikolata|sütlü çikolata ; 546 4.9 61 31 ; 10, 40, bar=45
+dark chocolate|bitter çikolata|bitter ; 598 7.8 46 43 ; 10, 30
+cookie|cookies|biscuit|biscuits|bisküvi|kurabiye ; 480 5.5 66 22 ; 15
+cake|kek|pasta dilimi|yaş pasta ; 380 5 50 18 ; 80, 80, slice=80
+ice cream|dondurma ; 207 3.5 24 11 ; 70, 70, scoop=70
+baklava ; 430 6 50 23 ; 30
+kunefe|künefe ; 340 8 38 18 ; 150
+rice pudding|sütlaç ; 120 3.5 20 3 ; 200
+donut|doughnut|donuts ; 452 5 51 25 ; 60
+croissant|kruvasan ; 406 8 46 21 ; 60
+muffin|muffins ; 377 5 52 17 ; 110
+crisps|chips|cips ; 536 7 53 34 ; 2, 40
+popcorn|patlamış mısır ; 430 10 63 15 ; 30
+cereal bar|granola bar|müsli bar ; 430 7 64 16 ; 30
+coffee|black coffee|americano|filter coffee|filtre kahve|kahve ; 2 0.3 0 0 ; 240
+espresso ; 2 0.1 0 0.2 ; 30
+latte|cappuccino|flat white|sütlü kahve ; 50 3 4.5 2.5 ; 300
+turkish coffee|türk kahvesi ; 12 0.2 1.5 0.4 ; 70
+tea|green tea|çay|yeşil çay|bitki çayı ; 1 0 0.3 0 ; 100
+orange juice|juice|fruit juice|portakal suyu|meyve suyu ; 45 0.7 10.4 0.2 ; 240
+cola|soda|soft drink|kola|gazoz ; 42 0 10.6 0 ; 330, 330, can=330
+diet cola|diet soda|zero cola|light kola ; 0.4 0 0 0 ; 330, 330, can=330
+energy drink|enerji içeceği ; 45 0 11 0 ; 250, 250, can=250
+smoothie ; 60 1 13 0.5 ; 300
+hot chocolate|sıcak çikolata ; 77 3.5 11 2.3 ; 250
+salep|sahlep ; 100 3 15 3 ; 250
+beer|bira ; 43 0.5 3.6 0 ; 500, 500, can=330
+wine|şarap ; 85 0.1 2.6 0 ; 150, 150, glass=150
+water|sparkling water|mineral water|su|maden suyu|soda water ; 0 0 0 0 ; 250
+`;
   const MOODS = [{ id: 1, name: 'Rough' }, { id: 2, name: 'Low' }, { id: 3, name: 'Okay' }, { id: 4, name: 'Good' }, { id: 5, name: 'Great' }];
 
   // ----- the small print -----
@@ -430,6 +645,7 @@ const D66 = (() => {
       ['Made for this app', ['The mark, the icons, the screens, the text (apart from the quotes on the cards) and the sounds were made for Logged In. The sounds are produced by the app as it runs. The two session voices, Maren and Edmund, are synthetic voices made for Logged In; no person’s voice was copied.', 'Logged In is an independent app. It is not affiliated with, sponsored by or endorsed by any other app, company, show or publisher.']],
       ['Paintings', ['Every painting in the Logged In app (the scenes, the task pictures, the picture on each card, the bosses and the keepsake), the achievement icons, the places on the road and the league badges were generated for this app with image models, from prompts written for it that describe a scene and a palette and name no artist, show, game, app or person. They do not show real people.', 'The picture on the app icon was generated the same way and then recoloured for this app.', 'In the iPhone app the bosses move: each loop was made with a video model from that boss’s own painting, from a prompt that describes only motion, and it carries no sound.']],
       ['Cards and book summaries', ['Each card of the day is one line from a book that is in the public domain, with its author and source. The lines from Seneca, Sun Tzu and Virgil were translated for this app. The eight book summaries were written for this app, in its own words, about books that are in the public domain.']],
+      ['Food numbers', ['The calories and macros the fuel log gives are typical values, rounded from FoodData Central of the U.S. Department of Agriculture, which is in the public domain, and from typical home recipes for the Turkish dishes. They are a rough guide, not a food label.']],
       ['Fonts', ['Saira, © 2020 The Saira Project Authors. Figtree, © 2022 The Figtree Project Authors. JetBrains Mono, © 2020 The JetBrains Mono Project Authors. All three are used under the SIL Open Font License, Version 1.1, and the licence text is carried inside the app with the fonts.', 'Literata, © 2017 The Literata Project Authors, is used under the same licence, and its licence text is carried inside the app with it.']],
       ['Open-source software', ['The iPhone and Android apps are built with Capacitor, © 2017-present Drifty Co., used under the MIT License: “Permission is hereby granted, free of charge, to any person obtaining a copy of this software and associated documentation files (the “Software”), to deal in the Software without restriction, including without limitation the rights to use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of the Software, and to permit persons to whom the Software is furnished to do so, subject to the following conditions: The above copyright notice and this permission notice shall be included in all copies or substantial portions of the Software. THE SOFTWARE IS PROVIDED “AS IS”, WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.”']],
       ['Your health', ['Logged In is a habit tracker, not medical advice. Talk to a doctor before you start a new exercise plan, cold exposure or a change of diet, and stop if something hurts.']],
@@ -442,6 +658,6 @@ const D66 = (() => {
   // art/task-prompts.md.
   const EXTRA_ART = { 't-x-cook': 'dis', 't-x-plants': 'dis', 't-x-sketch': 'foc', 't-x-learn': 'wis', 't-x-cycle': 'str', 't-x-swim': 'str', 't-x-rope': 'con', 't-x-music': 'con' };
   const CLASSIC_ART = ['run', 'strength', 'meditate', 'read', 'water', 'wake', 'shower', 'sleep', 'phone', 'desk', 'meal'];
-  return { STATS, HABITS, EXTRA_ART, CLASSIC_ART, HERO, HERO_TO, QUIZ, BASE, GOAL_STAT, GOAL_HABITS, FIX, PACE, CLASSES, ACH, TIERS, QUOTES, RARITY, SHADOWS, BOSSES, PLACES, GEAR, SLOTS, LEAGUE, OLD_LEAGUE, RIVALS, SUGGEST, TIPS, FOCUS, CALM, BOOKS, LIFTS, FOODS, MOODS, LEGAL };
+  return { STATS, HABITS, EXTRA_ART, CLASSIC_ART, HERO, HERO_TO, QUIZ, BASE, GOAL_STAT, GOAL_HABITS, FIX, PACE, CLASSES, ACH, TIERS, QUOTES, RARITY, SHADOWS, BOSSES, PLACES, GEAR, SLOTS, LEAGUE, OLD_LEAGUE, RIVALS, SUGGEST, TIPS, FOCUS, CALM, BOOKS, LIFTS, FOODS, FOODDB, MOODS, LEGAL };
 })();
 if (typeof module !== 'undefined') module.exports = D66;
