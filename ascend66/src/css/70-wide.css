@@ -79,8 +79,13 @@
 
   /* ----- a tool's half, before a tool is opened ----- */
   /* the Tools wheel fills the left half; the list of all seven stands in the right */
-  .tabview.t-tools { margin: 0; }
+  .tabview.t-tools { margin: 0; overflow: visible; }     /* the painting may run on under the rail (A-121) */
   .t-tools .pa { display: block; padding: 0; }
+  /* the painting runs on under the rail to the screen's edge, and the rail floats over it (A-121) */
+  .t-tools .pa { overflow: visible; }
+  .t-tools .wstage { --edge-l: calc(var(--rail) + 18px); margin-left: calc(0px - var(--rail)); width: calc(100% + var(--rail)); }
+  .t-tools .tlog { left: calc(0px - var(--rail)); padding-left: calc(var(--rail) + 30px); }
+  body:has(.tabview.t-tools) #nav::before { display: none; }   /* no darker block under the rail over the painting */
   .wstage { --nt: calc(var(--sab) + 10px); --cap: 178px; height: 100%; min-height: 0; }
   .wstage .wheel { scale: .86; transform-origin: 50% 0; }
   .wstage .wslot.far { display: none; }                         /* beyond the half: never drawn, never under a finger on the fold */      /* a half is narrower: the discs beside the chosen one stay clear of the fold */
