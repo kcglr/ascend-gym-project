@@ -23,7 +23,7 @@ not assumed?
 - **Paint.** Glows, large shadows, blurs, gradients, filters and anything animated forever:
   count them and measure what they cost per frame. The look stays, so the question is how to keep
   it for less (a cheaper property, a picture of a glow, less area, pausing off screen).
-- **The save.** One JSON object in `localStorage`, written on changes. How large it is on day 66
+- **The save.** One JSON object in `localStorage`, written on changes. How large it is on day 70
   and after a year, what a write costs, how often it happens. Journal photos in IndexedDB: their
   size as stored.
 - **Idle.** Timers, animation frames and observers that keep running when nothing changes or the

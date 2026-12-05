@@ -66,6 +66,7 @@
     standalone: true, offline: true,        // it is an installed app, and everything it shows is inside it
     updateReady: false, canInstall: false,  // new versions come as a new build of the app
     voices: /*VOICES*/,                      // the recorded voice clips in voice/ and their lengths in seconds (filled in by the build)
+    loops: /*LOOPS*/,                        // the bosses that have their own loop in motion/ (filled in by the build)
     onChange() {},
     async check() { return 'current'; },
     update() {},
@@ -84,12 +85,13 @@
     },
 
     // Gives the person a file through the phone's share sheet (Save to Files, AirDrop, Mail and so on).
-    // Says 'saved', 'declined' when the sheet was closed without choosing, or 'failed'.
+    // Says 'saved', 'copied' when Copy was chosen (no file was kept), 'declined' when the sheet was closed without
+    // choosing, or 'failed'.
     async saveFile(name, text) {
       try {
         const file = await call('Filesystem', 'writeFile', { path: name, data: text, directory: 'CACHE', encoding: 'utf8' });
-        await call('Share', 'share', { title: name, files: [file.uri] });
-        return 'saved';
+        const r = await call('Share', 'share', { title: name, files: [file.uri] });
+        return /CopyToPasteboard/i.test(String(r && r.activityType || '')) ? 'copied' : 'saved';   // Copy keeps no file
       } catch (e) {
         return /cancel/i.test(String(e && e.message || e)) ? 'declined' : 'failed';
       }

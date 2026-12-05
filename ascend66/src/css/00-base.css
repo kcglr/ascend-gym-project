@@ -1,4 +1,4 @@
-/* ---------- Better by Day: the Dawn look. A warm plum dusk for the ground, warm white ink, and the colours of first light
+/* ---------- Logged In: the Dawn look. A warm plum dusk for the ground, warm white ink, and the colours of first light
    (apricot, peach and a touch of lilac) for everything earned, lit or pressed. Dark, so the paintings and glows carry, but
    warm and hopeful rather than cold night (kadir's pick on 2 Dec 2026, after he found the night and pearl look "really depressing").
    The tokens --or, --or2, --ord and --cream keep their short names from the first look: --or is the colour of what is earned,
@@ -12,11 +12,15 @@
   /* What is earned or lit (XP, the streak, levels, a cleared day) is first light: the big moments shimmer through --sh1, --sh2
      and --sh3 (--sheen, sunrise gold to coral to lilac), the small marks are apricot (--or). The night look these replace was
      --bg #0a0a12, panels #13131e, #1a1a29, #252638, ink #eef0fa, --or #b3bcff and a sheen of #9fe0ff, #b5b9ff, #eab6ee.
-     Gold stays only where it is the name of the thing: the Gold and Ascendant leagues, mythic cards and tier-four achievements,
-     the top three ranks (--go). */
+     Gold stays only where it is the name of the thing: mythic cards and tier-four achievements, the top three ranks (--go).
+     The leagues take the colours of their badges (.lg-*). */
   --or: #ffb08a; --or2: #ffd0b0; --orhi: #fff1e6; --ord: #a85a3c; --onor: #2a1208; --org: 255, 168, 130; --or2g: 255, 208, 176;
   --sh1: #ffd27a; --sh2: #ff9a8b; --sh3: #d39bff; --sheen: linear-gradient(100deg, var(--sh1), var(--sh2) 46%, var(--sh3));
   --cream: #fff4ec; --creamd: #a8908f; --oncr: #22131a; --emb: 255, 150, 60;
+  /* The cool end of first light is waiting and rest (Phone Down, the rest between sets): cream to lilac, and a night tint for
+     the painting behind it. Effort stays warm (--sh1 to --sh2). */
+  --moon1: #fff4ec; --moon2: #b9a4ff; --moonr: 190, 170, 255;
+  --tintm: linear-gradient(165deg, rgba(210, 196, 255, .72), rgba(168, 150, 240, .72) 52%, rgba(120, 130, 220, .72));
   /* The paintings are stored in grey (art/process.py) and take their colour from the theme: --tint is laid over each one
      in the "color" blend, so it keeps the painting's light and gives it this hue. Its alpha is how strongly. */
   --tint: linear-gradient(165deg, rgba(255, 207, 143, .72), rgba(255, 159, 140, .72) 52%, rgba(184, 140, 240, .72));
@@ -37,8 +41,17 @@
      and windows (a big surface that overshoots by half looks loose). */
   --t-press: 90ms; --t-fast: 160ms; --t-base: 280ms; --t-enter: 380ms; --t-reward: 520ms;
   --exit: cubic-bezier(.4, 0, 1, 1); --spring-soft: cubic-bezier(.3, 1.25, .5, 1); --push: cubic-bezier(.2, .9, .3, 1);
+  /* Springs (A-72), sampled from a mass on a spring (stiffness and damping, 40 points): a page and the screen behind it settle without
+     overshoot, a window that grows out of what was tapped overshoots by a few percent. */
+  --sp-page: linear(0, 0.048, 0.153, 0.278, 0.403, 0.518, 0.616, 0.699, 0.766, 0.82, 0.863, 0.896, 0.922, 0.941, 0.956, 0.968, 0.976, 0.982, 0.987, 0.99, 0.993, 0.995, 0.996, 0.997, 1); --sp-page-t: 456ms;
+  --sp-win: linear(0, 0.044, 0.149, 0.285, 0.429, 0.566, 0.688, 0.79, 0.871, 0.933, 0.977, 1.007, 1.025, 1.035, 1.038, 1.037, 1.033, 1.028, 1.022, 1.017, 1.013, 1.009, 1.005, 1.003, 1); --sp-win-t: 444ms;
+  --sp-sheet: linear(0, 0.045, 0.148, 0.276, 0.408, 0.531, 0.639, 0.729, 0.803, 0.86, 0.904, 0.937, 0.961, 0.977, 0.989, 0.996, 1, 1.003, 1.004, 1.004, 1.004, 1.004, 1.003, 1.003, 1); --sp-sheet-t: 456ms;
   --hue: var(--or); --tc: #c8b5bd; --rc: #c8b5bd;
   color-scheme: dark;
+}
+/* A web view without linear() (iOS before 17.2) gets the nearest plain curves. */
+@supports not (transition-timing-function: linear(0, 1)) {
+  :root { --sp-page: cubic-bezier(.2, .9, .3, 1); --sp-win: cubic-bezier(.3, 1.2, .5, 1); --sp-sheet: cubic-bezier(.2, .9, .3, 1); }
 }
 * { box-sizing: border-box; margin: 0; -webkit-tap-highlight-color: transparent; }
 html, body { height: 100%; overflow: hidden; overscroll-behavior: none; }
@@ -49,6 +62,8 @@ button, input, textarea { font: inherit; color: inherit; }
 button { background: none; border: 0; padding: 0; cursor: pointer; text-align: inherit; }
 button:disabled { cursor: default; }
 [hidden] { display: none !important; }
+/* Words for VoiceOver alone ("you" on the player's row of the League). */
+.vh { position: absolute !important; width: 1px; height: 1px; margin: -1px; padding: 0; border: 0; overflow: hidden; clip-path: inset(50%); white-space: normal; }
 h1, h2, h3 { font-family: var(--disp); line-height: 1.05; text-wrap: balance; }
 p { text-wrap: pretty; }
 b { font-weight: 700; }
@@ -88,14 +103,19 @@ ul { list-style: none; padding: 0; }
 .nav-bg .g { fill: url(#nvf); stroke: url(#nve); stroke-width: 1; }
 .nav-bg .f { stroke: none; }
 .nav-bg .e { fill: none; }
-.nav-bg .w { fill: url(#nvw); opacity: 0; transition: opacity .35s; clip-path: path("M-42.53 0A14 14 0 0 0-29.86-8.04A33 33 0 0 1 29.86-8.04A14 14 0 0 0 42.53 0V40H-42.53Z"); }
-.nav-in.home .nav-bg .e { stroke: url(#nvr); stroke-width: 1.500; }
-.nav-in.home .nav-bg .w { opacity: 1; }
+/* The warmth of the lit key on the bar around it: the bar's own outline under the rise, filled with a round glow that has
+   faded out before it reaches the outline's edges. (It was a circle cut to that outline, and before that a circle cut by a
+   CSS path(), which is measured from the circle's own box: that left the glow as a square at the key's top left.) The lit
+   rim of the rise is a second line over the plain one, so rim, glow and key light up and go out together. */
+.nav-bg .w { fill: url(#nvw); stroke: none; opacity: 0; transition: opacity .3s; }
+.nav-bg .r { fill: none; stroke: url(#nvr); stroke-width: 1.500; opacity: 0; transition: opacity .3s; }
+.nav-in.home .nav-bg .w, .nav-in.home .nav-bg .r { opacity: 1; }
+.nav-in.home:has(.nv.mid:active) .nav-bg .w { opacity: .6; }
 #nvf .a { stop-color: color-mix(in srgb, var(--p3) 94%, var(--ink)); } #nvf .b { stop-color: color-mix(in srgb, var(--p1) 80%, var(--bg)); }
 #nve .a { stop-color: rgba(var(--inkr), .5); } #nve .b { stop-color: rgba(var(--inkr), .26); } #nve .c { stop-color: rgba(var(--inkr), .1); }
-#nvr .a { stop-color: rgba(var(--inkr), .3); } #nvr .b { stop-color: var(--sh1); } #nvr .c { stop-color: var(--sh2); } #nvr .d { stop-color: rgba(var(--inkr), .3); }
+#nvr .a { stop-color: rgba(var(--inkr), .3); } #nvr .b { stop-color: var(--sh2); } #nvr .c { stop-color: var(--sh1); }
 #nvm .a { stop-color: var(--sh1); } #nvm .b { stop-color: var(--sh2); } #nvm .c { stop-color: var(--sh3); }
-#nvw .a { stop-color: rgba(var(--org), .3); } #nvw .b { stop-color: rgba(var(--org), 0); }
+#nvw .a { stop-color: rgba(var(--org), .3); } #nvw .m { stop-color: rgba(var(--org), .11); } #nvw .b { stop-color: rgba(var(--org), 0); }
 .nv { position: relative; display: grid; justify-items: center; align-content: center; gap: 5px; color: var(--dim); font: 700 10px/1 var(--label); letter-spacing: .08em; text-transform: uppercase; transition: color .2s; }
 .nv .ic { width: 22px; height: 22px; transition: transform .35s var(--spring), color .2s; }
 .nv.on { color: var(--ink); }
@@ -108,11 +128,11 @@ ul { list-style: none; padding: 0; }
    is plum with a fine sunrise rim and the mark in the colours of the icon. On Today it is lit: the sunrise of the main button,
    the mark dark and engraved in it, light from above, its warmth caught by the rise around it. */
 .sun { --ks: #0c070f; position: absolute; left: 50%; top: -20px; width: 52px; height: 52px; margin-left: -26px; border-radius: 50%; display: grid; place-items: center; border: 1px solid transparent;
-  background: radial-gradient(100% 64% at 50% 0, rgba(255, 255, 255, .17), rgba(255, 255, 255, 0) 64%) padding-box, linear-gradient(color-mix(in srgb, var(--p3) 88%, var(--ink)), var(--p2)) padding-box, linear-gradient(165deg, rgba(255, 210, 122, .85), rgba(255, 154, 139, .45) 52%, rgba(211, 155, 255, .36)) border-box;
+  background: radial-gradient(100% 64% at 50% 0, rgba(255, 255, 255, .17), rgba(255, 255, 255, 0) 64%) padding-box, linear-gradient(color-mix(in srgb, var(--p3) 88%, var(--ink)), var(--p2)) padding-box, linear-gradient(180deg, rgba(255, 210, 122, .85), rgba(255, 154, 139, .45) 52%, rgba(211, 155, 255, .36)) border-box;
   box-shadow: 0 3px 0 var(--ks), 0 9px 12px -5px rgba(var(--scr), .85);
   transition: transform .09s var(--out), box-shadow .09s var(--out); }
 .sun::before { content: ""; position: absolute; inset: -1px; border-radius: 50%; border: 1px solid transparent; opacity: 0; transition: opacity .3s;
-  background: radial-gradient(70% 48% at 50% 3%, rgba(255, 255, 255, .78), rgba(255, 255, 255, 0)) padding-box, linear-gradient(165deg, #ffd48a 6%, #ffad8c 50%, #f7a3c4 94%) padding-box, linear-gradient(rgba(255, 255, 255, .95), rgba(255, 236, 214, .5) 40%, rgba(184, 102, 74, .6)) border-box;
+  background: radial-gradient(70% 48% at 50% 3%, rgba(255, 255, 255, .78), rgba(255, 255, 255, 0)) padding-box, linear-gradient(180deg, #ffd48a 6%, #ffad8c 50%, #f7a3c4 94%) padding-box, linear-gradient(rgba(255, 255, 255, .95), rgba(255, 236, 214, .5) 40%, rgba(184, 102, 74, .6)) border-box;
   box-shadow: inset 0 -6px 9px -5px rgba(184, 102, 74, .55); }
 .sun svg { position: relative; width: 33px; height: 33px; margin-top: -2px; fill: none; stroke: url(#nvm); stroke-width: 3.100; stroke-linecap: round; stroke-linejoin: round; overflow: visible; transition: stroke .2s; }
 .nv.mid.on .sun { --ks: var(--acd); box-shadow: 0 3px 0 var(--ks), 0 9px 14px -5px rgba(var(--scr), .7), 0 8px 26px rgba(var(--acg), .34); }
@@ -120,8 +140,18 @@ ul { list-style: none; padding: 0; }
 .nv.mid.on .sun svg { stroke: var(--onac); filter: drop-shadow(0 1px 0 rgba(255, 255, 255, .42)); }
 .nv.mid:active .sun { transform: translateY(3px); box-shadow: 0 0 0 var(--ks), 0 3px 6px -2px rgba(var(--scr), .7); }
 .nv.mid.on:active .sun { box-shadow: 0 0 0 var(--ks), 0 3px 6px -2px rgba(var(--scr), .7), 0 3px 12px rgba(var(--acg), .3); }
+/* The Today key carries today's step (A-104): the number in gold leaf on the plum key at rest, engraved dark in the lit key on
+   Today, like the mark it took the place of. Three figures (a long Hold) are set a size down so they stay inside the ring. */
+.sun.num b { position: relative; margin-top: -1px; font: 900 27px/1 var(--disp); font-stretch: 78%; font-variant-numeric: lining-nums;
+  background: linear-gradient(180deg, #fffaf0 8%, #ffe2a6 38%, #f4a64e 62%, #c76a22 80%, #ffe7b8 100%); -webkit-background-clip: text; background-clip: text;
+  color: #ffe2a6; -webkit-text-fill-color: transparent; filter: drop-shadow(0 1px 0 #3a1606); transition: color .3s, -webkit-text-fill-color .3s, filter .3s; }
+.sun.num.long b { font-size: 21px; }
+.nv.mid.on .sun.num b { color: var(--onac); -webkit-text-fill-color: var(--onac); filter: drop-shadow(0 1px 0 rgba(255, 255, 255, .42)); }
+@media (prefers-contrast: more), (prefers-reduced-transparency: reduce), (inverted-colors: inverted) { .sun.num b { background: none; -webkit-text-fill-color: currentColor; filter: none; } }
 .sun.swell { animation: sunswell .42s var(--spring); }
 @keyframes sunswell { 35% { transform: scale(1.09); } }
+/* Words for VoiceOver only: kept in the page, taking no room and drawing nothing. */
+.vh { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; border: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 .dot { position: absolute; top: 11px; left: calc(50% + 9px); width: 7px; height: 7px; border-radius: 50%; background: var(--or); box-shadow: 0 0 0 2px var(--p2), 0 0 8px var(--or); }
 
 /* Folding or unfolding the iPhone Duo: the screen clears into its new layout like frosted glass instead of jumping (core.js).
@@ -154,9 +184,31 @@ ul { list-style: none; padding: 0; }
 .grab { position: absolute; z-index: 5; top: 0; left: 22%; right: 22%; height: 44px; cursor: pointer; touch-action: none; }
 .grab::after { content: ""; position: absolute; top: 9px; left: 50%; margin-left: -20px; width: 40px; height: 4px; border-radius: 9px; background: rgba(var(--inkr), .45); }
 
-.modal { position: fixed; inset: 0; z-index: 50; display: grid; place-items: center; overflow: auto; padding: calc(var(--sat) + 20px) max(20px, var(--sar)) calc(var(--sab) + 20px) max(20px, var(--sal)); background: rgba(var(--scr), .86); -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); animation: fade .25s both; }
-.modal.out { animation: fadeout .22s both; }
+/* One dim behind all the windows of a moment (.mdim, drawn by render() in core.js): it comes once and goes once, however
+   many windows follow each other. The window itself carries no dark and no fade of its own, only its box moves. The level
+   plate has things moving over it, so its dim is deeper and does not blur what is behind (PERF-10). */
+.mdim { position: fixed; inset: 0; z-index: 49; background: rgba(var(--scr), .86); -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); animation: fade .25s both; transition: background-color .3s; }
+.mdim.deep { background: rgba(var(--scr), .95); -webkit-backdrop-filter: none; backdrop-filter: none; animation-duration: .16s; }
+.mdim.out { animation: fadeout .22s both; }
+.modal { position: fixed; inset: 0; z-index: 50; display: grid; place-items: center; overflow: auto; padding: calc(var(--sat) + 20px) max(20px, var(--sar)) calc(var(--sab) + 20px) max(20px, var(--sal)); }
+/* A layer that is leaving takes no taps: a second tap of a double tap must not reach a key that is already going (QA-17). */
+.modal.out, .sheet.out { pointer-events: none; }
 .modal.out .mbox { animation: boxout .2s var(--io) both; }
+/* The screen behind (A-72): a page pushes the tab a quarter of the way to the left as it comes in (and follows the finger back,
+   --pk from the edge swipe in core.js); a sheet and a window sink it back. Only in the phone layout: on the open Duo pages and
+   sheets have a half of their own; with Reduce Motion the screen behind stays where it is. The dims stop blurring there, because
+   a blur over a layer that moves is redrawn every frame (PERF-10), and at their darkness it was hardly seen. */
+@media (prefers-reduced-motion: no-preference) { @media not all and (min-width: 700px) and (min-height: 460px) {
+  #view, #nav { transition: translate var(--sp-page-t) var(--sp-page), scale var(--sp-win-t) var(--sp-win), border-radius .3s var(--out); }
+  .over-page #view, .over-page #nav { translate: calc(-24% * var(--pk, 1)) 0; }
+  .swiping #view, .swiping #nav { transition: none; }
+  .over-sheet #view { scale: .93; border-radius: 22px; }
+  .over-win #view, .over-win #nav { scale: .94; }
+  .over-win #view { border-radius: 22px; }
+  .page:not(.out) { animation-duration: var(--sp-page-t); animation-timing-function: var(--sp-page); }
+  .sheet:not(.out) { animation-duration: var(--sp-sheet-t); animation-timing-function: var(--sp-sheet); }
+  .mdim, .scrim { -webkit-backdrop-filter: none; backdrop-filter: none; }
+} }
 
 #toasts { position: fixed; z-index: 60; left: 0; right: 0; top: calc(var(--sat) + 10px); display: grid; justify-items: center; gap: 8px; padding: 0 max(14px, var(--sar)) 0 max(14px, var(--sal)); pointer-events: none; }
 .toast { pointer-events: auto; display: flex; align-items: center; gap: 9px; max-width: min(100%, 440px); padding: 11px 15px; border-radius: 14px; background: rgba(var(--p3r), .97); border: 1px solid var(--line2); box-shadow: 0 12px 30px rgba(0, 0, 0, .55); font-size: 14px; line-height: 1.35; animation: toastin .42s var(--spring) both; }
@@ -266,8 +318,9 @@ button.chip:active { transform: scale(.94); }
 .fl.three { grid-template-columns: minmax(0, 1.5fr) minmax(0, .9fr) minmax(0, 1.2fr) auto; gap: 6px; }
 .fl.three .field { padding: 0 9px; }
 .pic { position: absolute; inset: 0; background-repeat: no-repeat; isolation: isolate; }
-.pic::after, .ob-art::after { content: ""; position: absolute; inset: 0; background: var(--tint); mix-blend-mode: color; pointer-events: none; }
+.pic::after, .ob-art::after, .ban-pic::after { content: ""; position: absolute; inset: 0; background: var(--tint); mix-blend-mode: color; pointer-events: none; }
 .pic.cover { background-size: cover; }
+.pic.own::after { content: none; }   /* a painting that keeps its own colours: the bosses */
 .shade { position: absolute; inset: 0; pointer-events: none; }
 .bars { display: inline-flex; align-items: flex-end; gap: 2px; height: 11px; }
 .bars i { width: 3px; border-radius: 1px; background: var(--dim); opacity: .4; }
@@ -325,16 +378,19 @@ svg.foe.big { width: 170px; height: 170px; }
 .foe-pic { display: block; background-size: cover; background-position: 50% 16%; border: 1px solid rgba(var(--emb), .45); }
 .foe-pic.mini { width: 46px; height: 46px; border-radius: 12px; }
 .foe-pic.big { width: 170px; height: 170px; border-radius: 26px; }
+.foe-pic.row { width: 44px; height: 56px; border-radius: 10px; }
 .ava { display: grid; place-items: center; flex: none; width: 38px; height: 38px; border-radius: 11px; background: hsl(var(--h) 36% 26%); color: hsl(var(--h) 70% 86%); font: 900 16px/1 var(--disp); box-shadow: 0 0 0 2px var(--fr, var(--line2)); }
 .ava.big { width: 64px; height: 64px; border-radius: 18px; font-size: 28px; }
-.fr-bronze { --fr: #c98450; } .fr-silver { --fr: #c3ccd8; } .fr-gold { --fr: #f6c95a; } .fr-platinum { --fr: #74e5d6; } .fr-diamond { --fr: #86bdff; } .fr-ascendant { --fr: #ffc640; }
-.lg-bronze { --c1: #d08a55; --c2: #2a1a10; } .lg-silver { --c1: #c9d1dc; --c2: #1d2025; } .lg-gold { --c1: #f6c95a; --c2: #2a2110; }
-.lg-platinum { --c1: #74e5d6; --c2: #0f2623; } .lg-diamond { --c1: #86bdff; --c2: #101d30; } .lg-ascendant { --c1: #ffc640; --c2: #2c1206; }
+/* The six leagues take the light of their badges (art/badges.md): ice, jade, ultraviolet, sun, rose and a prism white. */
+.fr-rookie { --fr: #7fcfff; } .fr-adept { --fr: #3fe58f; } .fr-veteran { --fr: #b47aff; } .fr-elite { --fr: #ffa43a; } .fr-master { --fr: #ff5c9e; } .fr-legend { --fr: #e6dcff; }
+.lg-rookie { --c1: #7fcfff; --c2: #0e1c29; } .lg-adept { --c1: #3fe58f; --c2: #0c2418; } .lg-veteran { --c1: #b47aff; --c2: #1d1230; }
+.lg-elite { --c1: #ffa43a; --c2: #2a1a08; } .lg-master { --c1: #ff5c9e; --c2: #2a0d1a; } .lg-legend { --c1: #e6dcff; --c2: #1c1830; }
 .crest { position: relative; display: block; flex: none; width: 44px; height: 44px; }
 .crest img { position: absolute; inset: -8%; width: 116%; height: 116%; object-fit: contain; pointer-events: none; }
-.crest .pips { position: absolute; left: 50%; bottom: -5px; transform: translateX(-50%); display: flex; gap: 3px; }
-.crest .pips i { width: 5px; height: 5px; border-radius: 50%; background: color-mix(in srgb, var(--c1) 30%, transparent); }
-.crest .pips i.on { background: var(--c1); box-shadow: 0 0 6px var(--c1); }
+/* The division sits in the badge's hexagon, which every badge keeps at the centre of its square at the same size. */
+.crest { container-type: size; }
+.crest .dv { position: absolute; inset: 0; display: grid; place-items: center; font: 800 25cqw/1 var(--disp); letter-spacing: -.02em; color: #fff;
+  text-shadow: 0 0 .1em var(--c1), 0 0 .32em var(--c1), 0 0 .6em color-mix(in srgb, var(--c1) 60%, transparent); pointer-events: none; }
 .crest.sm { width: 30px; height: 30px; }
 .crest.big { width: 84px; height: 84px; }
 .crest.huge { width: 148px; height: 148px; }
@@ -389,5 +445,5 @@ svg.foe.big { width: 170px; height: 170px; }
   /* Nothing moves, but sheets, pages, windows and tabs still dissolve in and out instead of appearing at once. */
   .sheet, .page, .mbox, .tabview, .toast { animation-name: fade !important; animation-duration: .18s !important; }
   .sheet.out, .page.out, .modal.out .mbox, .toast.out { animation-name: fadeout !important; animation-duration: .18s !important; }
-  .scrim, .modal { animation-duration: .18s !important; }
+  .scrim, .mdim { animation-duration: .18s !important; }
 }

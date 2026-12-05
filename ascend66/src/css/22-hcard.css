@@ -1,0 +1,168 @@
+/* ---------- the player card at the top of Today (home.js hcard, hday) ----------
+   Two faces in one place: the front is the player (their level's painting, rating, class, name, the way to the next level,
+   three boxes), the back is Insight. The sheen is kept for the frame, the rating and the XP bar; the rest is ink and glass.
+   Sized by its own width: the left half of the open Duo is narrower than a phone. */
+.hcard { container-type: inline-size; perspective: 1300px; touch-action: pan-y; -webkit-user-select: none; user-select: none; }
+/* The shadow lives on the card, not on a face: each face is clipped to its rounded edge (clip-path), because the phone's web
+   view does not clip a turned face's lit or blurred parts with overflow alone, and they showed past the corner (A-100). */
+.hc-in { position: relative; display: grid; border-radius: 22px; box-shadow: 0 18px 40px rgba(0, 0, 0, .45), 0 0 30px rgba(var(--vio), .1); transform-style: preserve-3d; transition: transform .62s var(--spring-soft), scale var(--t-press) var(--out); }
+/* A finger on the painting presses the card a little; its keys press on their own. */
+.hcard:not(.still):active:not(:has(button:active)) .hc-in { scale: .985; }
+.hcard.turned .hc-in { transform: rotateY(180deg); }
+.hc-face { grid-area: 1 / 1; position: relative; display: flex; flex-direction: column; min-height: clamp(250px, 66cqw, 296px); padding: 14px 16px 16px; border-radius: 22px; overflow: hidden; isolation: isolate; color: var(--ink); background: rgb(var(--scr)); backface-visibility: hidden; -webkit-backface-visibility: hidden; -webkit-clip-path: inset(0 round 22px); clip-path: inset(0 round 22px); cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.hcard.still .hc-face { cursor: default; }
+/* The lit frame, and a thin inner line like the edge of a printed card. */
+.hc-face::after { content: ""; position: absolute; inset: 0; z-index: 4; border-radius: inherit; padding: 1.5px; background: var(--sheen); -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor; mask-composite: exclude; pointer-events: none; }
+.hc-face::before { content: ""; position: absolute; inset: 7px; z-index: 3; border-radius: 16px; border: 1px solid rgba(var(--inkr), .16); pointer-events: none; }
+.hc-back { transform: rotateY(180deg); gap: 12px; }
+.hc-art { z-index: -3; background-position: 50% 16%; }
+.hc-front .hc-art { background-position: 72% 16%; }
+.hc-sh { position: absolute; inset: 0; z-index: -2; pointer-events: none; background: linear-gradient(90deg, rgba(var(--scr), .92) 6%, rgba(var(--scr), .5) 42%, rgba(var(--scr), 0) 68%), linear-gradient(0deg, rgba(var(--scr), .92), rgba(var(--scr), 0) 36%); }
+.hc-bsh { position: absolute; inset: 0; z-index: -2; pointer-events: none; background: linear-gradient(180deg, rgba(var(--scr), .84), rgba(var(--scr), .95)); }
+/* The foil passes once when Today opens, then rests. */
+.hc-foil { position: absolute; inset: -40%; z-index: 2; pointer-events: none; mix-blend-mode: color-dodge; opacity: 0; background: linear-gradient(115deg, transparent 38%, rgba(255, 210, 122, .38) 45%, rgba(255, 154, 139, .32) 50%, rgba(211, 155, 255, .38) 55%, transparent 62%); }
+.hcard.enter .hc-foil { animation: hcfoil 1.6s .35s var(--io) backwards; }
+@keyframes hcfoil { from { opacity: .7; transform: translateX(-45%); } to { opacity: .7; transform: translateX(45%); } }
+.hcard.enter .hc-front .hc-art { animation: hcart 1.1s var(--out) backwards; }
+.hcard.enter .hc-id, .hcard.enter .hc-boxes { animation: hcup .5s .15s var(--out) backwards; }
+@keyframes hcart { from { transform: scale(1.08); opacity: .4; } }
+@keyframes hcup { from { opacity: 0; transform: translateY(10px); } }
+
+/* The top line: where the player is on their road, and the key that turns the card. */
+.hc-top { position: relative; z-index: 5; display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 32px; }
+.hcard .day { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 5px; min-width: 0; margin: 0; white-space: nowrap; font: 700 11px/1 var(--label); letter-spacing: .16em; text-transform: uppercase; color: rgba(var(--inkr), .72); }
+.hcard .day b { font: 800 13px/1 var(--disp); letter-spacing: .04em; color: var(--ink); }
+.hcard .day em { flex-basis: 100%; font-style: normal; font-size: 10px; letter-spacing: .14em; color: rgba(var(--inkr), .6); }   /* the stage on a line of its own: long in some languages */
+.hc-bh { display: flex; align-items: center; gap: 6px; min-width: 0; margin: 0; font: 700 11px/1 var(--label); letter-spacing: .16em; text-transform: uppercase; color: rgba(var(--inkr), .8); }
+.hc-bh span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.hc-bh .ic { flex: none; width: 13px; height: 13px; color: var(--sh3); }
+.hc-chip { flex: none; position: relative; display: inline-flex; align-items: center; gap: 6px; height: 32px; padding: 0 11px; border: 0; border-radius: 16px; color: var(--ink); background: rgba(var(--scr), .78); box-shadow: inset 0 0 0 1px rgba(211, 155, 255, .55), inset 0 0 10px rgba(211, 155, 255, .22); font: 700 11px/1 var(--label); letter-spacing: .14em; text-transform: uppercase; transition: scale var(--t-press) var(--out); }
+.hc-chip::before { content: ""; position: absolute; inset: -6px -2px; }                       /* 44 pt to the finger */
+.hc-chip:active { scale: .94; }
+.hc-chip .dot { top: -2px; left: auto; right: -2px; }                                   /* ideas wait in Insight (it left the Road, A-117) */
+.hc-chip .ic { width: 13px; height: 13px; color: var(--sh3); }
+.hc-back .hc-chip { min-width: 44px; justify-content: center; }
+.hc-chip b { font: 800 13px/1 var(--disp); letter-spacing: 0; color: var(--ink); }
+
+/* Who: the rating with its word beside it, class and level, the name, the way to the next level. */
+.hc-id { position: relative; z-index: 5; margin-top: auto; padding-top: 28px; max-width: 70%; }
+.hc-rate { position: relative; display: inline-flex; align-items: center; gap: 8px; margin: 0 0 6px -2px; padding: 2px; border: 0; background: none; color: inherit; text-align: left; transition: scale var(--t-press) var(--out); }
+.hc-rate:active { scale: .95; }
+.hc-rate::before { content: ""; position: absolute; inset: -5px -4px; }
+.hc-rate > b { font: 900 40px/.9 var(--disp); font-stretch: 80%; font-variant-numeric: tabular-nums; background: var(--sheen); -webkit-background-clip: text; background-clip: text; color: transparent; filter: drop-shadow(0 0 10px rgba(var(--org), .45)); }
+.hc-rate span { display: grid; gap: 3px; }
+.hc-rate small { font: 700 9px/1 var(--label); letter-spacing: .2em; text-transform: uppercase; color: rgba(var(--inkr), .7); }
+.hc-rate em { display: inline-flex; align-items: center; gap: 2px; font: 700 11px/1 var(--body); font-style: normal; color: var(--gr); }
+.hc-rate em .ic { width: 8px; height: 8px; }
+.hc-cls { display: flex; align-items: center; gap: 6px; margin: 0; white-space: nowrap; font: 800 11px/1 var(--disp); letter-spacing: .2em; text-transform: uppercase; color: var(--or2); text-shadow: 0 1px 4px rgba(var(--scr), .9); }
+.hc-cls .ic { flex: none; width: 12px; height: 12px; }
+.hc-cls span + span { color: rgba(var(--inkr), .7); }
+.hc-cls span + span::before { content: "·"; margin: 0 6px 0 0; }
+.hc-nm { margin: 5px 0 9px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: 900 50px/.88 var(--disp); font-size: min(50px, 13.5cqw); font-stretch: 76%; text-transform: uppercase; background: linear-gradient(180deg, #fff 35%, var(--or2)); -webkit-background-clip: text; background-clip: text; color: transparent; filter: drop-shadow(0 3px 0 rgba(var(--scr), .7)); padding-bottom: 2px; }
+.hc-nm.m { font-size: min(44px, 12cqw); }
+.hc-nm.l { font-size: min(38px, 10.5cqw); }
+.hc-nm.xl { font-size: min(30px, 8.5cqw); }
+.hc-xp { display: block; height: 6px; border-radius: 6px; background: rgba(var(--inkr), .16); overflow: hidden; }
+.hc-xp i { display: block; height: 100%; width: calc(var(--p) * 100%); border-radius: inherit; background: var(--sheen); box-shadow: 0 0 12px rgba(var(--org), .7); transition: width .8s var(--out); }
+.hc-xpt { margin: 6px 0 0; font: 500 13px/1.2 var(--body); color: rgba(var(--inkr), .72); }
+.hc-xpt b { color: var(--ink); font-weight: 700; }
+
+/* Three boxes of glass: the streak (flares on a kept streak), all XP (where flying XP lands), the achievements. */
+.hc-boxes { position: relative; z-index: 5; display: grid; grid-template-columns: 1fr 1.25fr 1fr; gap: 8px; margin-top: 14px; }
+.hc-box { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; column-gap: 7px; min-width: 0; min-height: 50px; padding: 8px 10px; border: 0; border-radius: 13px; color: var(--ink); text-align: left; background: rgba(var(--scr), .72); box-shadow: inset 0 0 0 1px rgba(var(--inkr), .16); transition: scale var(--t-press) var(--out); }
+.hc-box:active { scale: .95; }
+.hc-box .ic { grid-row: span 2; width: 15px; height: 15px; color: rgba(var(--inkr), .7); }
+.hc-box.fire .ic { color: var(--dim); }
+.hc-box.fire.lit .ic { color: var(--or); filter: drop-shadow(0 0 6px rgba(var(--org), .9)); }
+.hc-box b { min-width: 0; overflow: hidden; text-overflow: ellipsis; font: 900 20px/1 var(--disp); font-stretch: 80%; font-variant-numeric: tabular-nums; }
+.hc-box small { font: 500 11px/1.15 var(--body); color: rgba(var(--inkr), .66); white-space: nowrap; }
+.hcard.still .hc-art { filter: saturate(.45) brightness(.8); }
+.hcard.still .hc-box.fire .ic { color: var(--dim); filter: none; }
+
+/* The back: Insight. */
+.hc-big { position: relative; z-index: 5; display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 16px; align-items: end; }
+.hc-big p { display: grid; margin: 0; max-width: 140px; }
+.hc-big b { font: 900 50px/.9 var(--disp); font-stretch: 80%; font-variant-numeric: tabular-nums; color: var(--ink); }
+.hc-big b i { font-style: normal; font-size: 26px; color: rgba(var(--inkr), .7); }
+.hc-big small { margin-top: 5px; font: 500 11px/1.25 var(--body); color: rgba(var(--inkr), .7); }
+.hc-big p.wait small { margin: 0; font-size: 13px; color: rgba(var(--inkr), .82); }
+.hc-sp { display: grid; gap: 5px; min-width: 0; }
+.hc-sp small { font: 600 9px/1 var(--label); letter-spacing: .14em; text-transform: uppercase; color: rgba(var(--inkr), .55); text-align: right; }
+.hc-spark { display: flex; align-items: flex-end; gap: 3px; height: 50px; }
+.hc-spark i { flex: 1 1 0; min-width: 3px; height: calc(var(--v) * 100%); border-radius: 2px; background: linear-gradient(180deg, var(--sh3), rgba(211, 155, 255, .3)); }
+.hc-spark i.all { background: linear-gradient(180deg, var(--cream), var(--sh3)); box-shadow: 0 0 6px rgba(211, 155, 255, .55); }
+.hc-spark i.na { background: rgba(var(--inkr), .12); }
+.hc-spark i.nd { height: 4px; background: none; border-top: 2px dotted rgba(var(--inkr), .2); border-radius: 0; }
+.hc-stats { position: relative; z-index: 5; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 8px; padding-top: 11px; border-top: 1px solid rgba(var(--inkr), .12); }
+.hc-st { display: grid; gap: 5px; min-width: 0; }
+.hc-st p { display: flex; align-items: center; gap: 4px; margin: 0; color: var(--hue); }
+.hc-st.h-rd { --hue: var(--st-rd); } .hc-st.h-pu { --hue: var(--st-pu); }
+.hc-st .ic { flex: none; width: 13px; height: 13px; }
+.hc-st b { font: 800 16px/1 var(--disp); color: var(--ink); }
+.hc-st > i { position: relative; height: 3px; border-radius: 3px; background: rgba(var(--inkr), .12); overflow: hidden; }
+.hc-st > i::after { content: ""; position: absolute; inset: 0 auto 0 0; width: calc(var(--p) * 100%); border-radius: inherit; background: var(--hue); box-shadow: 0 0 8px var(--hue); }
+.hc-st small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: 600 9px/1 var(--label); letter-spacing: 0; color: rgba(var(--inkr), .6); }
+.hc-lines { position: relative; z-index: 5; display: grid; gap: 7px; }
+.hc-lines p { display: grid; grid-template-columns: 16px minmax(0, 1fr) auto; gap: 8px; align-items: center; margin: 0; font: 500 13px/1.25 var(--body); color: rgba(var(--inkr), .85); }
+.hc-lines .ic { width: 15px; height: 15px; color: var(--sh3); }
+.hc-lines b { color: var(--ink); }
+.hc-lines em { font: 800 16px/1 var(--disp); font-style: normal; color: var(--ink); }
+.hc-open { position: relative; z-index: 5; margin-top: auto; display: flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px; border: 0; border-radius: 13px; color: var(--ink); background: rgba(211, 155, 255, .14); box-shadow: inset 0 0 0 1px rgba(211, 155, 255, .42); font: 700 11px/1 var(--label); letter-spacing: .16em; text-transform: uppercase; transition: scale var(--t-press) var(--out); }
+.hc-open:active { scale: .97; }
+.hc-open i { font-style: normal; padding: 3px 7px; border-radius: 7px; background: var(--sh3); color: var(--oncr); letter-spacing: .04em; }
+.hc-open .ic { width: 13px; height: 13px; }
+
+/* The day under the card. */
+.hday { position: relative; display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 2px 12px; width: 100%; padding: 11px 14px 13px; border: 0; border-radius: 16px; text-align: left; color: var(--ink); background: linear-gradient(100deg, rgba(var(--org), .14), rgba(211, 155, 255, .07)); box-shadow: inset 0 0 0 1px rgba(var(--org), .28); }
+button.hday { transition: scale var(--t-press) var(--out); }
+button.hday:active { scale: .985; }
+.hday.off, .hday.free { background: rgba(var(--p1r), .7); box-shadow: inset 0 0 0 1px var(--line); }
+.hd-l { display: flex; align-items: baseline; gap: 8px; min-width: 0; margin: 0; }
+.hd-l .ic { flex: none; align-self: center; width: 13px; height: 13px; color: var(--or); }
+.hd-l small { flex: none; font: 700 11px/1 var(--label); letter-spacing: .18em; text-transform: uppercase; color: var(--or2); }
+.hd-l > b { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: 700 16px/1.15 var(--disp); letter-spacing: .01em; }
+.hd-l .hd-t, .hd-l > span { min-width: 0; font: 500 13px/1.2 var(--body); color: rgba(var(--inkr), .8); }
+.hd-l .hd-t b, .hd-l > span b { color: var(--ink); font-weight: 700; }
+.hd-of { display: none; }
+.hd-n { font: 900 20px/1 var(--disp); font-stretch: 80%; font-variant-numeric: tabular-nums; }
+.hd-n i { font-style: normal; font-size: 13px; color: rgba(var(--inkr), .55); }
+.hd-why { grid-column: 1 / -1; margin: 3px 0 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: italic 500 13px/1.25 var(--body); color: rgba(var(--inkr), .75); }
+.hd-seg { grid-column: 1 / -1; display: flex; gap: 4px; margin-top: 9px; }
+.hd-seg i { flex: 1 1 0; height: 4px; border-radius: 4px; background: rgba(var(--inkr), .16); transition: background .5s; }
+.hd-seg i.on { background: var(--cream); box-shadow: 0 0 8px rgba(var(--inkr), .45); }
+.hd-seg i.nx { background: rgba(var(--org), .6); animation: hdnx 1.8s ease-in-out infinite; }
+.hd-seg i.no { background: rgba(var(--inkr), .07); }
+.hd-seg i.ms { background: rgba(240, 70, 58, .45); }
+@keyframes hdnx { 50% { opacity: .45; } }
+
+/* The open Duo: the list beside the card starts with the same task, so the line only counts. */
+@media (min-width: 700px) and (min-height: 460px) {          /* the query of 70-wide.css */
+  .pa .hday.next .hd-l > b, .pa .hday.next .hd-l small { display: none; }
+  .pa .hday.next .hd-of { display: inline; }
+  .pa .hday.next .hd-n { display: none; }
+}
+
+/* The smallest phones. */
+@container (max-width: 360px) { .hc-stats { gap: 5px; } .hc-st small { letter-spacing: 0; } }
+@container (max-width: 340px) {
+  .hc-face { min-height: 236px; padding: 12px 13px 13px; }
+  .hc-id { padding-top: 12px; max-width: 78%; }
+  .hc-rate > b { font-size: 34px; }
+  .hc-chip span { display: none; }
+  .hc-boxes { gap: 6px; margin-top: 10px; }
+  .hc-box { padding: 6px 8px; min-height: 44px; column-gap: 5px; }
+  .hc-box b { font-size: 17px; }
+  .hc-big b { font-size: 42px; }
+  .hc-st b { font-size: 14px; }
+  .hc-st small { display: none; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hc-in { transition: none; }
+  .hcard.turned .hc-in { transform: none; }
+  .hcard .hc-face { backface-visibility: visible; -webkit-backface-visibility: visible; transition: opacity .2s var(--out) !important; }
+  .hc-back { transform: none; opacity: 0; pointer-events: none; }
+  .hcard.turned .hc-back { opacity: 1; pointer-events: auto; }
+  .hcard.turned .hc-front { opacity: 0; pointer-events: none; }
+  .hcard .hc-foil, .hcard .hc-art, .hcard .hc-id, .hcard .hc-boxes, .hd-seg i.nx { animation: none !important; }
+}

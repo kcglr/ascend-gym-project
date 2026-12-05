@@ -10,12 +10,27 @@ const fmt = n => Math.round(n).toLocaleString('en-US');
 const plural = (n, w) => n + ' ' + w + (n === 1 ? '' : 's');
 const calm = window.matchMedia ? matchMedia('(prefers-reduced-motion: reduce)') : { matches: false };
 // The open iPhone Duo, or any screen at least 700 points wide and 460 tall: two halves. On the left the side rail and the main pane
-// of the tab, on the right the rest of the tab, with pages, sheets and the big moments opening over it. Same query as 70-wide.css.
+// of the tab, on the right the rest of the tab, with pages and sheets opening over it. Windows and toasts stand in the middle of
+// the whole screen. Same query as 70-wide.css.
 const wide = window.matchMedia ? matchMedia('(min-width: 700px) and (min-height: 460px)') : { matches: false };
 const el = { app: $('#app'), view: $('#view'), nav: $('#nav'), pages: $('#pages'), layer: $('#layer'), toasts: $('#toasts'), fx: $('#fx') };
 const art = name => 'assets/' + name + '.webp';
 const tok = name => getComputedStyle(root).getPropertyValue(name).trim();   // a colour of the look, as the styles set it
 const wait = ms => new Promise(res => setTimeout(res, calm.matches ? Math.min(ms, 20) : ms));
+
+// ---------- motion of the big moments (A-72) ----------
+// Moves an element: keyframes, { ms, easing }, a delay. It holds the first frame while it waits and the last when done, so a
+// part can wait unseen for its beat. Callers skip it under Reduce Motion.
+function move(n, kf, sp, delay, o) {
+  if (!n || !n.animate) return null;
+  return n.animate(kf, Object.assign({ duration: sp.ms, easing: sp.easing, delay: delay || 0, fill: 'both' }, o || {}));
+}
+// A soft wash of light over the whole screen, gone in `ms`: the glow of a moment's one hit. Never a flicker.
+function flash(peak, ms) {
+  if (calm.matches || !document.body.animate) return;
+  const f = document.createElement('i'); f.className = 'flash'; f.setAttribute('aria-hidden', 'true'); document.body.appendChild(f);
+  f.animate([{ opacity: 0 }, { opacity: peak, offset: .12 }, { opacity: 0 }], { duration: ms, easing: 'ease-out', fill: 'both' }).onfinish = () => f.remove();
+}
 
 // ---------- icons: drawn here, in one weight, so nothing is fetched and they take the colour of their text ----------
 const ICONS = {
@@ -66,11 +81,15 @@ const ICONS = {
   info: '<circle cx="12" cy="12" r="8.500"/><path d="M12 11v5.500M12 7.500v.5"/>',
   medal: '<circle cx="12" cy="14.500" r="5.500"/><path d="M8.500 9.500L6 3h4l2 4 2-4h4l-2.500 6.500"/>',
   crown: '<path d="M4 18.500h16M4.500 15.500L3 7l5 3.500L12 5l4 5.500L21 7l-1.500 8.500z"/>',
+  shade: '<path d="M12 3.200c-3.900 0-6.400 2.900-6.400 6.900V20l2.100-1.700L9.900 20l2.100-1.700 2.100 1.700 2.200-1.700 2.100 1.700v-9.900c0-4-2.500-6.900-6.400-6.900z"/><path d="M9.600 10.600h.01M14.400 10.600h.01"/>',
   star: '<path d="M12 3.500l2.600 5.400 5.900.8-4.300 4.100 1 5.900L12 16.900l-5.200 2.800 1-5.900-4.300-4.100 5.900-.8z"/>',
   flag: '<path d="M5.500 21V4M5.500 4.500h12l-2.500 4 2.500 4h-12"/>',
   send: '<path d="M21 3L10 14M21 3l-7 18-4-7-7-4z"/>',
   cards: '<rect x="4" y="6" width="10" height="14" rx="1.500" transform="rotate(-8 9 13)"/><rect x="10" y="4.500" width="10" height="14" rx="1.500" transform="rotate(8 15 11.500)"/>',
   bed: '<path d="M3 18.500V6M3 14.500h18v4M21 14.500V12a3 3 0 0 0-3-3h-7v5.500"/><circle cx="7" cy="11.500" r="1.600"/>',
+  // A shade with a taller one behind it (the Long Shadow), and a way that parts in two (the Crossroads).
+  longshade: '<path d="M14.500 2.500c-3 0-5 2.200-5 5.400"/><path d="M19.500 7.900c0-3.200-2-5.400-5-5.400M19.500 7.900V20l-1.600-1.300"/><path d="M10 6.200c-3.300 0-5.400 2.400-5.400 5.800V21l1.800-1.400 1.800 1.400 1.800-1.400 1.800 1.400 1.800-1.400 1.800 1.400v-9c0-3.400-2.100-5.800-5.400-5.800z"/><path d="M8 12.200h.01M12 12.200h.01"/>',
+  fork: '<path d="M12 21v-6.500M12 14.500 6.500 9V4M12 14.500 17.500 9V4M4 6.500 6.500 4 9 6.500M15 6.500 17.500 4 20 6.500"/>',
   shoe: '<path d="M3 17.500V11l3-1 2 2.500 5 1.500 5.500 1c1.500.3 2.500 1 2.500 2.500zM8 12.500L9.500 11M11 13.700l1.200-1.600M3 20.500h18"/>',
   lotus: '<path d="M12 5c2.200 2.500 2.200 7.500 0 10-2.200-2.500-2.200-7.500 0-10zM12 15c-3 0-6-2-7-5.500 2.500 0 4.500.7 5.700 2.200M12 15c3 0 6-2 7-5.500-2.500 0-4.500.7-5.700 2.200M4 19h16"/>',
   bowl: '<path d="M3.500 11h17a8.500 8.500 0 0 1-17 0zM9 20h6M8.500 7.500c0-1.500 1.500-1.500 1.500-3M12.500 7.500c0-1.500 1.500-1.500 1.500-3"/>',
@@ -87,12 +106,16 @@ const ICONS = {
   eye: '<path d="M2.500 12S6 5.500 12 5.500 21.500 12 21.500 12 18 18.500 12 18.500 2.500 12 2.500 12z"/><circle cx="12" cy="12" r="2.800"/>',
   dots: '<circle class="f" cx="5.500" cy="12" r="1.600"/><circle class="f" cx="12" cy="12" r="1.600"/><circle class="f" cx="18.500" cy="12" r="1.600"/>',
   hand: '<path d="M8 12V5.500a1.500 1.500 0 0 1 3 0V11M11 10.500v-6a1.500 1.500 0 0 1 3 0v6M14 11V6a1.500 1.500 0 0 1 3 0v8c0 4-2.500 7-6 7-3 0-4.500-1.500-6.500-5L3.500 13a1.500 1.500 0 0 1 2.500-1.500L8 14"/>',
+  globe: '<circle cx="12" cy="12" r="8.500"/><path d="M3.500 12h17M12 3.500c2.500 2.300 3.800 5.200 3.800 8.500s-1.300 6.200-3.800 8.500c-2.500-2.300-3.800-5.200-3.800-8.500s1.300-6.200 3.800-8.500z"/>',
   wifi: '<path d="M3 9a13 13 0 0 1 18 0M6 12.500a8.500 8.500 0 0 1 12 0M9 16a4.500 4.500 0 0 1 6 0"/><circle class="f" cx="12" cy="19" r="1.200"/>',
   hourglass: '<path d="M6.500 3h11M6.500 21h11M7.500 3c0 5 9 6 9 9s-9 4-9 9M16.500 3c0 5-9 6-9 9s9 4 9 9"/>',
   face: '<circle cx="12" cy="12" r="8.500"/><path d="M8.500 14.500c1 1.300 2.200 2 3.500 2s2.500-.7 3.500-2M9 9.500v.5M15 9.500v.5"/>',
   mic: '<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.500 11.500a6.500 6.500 0 0 0 13 0M12 18v3"/>',
   expand: '<path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/>',
   tag: '<path d="M3.500 12.500V4.500h8l9 9-8 8z"/><circle cx="8" cy="9" r="1.300"/>',
+  mist: '<path d="M4 9.500c2-1.600 4-1.600 6 0s4 1.600 6 0 3-1.300 4-.6"/><path d="M3.500 14c2-1.600 4-1.600 6 0s4 1.600 6 0 3.500-1.400 5-.4"/><path d="M6 18.500c1.600-1.100 3.200-1.100 4.800 0s3.400 1.100 5 0"/><path d="M8.500 5c1.200-.8 2.400-.8 3.600 0"/>',
+  route: '<circle cx="6" cy="18.500" r="2.300"/><circle cx="18" cy="5.500" r="2.300"/><path d="M8.300 18.500H15a3.300 3.300 0 0 0 0-6.600H9a3.300 3.300 0 0 1 0-6.600h6.700"/>',
+  gate: '<path d="M5 21V9.500a7 7 0 0 1 14 0V21"/><path d="M9 21v-7.500a3 3 0 0 1 6 0V21M3 21h18"/>',
   list: '<path d="M8.500 6.500h12M8.500 12h12M8.500 17.500h12M4 6.500h.5M4 12h.5M4 17.500h.5"/>',
   refresh: '<path d="M20 5v5h-5M4 19v-5h5M19.500 10A8 8 0 0 0 5.500 7.500M4.500 14a8 8 0 0 0 14 2.500"/>',
   };
@@ -117,12 +140,22 @@ const labSave = {
   peek() { try { const raw = localStorage.getItem(LAB); return raw ? E.load(raw) : null; } catch (e) { return null; } },
   take() { const s = labSave.peek(); labSave.drop(); return s; },
   drop() { try { localStorage.removeItem(LAB); } catch (e) {} },
+  set(k, v) { try { const raw = localStorage.getItem(LAB); if (!raw) return; const o = JSON.parse(raw); if (o && o.settings) { o.settings[k] = v; localStorage.setItem(LAB, JSON.stringify(o)); } } catch (e) {} },
 };
 // The save as it really is. While the Lab's clock is ahead that is the one kept aside, and it is the one a backup holds.
 const realSave = () => (S && S.settings.shift && labSave.peek()) || S;
 const backupText = () => { const r = realSave(); return JSON.stringify(E.backup(r, Date.now() + (r.settings.shift || 0))); };
 const now = () => Date.now() + ((S && S.settings && S.settings.shift) || 0);
 const today = () => (S && S.program ? clamp(E.today(S, now()), 1, S.program.len + 1) : 0);
+// Where a day stands, in the program's own words. On a road: "Step 13" (`hereOf`) of "Chapter 2 of 10" (`stageOf`); a
+// day still to come stands where the road would be if every day until then were kept. In a Hold, which has no road:
+// "Day 84" of "Week 2 of 10". `lastChapter` names the chapter every goal ends up in. `lastWeek` is the rating's own name
+// for where a program can take it, and stays as it is.
+const placeOf = day => { const P = S.program, t = Math.min(today(), P.len); return E.place(S, clamp(day, 1, P.len), t); };
+const stageOf = day => { const w = placeOf(day); return w.road ? `Chapter ${w.chapter} of ${w.chapters}` : `Week ${w.week} of ${w.weeks}`; };
+const hereOf = day => { const w = placeOf(day); return w.road ? `Step ${w.step}` : `Day ${dayNo(S.program, day)}`; };
+const lastWeek = () => 'Week ' + E.WEEKS;
+const lastChapter = () => 'Chapter ' + E.CHAPTERS;
 // Journal photos are too big for the save itself. They live in the browser's own small database, one per day.
 const photos = (() => {
   const mem = new Map();
@@ -181,21 +214,21 @@ function kids(a, b) {
   }
   while (at) { const nx = at.nextSibling; a.removeChild(at); at = nx; }
 }
-function into(host, html) { const t = document.createElement('template'); t.innerHTML = html; kids(host, t.content); }
+function into(host, html) { const t = document.createElement('template'); t.innerHTML = html; L10N.before(t.content); kids(host, t.content); L10N.after(); }   // in another language the new HTML is translated first (i18n.js)
 
 // A number rolls from the value on screen, so a second change in the middle of a roll carries on from where it is. A number
 // inside [data-wait] holds while XP is still flying to it (ui.motes) and rolls when it lands; data-delay starts it later.
 function rolls() {
   for (const n of $$('[data-roll]')) {
-    const to = Number(n.dataset.roll);
-    if (n._v == null) { if (n.dataset.from == null || calm.matches) { n._v = n._d = to; continue; } n._v = n._d = Number(n.dataset.from); }
+    const to = Number(n.dataset.roll), show = v => (n.dataset.scale ? E.num(Math.round(v) / Number(n.dataset.scale)) : fmt(v));
+    // A number that does not roll shows its value at once (under Reduce Motion a window's tally was left at its starting 0).
+    if (n._v == null) { if (n.dataset.from == null || calm.matches) { n._v = n._d = to; if (n.dataset.from != null) n.textContent = show(to); continue; } n._v = n._d = Number(n.dataset.from); }
     if (n._v === to) continue;
-    const show = v => (n.dataset.scale ? E.num(Math.round(v) / Number(n.dataset.scale)) : fmt(v));
     if (calm.matches) { n._v = n._d = to; n.textContent = show(to); continue; }
     if (ui.motes > 0 && n.closest('[data-wait]')) continue;
-    const from = n._d, dur = clamp(Math.abs(to - from) * 14, 420, 1100), t0 = performance.now() + (Number(n.dataset.delay) || 0);
-    n._v = to;
-    const step = t => { if (n._v !== to) return; const k = clamp((t - t0) / dur, 0, 1); n._d = from + (to - from) * (1 - Math.pow(1 - k, 3)); n.textContent = show(k < 1 ? n._d : to); if (k < 1) requestAnimationFrame(step); else n._d = to; };
+    const from = n._d, dur = clamp(Math.abs(to - from) * 14, 420, 1100);
+    n._v = to; n._t0 = performance.now() + (Number(n.dataset.delay) || 0);   // a big moment tapped through starts it at once (look.js)
+    const step = t => { if (n._v !== to) return; const k = clamp((t - n._t0) / dur, 0, 1); n._d = from + (to - from) * (1 - Math.pow(1 - k, 3)); n.textContent = show(k < 1 ? n._d : to); if (k < 1) requestAnimationFrame(step); else n._d = to; };
     requestAnimationFrame(step);
   }
 }
@@ -269,21 +302,131 @@ function tone(f, at, dur, type, vol, fall) {
   } catch (e) {}
 }
 const run = (fs, gap, dur, type, vol) => fs.forEach((f, i) => tone(f, i * gap, dur, type, vol));
-// One voice: a touch is a sine (soft, a little falling), a reward a triangle, a refusal a saw.
+// A touch needs to arrive in a millisecond or two, which tone() cannot (it always swells for 12 ms), and a real click is
+// mostly a breath of noise with a short struck note under it. hiss, pip and puff make such sounds. All of it is still made
+// here, as it plays: no recording is used for any sound but the voices.
+// White noise, made once from a fixed seed: a tick is the same tick every time and on every phone. A quarter of a second.
+let nzb = null;
+function hiss(a) {
+  if (nzb && nzb.sampleRate === a.sampleRate) return nzb;
+  nzb = a.createBuffer(1, Math.round(a.sampleRate * .25), a.sampleRate);
+  const d = nzb.getChannelData(0); let s = 20261203;
+  for (let i = 0; i < d.length; i++) { s = (s * 48271) % 2147483647; d[i] = s / 1073741823.5 - 1; }
+  return nzb;
+}
+// One sound of several layers is made inside voice(): its layers share one moment (the clock is read once, so no layer starts
+// a few milliseconds after another) and one way out, which may be a gain of their own so the whole sound can be hushed.
+let snd = null;
+function voice(make, out) {
+  const a = audio(); if (!a) return null;
+  const was = snd; snd = { a, t: a.currentTime, out: out || a.destination };
+  try { make(snd); } catch (e) {}
+  snd = was; return a;
+}
+const sounding = () => { if (snd) return snd; const a = audio(); return a ? { a, t: a.currentTime, out: a.destination } : null; };
+// The level of one layer: silence, up to `vol` in `att` seconds, then down to nothing by `att + dec`.
+function shape(c, t, att, vol, dec) {
+  const g = c.a.createGain();
+  g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(vol, t + att); g.gain.exponentialRampToValueAtTime(.0001, t + att + dec);
+  g.connect(c.out); return g;
+}
+// A struck note. `f` is a number, [from, to, seconds] for a pitch that glides, or [from, to, seconds, then, seconds] for one that turns.
+function pip(at, type, f, att, vol, dec) {
+  const c = sounding(); if (!c) return;
+  try {
+    const o = c.a.createOscillator(), t = c.t + at; o.type = type;
+    if (Array.isArray(f)) { o.frequency.setValueAtTime(f[0], t); o.frequency.exponentialRampToValueAtTime(f[1], t + f[2]); if (f.length > 3) o.frequency.exponentialRampToValueAtTime(f[3], t + f[4]); }
+    else o.frequency.setValueAtTime(f, t);
+    o.connect(shape(c, t, att, vol, dec)); o.start(t); o.stop(t + att + dec + .02);
+  } catch (e) {}
+}
+// A breath of noise through one filter. For 'bandpass' q is a plain number; for 'lowpass' and 'highpass' it is decibels of
+// peak, so 0 means none.
+function puff(at, kind, fc, q, att, vol, dec) {
+  const c = sounding(); if (!c) return;
+  try {
+    const n = c.a.createBufferSource(), f = c.a.createBiquadFilter(), t = c.t + at; n.buffer = hiss(c.a); n.loop = true;
+    f.type = kind; f.Q.setValueAtTime(q, t); f.frequency.setValueAtTime(fc, t);
+    n.connect(f); f.connect(shape(c, t, att, vol, dec)); n.start(t); n.stop(t + att + dec + .02);
+  } catch (e) {}
+}
+// ----- the click of a touch -----
+// Eight voices, each a touch with a front edge (it arrives within 1 to 5 ms; the soft note before them took 12 and was heard
+// as a small "boop"). [name, what it is like, the recipe]. K scales a whole recipe, m moves every pitch, at delays it. As
+// written they are about equally loud on a phone's speaker and carry far less than a task tick. `low` marks the two whose
+// body sits low: their family stays higher, or a phone would lose it. The player's choice is settings.tap ('off' is no sound
+// at all, with a light tap to feel instead) and settings.tapVol its level.
+const TAPS = {
+  A: ['Pebble', 'A small stone set down. Dry, no pitch.', (K, m, at) => { puff(at, 'bandpass', 2600 * m, .9, .001, .089 * K, .018); pip(at, 'sine', [520 * m, 340 * m, .03], .002, .036 * K, .045); }],
+  B: ['Glass', 'A fingernail on a glass. Bright.', (K, m, at) => { pip(at, 'sine', 2093 * m, .001, .018 * K, .055); pip(at, 'sine', 5777 * m, .001, .009 * K, .022); puff(at, 'highpass', 7000, 0, .0005, .009 * K, .004); }],
+  C: ['Wood', 'A wooden block. Warm, friendly.', (K, m, at) => { pip(at, 'triangle', [880 * m, 830 * m, .025], .001, .035 * K, .04); pip(at, 'sine', 2390 * m, .001, .014 * K, .016); puff(at, 'bandpass', 1700 * m, 1.5, .0005, .035 * K, .008); }],
+  D: ['Pop', 'A soap bubble that rises. Playful.', (K, m, at) => { pip(at, 'sine', [440 * m, 980 * m, .035], .004, .043 * K, .055); pip(at, 'sine', [880 * m, 1960 * m, .035], .004, .0077 * K, .035); }, 'low'],
+  E: ['Drop', 'A drop of water. The most character.', (K, m, at) => { pip(at, 'sine', [1500 * m, 1050 * m, .012, 2100 * m, .05], .002, .016 * K, .095); }],
+  F: ['Felt', 'A damped key. Dark, the softest.', (K, m, at) => { pip(at, 'sine', [600 * m, 330 * m, .035], .003, .029 * K, .06); puff(at, 'lowpass', 1100 * m, 0, .001, .099 * K, .022); }, 'low'],
+  G: ['Chime', 'A tiny bell, two notes. Musical.', (K, m, at) => { pip(at, 'sine', 1047 * m, .0015, .014 * K, .13); pip(at, 'sine', 1568 * m, .0015, .007 * K, .085); }],
+  H: ['Detent', 'One notch of a fine dial. The shortest.', (K, m, at) => { puff(at, 'bandpass', 3600 * m, 1.2, .0005, .098 * K, .02); pip(at, 'sine', [1900 * m, 1500 * m, .012], .0008, .016 * K, .02); }],
+  note: ['Soft note', 'The click the app had before.', (K, m, at) => { tone(540 * m, at, .09, 'sine', .017 * K, .88); tone(1080 * m, at, .06, 'sine', .003 * K, .88); }],
+};
+const TAP_VOL = [[.63, 'Quiet'], [1, 'Normal'], [1.58, 'Present']];
+// Plain touches are silent unless the player picks a voice (kadir, 3 Dec 2026: "Silent taps, feel only"): a tap is felt,
+// and sound is kept for a task ticked, a level and a win.
+const tapId = () => (S && S.settings.tap) || 'off';
+// One touch in the chosen voice. Answers false when the player chose no sound.
+function touch(K, m, at) {
+  const id = tapId(); if (id === 'off') return false;
+  const v = TAPS[id] || TAPS.A, vol = S && S.settings.tapVol ? S.settings.tapVol : 1;
+  voice(() => v[2](K * vol, m, at || 0)); return true;
+}
+// One voice. A touch is the chosen click, and the other touches are the same object met another way: a step is lighter and
+// a little lower, a count firmer (a rep climbs through its ten, a set or a food sits a fifth up), an undo is two that fall a
+// fifth, the mirror of the task tick, which rises one. A reward is a triangle, a refusal a saw.
 const sfx = {
-  tap: () => { tone(540, 0, .09, 'sine', .017, .88); tone(1080, 0, .06, 'sine', .003, .88); },
+  // A silent tap is felt, unless the same touch asks for a haptic of its own a moment later (a switch, a pick): one touch, one tap.
+  tap: () => { if (touch(1, 1)) return; tapOwed = true; queueMicrotask(() => { if (tapOwed) buzz('select'); }); },
   done: () => { tone(660, 0, .09, 'triangle', .07); tone(990, .07, .18, 'triangle', .07); },
-  undo: () => tone(300, 0, .12, 'sine', .05),
+  undo: () => { const low = (TAPS[tapId()] || [])[3]; touch(.8, 1); touch(1, low ? .75 : .67, .075); },
   skip: () => { tone(280, 0, .1, 'sawtooth', .025); tone(210, .08, .16, 'sawtooth', .025); },
   clear: () => run([523, 659, 784, 1047, 1319], .09, .55, 'triangle', .07),
-  level: () => run([392, 523, 659, 784, 1047], .07, .6, 'square', .028),
+  // A new level, in three parts on the plate's own clock (levelUp in look.js): while the ring fills a chord stacks upward
+  // (G4, D5, G5, D6: fixed notes, no glide, so it builds without sounding like a slide whistle) over air that opens; at `hit`
+  // seconds the plate lands and the chord resolves (C5, G5, C6, with one thin metal partial); then the third arrives last as
+  // a shimmer, each note with a twin a hair sharp. With no time to build (hit under 0.4 s) there is no rise. Every fifth
+  // level is fuller and ends on three falling notes. It answers a function that hushes whatever of it has not sounded yet.
+  level: (big, hit) => {
+    let bus = null;
+    const a = voice(c => {
+      bus = c.a.createGain(); bus.connect(c.out); c.out = bus;
+      const H = hit || 0, t = c.t;
+      if (H >= .4) {
+        [[392, 0, .011], [587, .22, .011], [784, .4, .01], [1175, .54, .009]].forEach(([f, at, v]) => {
+          const o = c.a.createOscillator(), g = c.a.createGain(), s = t + at * H / .7;
+          o.frequency.setValueAtTime(f, s);
+          g.gain.setValueAtTime(0, s); g.gain.linearRampToValueAtTime(v, s + .09); g.gain.exponentialRampToValueAtTime(v * 1.5, t + H); g.gain.linearRampToValueAtTime(0, t + H + .08);
+          o.connect(g); g.connect(bus); o.start(s); o.stop(t + H + .1);
+        });
+        const n = c.a.createBufferSource(), f = c.a.createBiquadFilter(), g = c.a.createGain(); n.buffer = hiss(c.a); n.loop = true;
+        f.type = 'bandpass'; f.Q.setValueAtTime(1.2, t); f.frequency.setValueAtTime(900, t); f.frequency.exponentialRampToValueAtTime(5000, t + H);
+        g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(.003, t + .05); g.gain.exponentialRampToValueAtTime(.012, t + H); g.gain.linearRampToValueAtTime(0, t + H + .04);
+        n.connect(f); f.connect(g); g.connect(bus); n.start(t); n.stop(t + H + .06);
+      }
+      puff(H, 'bandpass', 1800, .7, .001, .06, .09); pip(H, 'sine', [220, 110, .12], .002, .03, .28);
+      pip(H, 'triangle', 523, .003, .065, .7); pip(H, 'triangle', 784, .003, .045, .6); pip(H, 'sine', 1047, .003, .035, .8); pip(H, 'sine', 2890, .001, .012, .25);
+      if (big) { pip(H, 'triangle', 262, .003, .052, .9); pip(H, 'triangle', 659, .003, .045, .7); }
+      (big ? [1319, 1568, 2093, 2637, 3136, 4186] : [1319, 1568, 2093, 2637, 3136]).forEach((f, i) => { const at = H + .09 + i * .06, v = .02 * [1, .9, .8, .65, .5, .35][i]; pip(at, 'sine', f, .004, v, .9); pip(at, 'sine', f * 1.003, .004, v * .6, .9); });
+      puff(H + .06, 'highpass', 6000, 0, .18, .01, .6);
+      if (big) [2637, 2093, 1568].forEach((f, i) => pip(H + .66 + i * .08, 'sine', f, .004, .014, .8));
+    });
+    return () => { if (!a || !bus) return; try { const t = a.currentTime; bus.gain.cancelScheduledValues(t); bus.gain.setValueAtTime(1, t); bus.gain.linearRampToValueAtTime(0, t + .04); } catch (e) {} };
+  },
+  // A step up that is not a level: an arc chosen, a pause ended.
+  rise: () => run([392, 523, 659, 784, 1047], .07, .6, 'triangle', .03),
   ach: () => run([784, 988, 1175, 1568], .08, .7, 'sine', .06),
   hit: () => { tone(150, 0, .12, 'sawtooth', .05); tone(90, .03, .2, 'square', .035); },
   card: () => run([1175, 1397, 1760, 2093], .05, .5, 'sine', .04),
   bell: () => { tone(528, 0, 3.4, 'sine', .09); tone(1056, 0, 2.2, 'sine', .03); tone(1584, 0, 1.4, 'sine', .015); },
-  count: () => { tone(660, 0, .1, 'sine', .03); tone(1320, 0, .07, 'sine', .005); },
+  count: k => { const low = (TAPS[tapId()] || [])[3]; touch(1.5, k ? Math.pow(low ? 1.5 : 2, ((k - 1) % 10) / 8) : 1.5); },
   bad: () => tone(160, 0, .26, 'sawtooth', .045),
-  step: () => tone(440, 0, .07, 'sine', .02, .9),
+  step: () => touch(.7, (TAPS[tapId()] || [])[3] ? .9 : .84),
 };
 // What a moment feels like, by name: [the iPhone's kind of tap, its weight, the vibration pattern a browser gets instead].
 // An iPhone has no vibration for a web page and no motor to run for a number of milliseconds, only taps of a kind, so the
@@ -292,7 +435,7 @@ const sfx = {
 const HAPTIC = {
   tick: ['impact', 'MEDIUM', 14], land: ['impact', 'LIGHT', 8], step: ['impact', 'LIGHT', 6], select: ['impact', 'LIGHT', 6], undo: ['impact', 'LIGHT', 8],
   skip: ['impact', 'LIGHT', 10], penalty: ['notification', 'WARNING', [30, 40, 30]], success: ['notification', 'SUCCESS', [12, 60, 18]],
-  stamp: ['impact', 'HEAVY', 30], level: ['impact', 'HEAVY', 30], kill: ['impact', 'HEAVY', [30, 30, 60]], card: ['impact', 'LIGHT', 8], ach: ['impact', 'MEDIUM', 14],
+  stamp: ['impact', 'HEAVY', 30], reveal: ['impact', 'MEDIUM', 14], level: ['impact', 'HEAVY', 30], kill: ['impact', 'HEAVY', [30, 30, 60]], card: ['impact', 'LIGHT', 8], ach: ['impact', 'MEDIUM', 14],
   fail: ['notification', 'ERROR', [60, 60, 120]],
 };
 let lastTap = 0;
@@ -303,7 +446,9 @@ function nativeTap(h) {
   c.nativePromise('Haptics', h[0], h[0] === 'impact' ? { style: h[1] } : { type: h[1] }).catch(() => {});
   return true;
 }
+let tapOwed = false;
 const buzz = p => {
+  tapOwed = false;
   if ((S && !S.settings.haptic) || !touched()) return;
   const h = typeof p === 'string' ? HAPTIC[p] : null; if (typeof p === 'string' && !h) return;
   const at = performance.now(); if (h && h[1] === 'LIGHT' && at - lastTap < 80) return; lastTap = at;
@@ -313,6 +458,19 @@ const buzz = p => {
     if (typeof Shell !== 'undefined' && Shell && Shell.haptic) Shell.haptic(pat); else if (navigator.vibrate) navigator.vibrate(pat);
   } catch (e) {}
 };
+
+// The notches of a dial (the Tools wheel): the iPhone's own selection feel, the tick of a picker. Made ready when a turn begins
+// ('start'), one tick for each notch passed ('change', never two within 40 ms and never queued) and let go when the dial has
+// settled ('end'). A browser gets nothing: a buzz for each notch would be noise.
+let selAt = 0;
+function selTick(what) {
+  if ((S && !S.settings.haptic) || !touched()) return;
+  const c = window.Capacitor;
+  if (!c || typeof c.nativePromise !== 'function' || !Array.isArray(c.PluginHeaders) || !c.PluginHeaders.some(x => x && x.name === 'Haptics')) return;
+  if (typeof c.getPlatform === 'function' && c.getPlatform() !== 'ios') return;
+  if (what === 'change') { const t = performance.now(); if (t - selAt < 40) return; selAt = t; }
+  try { c.nativePromise('Haptics', what === 'start' ? 'selectionStart' : what === 'end' ? 'selectionEnd' : 'selectionChanged', {}).catch(() => {}); } catch (e) {}
+}
 
 // ---------- sparks: one canvas over everything, used for bursts only ----------
 const fx = (() => {
@@ -344,6 +502,18 @@ const fx = (() => {
       for (let i = 0; i < (n || 18); i++) { const a = Math.random() * 6.283, v = (60 + Math.random() * 220) * pw; out.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 60 * pw, grav: 260, drag: 2.2, life: 0, max: .5 + Math.random() * .6, size: 1.2 + Math.random() * 2.6, color: cs[i % cs.length], shape: 'dot', rot: 0, vr: 0 }); }
       add(out);
     },
+    // Motes that drift up slowly from a point and fade: the glow of a quiet hit (a big moment's one beat).
+    drift(x, y, n, colors) {
+      const out = [], cs = colors || [tok('--cream'), tok('--sh1'), tok('--sh2'), '#fff'];
+      for (let i = 0; i < (n || 14); i++) { const a = Math.random() * 6.283, v = 40 + Math.random() * 120; out.push({ x: x + (Math.random() - .5) * 60, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v * .6 - 30, grav: -40, drag: 1.4, life: 0, max: 1.3 + Math.random() * .9, size: 1 + Math.random() * 1.8, color: cs[i % cs.length], shape: 'dot', rot: 0, vr: 0 }); }
+      add(out);
+    },
+    // Motes drawn in to a point from all around it: for something that is charging, before it lands.
+    gather(x, y, n, colors) {
+      const out = [], cs = colors || ember();
+      for (let i = 0; i < (n || 26); i++) { const a = Math.random() * 6.283, r = 130 + Math.random() * 130, life = .34 + Math.random() * .3; out.push({ x: x + Math.cos(a) * r, y: y + Math.sin(a) * r, vx: -Math.cos(a) * r / life, vy: -Math.sin(a) * r / life, grav: 0, drag: 0, life: 0, max: life, size: 1 + Math.random() * 2.2, color: cs[i % cs.length], shape: 'dot', rot: 0, vr: 0 }); }
+      add(out);
+    },
     // Embers rising across the whole screen: for a cleared day and a new level.
     rise(n, colors) {
       const out = [], cs = colors || ember();
@@ -359,13 +529,21 @@ const fx = (() => {
 })();
 
 // ---------- small messages at the top of the screen ----------
+// A note that belongs to a moment with windows waits until the last of them is closed, so it never lies over one.
+let waiting = [];
+function toastAfter(html, kind, ms) { waiting.push([html, kind, ms]); }
+// The notes that waited come once no window is open or queued: at once when none was opened, a moment after the last one closed.
+function toastsOut(after) { if (ui.modal || ui.queue.length || !waiting.length) return; const w = waiting; waiting = []; const go = () => w.forEach(x => toast(x[0], x[1], x[2])); if (after) setTimeout(go, after); else go(); }
 function toast(html, kind, ms) {
   const n = document.createElement('div');
   n.className = 'toast' + (kind ? ' ' + kind : '');
   n.innerHTML = html;
   el.toasts.appendChild(n);
   while (el.toasts.children.length > 3) el.toasts.firstChild.remove();
-  setTimeout(() => { n.classList.add('out'); setTimeout(() => n.remove(), 320); }, ms || 2400);
+  // It leaves by itself, or at once when it is tapped: it lies over the top of the screen, and what is under it may be wanted.
+  const leave = () => { if (n.classList.contains('out')) return; n.classList.add('out'); setTimeout(() => n.remove(), 320); };
+  n.addEventListener('click', e => { if (!e.target.closest('[data-act]')) leave(); });
+  setTimeout(leave, ms || 2400);
   return n;
 }
 // "+20 XP" floating up from where it was earned.
@@ -383,6 +561,7 @@ const ui = {
   tab: 'home', filter: 'todo', day: 0,            // day 0 = today
   pages: [],                                      // full-screen pages opened over the tabs: [{ id, ... }]
   sheet: null,                                    // one bottom sheet: { id, ... }
+  spot: null, walk: null,                         // the place tapped on the Road's map, and the note of its first visit
   preview: '',                                    // the voice whose sample is playing on the Voice page
   modal: null, queue: [],                         // celebrations, shown one at a time
   ob: null,                                       // the opening flow, while it runs
@@ -405,15 +584,31 @@ function render() {
     into(el.pages, flow ? '' : ui.pages.map((p, i) => `<section class="page p-${p.id}${p.out ? ' out' : ''}" data-key="page-${i}-${p.id}" style="z-index:${10 + i}">${PAGES[p.id](p)}</section>`).join(''));
     let layer = '';
     if (ui.sheet) layer += `<div class="scrim${ui.sheet.out ? ' out' : ''}" data-key="scrim" data-act="closeSheet"></div><section class="sheet s-${ui.sheet.id}${ui.sheet.out ? ' out' : ''}" data-key="sheet-${ui.sheet.id}" role="dialog" aria-modal="true"><i class="grab" data-act="closeSheet"></i>${SHEETS[ui.sheet.id](ui.sheet)}</section>`;
-    if (ui.modal) layer += `<section class="modal m-${ui.modal.id}${ui.modal.out ? ' out' : ''}" data-key="modal-${ui.modal.n}" role="dialog" aria-modal="true">${MODALS[ui.modal.id](ui.modal)}</section>`;
+    // One dim behind all the windows of a moment: it comes once and goes once, however many windows follow each other.
+    // A window that waits while the player types has no dim yet: it comes with the window.
+    const follows = ui.queue.length && !isField(document.activeElement);
+    if (ui.modal || follows) layer += `<div class="mdim${ui.modal && ui.modal.id === 'level' ? ' deep' : ''}${ui.modal && ui.modal.out && !follows ? ' out' : ''}" data-key="mdim"></div>`;
+    // A big moment's cinematic frame (30-layers.css): letterbox bars, and behind a cleared day the painting of the task that
+    // cleared it. One frame for the windows of one moment: it stays while a window that follows wants it too, so the bars
+    // close once and open once; the painting goes with its own window.
+    const cm = ui.modal && ui.modal.cine ? ui.modal : null, nx = follows && (!ui.modal || ui.modal.out) && ui.queue[0].cine;
+    if ((cm || nx) && !calm.matches) {
+      const sc = cm && cm.cine.art;
+      layer += `<div class="cine${cm && cm.out && !nx ? ' out' : ''}" data-key="cine" aria-hidden="true">${sc ? `<i class="cine-scene${cm.out ? ' out' : ''}" data-key="cs-${cm.n}">${cover(sc)}</i>` : ''}<i class="cine-bar t" data-key="cbt"></i><i class="cine-bar b" data-key="cbb"></i></div>`;
+    }
+    // A tap anywhere on a big moment brings the rest of it in at once (acts.early in look.js).
+    if (ui.modal) layer += `<section class="modal m-${ui.modal.id}${ui.modal.out ? ' out' : ''}" data-key="modal-${ui.modal.n}" role="dialog" aria-modal="true"${ui.modal.cine ? ' data-act="early"' : ''}>${MODALS[ui.modal.id](ui.modal)}</section>`;
     into(el.layer, layer);
     root.classList.toggle('flow', !!flow);
-    const bd = $('#backdrop'), oa = flow && ui.ob ? obArt(ui.ob) : 'hero', f = focusOf(oa);
-    if (bd.dataset.art !== oa) { bd.dataset.art = oa; bd.style.setProperty('--obart', `url(${art(oa)})`); bd.style.setProperty('--obpos', oa === 'hero' ? '58% 30%' : `${f[0]}% ${f[1]}%`); }
+    const bd = $('#backdrop'), oa = flow && ui.ob ? obArt(ui.ob) : OB_HERO;
+    if (bd.dataset.art !== oa.art) { bd.dataset.art = oa.art; bd.style.setProperty('--obart', `url(${oa.big})`); bd.style.setProperty('--obpos', oa.at || '50% 50%'); }
     root.classList.toggle('looking', !!(ui.ob && ui.ob.step === 'look'));
     root.classList.toggle('covered', !!(ui.pages.length || ui.sheet || ui.modal));
+    // What lies over the tab, so the screen behind can sink back (00-base.css): a page, a sheet, a window or one that follows.
+    root.classList.toggle('over-page', !flow && ui.pages.some(p => !p.out));
+    root.classList.toggle('over-sheet', !!(ui.sheet && !ui.sheet.out));
+    root.classList.toggle('over-win', !!((ui.modal && !ui.modal.out) || follows));
     rolls();
-    sunrise();
     for (const img of $$('img[data-photo]')) if (!img.getAttribute('src')) photos.get(img.dataset.photo).then(u => { if (u && img.isConnected) img.src = u; });
     if (typeof afterDraw === 'function') afterDraw();
   } finally { drawing = false; }
@@ -443,11 +638,17 @@ let modalN = 0;
 function showModal(id, p) { ui.queue.push(Object.assign({ id, n: ++modalN }, p || {})); pump(); }
 // A window waits while the player is typing; the clock in main.js lets it in once the field is left.
 function pump() { if (!ui.modal && ui.queue.length && !isField(document.activeElement)) { ui.modal = ui.queue.shift(); render(); if (ui.modal.enter) ui.modal.enter(); } }
-async function closeModal() {
+// A window that is still arriving (`hold`, a moment on the page's clock) does not close on a tap: the tap brings the rest of
+// it in (`early`). A key that leads somewhere else closes it all the same (`now`). `leave` lets a window drop what it still had
+// planned.
+async function closeModal(now) {
   const m = ui.modal; if (!m || m.out) return;
+  if (now !== true && m.hold && performance.now() < m.hold) { if (m.early) m.early(); return; }
+  if (m.leave) m.leave();
   m.out = true; render(); await wait(220);
   if (ui.modal === m) ui.modal = null;
   render(); pump();
+  toastsOut(300);
 }
 acts.closeSheet = closeSheet; acts.closeModal = closeModal; acts.back = closePage;
 // On a wide screen a page opened from the tab takes the place of the page in the right half, as a list and its detail do;
@@ -482,7 +683,8 @@ document.addEventListener('keydown', e => {
 // Touch events, because the web view's own panning cancels pointer events. Only a drag that has begun stops the page from
 // scrolling. Both move through the `translate` property, set from a value on the layer that holds them (the page's own
 // markup is redrawn, the layer's is not), so their keyframes, which own `transform`, carry on from wherever the finger let go.
-const velocity = pts => { const t = performance.now(), a = pts.find(p => t - p[0] <= 80) || pts[0], b = pts[pts.length - 1]; return a && b && b[0] > a[0] ? (b[1] - a[1]) / (b[0] - a[0]) : 0; };
+// A finger that has stopped sends nothing more: held still for 50 ms, it lets go with no speed.
+const velocity = pts => { const t = performance.now(), a = pts.find(p => t - p[0] <= 80) || pts[0], b = pts[pts.length - 1]; return a && b && b[0] > a[0] && t - b[0] <= 50 ? (b[1] - a[1]) / (b[0] - a[0]) : 0; };
 (() => {
   let d = null;
   const set = (y, k) => { el.layer.style.setProperty('--sy', y + 'px'); el.layer.style.setProperty('--so', String(k)); };
@@ -519,7 +721,7 @@ const velocity = pts => { const t = performance.now(), a = pts.find(p => t - p[0
 })();
 (() => {
   let d = null;
-  const set = (x, w, ms) => { el.pages.style.setProperty('--pt', (ms || 0) + 'ms'); el.pages.style.setProperty('--px', x + 'px'); el.pages.style.setProperty('--pdim', String(.35 * (1 - x / w))); };
+  const set = (x, w, ms) => { el.pages.style.setProperty('--pt', (ms || 0) + 'ms'); el.pages.style.setProperty('--px', x + 'px'); el.pages.style.setProperty('--pdim', String(.35 * (1 - x / w))); root.style.setProperty('--pk', String(1 - x / w)); };
   el.pages.addEventListener('touchstart', e => {
     d = null;
     const top = ui.pages[ui.pages.length - 1], t = e.touches[0];
@@ -599,7 +801,7 @@ async function copyText(text, said) {
   return ok;
 }
 async function shareText(text, title) {
-  try { if (navigator.share) { await navigator.share({ title: title || 'Better by Day', text }); return true; } } catch (e) { if (e && e.name === 'AbortError') return false; }
+  try { if (navigator.share) { await navigator.share({ title: title || 'Logged In app', text }); return true; } } catch (e) { if (e && e.name === 'AbortError') return false; }
   return copyText(text);
 }
 // A page inside a Claude Artifact cannot start a download. There the viewer hands the file over for the page:

@@ -65,6 +65,8 @@ jobs:
         run: node ascend66/tests/pwa.test.js
       - name: Browser tests, the page as the native app carries it
         run: node ascend66/tests/native.test.js
+      - name: Languages, every text translated and every label inside its box
+        run: node ascend66/tests/l10n.test.js
 
   deploy:
     if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
