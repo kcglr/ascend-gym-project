@@ -118,16 +118,18 @@
   .t-road .rmap .msky { left: calc(-16px / var(--rz, 1)); right: calc(-16px / var(--rz, 1)); width: auto; }   /* the sky fills the half */
 
   /* The road across (A-105, the owner's pick of 5 Dec 2026, "A Across"): the map is the whole screen right of the rail and
-     nothing scrolls. The boss's painting fills the right half under its gold title, fading into the night of the left
-     half; the chapter's line, its steps, the Key and Insight stand at the top of the left half, today's quest line under
-     them. The chapter's page opens over the right half from the gold title, as every page does here. */
+     nothing scrolls. The boss's painting fills the screen under its gold title (its wide one, A-109); the chapter's line,
+     its steps, the Key and Insight stand at the top of the left half, today's quest line under them. The chapter's page
+     opens over the right half from the gold title, as every page does here. */
   .t-road .across .pa { grid-column: 1 / -1; position: relative; overflow: hidden; padding: 0; }
   .t-road .across .pb { display: none; }
   .t-road .rmap.across { position: absolute; left: 0; top: 0; width: 784px; margin: 0; }
   .t-road .rmap.across .msky { left: 0; right: 0; width: auto; }
-  .t-road .rmap.across .msky .mart { inset: 0 0 0 300px; height: auto; -webkit-mask: linear-gradient(90deg, transparent, #000 120px); mask: linear-gradient(90deg, transparent, #000 120px); }
+  /* The boss's wide painting (A-109) fills the whole map, its scene going on into the left half; a veil at the top of the
+     left half keeps the chapter's line and the quest line readable, and a lighter one keeps the left half's ways clear. */
+  .t-road .rmap.across .msky .mart { inset: 0; height: auto; }
   .t-road .rmap.across .msky .mart .pic { background-size: cover; background-position: 50% 0; }
-  .t-road .rmap.across .mshade { background: linear-gradient(90deg, #130d16 280px, rgba(19, 13, 22, .55) 330px, rgba(19, 13, 22, 0) 420px), linear-gradient(180deg, rgba(19, 13, 22, 0) 50%, rgba(19, 13, 22, .5) 78%, rgba(19, 13, 22, .85)); }
+  .t-road .rmap.across .mshade { background: radial-gradient(460px 300px at 150px 0, rgba(19, 13, 22, .85), rgba(19, 13, 22, .5) 55%, rgba(19, 13, 22, 0)), linear-gradient(90deg, rgba(19, 13, 22, .42), rgba(19, 13, 22, .22) 300px, rgba(19, 13, 22, 0) 440px), linear-gradient(180deg, rgba(19, 13, 22, 0) 50%, rgba(19, 13, 22, .5) 78%, rgba(19, 13, 22, .85)); }
   .t-road .rmap.across .mmist { top: 380px; height: 246px; }
   .t-road .across .rnext { position: absolute; left: 6px; top: calc(var(--sat) + 80px); bottom: auto; width: 306px; margin: 0; }   /* its diamond clear of the fold */
   .t-road .across .rhead { position: absolute; z-index: 8; left: 0; top: 0; width: 339px; background: none; padding-bottom: 0; }

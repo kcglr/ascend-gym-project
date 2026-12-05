@@ -234,13 +234,15 @@ function rmCall(m, t) {
 
 // The top of the map: the boss's painting. It lives (A-86): it draws slowly nearer, the light in it breathes, embers rise
 // and mist drifts across its foot, all drawn here and in 45-road.css from the one painting. On the iPhone the boss's own
-// loop plays over it (roadLoop). The day the boss falls its painting dims and stills. The box of the next chapter that stood
+// loop plays over it (roadLoop). Across the open Duo the painting is the boss's wide one (`<boss>-w`, and its own wide
+// loop): the scene goes on to the left, so the road walks through it (A-109; the owner, 5 Dec 2026: "for duo we should
+// have a extended version of the images so the left side wont look as empty"). The day the boss falls its painting dims and stills. The box of the next chapter that stood
 // above it is gone (A-102; the owner, 5 Dec 2026: "the boxed texted on top of boss is unnecessary"): the card under the
 // map says when the next chapter begins, and the chapter's page shows all ten.
 function rmTop(m) {
-  const w = m.w;
-  const pic = m.char && w.boss.art ? `url(${art(w.boss.art)})` : '';
-  const loop = pic && !m.fell && LOOPS.includes(w.boss.art) ? `<video class="mloop" data-key="loop-${w.boss.art}" src="motion/${w.boss.art}.mp4" muted playsinline loop preload="none" disablepictureinpicture disableremoteplayback tabindex="-1"></video>` : '';
+  const w = m.w, a = w.boss.art && m.across ? w.boss.art + '-w' : w.boss.art;   // across the open Duo, the boss widened to the whole screen (A-109)
+  const pic = m.char && w.boss.art ? `url(${art(a)})` : '';
+  const loop = pic && !m.fell && LOOPS.includes(a) ? `<video class="mloop" data-key="loop-${a}" src="motion/${a}.mp4" muted playsinline loop preload="none" disablepictureinpicture disableremoteplayback tabindex="-1"></video>` : '';
   const sky = pic ? `<i class="mart" aria-hidden="true"><i class="pic cover own" style="background-image:${pic}"></i>${m.fell ? '' : `<i class="pic cover own mlight" style="background-image:${pic}"></i><i class="embers"></i>${loop}`}</i>` : '';
   const tone = pic ? ` style="--bc:${w.boss.hue || '#ffb08a'}"` : '';
   return `<i class="msky${pic && w.atBoss && !m.fell ? ' here' : ''}"${tone}>${sky}<i class="mmist" aria-hidden="true"></i><i class="mshade"></i></i><i class="mstars"></i>`;

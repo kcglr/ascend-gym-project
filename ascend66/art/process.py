@@ -1,8 +1,9 @@
 # Turns the pictures in art/src into the files the app shows (assets/*.webp). Run: python3 ascend66/art/process.py
 #
 # Every picture in art/src is original art made for this app. The habit scenes and the task paintings are 16:9, the welcome
-# picture is 9:16, the ten bosses are 3:4, and the fifty card paintings (one for each line) and the keepsake are 5:7, the
-# shape of a card. The app crops them with CSS, so each one is stored once; the bosses and the cards get a small copy too.
+# picture is 9:16, the ten bosses are 3:4 (and 5:4 when widened for the open iPhone Duo), and the fifty card paintings (one
+# for each line) and the keepsake are 5:7, the shape of a card. The app crops them with CSS, so each one is stored once; the
+# bosses and the cards get a small copy too.
 # The fifty achievement icons are cut out of sheets of nine (the last part of this file).
 import os, json, subprocess
 import numpy as np
@@ -27,6 +28,7 @@ BOSSES = DATA['bosses']                                           # boss-king ..
 CARDS = ['q-%02d' % (n + 1) for n in range(DATA['cards'])]        # q-01 is the painting of card No. 01, art/card-prompts.md
 SIZES = {'hero': (1008, 1792), 'keepsake': (800, 1120)}           # the keepsake card of a finished arc is 5:7 too
 SIZES.update({b: (960, 1280) for b in BOSSES})
+SIZES.update({b + '-w': (1600, 1280) for b in BOSSES})          # each boss widened for the open iPhone Duo (A-109), art/boss-prompts.md
 SIZES.update({c: (800, 1120) for c in CARDS})
 SIZES['card-back'] = (800, 1120)          # the back every card shares (art/card-prompts.md), with a small copy for the locked cards of the Collection
 # The level-up card's ten paintings, 3:4, in colour. Their prompts and jobs are in art/level-prompts.md.

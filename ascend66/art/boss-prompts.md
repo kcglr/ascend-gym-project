@@ -77,6 +77,38 @@ The two restyles they replace were `90194360-6775-424e-8c6b-891a359de8f6` (Wall)
 muscled bald giant, a picture the screening drops, and was painted again with the fix above; the blue-violet restyles
 of the Crowd and the Engine and the teal one of The One You Were were recoloured.
 
+## The wide paintings of the open iPhone Duo (`<boss>-w`, 5 Dec 2026)
+
+On the open Duo the road runs across the whole screen (A-105), and the owner asked for the bosses to go on into its
+left half (A-109; 5 Dec 2026: "for duo we should have a extended version of the images so the left side wont look as
+empty", then "yes widen the boss painintgs and make them animated all of them use credits"). Each kept painting above
+was widened with Higgsfield's outpaint (`outpaint_image`, aspect 16:9, no prompt at all: the model only carries the
+painting's own scene on outward), 2 credits each, 20 in all. The outpaint paints the whole picture again at 2752 x 1536
+with the painting in its middle; its left 1924 x 1536 is kept, so the boss stands at 72% of the width, under its gold
+title on the open Duo, and the scene goes on to the left. Stored at 1600 x 1280 (`src/<boss>-w.jpg`,
+`../assets/<boss>-w.webp`, `process.py`). Their moving loops are in `motion-prompts.md`.
+
+| File | Outpaint job (from the kept painting above) |
+| --- | --- |
+| `boss-king-w` | `2dfca78c-2290-4129-a12d-2df1d33329a9` |
+| `boss-crowd-w` | `0fea0396-4520-463b-875d-e7f564168ed7` |
+| `boss-engine-w` | `aeaf530c-60c9-492c-887e-6a106e710c60` |
+| `boss-quitter-w` | `11119748-cf02-4907-b16b-e493ba255ee5` |
+| `boss-wall-w` | `864e74b9-038d-46fe-82eb-6fb967904185` |
+| `boss-appetite-w` | `e6b94d03-69ed-420d-aff2-8dac0ad1af70` |
+| `boss-god-w` | `9a89be12-5596-47c5-96a9-89d379832b51` |
+| `boss-mirror-w` | `e6498374-4ab3-4967-984b-b4c53ca77808` |
+| `boss-doubt-w` | `97ddf24a-b5a6-48f2-9f9d-6dd62d01c91e` |
+| `boss-self-w` | `908b2fb6-a9a7-452b-badf-e5eaeaafa9f5` |
+
+Checked at full size like every kept painting (below). The new parts brought a street's small things, and those that
+could read as letters were smoothed flat, nothing added (the boxes are `WFIX` in `loops.py`, applied by
+`python3 loops.py still`; the Old Appetite's first two were smoothed already on the outpaint, at its size): a name plate
+on a garden wall (the Comfort King); the badges of two parked cars, a bus stop's lit panel and a meter's face (the
+Hollow Crowd); four shop signs or marks and a leaning board (the Old Appetite); three lit street signs (the Bored God).
+The Tomorrow Engine's loose pages came out blank. Pasting the sharp original back into the middle was tried and dropped:
+the outpaint draws the middle again a little differently, and the seam showed.
+
 # The earlier paintings (3 Dec 2026)
 
 The paintings the new ones were made from, generated on 3 Dec 2026 with model `seedream_5_0_flash`, 3:4 at 2k, 0.5

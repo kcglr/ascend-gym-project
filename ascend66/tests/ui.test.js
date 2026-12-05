@@ -1255,12 +1255,21 @@ async function test(name, fn) {
   await test('on the open iPhone Duo the road runs across the whole screen, you and the boss in view and nothing on the fold', async () => {
     const seed = own(9); seed.seen.walk = 1;
     const t = await start({ seed, width: DUO.open[0], height: DUO.open[1], insets: DUO.open[2] }), { page } = t;
+    const wideArt = page.waitForResponse(r => /assets\/boss-[a-z]+-w\.webp$/.test(r.url()) && r.ok(), { timeout: 8000 }).catch(() => null);
     await t.act('tab:road'); await page.waitForSelector('.tabview.t-road .rmap.across'); await page.waitForTimeout(400);
     const v = await page.evaluate(() => { const pa = document.querySelector('.t-road .pa'), pb = document.querySelector('.t-road .pb');
       const seen = s => { const e = document.querySelector(s); if (!e) return null; const r = e.getBoundingClientRect(); return r.top >= 0 && r.bottom <= innerHeight && r.left >= 0 && r.right <= innerWidth; };
       return { scroll: pa.scrollHeight - pa.clientHeight, pb: getComputedStyle(pb).display, you: seen('.rmap .mn.now, .rmap .mn.foot.here'), boss: seen('.rmap .mboss .bplate b'), card: seen('.rnext:not(.shy):not(.away)') }; });
     assert.deepEqual(v, { scroll: 0, pb: 'none', you: true, boss: true, card: true }, 'one screen, with the boss, you and today’s quest line on it: ' + JSON.stringify(v));
     assert.deepEqual(await t.fold(), [], 'nothing to tap on the fold');
+    // The boss's wide painting fills the whole map, so the left half is the same scene (A-109): it is laid edge to edge, and
+    // it is the wide one, which the page has fetched.
+    const artOf = () => page.evaluate(() => { const p = document.querySelector('.rmap .mart .pic'), r = document.querySelector('.rmap .mart').getBoundingClientRect(), m = document.querySelector('.rmap').getBoundingClientRect();
+      return { img: getComputedStyle(p).backgroundImage.replace(/^.*assets\//, '').replace(/["')]+$/, ''), whole: Math.abs(r.left - m.left) < 2 && Math.abs(r.width - m.width) < 40 }; });
+    const wa = await artOf();
+    assert.ok(/^boss-[a-z]+-w\.webp$/.test(wa.img) && wa.whole, 'the boss’s wide painting, edge to edge: ' + JSON.stringify(wa));
+    const got = await wideArt;
+    assert.ok(got && got.url().endsWith('assets/' + wa.img), 'the wide painting was loaded');
     // For VoiceOver: the title is still a heading, the quest line comes before the map as it does on the screen, and the
     // diamond to Today is an upright 48 square, so a tap anywhere near its middle lands (A11Y-1 to A11Y-3).
     const a = await page.evaluate(() => { const h = document.querySelector('.t-road .rhead h1'), n = document.querySelector('.t-road .rnext'), m = document.querySelector('.t-road .rmap'), g = n.querySelector('.rgo').getBoundingClientRect();
@@ -1286,6 +1295,7 @@ async function test(name, fn) {
     await page.setViewportSize({ width: DUO.closed[0], height: DUO.closed[1] });
     await page.waitForSelector('.tabview.t-road .rmap:not(.across)');
     assert.ok(await page.evaluate(() => document.querySelector('.rmap').getBoundingClientRect().right <= innerWidth + 1), 'folded, the map fits the closed screen');
+    assert.equal((await artOf()).img, wa.img.replace('-w.', '.'), 'folded, the boss’s own painting');
     await page.setViewportSize({ width: DUO.open[0], height: DUO.open[1] });
     await page.waitForSelector('.tabview.t-road .rmap.across');
     assert.deepEqual(await t.fold(), [], 'unfolded again, nothing on the fold');

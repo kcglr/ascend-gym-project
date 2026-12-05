@@ -18,6 +18,16 @@
 #   python3 loops.py find boss-king                      the painting size and offset the clip matches best
 #   python3 loops.py added boss-king 568 757 8 5         writes out/boss-king.mp4
 #   python3 loops.py clip boss-engine 570 760 10 8       writes out/boss-engine.mp4
+#
+# The wide loops of the open iPhone Duo (`<boss>-w`, A-109): the boss's widened painting (art/src/<boss>-w.jpg, 1600 x
+# 1280, the same frame as assets/<boss>-w.webp) was cut from a 16:9 picture, and that whole picture was given to the
+# model, so here the clip is wider than the painting: the painting is a part of the clip. `findw` finds which part (the
+# painting resized to W x H lies at dx, dy in the clip, which may be a few points outside it), and `wide` cuts each frame
+# to it. Where the clip does not reach, the painting stays, with a short soft edge. Boxes in WFIX (signs, badges, marks
+# that could read as letters) are smoothed flat in every frame, as they are in the still (`still`).
+#   python3 loops.py findw boss-wall-w                   the size and place of the painting in the clip
+#   python3 loops.py wide-added boss-wall-w 592 463 -4 -7   writes out/boss-wall-w.mp4, 1600 x 1280
+#   python3 loops.py still boss-crowd-w cut.jpg          smooths the WFIX boxes of a cut painting: writes out/<name>.jpg
 import os, subprocess, sys
 import numpy as np
 from PIL import Image, ImageFilter
@@ -76,8 +86,13 @@ def make(how, name, W, H, dx, dy):
         frames = []
         for f in loop(F):
             O = P.copy(); O[Y0:Y0 + VH, X0:X0 + VW] = size(f) + tint; frames.append(O)
+    return write(name, frames, OW, OH)
+
+
+def write(name, frames, ow, oh):
+    """HEVC tagged hvc1, no sound track, 24 fps, at ow x oh."""
     os.makedirs('out', exist_ok=True)
-    enc = subprocess.Popen(['ffmpeg', '-v', 'error', '-y', '-f', 'rawvideo', '-pix_fmt', 'rgb24', '-s', f'{OW}x{OH}', '-r', str(FPS), '-i', '-',
+    enc = subprocess.Popen(['ffmpeg', '-v', 'error', '-y', '-f', 'rawvideo', '-pix_fmt', 'rgb24', '-s', f'{ow}x{oh}', '-r', str(FPS), '-i', '-',
                             '-an', '-c:v', 'libx265', '-preset', 'slow', '-crf', '28', '-pix_fmt', 'yuv420p', '-tag:v', 'hvc1',
                             '-x265-params', 'log-level=error:keyint=240:min-keyint=240', '-movflags', '+faststart', f'out/{name}.mp4'],
                            stdin=subprocess.PIPE)
@@ -86,6 +101,93 @@ def make(how, name, W, H, dx, dy):
     return os.path.getsize(f'out/{name}.mp4')
 
 
+# ---------- the wide loops (A-109) ----------
+WW, WH, EDGE = 1600, 1280, 8       # the wide painting's size, and the soft edge (in points of the clip) where the clip stops short
+
+# Signs, badges and small marks that came out looking like letters, in points of the wide painting: smoothed flat in the
+# still and in every frame, nothing added (the screening of art/boss-prompts.md).
+WFIX = {
+    'boss-king-w': [(836, 1155, 860, 1173)],                                        # a name plate on a garden wall
+    'boss-crowd-w': [(172, 1130, 192, 1148), (509, 1136, 527, 1150),                 # the badges of the two parked cars
+                     (420, 1045, 472, 1112), (38, 1082, 70, 1132)],                  # the bus stop's lit panel, a meter's face
+    'boss-appetite-w': [(287, 865, 420, 945), (708, 1021, 767, 1064),                # shop signs
+                        (530, 950, 562, 988), (440, 915, 458, 955), (6, 1108, 46, 1136)],   # a sign, a pillar's mark, a board
+    'boss-god-w': [(322, 1136, 342, 1172), (468, 1180, 484, 1220), (278, 1255, 298, 1280)],   # three lit street signs
+}
+
+
+def smooth(im, name):
+    """The WFIX boxes of a wide painting or frame, smoothed flat with a soft edge."""
+    for box in WFIX.get(name, []):
+        r = im.crop(box).filter(ImageFilter.GaussianBlur(9)); m = Image.new('L', r.size, 0)
+        m.paste(255, (3, 3, r.width - 3, r.height - 3)); m = m.filter(ImageFilter.GaussianBlur(2)); im.paste(r, box[:2], m)
+    return im
+
+
+def clipw(name):
+    w, h = map(int, subprocess.run(['ffprobe', '-v', 'error', '-show_entries', 'stream=width,height', '-of', 'csv=p=0', f'src/{name}.mp4'],
+                                   capture_output=True, text=True, check=True).stdout.split(',')[:2])
+    raw = subprocess.run(['ffmpeg', '-v', 'error', '-i', f'src/{name}.mp4', '-f', 'rawvideo', '-pix_fmt', 'rgb24', '-'],
+                         stdin=subprocess.DEVNULL, capture_output=True, check=True).stdout
+    return np.frombuffer(raw, np.uint8).reshape(-1, h, w, 3).astype(np.float32)[:120]
+
+
+def findw(name):
+    """The painting resized to W x H and laid at (dx, dy) in the clip's first frame: the size and place that differ least,
+    each compared after its own light is evened out (the clip comes back a shade darker than the picture it was given)."""
+    g = clipw(name)[0].mean(2); h, w = g.shape
+    P = Image.open(f'paint/{name}.webp').convert('L')
+    nz = lambda a: (a - a.mean()) / (a.std() + 1e-6)
+
+    def search(Ws, Hs, dxs, dys, k):
+        best = None
+        for W in Ws:
+            for H in Hs(W):
+                q = nz(np.asarray(P.resize((W, H), Image.BILINEAR), np.float32))
+                for dx in dxs:
+                    for dy in dys:
+                        x0, y0, x1, y1 = max(0, dx), max(0, dy), min(w, dx + W), min(h, dy + H)
+                        d = float(np.abs(nz(g[y0:y1:k, x0:x1:k]) - q[y0 - dy:y1 - dy:k, x0 - dx:x1 - dx:k]).mean())
+                        if best is None or d < best[0]: best = (d, W, H, dx, dy)
+        return best
+    d, W, H, dx, dy = search(range(round(w * .67), round(w * .72) + 1, 2), lambda W: range(round(W * .76), round(W * .81) + 1, 2), range(-8, 9, 2), range(-16, 17, 2), 2)
+    return search(range(W - 2, W + 3), lambda _: range(H - 2, H + 3), range(dx - 2, dx + 3), range(dy - 2, dy + 3), 1)
+
+
+def wide(how, name, W, H, dx, dy):
+    F = clipw(name); h, w = F.shape[1:3]
+    P = np.asarray(Image.open(f'paint/{name}.webp').convert('RGB').resize((WW, WH), Image.LANCZOS), np.float32)
+    ys, xs = np.clip(np.arange(dy, dy + H), 0, h - 1), np.clip(np.arange(dx, dx + W), 0, w - 1)
+    cut = lambda f: f[ys][:, xs]                                      # the clip under the painting (its edge repeated where it stops)
+    size = lambda a: np.asarray(Image.fromarray(np.clip(a, 0, 255).astype(np.uint8)).resize((WW, WH), Image.BICUBIC), np.float32)
+    # Where the clip reaches: 1, falling to 0 over EDGE points of the clip toward a side of the painting it does not reach.
+    cx, cy = dx + (np.arange(WW) + .5) * W / WW, dy + (np.arange(WH) + .5) * H / WH
+    rx = np.minimum(np.clip(cx / EDGE, 0, 1) if dx < 0 else 1, np.clip((w - cx) / EDGE, 0, 1) if dx + W > w else 1) * np.ones(WW)
+    ry = np.minimum(np.clip(cy / EDGE, 0, 1) if dy < 0 else 1, np.clip((h - cy) / EDGE, 0, 1) if dy + H > h else 1) * np.ones(WH)
+    cov = (ry[:, None] * rx[None, :])[..., None]
+    fix = lambda O: np.asarray(smooth(Image.fromarray(np.clip(O, 0, 255).astype(np.uint8)), name), np.float32)
+    if how == 'added':
+        S = F.copy(); S[1:-1] = (F[:-2] + 2 * F[1:-1] + F[2:]) / 4
+        L = loop(S - S[0])
+        R = blur(np.stack([cut(d) for d in L]).mean(3).std(0) * 10, 3) / 10
+        t = np.clip((R - 1.0) / (2.0 - 1.0), 0, 1); M = blur(t * t * (3 - 2 * t) * 255, 4) / 255
+        frames = (fix(P + cov * (size(cut(d) * M[..., None] * 2 + 128) - 128) / 2) for d in L)
+    else:
+        sharp = cov[..., 0] > .999
+        tint = (P - size(cut(F[0])))[sharp].mean(0)
+        frames = (fix(P + cov * (size(cut(f)) + tint - P)) for f in loop(F))
+    return write(name, frames, WW, WH)
+
+
+def still(name, path):
+    os.makedirs('out', exist_ok=True)
+    smooth(Image.open(path).convert('RGB'), name).save(f'out/{name}.jpg', quality=88, optimize=True)
+    return os.path.getsize(f'out/{name}.jpg')
+
+
 if __name__ == '__main__':
     if sys.argv[1] == 'find': print(sys.argv[2], find(sys.argv[2]))
+    elif sys.argv[1] == 'findw': print(sys.argv[2], findw(sys.argv[2]))
+    elif sys.argv[1] == 'still': print(sys.argv[2], still(sys.argv[2], sys.argv[3]))
+    elif sys.argv[1].startswith('wide-'): print(sys.argv[2], wide(sys.argv[1][5:], sys.argv[2], *map(int, sys.argv[3:7])))
     else: print(sys.argv[2], make(sys.argv[1], sys.argv[2], *map(int, sys.argv[3:7])))

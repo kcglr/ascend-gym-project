@@ -2,7 +2,8 @@
 
 In the iPhone app the boss's painting at the top of the Road moves: a loop of 4 seconds plays over it while the map can be
 seen (`../motion/<boss>.mp4`, A-86: "I really liked the road system can we make the images animated?"). Ten loops, one for
-each boss, made on 4 Dec 2026 after the owner picked "Seedance loops for all ten" on the card that offered them.
+each boss, made on 4 Dec 2026 after the owner picked "Seedance loops for all ten" on the card that offered them, and ten
+wide ones for the open iPhone Duo, made on 5 Dec 2026 (the last section).
 
 **Made only from the app's own paintings.** Each loop starts from that boss's own painting (its job below, the same picture
 as `../assets/<boss>.webp`), given to the video model as both the first and the last frame. The prompt describes motion and
@@ -100,3 +101,39 @@ Painting job `a264bfc0-601d-4dfd-92fa-5a683d108457`, video job `fcacafe9-41ef-41
 359,157 bytes, SHA-256 `1e1abf3ba0d8e15e8165e1869de7bfb87fe009bb54a6e6a5d4b91b355ee3f477`. Sound: none. Watermark: none.
 
 > The camera holds still. The magenta light in the sky pulses slowly and gently, like slow breathing. Thin smoke drifts slowly off the giant shadow's shoulders. Magenta mist drifts slowly along the wet street. A few small magenta motes rise slowly through the air. The giant shadow's head, eyes and body stay completely still. The two people standing in the street stay completely still. Nothing else moves. No new figures appear. No text appears.
+
+## The wide loops of the open iPhone Duo (`<boss>-w.mp4`, 5 Dec 2026)
+
+On the open Duo the road runs across the whole screen, and each boss's wide painting fills it (`boss-prompts.md`, A-109;
+the owner, 5 Dec 2026: "yes widen the boss painintgs and make them animated all of them use credits"). Each wide
+painting moves as its boss's own loop does: the whole 16:9 outpaint it was cut from was given to the same model as both
+the first and the last frame (`seedance_2_5`, `omni_reference`, 5 s, 16:9, `generate_audio` off), with the boss's own
+prompt above and one more sentence that keeps the new sides still. The four `added` bosses were made at 480p (15
+credits each), the six `clip` bosses at 720p (35 each), because a clip that is shown as it is needs the finer picture.
+270 credits for the ten (the widening was 20 more), of which 210 came back as the model's cashback.
+
+**How a clip became a wide loop** (`loops.py wide-<method>`). The clip is wider than the painting, so the painting is a
+part of it: the fit is the painting's size and place in the clip, the same for every clip of one size (592 x 463 at -4,
+-7 at 480p; 887 x 694 at -6, -10 at 720p; the model draws a few points more at the bottom than it was given). The clip
+is cut to the painting and the loop is made as above, at 1600 x 1280. Where the clip stops a few points short of the
+painting's top and left edges, the painting stays, with a soft edge. The signs and badges smoothed in the still
+(`WFIX`) are smoothed in every frame too. The Last Doubt was tried both ways: `clip` at 480p was too soft, so it is
+`added`, as its own loop is.
+
+**Screened** frame by frame as the others: faces and eyes do not change, no new figure, letter or mark, no watermark, no
+sound track. Light: in every wide loop no quarter of the picture changes by more than 2% of full light within a third
+of a second, except the Hollow Crowd's sky, which brightens softly about once a second in its top left corner, at most
+9% in a third of a second (a flash begins to count at 10%), under the veil of the left half.
+
+| File | Boss | Painting (outpaint job) | Video job | Method | Bytes | SHA-256 | The sentence added to its prompt |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| `boss-king-w.mp4` | The Comfort King | `2dfca78c-2290-4129-a12d-2df1d33329a9` | `cf7ac56d-e7a9-4ee1-9249-349da45065f6` | `added`, 480p | 459,629 | `6429ab19f0f0977b02987fd25c86bf22f2c26031dbf3453372a968de83dfd776` | The houses, the street and everything at the sides of the picture stay completely still. |
+| `boss-crowd-w.mp4` | The Hollow Crowd | `0fea0396-4520-463b-875d-e7f564168ed7` | `6a54fee5-fb9d-4329-8fa4-f88706b8978e` | `clip`, 720p | 457,402 | `57106bb202fdf67755a3be3a080e68b8e68de7b779c45a44fbd738f47b4195c2` | The buildings, the parked cars, the street and everything at the sides of the picture stay completely still. |
+| `boss-engine-w.mp4` | The Tomorrow Engine | `aeaf530c-60c9-492c-887e-6a106e710c60` | `a0571dcb-eec2-4c02-97d6-f69875447805` | `clip`, 720p | 232,154 | `8830a15feff72f6ed62444fc44bb72e7fa0ae73b2cb56f9423a12b174d846e23` | The ruined buildings and everything at the sides of the picture stay completely still. |
+| `boss-quitter-w.mp4` | The Quiet Quitter | `11119748-cf02-4907-b16b-e493ba255ee5` | `73812d0e-8cf8-43cf-9652-9e3295e23033` | `clip`, 720p | 228,267 | `68dc4af9a24cfa4c82a96209c24f40c9b8790d1113788074042ffd8b2315301c` | The buildings and everything at the sides of the picture stay completely still. |
+| `boss-wall-w.mp4` | The Halfway Wall | `864e74b9-038d-46fe-82eb-6fb967904185` | `deb9c8c0-9480-420b-a2da-bd2902c8e0f8` | `added`, 480p | 324,755 | `6edff85bd22c97f3017c75ee76a0c83c2eacb25b8eaf601a47b4374884622e3f` | The walls, the towers and everything at the sides of the picture stay completely still. |
+| `boss-appetite-w.mp4` | The Old Appetite | `e6b94d03-69ed-420d-aff2-8dac0ad1af70` | `ebb295ed-cb52-4b8c-a98c-38bd15a7325f` | `clip`, 720p | 436,656 | `331e2d43b13ff6a9a94af5f991882de6529af457bf56f5be7fbd1183245afc4e` | The shop fronts, the buildings and everything at the sides of the picture stay completely still. |
+| `boss-god-w.mp4` | The Bored God | `9a89be12-5596-47c5-96a9-89d379832b51` | `ce12db7a-dee2-4cd0-b507-4560b56e20e8` | `added`, 480p | 170,942 | `e2acafd929c8375c92d16bed0a720cc68a31c858fb4a37de920da2f09ebfeffa` | The buildings and everything at the sides of the picture stay completely still. |
+| `boss-mirror-w.mp4` | The Mirror | `e6498374-4ab3-4967-984b-b4c53ca77808` | `9dc46acc-7179-4638-a1bd-5725e443e101` | `clip`, 720p | 309,199 | `3234b982608e625135e66e3f468b8e366ae0120628df0a0b98c0ced3e4e13985` | The ruins and everything at the sides of the picture stay completely still. |
+| `boss-doubt-w.mp4` | The Last Doubt | `97ddf24a-b5a6-48f2-9f9d-6dd62d01c91e` | `1637f66e-bb6e-4615-a7e7-33abfb73ee50` | `added`, 480p | 403,995 | `86f67412553d3e3e70654d34aee576ba5b3922dbc1dff13f6af723e25745a44b` | The rocks, the towers and everything at the sides of the picture stay completely still. |
+| `boss-self-w.mp4` | The One You Were | `908b2fb6-a9a7-452b-badf-e5eaeaafa9f5` | `a8bc1a77-f503-4fd6-87e2-13a4df64e4d5` | `clip`, 720p | 313,326 | `c34e7f159cc28619c8cf707fed83ba9f92fefbe109e31fd9fcd96963cd950fab` | The poles, the fence and everything at the sides of the picture stay completely still. |

@@ -96,7 +96,7 @@ for (const l of D.LIFTS) wanted.add(l.art);
 for (const n of Object.keys(D.EXTRA_ART).concat(D.CLASSIC_ART)) wanted.add(n);           // the painting picker of a task
 for (const a of D.ACH) wanted.add('a-' + a.id);                                         // the icon of each achievement
 for (const q of D.QUOTES) { const n = 'q-' + String(q.id + 1).padStart(2, '0'); wanted.add(n); wanted.add(n + '-s'); }   // the painting of each card, and its small copy
-for (const b of D.BOSSES) { wanted.add(b.art); wanted.add(b.art + '-s'); }                  // the painting of each boss, and its small copy
+for (const b of D.BOSSES) { wanted.add(b.art); wanted.add(b.art + '-s'); wanted.add(b.art + '-w'); }   // the painting of each boss, its small copy and its wide one (the open Duo)
 for (const m of app.matchAll(/\bart\(\s*'([a-z0-9-]+)'/g)) wanted.add(m[1]);
 for (const n of wanted) if (!have.has(n)) problems.push('the page asks for assets/' + n + '.webp, which does not exist');
 for (const n of have) if (!wanted.has(n)) problems.push('assets/' + n + '.webp is not used by the page');
@@ -196,10 +196,10 @@ const voiceTable = JSON.stringify(Object.fromEntries(Object.entries(voiceBook.cl
 const motionBook = JSON.parse(read('motion/motion.json')), motionFiles = list('motion', '.mp4').map(f => ({ to: 'motion/' + f, bytes: fs.readFileSync(here('motion', f)) }));
 {
   const lost = [], size = new Map(motionFiles.map(f => [f.to.slice(7, -4), f.bytes]));
-  for (const b of D.BOSSES) if (!motionBook.loops[b.art]) lost.push('motion/motion.json has no loop for ' + b.art);
+  for (const b of D.BOSSES) for (const id of [b.art, b.art + '-w']) if (!motionBook.loops[id]) lost.push('motion/motion.json has no loop for ' + id);   // the boss's own, and its wide one for the open Duo
   for (const [id, l] of Object.entries(motionBook.loops)) {
     const bytes = size.get(id);
-    if (!D.BOSSES.some(b => b.art === id)) lost.push('motion/motion.json lists ' + id + ', which is no boss');
+    if (!D.BOSSES.some(b => b.art === id || b.art + '-w' === id)) lost.push('motion/motion.json lists ' + id + ', which is no boss');
     if (!bytes) { lost.push('motion/' + id + '.mp4 is missing'); continue; }
     if (bytes.length !== l.bytes) lost.push('motion/' + id + '.mp4 is not the file motion/motion.json describes');
     if (!l.painting || !l.job || !l.prompt) lost.push('motion/motion.json does not say which painting, job and prompt made ' + id);

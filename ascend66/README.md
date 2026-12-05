@@ -354,6 +354,10 @@ credits each) and fitted onto the sharp painting by `art/loops.py` with no seam:
 the change is added to the painting; where shapes move, the clip itself is shown, tinted to it. `art/motion-prompts.md`
 holds each motion prompt, each job id, each loop's method and what every loop was checked for. Elsewhere the sky over
 the painting is drawn by the page.
+On the open iPhone Duo, where the road runs across the whole screen, each boss has a wide painting and a wide loop since
+5 Dec 2026 (`assets/<boss>-w.webp` and `motion/<boss>-w.mp4`, 1600 × 1280): the painting widened to the left by an
+outpaint (2 credits each), and a 16:9 clip of it (`seedance_2_5`, 480p or 720p) fitted onto it the same way by
+`art/loops.py wide-…`. The widening is recorded in `art/boss-prompts.md`, the loops in `art/motion-prompts.md`.
 The places of the road are seven bold game items on glowing diamond plinths in the colour of their kind
 (`assets/pl-<kind>.webp`, 4 Dec 2026, `gpt_image_2_6`, all seven drawn together on one sheet, 2 credits), in the look of the
 achievement icons; `art/place-prompts.md` holds the prompt and the job id.

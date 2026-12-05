@@ -2,6 +2,7 @@
  "made": "2026-12-04",
  "model": "seedance_2_5 (Higgsfield), mode omni_reference, 5 s, 480p, 3:4, generate_audio false; the boss’s own painting given as both the first and the last frame",
  "how": "art/loops.py: `python3 loops.py <method> <boss> <W> <H> <dx> <dy>` with the fit below writes the file; 96 frames, 4 s at 24 fps, HEVC tagged hvc1, no sound track, 960 x 1280. The record of each loop is art/motion-prompts.md.",
+ "wide": "The `-w` loops (5 Dec 2026, A-109) are for the open iPhone Duo: the boss's wide painting (its `painting` is the outpaint job) given as both frames at 16:9, 480p for `added` and 720p for `clip`; `python3 loops.py wide-<method> <boss>-w <W> <H> <dx> <dy>`, where the fit is the painting's size and place in the clip; 96 frames, 4 s at 24 fps, HEVC tagged hvc1, no sound track, 1600 x 1280.",
  "loops": {
   "boss-king": {
    "painting": "20e91caa-e9da-4705-bd4c-4204ced7ed3d",
@@ -20,6 +21,23 @@
    "bytes": 347574,
    "sha256": "99619b83313ffa230811f3a21b01fa72bbbd38d070b65dedbbf804da65a27741"
   },
+  "boss-king-w": {
+   "painting": "2dfca78c-2290-4129-a12d-2df1d33329a9",
+   "job": "cf7ac56d-e7a9-4ee1-9249-349da45065f6",
+   "prompt": "The camera holds still. The golden light in the cracks across the chest pulses slowly and gently, like slow breathing. Thin black smoke drifts slowly off the cloak and shoulders. The flames behind the throne flicker softly. A few small golden embers rise slowly through the air. The face, the eyes, the crown, the hands and the body stay completely still. The houses, the street and everything at the sides of the picture stay completely still. Nothing else moves. No new figures appear. No text appears.",
+   "method": "added",
+   "fit": [
+    592,
+    463,
+    -4,
+    -7
+   ],
+   "s": 4,
+   "fps": 24,
+   "size": "1600x1280",
+   "bytes": 459629,
+   "sha256": "6429ab19f0f0977b02987fd25c86bf22f2c26031dbf3453372a968de83dfd776"
+  },
   "boss-crowd": {
    "painting": "1039032a-9128-4d88-9641-672add2d5d42",
    "job": "69413902-d51f-42c5-ba63-e37e18593045",
@@ -36,6 +54,23 @@
    "size": "960x1280",
    "bytes": 409158,
    "sha256": "096cd9f2ae9beed17417c28ced154dd3c2f2462179a8e4a23f611d32001280b6"
+  },
+  "boss-crowd-w": {
+   "painting": "0fea0396-4520-463b-875d-e7f564168ed7",
+   "job": "6a54fee5-fb9d-4329-8fa4-f88706b8978e",
+   "prompt": "The camera holds still. The cyan light in the cracks across the giant body pulses slowly and gently, like slow breathing. Thin wisps of cyan mist drift slowly around it. The cyan glow in the sky flickers softly. A few small cyan motes rise slowly through the air. The giant's head, eyes, hands and body stay completely still. The small person standing in the street stays completely still. The buildings, the parked cars, the street and everything at the sides of the picture stay completely still. Nothing else moves. No new figures appear. No text appears.",
+   "method": "clip",
+   "fit": [
+    887,
+    694,
+    -6,
+    -10
+   ],
+   "s": 4,
+   "fps": 24,
+   "size": "1600x1280",
+   "bytes": 457402,
+   "sha256": "57106bb202fdf67755a3be3a080e68b8e68de7b779c45a44fbd738f47b4195c2"
   },
   "boss-engine": {
    "painting": "2f1ad810-3d8a-474a-b4f0-fd2f80a04ea0",
@@ -54,6 +89,23 @@
    "bytes": 232414,
    "sha256": "5c4ffd2d0cecd562d90f449e3fa617bdd7247fdfda5d4bdfd74ca57d4688c466"
   },
+  "boss-engine-w": {
+   "painting": "aeaf530c-60c9-492c-887e-6a106e710c60",
+   "job": "a0571dcb-eec2-4c02-97d6-f69875447805",
+   "prompt": "The camera holds still. The orange glow in its windows and cracks pulses slowly and gently, like slow breathing. Dark smoke drifts slowly upward behind it. The loose blank pages float and turn slowly in the air. A few small orange embers rise slowly through the air. Its face, eyes, legs and body stay completely still. The small person standing in the street stays completely still. The ruined buildings and everything at the sides of the picture stay completely still. Nothing else moves. No new figures appear. No text appears.",
+   "method": "clip",
+   "fit": [
+    887,
+    694,
+    -6,
+    -10
+   ],
+   "s": 4,
+   "fps": 24,
+   "size": "1600x1280",
+   "bytes": 232154,
+   "sha256": "8830a15feff72f6ed62444fc44bb72e7fa0ae73b2cb56f9423a12b174d846e23"
+  },
   "boss-quitter": {
    "painting": "b4148f10-d748-406f-9d71-707697d8f9c3",
    "job": "d59f5ae5-479f-48ee-b552-fa11ff65d489",
@@ -70,6 +122,23 @@
    "size": "960x1280",
    "bytes": 271266,
    "sha256": "30dda22bddd5702aeed0d60904ef17124dfde965163b9098d9d7a877442fa67f"
+  },
+  "boss-quitter-w": {
+   "painting": "11119748-cf02-4907-b16b-e493ba255ee5",
+   "job": "73812d0e-8cf8-43cf-9652-9e3295e23033",
+   "prompt": "The camera holds still. Pink mist drifts slowly along the street. The faint pink light in the sky pulses slowly and gently, like slow breathing. Thin smoke drifts slowly off the seated shadow's shoulders. A few small pink motes rise slowly through the air. The seated shadow's head, eyes, hands and body stay completely still. The small person standing in the street stays completely still. The buildings and everything at the sides of the picture stay completely still. Nothing else moves. No new figures appear. No text appears.",
+   "method": "clip",
+   "fit": [
+    887,
+    694,
+    -6,
+    -10
+   ],
+   "s": 4,
+   "fps": 24,
+   "size": "1600x1280",
+   "bytes": 228267,
+   "sha256": "68dc4af9a24cfa4c82a96209c24f40c9b8790d1113788074042ffd8b2315301c"
   },
   "boss-wall": {
    "painting": "135359e5-d52a-4b74-ae7d-63bb1413896f",
@@ -88,6 +157,23 @@
    "bytes": 313671,
    "sha256": "cb6708dd547e1a5c213185df912056b6986818e1f8d0663cfa7175dc6622d222"
   },
+  "boss-wall-w": {
+   "painting": "864e74b9-038d-46fe-82eb-6fb967904185",
+   "job": "deb9c8c0-9480-420b-a2da-bd2902c8e0f8",
+   "prompt": "The camera holds still. The crimson light in the cracks across the stone pulses slowly and gently, like slow breathing. Thin smoke drifts slowly off the stone shoulders. The crimson glow of the sky flickers softly. A few small crimson embers rise slowly through the air. The stone head, eyes, arms and body stay completely still. The small person standing on the road stays completely still. The walls, the towers and everything at the sides of the picture stay completely still. Nothing else moves. No new figures appear. No text appears.",
+   "method": "added",
+   "fit": [
+    592,
+    463,
+    -4,
+    -7
+   ],
+   "s": 4,
+   "fps": 24,
+   "size": "1600x1280",
+   "bytes": 324755,
+   "sha256": "6edff85bd22c97f3017c75ee76a0c83c2eacb25b8eaf601a47b4374884622e3f"
+  },
   "boss-appetite": {
    "painting": "c2324d57-c763-4d6e-b451-d8e8aa2e834b",
    "job": "4ca563ed-84dc-4e1c-8213-0d61db464125",
@@ -104,6 +190,23 @@
    "size": "960x1280",
    "bytes": 251693,
    "sha256": "016b44a9a1fc96c2eb88eebc78758b84de23db14d0b9a068e1a7df076d8af72d"
+  },
+  "boss-appetite-w": {
+   "painting": "e6b94d03-69ed-420d-aff2-8dac0ad1af70",
+   "job": "ebb295ed-cb52-4b8c-a98c-38bd15a7325f",
+   "prompt": "The camera holds still. The green glow at its heart pulses slowly and gently, like slow breathing. Green mist drifts slowly along the street. Thin smoke curls slowly off its long limbs. A few small green motes rise slowly through the air. Its head, eyes, limbs and body stay completely still. The small person standing in the street stays completely still. The shop fronts, the buildings and everything at the sides of the picture stay completely still. Nothing else moves. No new figures appear. No text appears.",
+   "method": "clip",
+   "fit": [
+    887,
+    694,
+    -6,
+    -10
+   ],
+   "s": 4,
+   "fps": 24,
+   "size": "1600x1280",
+   "bytes": 436656,
+   "sha256": "331e2d43b13ff6a9a94af5f991882de6529af457bf56f5be7fbd1183245afc4e"
   },
   "boss-god": {
    "painting": "43f3e8bc-f1ea-4e95-a80b-b516fe564e93",
@@ -122,6 +225,23 @@
    "bytes": 304612,
    "sha256": "19158ac68c5b622d64a9c70016765e2073fe4214ca8f5f50d3a5dbc7ce406f57"
   },
+  "boss-god-w": {
+   "painting": "9a89be12-5596-47c5-96a9-89d379832b51",
+   "job": "ce12db7a-dee2-4cd0-b507-4560b56e20e8",
+   "prompt": "The camera holds still. The storm clouds drift slowly across the sky. The blue-violet light in the clouds pulses slowly and gently, like slow breathing. Thin mist drifts slowly over the city. A few small violet motes rise slowly through the air. The giant's head, eyes, arms and body stay completely still. The small person standing on the roof stays completely still. The buildings and everything at the sides of the picture stay completely still. Nothing else moves. No new figures appear. No text appears.",
+   "method": "added",
+   "fit": [
+    592,
+    463,
+    -4,
+    -7
+   ],
+   "s": 4,
+   "fps": 24,
+   "size": "1600x1280",
+   "bytes": 170942,
+   "sha256": "e2acafd929c8375c92d16bed0a720cc68a31c858fb4a37de920da2f09ebfeffa"
+  },
   "boss-mirror": {
    "painting": "31c1298d-1047-42a1-a40e-9de83a6c6bc1",
    "job": "a4eb66b6-2076-4858-adbd-2fcb94572a1c",
@@ -138,6 +258,23 @@
    "size": "960x1280",
    "bytes": 393132,
    "sha256": "661c25fa9229379533b92ef205737db1adee8f65f917f935555f8a8b4fac72e4"
+  },
+  "boss-mirror-w": {
+   "painting": "e6498374-4ab3-4967-984b-b4c53ca77808",
+   "job": "9dc46acc-7179-4638-a1bd-5725e443e101",
+   "prompt": "The camera holds still. The electric blue light in the cracks of glass pulses slowly and gently, like slow breathing. The floating shards of glass drift very slowly in place. Thin mist drifts slowly near the ground. A few small blue motes rise slowly through the air. The tall figure's face, eyes, arms and body stay completely still. The small person standing on the ground stays completely still. The ruins and everything at the sides of the picture stay completely still. Nothing else moves. No new figures appear. No text appears.",
+   "method": "clip",
+   "fit": [
+    887,
+    694,
+    -6,
+    -10
+   ],
+   "s": 4,
+   "fps": 24,
+   "size": "1600x1280",
+   "bytes": 309199,
+   "sha256": "3234b982608e625135e66e3f468b8e366ae0120628df0a0b98c0ced3e4e13985"
   },
   "boss-doubt": {
    "painting": "bf44e048-2f03-4869-8eec-89d4c1597659",
@@ -156,6 +293,23 @@
    "bytes": 562147,
    "sha256": "12ba2c481bf3d6d797eb94324a2d05ee44705cf0d93af5442efeefb7ec76569d"
   },
+  "boss-doubt-w": {
+   "painting": "97ddf24a-b5a6-48f2-9f9d-6dd62d01c91e",
+   "job": "1637f66e-bb6e-4615-a7e7-33abfb73ee50",
+   "prompt": "The camera holds still. Thin smoke drifts slowly off the coils of the long smoke serpent, which stays in place. The pale white light behind the towers pulses slowly and gently, like slow breathing. Fine pale snow drifts slowly down. Low mist drifts slowly along the road. The serpent's head, eyes and coils stay where they are. The small person standing on the road stays completely still. The rocks, the towers and everything at the sides of the picture stay completely still. Nothing else moves. No new figures appear. No text appears.",
+   "method": "added",
+   "fit": [
+    592,
+    463,
+    -4,
+    -7
+   ],
+   "s": 4,
+   "fps": 24,
+   "size": "1600x1280",
+   "bytes": 403995,
+   "sha256": "86f67412553d3e3e70654d34aee576ba5b3922dbc1dff13f6af723e25745a44b"
+  },
   "boss-self": {
    "painting": "a264bfc0-601d-4dfd-92fa-5a683d108457",
    "job": "fcacafe9-41ef-41a5-ae21-258f4637ea26",
@@ -172,6 +326,23 @@
    "size": "960x1280",
    "bytes": 359157,
    "sha256": "1e1abf3ba0d8e15e8165e1869de7bfb87fe009bb54a6e6a5d4b91b355ee3f477"
+  },
+  "boss-self-w": {
+   "painting": "908b2fb6-a9a7-452b-badf-e5eaeaafa9f5",
+   "job": "a8bc1a77-f503-4fd6-87e2-13a4df64e4d5",
+   "prompt": "The camera holds still. The magenta light in the sky pulses slowly and gently, like slow breathing. Thin smoke drifts slowly off the giant shadow's shoulders. Magenta mist drifts slowly along the wet street. A few small magenta motes rise slowly through the air. The giant shadow's head, eyes and body stay completely still. The two people standing in the street stay completely still. The poles, the fence and everything at the sides of the picture stay completely still. Nothing else moves. No new figures appear. No text appears.",
+   "method": "clip",
+   "fit": [
+    887,
+    694,
+    -6,
+    -10
+   ],
+   "s": 4,
+   "fps": 24,
+   "size": "1600x1280",
+   "bytes": 313326,
+   "sha256": "c34e7f159cc28619c8cf707fed83ba9f92fefbe109e31fd9fcd96963cd950fab"
   }
  }
 }

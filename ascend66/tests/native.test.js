@@ -530,7 +530,7 @@ function bridge(opt) {
 
   await test('the boss’s own loop plays over its painting on the Road: muted, never a play button, only while it can be seen, and still under Reduce Motion', async () => {
     const book = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'motion', 'motion.json'), 'utf8'));
-    assert.deepEqual(Object.keys(book.loops).sort(), D66.BOSSES.map(b => b.art).sort(), 'every boss has its loop');
+    assert.deepEqual(Object.keys(book.loops).sort(), D66.BOSSES.flatMap(b => [b.art, b.art + '-w']).sort(), 'every boss has its loop, and its wide one for the open Duo');
     for (const [id, l] of Object.entries(book.loops)) assert.equal(fs.statSync(path.join(APP, 'motion', id + '.mp4')).size, l.bytes, id + ' is in the folder');
     const seed = save(); seed.seen.walk = 1;
     const { page, errors } = await start({ seed, init: [video, { refuse: false }] });
@@ -561,6 +561,15 @@ function bridge(opt) {
     await page.keyboard.press('Escape');
     await page.waitForFunction(() => !document.documentElement.classList.contains('covered'));
     await page.waitForFunction(() => !document.querySelector('.mloop').paused);
+    // Across the open Duo the boss's wide painting fills the screen, and its wide loop plays over it (A-109); folded again,
+    // its own painting and loop come back.
+    await page.setViewportSize({ width: 890, height: 626 });
+    await page.waitForSelector('.tabview.t-road .rmap.across');
+    await page.waitForFunction(() => { const e = document.querySelector('.rmap .mloop'); return e && e.getAttribute('src') === 'motion/boss-king-w.mp4' && !e.paused; });
+    assert.match(await page.$eval('.rmap .mart .pic', e => getComputedStyle(e).backgroundImage), /assets\/boss-king-w\.webp/);
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.waitForSelector('.tabview.t-road .rmap:not(.across)');
+    await page.waitForFunction(() => { const e = document.querySelector('.rmap .mloop'); return e && e.getAttribute('src') === 'motion/boss-king.mp4' && !e.paused; });
     // Under Reduce Motion the still painting shows, and nothing plays.
     await page.emulateMedia({ reducedMotion: 'reduce' });
     await page.waitForFunction(() => document.querySelector('.mloop').paused);
