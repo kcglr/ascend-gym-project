@@ -3,11 +3,13 @@
    three boxes), the back is Insight. The sheen is kept for the frame, the rating and the XP bar; the rest is ink and glass.
    Sized by its own width: the left half of the open Duo is narrower than a phone. */
 .hcard { container-type: inline-size; perspective: 1300px; touch-action: pan-y; -webkit-user-select: none; user-select: none; }
-.hc-in { position: relative; display: grid; transform-style: preserve-3d; transition: transform .62s var(--spring-soft), scale var(--t-press) var(--out); }
+/* The shadow lives on the card, not on a face: each face is clipped to its rounded edge (clip-path), because the phone's web
+   view does not clip a turned face's lit or blurred parts with overflow alone, and they showed past the corner (A-100). */
+.hc-in { position: relative; display: grid; border-radius: 22px; box-shadow: 0 18px 40px rgba(0, 0, 0, .45), 0 0 30px rgba(var(--vio), .1); transform-style: preserve-3d; transition: transform .62s var(--spring-soft), scale var(--t-press) var(--out); }
 /* A finger on the painting presses the card a little; its keys press on their own. */
 .hcard:not(.still):active:not(:has(button:active)) .hc-in { scale: .985; }
 .hcard.turned .hc-in { transform: rotateY(180deg); }
-.hc-face { grid-area: 1 / 1; position: relative; display: flex; flex-direction: column; min-height: clamp(250px, 66cqw, 296px); padding: 14px 16px 16px; border-radius: 22px; overflow: hidden; isolation: isolate; color: var(--ink); background: rgb(var(--scr)); backface-visibility: hidden; -webkit-backface-visibility: hidden; box-shadow: 0 18px 40px rgba(0, 0, 0, .45), 0 0 30px rgba(var(--vio), .1); cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.hc-face { grid-area: 1 / 1; position: relative; display: flex; flex-direction: column; min-height: clamp(250px, 66cqw, 296px); padding: 14px 16px 16px; border-radius: 22px; overflow: hidden; isolation: isolate; color: var(--ink); background: rgb(var(--scr)); backface-visibility: hidden; -webkit-backface-visibility: hidden; -webkit-clip-path: inset(0 round 22px); clip-path: inset(0 round 22px); cursor: pointer; -webkit-tap-highlight-color: transparent; }
 .hcard.still .hc-face { cursor: default; }
 /* The lit frame, and a thin inner line like the edge of a printed card. */
 .hc-face::after { content: ""; position: absolute; inset: 0; z-index: 4; border-radius: inherit; padding: 1.5px; background: var(--sheen); -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor; mask-composite: exclude; pointer-events: none; }
@@ -34,7 +36,7 @@
 .hc-bh { display: flex; align-items: center; gap: 6px; min-width: 0; margin: 0; font: 700 11px/1 var(--label); letter-spacing: .16em; text-transform: uppercase; color: rgba(var(--inkr), .8); }
 .hc-bh span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .hc-bh .ic { flex: none; width: 13px; height: 13px; color: var(--sh3); }
-.hc-chip { flex: none; position: relative; display: inline-flex; align-items: center; gap: 6px; height: 32px; padding: 0 11px; border: 0; border-radius: 16px; color: var(--ink); background: rgba(var(--scr), .6); -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); box-shadow: inset 0 0 0 1px rgba(211, 155, 255, .5), 0 0 14px rgba(211, 155, 255, .2); font: 700 11px/1 var(--label); letter-spacing: .14em; text-transform: uppercase; transition: scale var(--t-press) var(--out); }
+.hc-chip { flex: none; position: relative; display: inline-flex; align-items: center; gap: 6px; height: 32px; padding: 0 11px; border: 0; border-radius: 16px; color: var(--ink); background: rgba(var(--scr), .78); box-shadow: inset 0 0 0 1px rgba(211, 155, 255, .55), inset 0 0 10px rgba(211, 155, 255, .22); font: 700 11px/1 var(--label); letter-spacing: .14em; text-transform: uppercase; transition: scale var(--t-press) var(--out); }
 .hc-chip::before { content: ""; position: absolute; inset: -6px -2px; }                       /* 44 pt to the finger */
 .hc-chip:active { scale: .94; }
 .hc-chip .ic { width: 13px; height: 13px; color: var(--sh3); }
@@ -66,7 +68,7 @@
 
 /* Three boxes of glass: the streak (flares on a kept streak), all XP (where flying XP lands), the achievements. */
 .hc-boxes { position: relative; z-index: 5; display: grid; grid-template-columns: 1fr 1.25fr 1fr; gap: 8px; margin-top: 14px; }
-.hc-box { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; column-gap: 7px; min-width: 0; min-height: 50px; padding: 8px 10px; border: 0; border-radius: 13px; color: var(--ink); text-align: left; background: rgba(var(--scr), .55); -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); box-shadow: inset 0 0 0 1px rgba(var(--inkr), .16); transition: scale var(--t-press) var(--out); }
+.hc-box { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; column-gap: 7px; min-width: 0; min-height: 50px; padding: 8px 10px; border: 0; border-radius: 13px; color: var(--ink); text-align: left; background: rgba(var(--scr), .72); box-shadow: inset 0 0 0 1px rgba(var(--inkr), .16); transition: scale var(--t-press) var(--out); }
 .hc-box:active { scale: .95; }
 .hc-box .ic { grid-row: span 2; width: 15px; height: 15px; color: rgba(var(--inkr), .7); }
 .hc-box.fire .ic { color: var(--dim); }
