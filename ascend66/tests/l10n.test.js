@@ -179,7 +179,7 @@ function dataTexts() {
       await s.back();
       for (const t of ['road', 'journal', 'league', 'tools']) { await s.act('tab:' + t); await s.rest(500); await look(t); }
       await s.act('tab:road'); await s.act('sheet:roadKey'); await look('road key'); await s.shut();
-      await s.act('page:insight'); await look('insight'); await s.back();
+      await s.act('tab:home'); await s.act('hcTurn', 700); await s.act('page:insight'); await look('insight'); await s.back();   // Insight opens from the player card (A-117)
       await s.act('tab:tools'); await s.rest(500);
       await s.act('sheet:tlist'); await look('all tools'); await s.act('wpick:focus'); await look('focus'); await s.back();
       for (const p of ['calm', 'lift', 'counter', 'books', 'lock', 'fuel']) { await s.act('sheet:tlist'); await s.act('wpick:' + p); await look(p); await s.back(); }

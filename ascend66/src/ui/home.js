@@ -119,7 +119,7 @@ function hcard(day, t, still) {
     <div class="hc-in">
       <div class="hc-face hc-front"${still ? '' : ' data-act="hcTurn"'}${off}>
         <i class="pic cover own hc-art" style="background-image:url(${LV_ART[lvScene(L.n)]})"></i><i class="hc-sh" aria-hidden="true"></i><i class="hc-foil" aria-hidden="true"></i>
-        <div class="hc-top">${where}${still ? '' : `<button class="hc-chip" data-act="hcTurn" aria-label="Turn the card over to Insight">${ic('chart')}<span>Insight</span>${pct != null ? `<b>${pct}%</b>` : ''}</button>`}</div>
+        <div class="hc-top">${where}${still ? '' : `<button class="hc-chip" data-act="hcTurn" aria-label="Turn the card over to Insight">${ic('chart')}<span>Insight</span>${pct != null ? `<b>${pct}%</b>` : ''}${ideas && !S.program.hard ? '<i class="dot"></i>' : ''}</button>`}</div>
         <div class="hc-id">
           <button class="hc-rate" data-act="page:rating" aria-label="Rating ${ov}${up > 0 ? ', up ' + up + ' since Day 1' : ''}"><b data-roll="${ov}" data-keep>${ov}</b><span><small>Rating</small>${up > 0 ? `<em>${ic('tri')}${up}</em>` : ''}</span></button>
           <p class="hc-cls">${ic('shield')}<span>${esc(kl.name)}</span><span>Lv ${L.n}</span></p>

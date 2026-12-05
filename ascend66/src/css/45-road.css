@@ -76,6 +76,7 @@
 .k-shadow { --tok: url(assets/pl-shadow.webp); } .k-long { --tok: url(assets/pl-long.webp); } .k-cache { --tok: url(assets/pl-cache.webp); }
 .k-camp { --tok: url(assets/pl-camp.webp); } .k-cross { --tok: url(assets/pl-cross.webp); } .k-page { --tok: url(assets/pl-page.webp); }
 .k-mist { --tok: url(assets/pl-mist.webp); }
+.k-end { --kc: #ff9a4c; --tok: url(assets/pl-finish.webp); }   /* the chapter's finish, where the boss waits (A-118) */
 .plc { display: block; flex: none; width: 44px; height: 44px; border-radius: 50%; background: var(--tok) center / contain no-repeat; box-shadow: 0 0 16px color-mix(in srgb, var(--kc) 22%, transparent); }
 .plc.mini { width: 46px; height: 46px; }
 .plc.big { width: 112px; height: 112px; margin: 6px 0 2px; box-shadow: 0 0 46px color-mix(in srgb, var(--kc) 45%, transparent); }
@@ -266,6 +267,16 @@
 .mn.foot.bend .ic { width: 22px; height: 22px; }
 .mn.foot.bend.here { color: var(--onor); border: 2px solid #fff; background: radial-gradient(80% 80% at 50% 25%, #ffd7b0, #ff8a4c); box-shadow: 0 0 24px rgba(255, 150, 90, .7); }
 .mn.foot.bend.won { opacity: .7; }
+/* With Character Mode the chapter's start and finish are painted like the places (A-118; the owner, 5 Dec 2026: "the flag
+   and crown on the finish line should also get updated with better design", his pick K-63 "Paint them"): a stone waymarker
+   with a lit lantern where the chapter begins, and a sword set in cracked stone where the ways meet at the boss's feet. No
+   crown: crowns are kept off the map's places (art/place-prompts.md). Each stands on its plinth with the way's end under
+   the plinth, and its label under it. Where the player stands, it glows. */
+.rmap:not(.plain) .mn.foot { width: 60px; height: 60px; margin: -44px 0 0 -30px; border: 0; border-radius: 0; background: url(assets/pl-start.webp) center bottom / contain no-repeat; box-shadow: none; filter: drop-shadow(0 6px 8px rgba(0, 0, 0, .55)); }
+.rmap:not(.plain) .mn.foot.bend { width: 76px; height: 76px; margin: -58px 0 0 -38px; background-image: url(assets/pl-finish.webp); }
+.rmap:not(.plain) .mn.foot small { margin-top: 4px; }
+.rmap:not(.plain) .mn.foot.here { filter: drop-shadow(0 0 10px rgba(255, 176, 96, .85)) drop-shadow(0 0 22px rgba(255, 140, 70, .5)); }
+.rmap:not(.plain) .mn.foot.bend.won { opacity: 1; filter: grayscale(.5) brightness(.8); }
 .rmap.plain .mn { --kc: var(--or); }
 /* On a character's map each place is its token (.tk, A-85): the picture lies on .tok, and under it a layer in the token's
    own shape (::before: round for a fight, a diamond for a quiet place) carries what is lit, so a ring, a glow or a ping
@@ -292,47 +303,39 @@
 .bplate em .ic { width: 13px; height: 13px; color: var(--gr); }
 .bbar { display: block; width: 150px; height: 5px; margin-top: 5px; border-radius: 3px; background: rgba(var(--inkr), .14); overflow: hidden; }
 .bbar i { display: block; height: 100%; border-radius: inherit; background: linear-gradient(90deg, #ff8a4c, #ffb08a); }
-.mboss.here .bplate { border-color: #fff; box-shadow: 0 0 0 5px rgba(255, 120, 70, .25), 0 0 36px rgba(255, 120, 70, .7); }
-.mboss.here .you { top: auto; bottom: 0; }
 .mboss.won .bplate { border-color: color-mix(in srgb, var(--gr) 60%, transparent); }
 .mboss.end .bplate { gap: 3px; } .mboss.end .bplate > .ic { width: 22px; height: 22px; color: var(--or); }
-/* With Character Mode the boss's name is a gold title over its painting, not a label in a box (A-95; the owner, 4 Dec 2026:
-   "the name should be written way cooler", his pick K-45 "A Gold title"). No box: a soft shade under the words keeps them
-   clear of the painting. The rank sits between two fine lines, the name is gold leaf with a dark edge and the boss's glow,
-   and the bar under it is a thin lit line. The gold is laid once per line (its height is the line's), so a name that wraps
-   is gold on both lines. A long name (German, Portuguese, French) is balanced over two lines. */
-.rhead h1.gold, .mboss:not(.end) .bplate b { padding: .16em 4px .18em; margin: -.16em 0 -.18em; background: linear-gradient(180deg, #fffaf0 8%, #ffe2a6 38%, #f4a64e 62%, #c76a22 80%, #ffe7b8 100%) 0 .16em / 100% 1lh repeat-y;
-  -webkit-background-clip: text; background-clip: text; color: #ffe2a6; -webkit-text-fill-color: transparent; }
-/* The gold paints only inside the box, so the box reaches past the line: an accent above (Ö, Ê, İ) and a tail below (Q, Ç)
-   are gold too, and the margin gives the room back. The header's title is gold leaf without the glow: the plate is where
-   the name shines, so the eye is not called to two lit titles at once (DES-4). */
-.rhead h1.gold { font-stretch: 78%; filter: drop-shadow(0 1px 0 #3a1606); }
-.mboss:not(.end) .bplate { bottom: 52px; gap: 7px; width: max-content; max-width: 384px; padding: 18px 30px 14px; white-space: normal; border: 0; border-radius: 50%; box-shadow: none;
-  background: radial-gradient(60% 70% at 50% 60%, rgba(10, 5, 8, .66), rgba(10, 5, 8, .38) 62%, rgba(10, 5, 8, 0)); }
-.mboss:not(.end) .bplate small { gap: 10px; font-size: 10px; letter-spacing: .34em; color: #ffdca6; text-shadow: 0 1px 6px #000; }
-.mboss:not(.end) .bplate small .ic { display: none; }
-.mboss:not(.end) .bplate small::before, .mboss:not(.end) .bplate small::after { content: ""; width: 38px; height: 1px; background: linear-gradient(90deg, rgba(255, 207, 134, 0), #ffcf86); }
-.mboss:not(.end) .bplate small::after { transform: scaleX(-1); }
-.mboss:not(.end) .bplate b { font: 900 44px/.88 var(--disp); font-stretch: 70%; letter-spacing: .015em; text-align: center; text-wrap: balance;
-  -webkit-text-stroke: .6px rgba(70, 25, 0, .7); filter: drop-shadow(0 2px 0 #2a0d04) drop-shadow(0 0 16px rgba(255, 140, 50, .6)); }
-.mboss:not(.end) .bplate em { font-weight: 700; color: #f6e2cc; text-shadow: 0 1px 5px #000, 0 0 2px #000; }
-.mboss:not(.end) .bbar { width: 190px; height: 3px; margin-top: 2px; background: rgba(255, 255, 255, .16); }
-.mboss:not(.end) .bbar i { background: linear-gradient(90deg, #c76a22, #ffd48a); box-shadow: 0 0 10px #ffb05a, 0 0 2px #fff; }
-/* The player stands before the boss: the title burns brighter and the rank's lines reach further (DES-1). */
-.mboss.here:not(.end) .bplate { border: 0; box-shadow: none; }
-.mboss.here:not(.end) .bplate b { filter: drop-shadow(0 2px 0 #2a0d04) drop-shadow(0 0 28px rgba(255, 150, 60, .9)); }
-.mboss.here:not(.end) .bplate small { color: #fff4e0; }
-.mboss.here:not(.end) .bplate small::before, .mboss.here:not(.end) .bplate small::after { width: 64px; background: linear-gradient(90deg, rgba(255, 244, 224, 0), #fff4e0); }
+/* With Character Mode the Road's title is the boss's name, in its header, and nothing lies on the painting (A-115; the
+   owner, 5 Dec 2026: "the title covers the art we dont want that", his pick K-61 "A Name in the header"). Its rank stands
+   over it, the name is gold leaf with a dark edge and a soft glow (A-95, K-45 "A Gold title"), and the chapter's work is a
+   thin lit line under it. A tap on the name opens the chapter's page. The gold is laid once per line (its height is the
+   line's), so a name that wraps is gold on both lines, and the box reaches past the line so an accent above (Ö, Ê, İ) and
+   a tail below (Q, Ç) are gold too. A long name (German, Portuguese, French) is balanced over two lines. */
+.rhead.boss { display: grid; grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "ey r" "nm nm"; align-items: center; row-gap: 6px; }
+.rhead.boss .eyebrow { grid-area: ey; margin: 0; }
+.rhead.boss .rh-r { grid-area: r; }
+.rhead.boss h1 { grid-area: nm; min-width: 0; font: inherit; text-transform: none; }
+.rtitle { display: grid; justify-items: start; gap: 10px; width: 100%; padding: 0; background: none; border: 0; text-align: left; color: var(--ink); transform-origin: 0 50%; transition: transform .12s; }
+.rtitle:active { transform: scale(.98); }
+.rtitle b { max-width: 100%; padding: .16em 4px .18em 0; margin: -.16em 0 -.18em; font: 900 40px/.9 var(--disp); font-stretch: 70%; letter-spacing: .015em; text-transform: uppercase; text-wrap: balance;
+  background: linear-gradient(180deg, #fffaf0 8%, #ffe2a6 38%, #f4a64e 62%, #c76a22 80%, #ffe7b8 100%) 0 .16em / 100% 1lh repeat-y; -webkit-background-clip: text; background-clip: text; color: #ffe2a6; -webkit-text-fill-color: transparent;
+  -webkit-text-stroke: .6px rgba(70, 25, 0, .7); filter: drop-shadow(0 2px 0 #2a0d04) drop-shadow(0 0 16px rgba(255, 140, 50, .45)); }
+.rtitle .rbar { display: grid; grid-template-columns: minmax(0, 190px) auto; align-items: center; gap: 10px; max-width: 100%; }
+.rtitle .bbar { width: auto; height: 3px; margin: 0; background: rgba(255, 255, 255, .16); }
+.rtitle .bbar i { background: linear-gradient(90deg, #c76a22, #ffd48a); box-shadow: 0 0 10px #ffb05a, 0 0 2px #fff; }
+.rtitle em { display: flex; align-items: center; gap: 4px; font: 700 12px/1.2 var(--body); font-style: normal; color: #f6e2cc; white-space: nowrap; }
+.rtitle em .ic { width: 13px; height: 13px; color: var(--gr); }
+/* The player stands before the boss: the name burns brighter (DES-1). */
+.rhead.here .rtitle b { filter: drop-shadow(0 2px 0 #2a0d04) drop-shadow(0 0 26px rgba(255, 150, 60, .9)); }
 /* The boss has fallen: the gold stays, it is the prize, but its glow goes out with the painting's light, and the full bar,
    which would say "Fallen" a second time, goes. */
-.mboss.won:not(.end) .bplate { border: 0; }
-.mboss.won:not(.end) .bplate b { filter: drop-shadow(0 2px 0 #2a0d04); }
-.mboss.won:not(.end) .bbar { display: none; }
-/* Increase Contrast and Smart Invert: one solid gold on a near-black shade, no gradient, no glow (A11Y review of A-95). Under
-   Invert a gradient turns into a mid-blue band, a solid fill into dark navy that reads. */
+.rhead.won .rtitle b { filter: drop-shadow(0 2px 0 #2a0d04); }
+.rhead.won .rtitle .rbar { grid-template-columns: auto; }
+.rhead.won .rtitle .bbar { display: none; }
+/* Increase Contrast and Smart Invert: one solid gold, no gradient, no glow (A11Y review of A-95). Under Invert a gradient
+   turns into a mid-blue band, a solid fill into dark navy that reads. */
 @media (prefers-contrast: more), (inverted-colors: inverted) {
-  .rhead h1.gold, .mboss:not(.end) .bplate b { background: none; color: #ffe2a6; -webkit-text-fill-color: #ffe2a6; filter: none; }
-  .mboss:not(.end) .bplate { background: rgba(10, 5, 8, .9); border-radius: 18px; }
+  .rtitle b { background: none; color: #ffe2a6; -webkit-text-fill-color: #ffe2a6; -webkit-text-stroke: 0; filter: none; }
 }
 
 /* A tapped place's note: what it asks and gives, and what it is to the player (UI-45: at most 260 wide, on its place). */

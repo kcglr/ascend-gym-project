@@ -92,40 +92,45 @@ function lineChart(you, plan) {
     <circle class="halo" cx="${lx.toFixed(1)}" cy="${ly.toFixed(1)}" r="9"/><circle class="dot" cx="${lx.toFixed(1)}" cy="${ly.toFixed(1)}" r="4"/>
     <g class="axis"><text x="${L}" y="${H - 6}">Day 1</text><text x="${x(Math.round(len / 2) - 1).toFixed(1)}" y="${H - 6}" text-anchor="middle">Week ${Math.round(len / 14)}</text><text x="${W - R}" y="${H - 6}" text-anchor="end">Week ${Math.ceil(len / 7)}</text></g></svg>`;
 }
-function analysis(ra) {
-  const out = [];
-  if (ra.total < 6) return out;
-  const WDN = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'], wd = ra.weekdays.map((v, i) => [v, i]).filter(x => x[0] != null);
-  if (wd.length >= 4) {
-    const hi = wd.reduce((a, b) => (b[0] > a[0] ? b : a)), lo = wd.reduce((a, b) => (b[0] < a[0] ? b : a));
-    if (hi[0] - lo[0] >= .1) { out.push(['trend', `<b>${WDN[hi[1]]}</b> is your strongest day (${pct(hi[0])}).`]); out.push(['calendar', `<b>${WDN[lo[1]]}</b> is where it slips (${pct(lo[0])}). Put the easy ones first that day.`]); }
-  }
-  if (ra.best) out.push(['star', `Your most reliable habit is <b>${esc(E.H(ra.best.t).name)}</b>, done ${pct(ra.best.rate)} of the time.`]);
-  if (ra.worst && ra.best && ra.worst.rate < ra.best.rate - .1) out.push(['target', `<b>${esc(E.H(ra.worst.t).name)}</b> is the one that gets away (${pct(ra.worst.rate)}). Make it smaller, or do it first.`]);
-  if (ra.done >= 8) out.push(['clock', `You get most of it done <b>${['in the morning', 'in the afternoon', 'in the evening', 'late at night'][ra.hours.indexOf(Math.max.apply(null, ra.hours))]}</b>.`]);
-  return out;
-}
+// Insight is The Read (A-117; the owner, 5 Dec 2026: "the insight page re-design it, it looks outdated", his pick K-62 "A The
+// Read"). What the days say leads in one gold line, and the numbers that bear it out stand under it; then the chart edge to
+// edge, the week as a lit strip, then and now, the ideas and the tips, as rows on the page with hairlines between them and
+// no boxes. The class card is the Rating page's and the mood is on each Journal day, so neither is shown here a second time.
+// It is only a page now, in one half of the open Duo, so it has no halves of its own.
 TABS.insight = () => {
-  const P = S.program, t = Math.min(today(), P.len), r = E.ratings(S, 'now'), r0 = E.ratings(S, 'day1'), kl = E.klass(r);
-  const se = E.series(S, t), plan = E.series(S, P.len).plan, ra = E.rates(S, today()), sug = E.suggestions(S, t), sh = E.shifts(S, t), an = analysis(ra);
+  const P = S.program, t = Math.min(today(), P.len), r = E.ratings(S, 'now');
+  const se = E.series(S, t), plan = E.series(S, P.len).plan, ra = E.rates(S, today()), sug = E.suggestions(S, t), sh = E.shifts(S, t);
   // The count stops at yesterday: today is still being played, so its open tasks are not misses yet.
   const upto = today() > P.len ? 'the whole arc' : 'up to yesterday', did = ra.done, due = ra.total;
-  const wd = ra.weekdays, known = wd.filter(v => v != null), hi = known.length ? Math.max.apply(null, known) : -1;
-  const weak = D.STATS.slice().sort((a, b) => r[a.id] - r[b.id]).map(s => s.id), tips = D.TIPS.slice().sort((a, b) => weak.indexOf(a.stat) - weak.indexOf(b.stat)).slice(0, 4);
-  let moods = ''; for (let d = Math.max(1, t - 13); d <= t; d++) { const m = S.days[d] && S.days[d].mood; moods += `<i class="${m ? 'm' + m : ''}"><b>${d}</b></i>`; }
-  return `<div class="insight" data-key="insight">${panes(`
+  const WDN = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'], wd = ra.weekdays, known = wd.filter(v => v != null), top = known.length ? Math.max.apply(null, known) : -1;
+  // What the days say, once there are enough of them: the strongest day and the one where it slips, the surest habit and
+  // the one that gets away, and the time of day most of it is done.
+  const enough = ra.total >= 6, days = wd.map((v, i) => [v, i]).filter(x => x[0] != null);
+  const hi = enough && days.length >= 4 ? days.reduce((x, y) => (y[0] > x[0] ? y : x)) : null, lo = hi ? days.reduce((x, y) => (y[0] < x[0] ? y : x)) : null, spread = hi && hi[0] - lo[0] >= .1;
+  const best = enough && ra.best, away = enough && ra.worst && ra.best && ra.worst.rate < ra.best.rate - .1 ? ra.worst : null;
+  const when = enough && ra.done >= 8 ? ['in the morning', 'in the afternoon', 'in the evening', 'late at night'][ra.hours.indexOf(Math.max.apply(null, ra.hours))] : '';
+  const weak = D.STATS.slice().sort((x, y) => r[x.id] - r[y.id]).map(x => x.id), tips = D.TIPS.slice().sort((x, y) => weak.indexOf(x.stat) - weak.indexOf(y.stat)).slice(0, 4);
+  const name = h => esc(E.H(h.t).name);
+  const lead = spread ? `<h2><b>${WDN[hi[1]]}</b> is your strongest day</h2><p><b>${WDN[lo[1]]}</b> is where it slips (${pct(lo[0])}). Put the easy ones first that day.</p>`
+    : best ? `<p>Your most reliable habit is <b>${name(best)}</b>, done ${pct(best.rate)} of the time.</p>`
+    : `<p class="dim">There is not enough to read yet. Come back after a few days.</p>`;
+  const nums = [due ? [pct(did / due), 'of your tasks kept, up to yesterday'] : null, best ? [pct(best.rate), `<b>${name(best)}</b>, your surest`] : null, away ? [pct(away.rate), `<b>${name(away)}</b> gets away`] : null].filter(Boolean);
+  return `<div class="insight" data-key="insight">
     <header class="thead"><h1>Insight</h1><p>${hereOf(t)}${P.hold ? '' : ' · ' + stageOf(t)}</p></header>
-    <button class="classcard" data-act="page:rating">${cover(kl.art)}<i class="shade"></i><span class="mono">Your class</span><b>${kl.name}</b><em>${kl.line}</em><span class="ov"><b data-roll="${E.overall(r)}" data-keep>${E.overall(r)}</b><small>overall${E.overall(r) > E.overall(r0) ? ' · +' + (E.overall(r) - E.overall(r0)) : ''}</small></span></button>
-    ${sug.length ? `<section class="sugs" data-key="sugs">${lab('Suggested for you', sug.length > 1 ? sug.length + ' ideas' : '')}<div class="sugrow">${sug.map(s => `<div class="sug" data-key="sug-${s.id}">${s.kind === 'add' ? pic(D.HABITS[s.habit].art, '', .9) + '<i class="shade"></i>' : ''}<p class="mono">${s.kind === 'raise' ? 'Step up' : 'New habit'}</p><b>${esc(s.title)}</b><p>${esc(s.why)}</p><div class="row"><button class="key or" data-act="sugTake:${s.id}">${ic(s.kind === 'raise' ? 'trend' : 'plus')}${s.kind === 'raise' ? 'Raise it' : 'Add it'}</button><button class="key gh" data-act="sugSkip:${s.id}">Not now</button></div></div>`).join('')}</div></section>` : ''}`, `
-    <section class="panel">${lab('Tasks completed', due ? `${did} of ${due} · ${upto}` : '')}${lineChart(se.you, plan)}<p class="legend"><i class="you"></i>You<i class="plan"></i>The plan${due ? `<b>${pct(did / due)}</b>` : ''}</p></section>
-    <section class="panel">${lab('What the days say')}${an.length ? an.map(a => `<p class="aline">${ic(a[0])}<span>${a[1]}</span></p>`).join('') : `<p class="aline dim">${ic('hourglass')}<span>There is not enough to read yet. Come back after a few days.</span></p>`}</section>
-    <section class="panel">${lab('By weekday', 'share of tasks done')}<div class="wbars">${[1, 2, 3, 4, 5, 6, 0].map(w => `<div class="${wd[w] == null ? 'na' : wd[w] === hi ? 'top' : ''}"><i style="--p:${(wd[w] || 0).toFixed(3)}"></i><b>${L10N.wd1(w)}</b><small>${wd[w] == null ? '' : Math.round(wd[w] * 100)}</small></div>`).join('')}</div></section>
-    ${sh.length ? `<section class="panel">${lab('Then and now')}${sh.map(x => `<div class="shift${x.good ? ' good' : ''}">${ic(x.icon)}<div><b>${esc(x.name)}</b><p><span>Before</span>${esc(x.before)}</p><p class="nowp"><span>Now</span>${esc(x.now)}</p></div>${ic(x.good ? 'trend' : 'hourglass', 'mark')}</div>`).join('')}</section>` : ''}
-    <section class="panel">${lab('Mood', 'last two weeks')}<div class="moodrow">${moods}</div><p class="fine">Log it in the Journal tab. It takes one tap.</p></section>
-    <section class="tips">${lab('For your weakest side')}<div class="tiprow">${tips.map(x => `<div class="tip h-${STAT[x.stat].hue}"><p class="mono">${ic(STAT[x.stat].icon)}${STAT[x.stat].name}</p><b>${esc(x.title)}</b><p>${esc(x.text)}</p></div>`).join('')}</div></section>`)}
+    <div class="ir">
+    <section class="ir-lead" data-key="ir-lead"><p class="ir-eb">What the days say</p>${lead}</section>
+    ${nums.length ? `<div class="ir-nums" data-key="ir-nums">${nums.map(x => `<p><b>${x[0]}</b><small>${x[1]}</small></p>`).join('')}</div>` : ''}
+    <section class="ir-sec" data-key="ir-chart">${lab('Tasks completed', due ? `${did} of ${due} · ${upto}` : '')}<div class="ir-chart">${lineChart(se.you, plan)}</div><p class="legend"><i class="you"></i>You<i class="plan"></i>The plan</p></section>
+    <section class="ir-sec" data-key="ir-week">${lab('By weekday', 'share of tasks done')}<div class="ir-wk">${[1, 2, 3, 4, 5, 6, 0].map(w => `<p class="${wd[w] == null ? 'na' : wd[w] === top ? 'top' : ''}" style="--p:${(wd[w] || 0).toFixed(3)}"><b>${L10N.wd1(w)}</b><small>${wd[w] == null ? '' : Math.round(wd[w] * 100)}</small></p>`).join('')}</div>
+      ${when ? `<p class="ir-when">${ic('clock')}<span>You get most of it done <b>${when}</b>.</span></p>` : ''}</section>
+    ${sh.length ? `<section class="ir-sec" data-key="ir-shifts">${lab('Then and now')}${sh.map(x => `<div class="ir-tn${x.good ? ' good' : ''}"><b>${esc(x.name)}</b><p><span class="vh">Before</span><s>${esc(x.before)}</s>${ic('right')}<span class="vh">Now</span><em>${esc(x.now)}</em></p></div>`).join('')}</section>` : ''}
+    ${sug.length ? `<section class="ir-sec" data-key="sugs">${lab('Suggested for you', sug.length > 1 ? sug.length + ' ideas' : '')}${sug.map(x => `<div class="ir-idea" data-key="sug-${x.id}">${x.kind === 'add' ? `<i class="ir-th">${pic(D.HABITS[x.habit].art, '', 1, true)}</i>` : `<i class="ir-th up">${ic('trend')}</i>`}<div><small>${x.kind === 'raise' ? 'Step up' : 'New habit'}</small><b>${esc(x.title)}</b><p>${esc(x.why)}</p></div>
+      <div class="ir-keys"><button class="key or" data-act="sugTake:${x.id}">${ic(x.kind === 'raise' ? 'trend' : 'plus')}${x.kind === 'raise' ? 'Raise it' : 'Add it'}</button><button class="ir-skip" data-act="sugSkip:${x.id}">Not now</button></div></div>`).join('')}</section>` : ''}
+    <section class="ir-sec" data-key="ir-tips">${lab('For your weakest side')}${tips.map(x => `<div class="ir-tip h-${STAT[x.stat].hue}"><p class="mono">${ic(STAT[x.stat].icon)}${STAT[x.stat].name}</p><b>${esc(x.title)}</b><p>${esc(x.text)}</p></div>`).join('')}</section>
+    </div>
   </div>`;
 };
-// Insight opens from the top of the Road tab, whose place in the tab bar it gave up: the same blocks, as a page.
+// Insight opens as a page from the player card on Today (it left the Road's header, A-117).
 PAGES.insight = () => `${phead('Insight')}<div class="pbody insight-page">${TABS.insight().replace(/<header class="thead">[\s\S]*?<\/header>/, '')}</div>`;
 const findSug = id => E.suggestions(S, Math.min(today(), S.program.len)).find(s => s.id === id);
 acts.sugTake = (t, id) => { const s = findSug(id); if (!s) return; const tk = E.takeSuggestion(S, s, now()); commit(); sfx.done(); buzz('success'); toast(`${ic('check')} ${s.kind === 'raise' ? 'Goal raised.' : `<b>${esc(tk ? E.H(tk).name : s.title)}</b> joins your program today.`}`, 'good', 3000); };
