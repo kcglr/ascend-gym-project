@@ -446,6 +446,40 @@ async function test(name, fn) {
     clean(t);
   });
 
+  await test('the Fuel log reads a meal as it is written: the numbers move with each word, the meal goes in, what it did not know stays (A-114)', async () => {
+    const seed = own(6, { char: false }, ['protein', 'pushups', 'water']), t = await start({ seed }), { page } = t;
+    await t.act('tab:tools'); await t.act('sheet:tlist'); await t.act('wpick:fuel'); await page.waitForSelector('.page.p-fuel');
+    const box = page.locator('.page .fmeal'), roll = async sel => Number(await page.getAttribute('.page .ftot ' + sel + ' b', 'data-roll'));
+    assert.equal(await page.locator('.page .fread li').count(), 0, 'an empty box reads nothing');
+    await box.click(); await page.keyboard.type('2 eggs', { delay: 10 });
+    assert.equal(await page.locator('.page .fread li').count(), 1);
+    assert.equal(await roll('.fk'), 143, 'two eggs');
+    await page.keyboard.type(', 150 g chicken breast, zorgblat', { delay: 10 });
+    assert.equal(await page.locator('.page .fread li:not(.unk)').count(), 2);
+    assert.equal(await page.locator('.page .fread li.unk').count(), 1, 'a word it does not know is said so');
+    assert.equal(await roll('.fk'), 143 + 248, 'the calories followed the words');
+    assert.equal(await roll('.mp'), 60);
+    assert.equal(await page.evaluate(() => document.activeElement && document.activeElement.classList.contains('fmeal')), true, 'the box keeps the cursor while the page redraws');
+    await t.act('fuMeal'); await t.modals();
+    const day = (await t.saved()).tools.fuel, list = day[Object.keys(day).pop()];
+    assert.deepEqual(list.map(x => [x.n, x.k, x.p, x.c, x.f]), [['2 eggs', 143, 13, 1, 10], ['150 g chicken breast', 248, 47, 0, 5]]);
+    assert.equal(await box.inputValue(), 'zorgblat', 'what it did not know stays in the box');
+    assert.equal(await page.locator('.page .flist li').count(), 2);
+    // A food set by hand: the sheet starts with its name, and leaves the box once it is in.
+    await page.locator('.page [data-act^="fuOther:"]').click(); await page.waitForSelector('.sheet.s-food');
+    assert.equal(await page.inputValue('.sheet [data-in="fuN"]'), 'zorgblat');
+    await page.fill('.sheet [data-in="fuK"]', '200'); await page.fill('.sheet [data-in="fuP"]', '9');
+    await page.locator('.sheet [data-act="fuCustom"]').click(); await t.gone('.sheet'); await t.modals();
+    assert.equal(await box.inputValue(), '', 'the box is empty once every part is in');
+    assert.equal(await page.locator('.page .flist li').count(), 3);
+    // A name the table knows fills in the numbers that were not typed.
+    await t.act('sheet:food'); await page.waitForSelector('.sheet.s-food');
+    await page.locator('.sheet [data-in="fuN"]').fill(''); await page.locator('.sheet [data-in="fuN"]').pressSequentially('1 simit', { delay: 10 });
+    assert.equal(await page.inputValue('.sheet [data-in="fuK"]'), '319');
+    assert.deepEqual(t.errors, []);
+    clean(t);
+  });
+
   await test('the tools feed their tasks: a focus block that runs out, and a count of reps', async () => {
     const seed = own(6, { char: false }, ['deepwork', 'pushups', 'water']), deep = seed.program.tasks.find(x => x.habit === 'deepwork'), push = seed.program.tasks.find(x => x.habit === 'pushups');
     assert.ok(E.tasksOn(seed, 7).includes(deep) && E.tasksOn(seed, 7).includes(push), 'both are due on Day 7');

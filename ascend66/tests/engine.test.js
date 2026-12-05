@@ -741,6 +741,47 @@ test('the fuel log adds up the protein and completes the protein task', () => {
   assert.equal(E.fuel(S, on(S, d, 12)).list.length, 1);
   assert.equal(E.fuel(S, on(S, d + 1, 9)).list.length, 0, 'a new day starts empty');
 });
+test('a written meal is read into foods with their calories and macros, in English and in Turkish (A-114)', () => {
+  const r = E.readMeal('2 eggs, 150 g chicken breast and a banana');
+  assert.deepEqual(r.items.map(x => [x.food, x.g]), [['egg', 100], ['chicken breast', 150], ['banana', 118]]);
+  assert.deepEqual(r.items.map(x => x.label), ['2 eggs', '150 g chicken breast', 'a banana'], 'each food keeps the words the player wrote');
+  assert.equal(r.kcal, 143 + 248 + 105);
+  assert.ok(r.protein >= 59 && r.protein <= 61 && r.carbs >= 27 && r.carbs <= 29 && r.fat >= 14 && r.fat <= 16, JSON.stringify(r));
+  const g = t => E.readMeal(t).items.map(x => (x.unknown ? '?' : x.food + ' ' + x.g));
+  assert.deepEqual(g('iki yumurta, yarım ekmek ve bir bardak süt'), ['egg 100', 'ekmek 125', 'milk 240']);
+  assert.deepEqual(g('3 dilim ekmek'), ['ekmek 90'], 'a unit the food has (a slice of bread) wins over the general one');
+  assert.deepEqual(g('tavuk göğsü 200 gr'), ['chicken breast 200'], 'an amount after the food counts too');
+  assert.deepEqual(g('bir buçuk porsiyon pilav'), ['pilaf 300']);
+  assert.deepEqual(g('half a banana'), ['banana 59']);
+  assert.deepEqual(g('1 1/2 cups oats'), ['oats 120']);
+  assert.deepEqual(g('eggs x3'), ['egg 150']);
+  assert.deepEqual(g('yumurtalar'), ['egg 50'], 'a Turkish ending is read');
+  assert.deepEqual(g('yağsız süt'), ['skim milk 240'], 'the longest name wins');
+  assert.deepEqual(g('rice'), ['rice 200'], 'no amount is a serving');
+  assert.deepEqual(g('10 olives'), ['olives 40'], 'a count is pieces');
+  assert.deepEqual(g('zorgblat 3'), ['?']);
+  assert.equal(E.readMeal('zorgblat').items[0].label, 'zorgblat', 'what is not known comes back with its words');
+  assert.deepEqual(E.readMeal('').items, []);
+  assert.ok(E.readMeal('9999 kg rice').items[0].g <= 5000, 'an amount has a ceiling');
+  // The table reads: every food has four numbers and a piece, and no name stands for two foods.
+  for (const f of E.FOODTAB.foods) assert.ok([f.kcal, f.p, f.c, f.f, f.pc, f.sv].every(v => Number.isFinite(v) && v >= 0) && f.pc > 0, f.name);
+  const names = D.FOODDB.split('\n').filter(l => l.trim()).flatMap(l => l.split(';')[0].split('|').map(x => x.trim().toLocaleLowerCase('tr')));
+  assert.deepEqual(names.filter((x, i) => names.indexOf(x) !== i), [], 'a name is in the table once');
+});
+test('a written meal goes in as one entry a food, with carbs and fat, and a backup keeps them', () => {
+  const S = start({ char: false }, ['protein', 'water', 'read']);
+  const t = E.task(S, 'protein'), d = t.start;
+  E.settle(S, on(S, d));
+  const meal = E.readMeal('2 eggs, 150 g chicken breast').items.map(x => ({ n: x.label, k: x.k, p: x.p, c: x.c, f: x.f }));
+  E.logFood(S, meal, on(S, d, 9));
+  const f = E.fuel(S, on(S, d, 10));
+  assert.equal(f.list.length, 2);
+  assert.deepEqual([f.kcal, f.protein, f.carbs, f.fat], [143 + 248, 13 + 47, 1, 10 + 5]);
+  assert.equal(E.entry(S, d, t.id).v, 60, 'the protein task counts the meal');
+  const back = E.load(JSON.parse(JSON.stringify(S)));
+  assert.deepEqual(back.tools.fuel[E.dayKey(on(S, d, 10))].map(x => [x.c, x.f]), [[1, 10], [0, 5]]);
+  assert.equal(E.logFood(S, [], on(S, d, 11)).length, 0, 'an empty meal changes nothing');
+});
 
 // ---------- achievements ----------
 test('achievements unlock once, with the day they were earned', () => {
