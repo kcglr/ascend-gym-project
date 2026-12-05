@@ -2311,5 +2311,7 @@
 "{0} idea": "{0} fikir",
 "+{0} XP today": "Bugün +{0} XP",
 "<1>{0} of {1}</1> kept": "<1>{0}/{1}</1> yapıldı",
-"<1>A free day.</1> Rest counts too.": "<1>Boş bir gün.</1> Dinlenmek de sayılır."
+"<1>A free day.</1> Rest counts too.": "<1>Boş bir gün.</1> Dinlenmek de sayılır.",
+"Recent": "Son kayıtlar",
+"Nothing logged yet": "Henüz kayıt yok"
 }

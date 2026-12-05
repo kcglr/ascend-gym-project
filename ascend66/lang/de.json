@@ -2332,5 +2332,7 @@
 "{0} idea": "{0} Idee",
 "+{0} XP today": "+{0} XP heute",
 "<1>{0} of {1}</1> kept": "<1>{0} von {1}</1> gehalten",
-"<1>A free day.</1> Rest counts too.": "<1>Ein freier Tag.</1> Ausruhen zählt auch."
+"<1>A free day.</1> Rest counts too.": "<1>Ein freier Tag.</1> Ausruhen zählt auch.",
+"Recent": "Zuletzt",
+"Nothing logged yet": "Noch nichts eingetragen"
 }

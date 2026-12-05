@@ -214,16 +214,62 @@ function wslFit() {
   row.classList.toggle('up', wslUp[at]);
 }
 SHEETS.tlist = () => `<div class="sh-body"><h2 class="sh-h">All tools</h2><p class="sub">Each one levels up as you use it.</p><div class="wlist">${wlist(wselOf())}</div></div>`;
+// ----- the open Duo: while a tool's page stands in the right half, the left half is that tool's logbook (A-119, his pick
+// "G The tool's logbook", 5 Dec 2026). Its level, the last seven days as bars, its last entries and the task it feeds, from
+// the player's own records. LEFT[page id] draws the left half for a page; a page that has none leaves the Tools tab there.
+// The reading page of a book (`book`) gets its own from the thread on the book summaries; until then it shows the books' log.
+const LOGN = 3, DAY = 864e5;
+const lastDays = () => Array.from({ length: 7 }, (_, i) => { const at = now() - (6 - i) * DAY; return { k: E.dayKey(at), w: new Date(at).getDay(), t: today() - (6 - i) }; });
+const sumOn = (list, k, f) => list.reduce((n, x) => n + (E.dayKey(x.at) === k ? f(x) : 0), 0);
+const counterOn = t => t >= 1 ? E.tasksOn(S, t).filter(x => E.H(x).tool === 'counter').reduce((n, x) => n + ((E.entry(S, t, x.id) || {}).v || 0), 0) : 0;
+const calmName = id => { const c = D.CALM.find(x => x.id === id); return c ? c.name : ''; };
+const liftName = n => D.LIFTS.some(l => l.name === n) ? esc(n) : `<span data-l10n-off>${esc(n)}</span>`;
+const minLog = list => list.slice(-LOGN).reverse().map(x => [x.min + ' min', '', dateText(E.dayKey(x.at))]);
+// For each tool: what a day adds up to, how a total reads, and the last entries as [what, more, when].
+const LOGBOOK = {
+  focus: { day: d => sumOn(S.tools.focus, d.k, x => x.min), total: n => n + ' min', rows: () => minLog(S.tools.focus) },
+  calm: { day: d => sumOn(S.tools.calm, d.k, x => x.min), total: n => n + ' min', rows: () => S.tools.calm.slice(-LOGN).reverse().map(x => [esc(calmName(x.id)) || x.min + ' min', calmName(x.id) ? x.min + ' min' : '', dateText(E.dayKey(x.at))]) },
+  lift: { day: d => sumOn(S.tools.lifts, d.k, x => x.sets), total: n => plural(n, 'set'), rows: () => S.tools.lifts.slice(-LOGN).reverse().map(x => [liftName(x.name), plural(x.sets, 'set') + ' · ' + x.min + ' min', dateText(E.dayKey(x.at))]) },
+  counter: { day: d => counterOn(d.t), total: n => n + ' reps', rows: () => lastDays().reverse().map(d => [counterOn(d.t), d]).filter(x => x[0] > 0).slice(0, LOGN).map(([n, d]) => [n + ' reps', '', dateText(d.k)]) },
+  lock: { day: d => sumOn(S.tools.lock, d.k, x => x.min), total: n => n + ' min', rows: () => minLog(S.tools.lock) },
+  fuel: { day: d => (S.tools.fuel[d.k] || []).reduce((n, f) => n + f.p, 0), total: n => n + ' g protein',
+    rows: () => Object.keys(S.tools.fuel).filter(k => S.tools.fuel[k].length).sort().slice(-LOGN).reverse().map(k => { const l = S.tools.fuel[k]; return [l.reduce((n, f) => n + f.p, 0) + ' g protein', l.reduce((n, f) => n + f.k, 0) + ' kcal', dateText(k)]; }) },
+};
+function logHead(x) {
+  const sk = E.skill(S, x.id);
+  return `<header class="tlh"><h1>Tools</h1></header>
+    <div class="tlhead"><i class="tlring" style="--p:${sk.p.toFixed(3)}" aria-hidden="true"><b>${sk.n}</b></i><div><h2>${x.name}</h2><p>Level ${sk.n}</p></div></div>`;
+}
+const logRow = r => `<li><span><b>${r[0]}</b>${r[1] ? `<small>${r[1]}</small>` : ''}</span><em>${r[2]}</em></li>`;
+function logbook(id) {
+  const x = TOOLS.find(t => t.id === id); if (!x) return '';
+  if (id === 'books') {
+    const read = D.BOOKS.filter(b => S.tools.books[b.id]).length;
+    return `${logHead(x)}<p class="tlcap">${read} of ${D.BOOKS.length} read</p>
+      <ul class="tllog books">${D.BOOKS.map(b => { const k = S.tools.books[b.id]; return `<li class="${k ? 'done' : ''}"><span><b>${esc(b.title)}</b><small data-l10n-off>${esc(b.who)}</small></span><em>${k ? dateText(k) : ''}</em></li>`; }).join('')}</ul>`;
+  }
+  const L = LOGBOOK[id], days = lastDays(), v = days.map(L.day), mx = Math.max(1, ...v), tot = v.reduce((a, b) => a + b, 0), rows = L.rows();
+  return `${logHead(x)}<p class="tlcap">The last seven days${tot ? ' · ' + L.total(tot) : ''}</p>
+    <div class="tlweek" aria-hidden="true">${days.map((d, i) => `<div class="${i === 6 ? 'now' : ''}"><em>${v[i] ? Math.round(v[i]) : ''}</em><i class="${v[i] ? '' : 'no'}" style="--h:${(v[i] / mx).toFixed(3)}"></i><small>${L10N.wd1(d.w)}</small></div>`).join('')}</div>
+    <p class="tlcap">Recent</p>
+    ${rows.length ? `<ul class="tllog">${rows.map(logRow).join('')}</ul>` : `<p class="tlnone">Nothing logged yet</p>`}
+    ${feedsLine(id)}`;
+}
+const LEFT = {};
+for (const t of ['focus', 'calm', 'lift', 'counter', 'books', 'lock', 'fuel']) LEFT[t] = () => logbook(t);
+LEFT.book = () => logbook('books');
+// The page whose left half is drawn now: only on the open Duo, only while it is the page on top and not leaving.
+const leftPage = () => { if (!wide.matches) return null; const p = ui.pages[ui.pages.length - 1]; return p && !p.out && LEFT[p.id] ? p : null; };
 TABS.tools = () => {
-  const sel = wselOf(), x = TOOLS[sel], lv = liveOf(x.id), on = TOOLS.findIndex(t => liveOf(t.id)), away = on >= 0 && on !== sel ? TOOLS[on] : null;
-  return `<div class="tools wtab" data-key="tools">${panes(`<div class="wstage" data-key="wstage">
+  const sel = wselOf(), x = TOOLS[sel], lv = liveOf(x.id), on = TOOLS.findIndex(t => liveOf(t.id)), away = on >= 0 && on !== sel ? TOOLS[on] : null, lp = leftPage();
+  return `<div class="tools wtab" data-key="tools">${panes(`<div class="wstage"${lp ? ' inert' : ''} data-key="wstage">
     <div class="wscene" data-key="wscene" data-keep data-tool="${x.id}">${wscene(x)}</div>
     <header class="whead" data-key="whead"><h1>Tools</h1>${away ? `<button class="wchip" data-act="wto:${on}" data-key="wchip">${ic('timer')}<span>${away.short}</span><b id="lv-${away.id}">${liveOf(away.id).text}</b></button>`
       : `<button class="wcount" data-act="sheet:tlist" data-key="wcount" aria-label="${esc('All tools')}">${ic('list')}<span><b>${sel + 1}</b> / ${TOOLS.length}</span></button>`}</header>
     ${wtitle(x)}
     <button class="key or wgo" data-act="wgo" data-key="wgo" aria-label="${esc(lv ? 'Open' : 'Start')}">${ic(lv ? 'right' : 'play')}</button>
     ${wslices(sel)}
-  </div>`, `<div class="wside wideonly" data-key="wside">${wslices(sel)}</div>`)}</div>`;
+  </div>${lp ? `<section class="tlog" data-key="tlog-${lp.id}">${LEFT[lp.id](lp)}</section>` : ''}`, `<div class="wside wideonly" data-key="wside">${wslices(sel)}</div>`)}</div>`;
 };
 
 // ----- turning a dial -----

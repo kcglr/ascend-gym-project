@@ -1601,6 +1601,16 @@ async function test(name, fn) {
     assert.match(await page.textContent('.wstage .wname'), /focus timer/i, 'a slice chooses its tool');
     await page.locator('.wstage .wgo').click(); await page.waitForSelector('.page.p-focus');
     assert.ok((await box('.page.p-focus')).l >= half - 1, 'a tool opens beside the tools');
+    // The left half then holds that tool's logbook, not the same painting a second time (A-119), and the tab under it rests.
+    await page.waitForSelector('.pa .tlog[data-key="tlog-focus"]');
+    assert.match(await page.textContent('.tlog h2'), /focus timer/i, 'the logbook is the open tool\'s');
+    assert.equal(await page.locator('.tlweek > div').count(), 7, 'the last seven days, one bar each');
+    assert.ok(await page.evaluate(() => document.querySelector('.wstage').inert), 'the tab under the logbook takes no taps');
+    assert.ok((await box('.tlog')).r <= half + 1, 'the logbook keeps to the left half');
+    await t.back(); await t.gone('.page');
+    assert.equal(await page.locator('.tlog').count(), 0, 'back from the tool, the tab returns');
+    assert.ok(!(await page.evaluate(() => document.querySelector('.wstage').inert)));
+    await page.locator('.wstage .wgo').click(); await page.waitForSelector('.page.p-focus');
     await t.act('tab:home'); await page.waitForFunction(() => !document.querySelector('.page'));
     // A sheet comes up in the right half too. A window (the card of the day here) stands in the middle of the whole screen.
     await page.locator('.list .task .task-in').first().click({ position: { x: 60, y: 30 } });

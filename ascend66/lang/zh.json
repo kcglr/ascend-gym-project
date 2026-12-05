@@ -2332,5 +2332,7 @@
 "{0} idea": "{0} 个建议",
 "+{0} XP today": "今天 +{0} XP",
 "<1>{0} of {1}</1> kept": "完成 <1>{0}/{1}</1>",
-"<1>A free day.</1> Rest counts too.": "<1>自由的一天。</1>休息也算数。"
+"<1>A free day.</1> Rest counts too.": "<1>自由的一天。</1>休息也算数。",
+"Recent": "最近记录",
+"Nothing logged yet": "还没有记录"
 }

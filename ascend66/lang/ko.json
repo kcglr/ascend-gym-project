@@ -2332,5 +2332,7 @@
 "{0} idea": "제안 {0}개",
 "+{0} XP today": "오늘 +{0} XP",
 "<1>{0} of {1}</1> kept": "<1>{1}개 중 {0}개</1> 지킴",
-"<1>A free day.</1> Rest counts too.": "<1>자유로운 하루.</1> 쉬는 것도 중요해요."
+"<1>A free day.</1> Rest counts too.": "<1>자유로운 하루.</1> 쉬는 것도 중요해요.",
+"Recent": "최근 기록",
+"Nothing logged yet": "아직 기록이 없어요"
 }
