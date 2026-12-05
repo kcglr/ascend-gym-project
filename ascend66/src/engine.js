@@ -18,7 +18,7 @@ const E66 = (() => {
   const WEEKS = 10, LEN = WEEKS * 7, OLD_LEN = 66, DAY = 864e5, CUT = 4 * 36e5, FORMAT = 3;
   const CHAPTERS = 10, PLACES = LEN / CHAPTERS, FAR = 4000;
   const MY_LEN = 80;                                              // the longest reason a player can write for a task
-  const FACES = 8;                                              // heroes a player can pick, painted into every level scene
+  const FACES = 12;                                             // heroes a player can pick, painted into every level scene
   const XP = [0, 10, 20, 30], CLEAR = 25, SKIP_COST = 10;
   // The streak's marks fall on boss days: the first and second week, the middle of the arc and its last day.
   const MILESTONES = { 7: 50, 14: 100, [LEN / 2]: 200, [LEN]: 400 };

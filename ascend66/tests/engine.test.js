@@ -869,7 +869,7 @@ test('a save survives being written and read, and anything else is turned away',
   assert.equal(up.settings.voiceWho, 'f', 'a save from before the recorded voices gets the first of them');
   for (const [had, gets] of [['m', 'm'], ['device', 'device'], ['f', 'f'], ['someone', 'f'], [7, 'f']]) assert.equal(E.load(JSON.stringify(Object.assign({}, S, { settings: Object.assign({}, S.settings, { voiceWho: had }) }))).settings.voiceWho, gets);
   assert.equal(up.settings.face, 1, 'a save from before the heroes gets the first hero');
-  for (const [had, gets] of [[4, 4], [8, 8], [9, 8], [0, 1], ['3', 3], ['x', 1], [2.6, 3]]) assert.equal(E.load(JSON.stringify(Object.assign({}, S, { settings: Object.assign({}, S.settings, { face: had }) }))).settings.face, gets);
+  for (const [had, gets] of [[4, 4], [12, 12], [13, 12], [0, 1], ['3', 3], ['x', 1], [2.6, 3]]) assert.equal(E.load(JSON.stringify(Object.assign({}, S, { settings: Object.assign({}, S.settings, { face: had }) }))).settings.face, gets);
   assert.deepEqual(up.friends, []);
 });
 
