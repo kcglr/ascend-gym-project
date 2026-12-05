@@ -42,12 +42,13 @@ jobs:
         with:
           path: dist/site
 
-  # The browser suites drive the page and the site the way a phone does (a few minutes). They run on pull
-  # requests and by hand; a push to main deploys without waiting for them.
+  # The browser suites drive the page and the site the way a phone does (about 25 minutes on GitHub's runner since
+  # December 2026, so the limit leaves room). They run on pull requests and by hand; a push to main deploys without
+  # waiting for them.
   browser-tests:
     if: github.event_name != 'push'
     runs-on: ubuntu-latest
-    timeout-minutes: 25
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@v6
         with:
