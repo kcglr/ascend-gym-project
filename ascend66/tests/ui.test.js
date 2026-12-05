@@ -111,6 +111,7 @@ async function test(name, fn) {
         const f = innerWidth / 2, out = [];
         for (const e of document.querySelectorAll('[data-act], button, a, input, textarea')) {
           if (e.closest('.scrim, .sugrow, .tiprow, .modal, #toasts')) continue;
+          if (e.dataset.act === 'spotOff') continue;               // the Road's ground across the open Duo: a tap on it only puts a place's card away
           const r = e.getBoundingClientRect();
           if (!r.width || !r.height || r.bottom <= 0 || r.top >= innerHeight) continue;
           if (r.left < f + 12 && r.right > f - 12) out.push((e.dataset.act || e.tagName.toLowerCase()) + ' spans ' + Math.round(r.left) + ' to ' + Math.round(r.right));
@@ -1196,6 +1197,26 @@ async function test(name, fn) {
     assert.deepEqual([key.num, key.clip, key.eye, key.svg, key.hidden, key.word], [step, 'text', false, false, 'true', 'Today'], 'the key carries today’s step in gold, and the tab is still named Today: ' + JSON.stringify(key) + ' step ' + step);
     const lit = await page.evaluate(() => { const b = document.querySelector('#nav .nv.mid.on .sun b'); return b && getComputedStyle(b).webkitTextFillColor; });
     assert.ok(lit && !/rgba\(0, 0, 0, 0\)|transparent/.test(lit), 'on Today the number is engraved in the lit key, not gold leaf: ' + lit);
+    assert.deepEqual(await t.wide(), []);
+    clean(t);
+  });
+
+  // On the open Duo the road runs across the whole screen (A-105; the owner's pick of 5 Dec 2026, "A Across"): nothing
+  // scrolls, the player and the boss are both in view with today's quest line, nothing tapped rests on the fold, and a
+  // place's card opens in the half its place is in.
+  await test('on the open iPhone Duo the road runs across the whole screen, you and the boss in view and nothing on the fold', async () => {
+    const seed = own(9); seed.seen.walk = 1;
+    const t = await start({ seed, width: DUO.open[0], height: DUO.open[1], insets: DUO.open[2] }), { page } = t;
+    await t.act('tab:road'); await page.waitForSelector('.tabview.t-road .rmap.across'); await page.waitForTimeout(400);
+    const v = await page.evaluate(() => { const pa = document.querySelector('.t-road .pa'), pb = document.querySelector('.t-road .pb');
+      const seen = s => { const e = document.querySelector(s); if (!e) return null; const r = e.getBoundingClientRect(); return r.top >= 0 && r.bottom <= innerHeight && r.left >= 0 && r.right <= innerWidth; };
+      return { scroll: pa.scrollHeight - pa.clientHeight, pb: getComputedStyle(pb).display, you: seen('.rmap .mn.now, .rmap .mn.foot.here'), boss: seen('.rmap .mboss .bplate b'), card: seen('.rnext:not(.shy):not(.away)') }; });
+    assert.deepEqual(v, { scroll: 0, pb: 'none', you: true, boss: true, card: true }, 'one screen, with the boss, you and today’s quest line on it: ' + JSON.stringify(v));
+    assert.deepEqual(await t.fold(), [], 'nothing to tap on the fold');
+    await tapPlace(page, '.rmap .mn.open, .rmap .mn.near'); await page.waitForSelector('.rmap .mcall'); await page.waitForTimeout(450);
+    const c = await page.evaluate(() => { const r = document.querySelector('.rmap .mcall').getBoundingClientRect(), f = innerWidth / 2; return { half: r.right <= f - 12 || r.left >= f + 12, on: r.top >= 0 && r.bottom <= innerHeight }; });
+    assert.deepEqual(c, { half: true, on: true }, 'the place’s card stays in one half, on the screen');
+    assert.deepEqual(await t.fold(), [], 'and still nothing to tap on the fold');
     assert.deepEqual(await t.wide(), []);
     clean(t);
   });

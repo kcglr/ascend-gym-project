@@ -145,11 +145,18 @@ PAGES.road = () => { const t = Math.min(today(), S.program.len), w = E.place(S, 
 // stands on one of four lanes, nudged a little off them by `rmJit` so the map does not look ruled. The boss's painting
 // fills the top, under the gate of the next chapter.
 const RM = { W: 390, LX: [64, 150, 240, 326], TOP: 470, ROW: 96 };
+// On the open Duo the road runs across instead (A-105; the owner's pick of 5 Dec 2026, "A Across"): the whole screen right
+// of the rail is the map (RA.W x RA.H), nothing scrolls, and the player and the boss are on it at once. The six rows are
+// columns, three in each half (X, clear of the fold at x 339 by more than a place's width), the four lanes are tracks
+// (Y), every place keeps its own small sway, the ways run left to right from the chapter's foot (FOOT) and meet at the
+// boss (BOSS), whose painting fills the right half and whose gold title stands at its top (PLATE).
+const RA = { W: 784, H: 626, FOLD: 339, X: [104, 182, 260, 414, 500, 586], Y: [262, 358, 454, 550], FOOT: { x: 34, y: 405 }, BOSS: { x: 700, y: 406 }, PLATE: { x: 561, y: 58 } };
+const across = () => wide.matches;
 const rmY = i => RM.TOP + 160 + (E.ROWS - 1 - i) * RM.ROW, rmFoot = () => rmY(0) + RM.ROW, RM_H = () => rmFoot() + 250;
 const rmJit = (c, i, l) => ((c * 13 + i * 37 + l * 61) % 17) - 8;
 const QUIET_SHAPE = ['cache', 'camp', 'cross', 'page', 'mist'];          // the quiet places are rounded squares, the fights round
-// One way between two places, lower to upper, as a soft S.
-const rmCurve = (A, B) => { const m = (A.y - B.y) * .5; return `M${A.x} ${A.y}C${A.x} ${A.y - m} ${B.x} ${B.y + m} ${B.x} ${B.y}`; };
+// One way between two places, lower to upper, as a soft S; on the road across, left to right.
+const rmCurve = (A, B, h) => { if (h) { const x = (A.x + B.x) / 2; return `M${A.x} ${A.y}C${x} ${A.y} ${x} ${B.y} ${B.x} ${B.y}`; } const m = (A.y - B.y) * .5; return `M${A.x} ${A.y}C${A.x} ${A.y - m} ${B.x} ${B.y + m} ${B.x} ${B.y}`; };
 
 // With Character Mode the ways end at the foot of the boss's gold title, not behind its words (the owner, 4 Dec 2026, on
 // the gold title: "push the text a little upwards it overlaps with the path"); the plain road's plate still covers its end.
@@ -161,10 +168,11 @@ function roadModel(t) {
   const row = fell || w.atBoss ? R : w.at - 1, stand = today ? row - 1 : Math.min(row, R - 1);
   const rows = char ? E.chart(S, c).rows : Array.from({ length: R }, (_, i) => [{ lane: 1.5, kind: 'step', is: 'step', to: i < R - 1 ? [1.5] : [] }]);
   const lanes = char && stand >= 0 ? E.route(S, c, stand) : Array(Math.max(0, stand + 1)).fill(1.5);
-  const atBoss = w.atBoss || fell, onRow = (i, l) => lanes[i] === l;
+  const atBoss = w.atBoss || fell, onRow = (i, l) => lanes[i] === l, h = across();
   const from = stand >= 0 ? (rows[stand].find(n => onRow(stand, n.lane)) || {}).to || [] : rows[0].map(n => n.lane);
   const nodes = rows.map((row, i) => row.map(n => {
-    const x = n.lane % 1 ? RM.W / 2 : RM.LX[n.lane] + rmJit(c, i, n.lane), y = rmY(i) + rmJit(c, n.lane, i) * .8;
+    const jx = n.lane % 1 ? 0 : rmJit(c, i, n.lane), jy = rmJit(c, n.lane, i) * .8;
+    const x = h ? RA.X[i] + jy : n.lane % 1 ? RM.W / 2 : RM.LX[n.lane] + jx, y = h ? (n.lane % 1 ? RA.Y[i % 2 ? 1 : 2] : RA.Y[n.lane]) + jx : rmY(i) + jy;
     let st = 'ahead';
     if (i <= stand) st = onRow(i, n.lane) ? (i === stand && !atBoss ? 'now' : 'done') : 'passed';
     else if (open && i === open.at - 1 && open.nodes.some(o => o.lane === n.lane)) st = open.lane === n.lane ? 'chosen' : 'open';
@@ -172,7 +180,7 @@ function roadModel(t) {
     const seen = n.kind === 'mist' && (st === 'done' || st === 'now' && !E.hidden(S, t));     // a Mist shows itself with its day's first task
     return { i, lane: n.lane, kind: seen ? n.is : n.kind, cleared: seen, to: n.to, x, y, st };
   }));
-  const foot = { x: RM.W / 2, y: rmFoot() }, boss = { x: RM.W / 2, y: RM.TOP + (char ? 110 : 70) };
+  const foot = h ? RA.FOOT : { x: RM.W / 2, y: rmFoot() }, boss = h ? RA.BOSS : { x: RM.W / 2, y: RM.TOP + (char ? 110 : 70) };
   const links = [];
   for (const n of nodes[0]) links.push({ A: foot, B: n, st: stand >= 0 ? (onRow(0, n.lane) ? 'taken' : 'passed') : n.st === 'chosen' ? 'lit' : n.st === 'open' ? (open.lane != null ? 'faded' : 'open') : 'near' });
   for (let i = 0; i < R - 1; i++) for (const n of nodes[i]) for (const l of n.to) {
@@ -184,15 +192,16 @@ function roadModel(t) {
   }
   for (const n of nodes[R - 1]) links.push({ A: n, B: boss, st: atBoss ? (onRow(R - 1, n.lane) ? 'taken' : 'passed') : stand === R - 1 && onRow(R - 1, n.lane) ? 'near' : stand === R - 1 ? 'passed' : 'ahead' });
   const you = atBoss ? null : stand >= 0 ? nodes[stand].find(n => n.st === 'now') || null : null;
-  return { w, char, fell, c, open, today, stand, atBoss, nodes, links, foot, you };
+  return { w, char, fell, c, open, today, stand, atBoss, nodes, links, foot, you, across: h };
 }
 
 // The boss at the top: its plate over its painting, and how far the chapter's work is against what it asks.
 function rmBoss(m, t) {
   const w = m.w, g = E.siege(S, t), b = m.char ? E.battle(S, t) : null, won = m.fell || !!(b && b.foe.boss && b.won), pct = v => Math.round(v * 100);
-  if (!m.char) return `<button class="mboss end${m.fell ? ' won' : ''}" data-act="page:road" style="left:${RM.W / 2}px;top:${RM.TOP}px" data-key="mboss"><span class="bplate">${ic(m.fell ? 'check' : 'flag')}<small>Chapter ${w.chapter} ends</small><b>Goals step up</b></span></button>`;
+  const at = m.across ? (m.char ? RA.PLATE : { x: RA.BOSS.x, y: RA.BOSS.y - 70 }) : { x: RM.W / 2, y: RM.TOP };
+  if (!m.char) return `<button class="mboss end${m.fell ? ' won' : ''}" data-act="page:road" style="left:${at.x}px;top:${at.y}px" data-key="mboss"><span class="bplate">${ic(m.fell ? 'check' : 'flag')}<small>Chapter ${w.chapter} ends</small><b>Goals step up</b></span></button>`;
   const line = won ? `${ic('check')}Fallen` : `${Math.min(100, pct(g.ratio))}% of ${pct(g.mark)}% done${w.tries ? ` · try ${w.tries + 1}` : ''}`;
-  return `<button class="mboss${won ? ' won' : ''}${w.atBoss && !won ? ' here' : ''}" data-act="page:road" style="left:${RM.W / 2}px;top:${RM.TOP}px" data-key="mboss"><span class="bplate"><small>${ic('crown')}Boss ${w.chapter} of ${w.chapters}</small><b>${esc(w.boss.name)}</b><em>${line}</em><i class="bbar"><i style="width:${won ? 100 : Math.min(100, pct(g.ratio / g.mark))}%"></i></i></span>${w.atBoss && !m.fell ? '<i class="you" aria-hidden="true"><b>You</b></i>' : ''}</button>`;
+  return `<button class="mboss${won ? ' won' : ''}${w.atBoss && !won ? ' here' : ''}" data-act="page:road" style="left:${at.x}px;top:${at.y}px" data-key="mboss"><span class="bplate"><small>${ic('crown')}Boss ${w.chapter} of ${w.chapters}</small><b>${esc(w.boss.name)}</b><em>${line}</em><i class="bbar"><i style="width:${won ? 100 : Math.min(100, pct(g.ratio / g.mark))}%"></i></i></span>${w.atBoss && !m.fell ? '<i class="you" aria-hidden="true"><b>You</b></i>' : ''}</button>`;
 }
 
 // A place on the map. A place that glows is picked with one tap; any other tells what it is.
@@ -211,7 +220,9 @@ function rmCall(m, t) {
   const head = { chosen: next ? 'Tomorrow’s place' : 'Today’s place', open: 'You can go here', now: 'Where you stand', done: 'Walked', passed: 'A way not taken', near: 'Next on your way', ahead: 'Further on' }[n.st];
   const foot = n.st === 'chosen' ? (next ? 'Picked. You can change it until tomorrow’s first task.' : 'Picked. You can change it until your first task.')
     : n.st === 'near' ? 'Keep today, and tomorrow you pick it or its neighbour.' : n.st === 'ahead' ? 'A lit way leads there, or none does.' : '';
-  const x = Math.max(134, Math.min(RM.W - 134, n.x)), down = n.i >= E.ROWS - 2;
+  // Across, the card stays in the half its place is in, never on the fold, and opens below a place in the upper half.
+  const cl = (v, a, b) => Math.max(a, Math.min(b, v));
+  const x = m.across ? (n.x < RA.FOLD ? cl(n.x, 124, RA.FOLD - 16 - 118) : cl(n.x, RA.FOLD + 16 + 118, RA.W - 124)) : cl(n.x, 134, RM.W - 134), down = m.across ? n.y < 400 : n.i >= E.ROWS - 2;
   // Today's place just picked: the card under the map steps aside for this one, so its way to Today comes along (DES-79).
   const go = n.st === 'chosen' && !next ? `<button class="key or" data-act="tab:home">Today${ic('right')}</button>` : '';
   return `<div class="mcall k-${n.kind}${down ? ' dn' : ''}" style="left:${x.toFixed(1)}px;top:${(down ? n.y + 44 : n.y - 40).toFixed(1)}px" data-key="mcall-${at.i}-${at.lane}" role="status"><i class="arr" style="left:${(n.x - x + 118).toFixed(1)}px"></i>
@@ -280,19 +291,21 @@ TABS.road = () => {
   // (.ml) lit in the colour of the place it leads to (A-87). The ways drawn later lie on top, the walked one last.
   const order = ['passed', 'ahead', 'near', 'faded', 'open', 'taken', 'lit'], by = f => order.map(st => m.links.filter(l => l.st === st).map(f).join('')).join('');
   const kc = l => (m.char && l.B.kind ? ' k-' + l.B.kind : '');
-  const lines = (m.char ? by(l => `<path class="me ${l.st}${kc(l)}" d="${rmCurve(l.A, l.B)}"/>`) + by(l => `<path class="mb ${l.st}${kc(l)}" d="${rmCurve(l.A, l.B)}"/>`) : '')
-    + by(l => `<path class="ml ${l.st}${kc(l)}" d="${rmCurve(l.A, l.B)}" pathLength="1"/>`);
+  const cv = l => rmCurve(l.A, l.B, m.across), W = m.across ? RA.W : RM.W, H = m.across ? RA.H : RM_H();
+  const lines = (m.char ? by(l => `<path class="me ${l.st}${kc(l)}" d="${cv(l)}"/>`) + by(l => `<path class="mb ${l.st}${kc(l)}" d="${cv(l)}"/>`) : '')
+    + by(l => `<path class="ml ${l.st}${kc(l)}" d="${cv(l)}" pathLength="1"/>`);
   const head = `<header class="rhead" data-key="rhead"><div><p class="eyebrow">Chapter ${w.chapter} of ${w.chapters}</p><h1${m.char ? ' class="gold"' : ''}>${m.char ? 'Toward ' + esc(w.boss.name) : 'The road'}</h1></div>
     <div class="rh-r"><p class="rstep"><b>${m.fell ? w.places : w.atBoss ? w.places - 1 : w.at - 1 + (E.keptRaw(S, t) === true ? 1 : 0)}</b><span>/${w.places}</span><small>steps</small></p>${m.char ? `<button class="rbtn" data-act="sheet:roadKey" aria-label="What is on the road">${ic('list')}<span>Key</span></button>` : ''}<button class="rbtn" data-act="page:insight" aria-label="Insight">${ic('chart')}<span>Insight</span>${sug ? '<i class="dot"></i>' : ''}</button></div></header>`;
   const call = rmCall(m, t);
-  const map = `<div class="rmap${m.char ? '' : ' plain'}${m.fell ? ' fell' : ''}" style="height:${RM_H()}px" data-key="rmap-${m.c}" data-act="spotOff">${rmTop(m)}
-      <svg class="mlines${m.char ? ' stone' : ''}" viewBox="0 0 ${RM.W} ${RM_H()}" width="${RM.W}" height="${RM_H()}" aria-hidden="true">${lines}</svg>
+  const map = `<div class="rmap${m.char ? '' : ' plain'}${m.fell ? ' fell' : ''}${m.across ? ' across' : ''}" style="height:${H}px" data-key="rmap-${m.c}${m.across ? '-a' : ''}" data-act="spotOff">${rmTop(m)}
+      <svg class="mlines${m.char ? ' stone' : ''}" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" aria-hidden="true">${lines}</svg>
       ${rmBoss(m, t)}<i class="mn foot${m.stand < 0 ? ' here' : ''}" style="left:${m.foot.x}px;top:${m.foot.y}px">${ic('flag')}<small>${m.stand < 0 && !m.today ? 'You' : 'Chapter ' + w.chapter}</small></i>
       ${m.nodes.flat().map(n => rmNode(n, m)).join('')}${call}</div>`;
   // While a place's card is open, the card under the map steps aside: the two would lie over each other, and after a pick
   // they say the same thing (A-84).
   const next = call ? rmNext(m, t).replace('<div class="rnext', '<div aria-hidden="true" class="rnext away') : rmNext(m, t);
-  return `<div class="road-tab" data-key="road">${panes(`${head}${map}${next}${rmWalk(m)}`, `<div class="wideonly rpanels">${roadPanels(t)}</div>`)}</div>`;
+  // Across, the right half is the boss's: the chapter's page opens there from the gold title, as on the phone.
+  return `<div class="road-tab${m.across ? ' across' : ''}" data-key="road">${panes(`${head}${map}${next}${rmWalk(m)}`, m.across ? '' : `<div class="wideonly rpanels">${roadPanels(t)}</div>`)}</div>`;
 };
 
 // A tap on a place: one that glows is picked at once (no confirm: it can be changed until its day's first task); any
@@ -307,7 +320,7 @@ acts.spot = (el, i, lane) => {
 // A place's card and its place glide into the clear part of the screen: under the header, above the tab bar (A-84).
 function roadSpotFit() {
   const c = $('.rmap .mcall'), at = ui.spot && $(`.rmap .mn[data-act="spot:${ui.spot.i}:${ui.spot.lane}"]`), box = wide.matches ? $('.t-road .pa') : el.view;
-  if (!c || !at || !box) return;
+  if (!c || !at || !box || $('.rmap.across')) return;                                    // across, nothing scrolls
   // The card is still rising in (it grows from its arrow's end), so its size is taken from its layout, not from the screen.
   const map = $('.rmap'), z = map.getBoundingClientRect().width / map.offsetWidth || 1, cr = c.getBoundingClientRect(), h = c.offsetHeight * z, dn = c.classList.contains('dn');
   const ar = at.getBoundingClientRect(), ct = dn ? cr.top : cr.bottom - h, top = Math.min(ct, ar.top), bottom = Math.max(ct + h, ar.bottom);
@@ -340,7 +353,7 @@ acts.walk = () => {
 function roadFocus(smooth, what) {
   if (what == null && ui.walk != null) what = RM_WALK[ui.walk][0];            // the first visit begins at the boss
   const box = wide.matches ? $('.t-road .pa') : el.view, map = $('.rmap');
-  if (!box || !map) return;
+  if (!box || !map || map.classList.contains('across')) return;
   const at = what === 'mboss' ? $('.rmap .mboss .bplate') : what === 'open' ? $('.rmap .mn.open, .rmap .mn.chosen, .rmap .mn.near') : $('.rmap .mn.now, .rmap .mboss.here, .rmap .mboss.won, .rmap .mn.foot.here') || $('.rmap .mn.open');
   if (!at) return;
   const r = at.getBoundingClientRect(), b = box.getBoundingClientRect(), top = box.scrollTop + r.top - b.top - (box.clientHeight || innerHeight) * (what === 'mboss' ? .3 : .48);
@@ -360,7 +373,8 @@ function roadAfter() {
 // morph lays the map's style anew with every draw, so this follows every draw.
 function roadFit() {
   const map = $('.t-road .rmap'), pa = $('.t-road .pa'); if (!map) return;
-  const z = wide.matches && pa ? Math.min(1, (pa.clientWidth - 32) / RM.W) : 1;
+  // Across, the whole map is in view: drawn smaller only on a wide screen smaller than the open Duo.
+  const z = !wide.matches || !pa ? 1 : map.classList.contains('across') ? Math.min(1, pa.clientWidth / RA.W, pa.clientHeight / RA.H) : Math.min(1, (pa.clientWidth - 32) / RM.W);
   map.style.zoom = z < 1 ? z.toFixed(4) : ''; map.style.setProperty('--rz', z.toFixed(4));
 }
 // The note of the first visit stands on what it is about, wherever the map has scrolled to.
@@ -382,7 +396,7 @@ function roadShy() {
   const c = $('.t-road .rnext'), p = $('.rmap .mboss .bplate');
   if (!c || !p || c.classList.contains('away')) return;
   const r = c.getBoundingClientRect(), dy = parseFloat(String(getComputedStyle(c).translate).split(' ')[1]) || 0, pr = p.getBoundingClientRect();
-  const on = pr.bottom > r.top - dy - 10 && pr.top < r.bottom - dy;
+  const on = pr.bottom > r.top - dy - 10 && pr.top < r.bottom - dy && pr.left < r.right && pr.right > r.left;   // across, they stand side by side
   if (on === c.classList.contains('shy')) return;
   c.classList.toggle('shy', on);
   if (on) c.setAttribute('aria-hidden', 'true'); else c.removeAttribute('aria-hidden');
