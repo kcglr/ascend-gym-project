@@ -1226,7 +1226,57 @@ async function test(name, fn) {
     const c = await page.evaluate(() => { const r = document.querySelector('.rmap .mcall').getBoundingClientRect(), f = innerWidth / 2; return { half: r.right <= f - 12 || r.left >= f + 12, on: r.top >= 0 && r.bottom <= innerHeight }; });
     assert.deepEqual(c, { half: true, on: true }, 'the place’s card stays in one half, on the screen');
     assert.deepEqual(await t.fold(), [], 'and still nothing to tap on the fold');
+    // Every place's card, on every row of either half, stays on the screen above the home indicator and in its half (UI-2).
+    const acts = await page.evaluate(() => [...document.querySelectorAll('.rmap .mn[data-act^="spot:"]')].map(e => e.dataset.act));
+    const off = [];
+    for (const a of acts) {
+      await page.locator(`.rmap [data-act="${a}"]`).dispatchEvent('click'); await page.waitForTimeout(300);
+      const r = await page.evaluate(() => { const e = document.querySelector('.rmap .mcall'); if (!e) return null; const b = e.getBoundingClientRect(), f = innerWidth / 2; return { top: Math.round(b.top), bottom: Math.round(b.bottom), dn: e.classList.contains('dn'), half: b.right <= f - 12 || b.left >= f + 12 }; });
+      // One that opens downward leaves room for the tallest card, today's place just picked with its key to Today (about 230).
+      const limit = DUO.open[1] - DUO.open[2].bottom;
+      if (r && (r.top < 0 || r.bottom > limit || (r.dn && r.top + 240 > limit) || !r.half)) off.push(a + ' ' + JSON.stringify(r));
+    }
+    assert.deepEqual(off, [], 'every place’s card on the screen and in its half');
+    // Folded, the map climbs again in the one screen, and unfolded it runs across again (UI-1).
+    await page.setViewportSize({ width: DUO.closed[0], height: DUO.closed[1] });
+    await page.waitForSelector('.tabview.t-road .rmap:not(.across)');
+    assert.ok(await page.evaluate(() => document.querySelector('.rmap').getBoundingClientRect().right <= innerWidth + 1), 'folded, the map fits the closed screen');
+    await page.setViewportSize({ width: DUO.open[0], height: DUO.open[1] });
+    await page.waitForSelector('.tabview.t-road .rmap.across');
+    assert.deepEqual(await t.fold(), [], 'unfolded again, nothing on the fold');
     assert.deepEqual(await t.wide(), []);
+    clean(t);
+  });
+
+  // The first visit's notes across the open Duo stand in the half away from what they point at: none of them, nor its key, on
+  // the fold, and the ring around what they point at whole on the screen (UI-3).
+  await test('on the open iPhone Duo the Road’s first-visit notes keep off the fold', async () => {
+    const t = await start({ seed: own(9), width: DUO.open[0], height: DUO.open[1], insets: DUO.open[2] }), { page } = t;
+    await t.act('tab:road'); await page.waitForSelector('.tabview.t-road .rmap.across');
+    for (let i = 0; i < 3; i++) {
+      await page.waitForSelector('.rcoach .tip'); await page.waitForTimeout(550);
+      const v = await page.evaluate(() => { const f = innerWidth / 2, tip = document.querySelector('.rcoach .tip').getBoundingClientRect(), sp = document.querySelector('.rcoach .spot').getBoundingClientRect();
+        return { tip: tip.right <= f - 12 || tip.left >= f + 12, on: tip.top >= 0 && tip.bottom <= innerHeight, ring: sp.top >= 0 && sp.bottom <= innerHeight }; });
+      assert.deepEqual(v, { tip: true, on: true, ring: true }, `note ${i + 1}: ` + JSON.stringify(v));
+      assert.deepEqual(await t.fold(), [], `note ${i + 1}: nothing to tap on the fold`);
+      await page.locator('.rcoach [data-act="walk"]').click();
+    }
+    await t.gone('.rcoach');
+    clean(t);
+  });
+
+  // On the boss's day across, the ways end at a crown at the boss's feet, and the player stands on it, not under the plate (UI-5).
+  await test('on the open iPhone Duo, on the boss’s day the road ends at a crown under the boss and the player stands on it', async () => {
+    const S = E.fresh(4242), t0 = NOW - 8 * DAY;
+    S.name = 'Mika'; E.begin(S, QUIZ, HABITS, {}, t0);
+    for (let i = 1; i <= 8; i++) { const at = t0 + (i - 1) * DAY; E.settle(S, at); E.tasksOn(S, E.today(S, at)).slice(0, 2).forEach((x, k) => E.complete(S, x.id, at + (k + 1) * 36e5)); }
+    S.seen.walk = 1;
+    const t = await start({ seed: S, width: DUO.open[0], height: DUO.open[1], insets: DUO.open[2] }), { page } = t;
+    await t.act('tab:road'); await page.waitForSelector('.tabview.t-road .rmap.across');
+    const v = await page.evaluate(() => { const c = document.querySelector('.rmap .mn.bend'), r = c && c.getBoundingClientRect();
+      return { here: !!(c && c.classList.contains('here')), you: c && c.textContent.trim(), plate: !!document.querySelector('.rmap .mboss .you'), on: !!r && r.top >= 0 && r.bottom <= innerHeight && r.right <= innerWidth }; });
+    assert.deepEqual(v, { here: true, you: 'You', plate: false, on: true }, JSON.stringify(v));
+    assert.deepEqual(await t.fold(), []);
     clean(t);
   });
 

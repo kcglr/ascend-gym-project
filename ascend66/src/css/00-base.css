@@ -142,9 +142,9 @@ ul { list-style: none; padding: 0; }
    Today, like the mark it took the place of. Three figures (a long Hold) are set a size down so they stay inside the ring. */
 .sun.num b { position: relative; margin-top: -1px; font: 900 27px/1 var(--disp); font-stretch: 78%; font-variant-numeric: lining-nums;
   background: linear-gradient(180deg, #fffaf0 8%, #ffe2a6 38%, #f4a64e 62%, #c76a22 80%, #ffe7b8 100%); -webkit-background-clip: text; background-clip: text;
-  color: #ffe2a6; -webkit-text-fill-color: transparent; filter: drop-shadow(0 1px 0 #3a1606); transition: color .2s; }
+  color: #ffe2a6; -webkit-text-fill-color: transparent; filter: drop-shadow(0 1px 0 #3a1606); transition: color .3s, -webkit-text-fill-color .3s, filter .3s; }
 .sun.num.long b { font-size: 21px; }
-.nv.mid.on .sun.num b { background: none; color: var(--onac); -webkit-text-fill-color: var(--onac); filter: drop-shadow(0 1px 0 rgba(255, 255, 255, .42)); }
+.nv.mid.on .sun.num b { color: var(--onac); -webkit-text-fill-color: var(--onac); filter: drop-shadow(0 1px 0 rgba(255, 255, 255, .42)); }
 @media (prefers-contrast: more), (prefers-reduced-transparency: reduce), (inverted-colors: inverted) { .sun.num b { background: none; -webkit-text-fill-color: currentColor; filter: none; } }
 .sun.swell { animation: sunswell .42s var(--spring); }
 @keyframes sunswell { 35% { transform: scale(1.09); } }

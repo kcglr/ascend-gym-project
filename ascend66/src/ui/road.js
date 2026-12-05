@@ -198,10 +198,13 @@ function roadModel(t) {
 // The boss at the top: its plate over its painting, and how far the chapter's work is against what it asks.
 function rmBoss(m, t) {
   const w = m.w, g = E.siege(S, t), b = m.char ? E.battle(S, t) : null, won = m.fell || !!(b && b.foe.boss && b.won), pct = v => Math.round(v * 100);
-  const at = m.across ? (m.char ? RA.PLATE : { x: RA.BOSS.x, y: RA.BOSS.y - 70 }) : { x: RM.W / 2, y: RM.TOP };
+  const at = m.across ? (m.char ? RA.PLATE : { x: RA.BOSS.x - 40, y: RA.BOSS.y - 70 }) : { x: RM.W / 2, y: RM.TOP };
   if (!m.char) return `<button class="mboss end${m.fell ? ' won' : ''}" data-act="page:road" style="left:${at.x}px;top:${at.y}px" data-key="mboss"><span class="bplate">${ic(m.fell ? 'check' : 'flag')}<small>Chapter ${w.chapter} ends</small><b>Goals step up</b></span></button>`;
   const line = won ? `${ic('check')}Fallen` : `${Math.min(100, pct(g.ratio))}% of ${pct(g.mark)}% done${w.tries ? ` · try ${w.tries + 1}` : ''}`;
-  return `<button class="mboss${won ? ' won' : ''}${w.atBoss && !won ? ' here' : ''}" data-act="page:road" style="left:${at.x}px;top:${at.y}px" data-key="mboss"><span class="bplate"><small>${ic('crown')}Boss ${w.chapter} of ${w.chapters}</small><b>${esc(w.boss.name)}</b><em>${line}</em><i class="bbar"><i style="width:${won ? 100 : Math.min(100, pct(g.ratio / g.mark))}%"></i></i></span>${w.atBoss && !m.fell ? '<i class="you" aria-hidden="true"><b>You</b></i>' : ''}</button>`;
+  return `<button class="mboss${won ? ' won' : ''}${w.atBoss && !won ? ' here' : ''}" data-act="page:road" style="left:${at.x}px;top:${at.y}px" data-key="mboss"><span class="bplate"><small>${ic('crown')}Boss ${w.chapter} of ${w.chapters}</small><b>${esc(w.boss.name)}</b><em>${line}</em><i class="bbar"><i style="width:${won ? 100 : Math.min(100, pct(g.ratio / g.mark))}%"></i></i></span>${w.atBoss && !m.fell && !m.across ? '<i class="you" aria-hidden="true"><b>You</b></i>' : ''}</button>`
+    // Across, the plate stands high in the boss's half and the ways end low at its feet: a crown marks that end, and on the
+    // boss's day the player stands there.
+    + (m.across ? `<i class="mn foot bend${w.atBoss ? ' here' : ''}${won ? ' won' : ''}" style="left:${RA.BOSS.x}px;top:${RA.BOSS.y}px">${ic('crown')}${w.atBoss && !m.fell ? '<small>You</small>' : ''}</i>` : '');
 }
 
 // A place on the map. A place that glows is picked with one tap; any other tells what it is.
@@ -220,9 +223,9 @@ function rmCall(m, t) {
   const head = { chosen: next ? 'Tomorrow’s place' : 'Today’s place', open: 'You can go here', now: 'Where you stand', done: 'Walked', passed: 'A way not taken', near: 'Next on your way', ahead: 'Further on' }[n.st];
   const foot = n.st === 'chosen' ? (next ? 'Picked. You can change it until tomorrow’s first task.' : 'Picked. You can change it until your first task.')
     : n.st === 'near' ? 'Keep today, and tomorrow you pick it or its neighbour.' : n.st === 'ahead' ? 'A lit way leads there, or none does.' : '';
-  // Across, the card stays in the half its place is in, never on the fold, and opens below a place in the upper half.
+  // Across, the card stays in the half its place is in, never on the fold, and opens below a place only on the top row.
   const cl = (v, a, b) => Math.max(a, Math.min(b, v));
-  const x = m.across ? (n.x < RA.FOLD ? cl(n.x, 124, RA.FOLD - 16 - 118) : cl(n.x, RA.FOLD + 16 + 118, RA.W - 124)) : cl(n.x, 134, RM.W - 134), down = m.across ? n.y < 400 : n.i >= E.ROWS - 2;
+  const x = m.across ? (n.x < RA.FOLD ? cl(n.x, 124, RA.FOLD - 16 - 118) : cl(n.x, RA.FOLD + 16 + 118, RA.W - 124)) : cl(n.x, 134, RM.W - 134), down = m.across ? n.y < (RA.Y[0] + RA.Y[1]) / 2 : n.i >= E.ROWS - 2;
   // Today's place just picked: the card under the map steps aside for this one, so its way to Today comes along (DES-79).
   const go = n.st === 'chosen' && !next ? `<button class="key or" data-act="tab:home">Today${ic('right')}</button>` : '';
   return `<div class="mcall k-${n.kind}${down ? ' dn' : ''}" style="left:${x.toFixed(1)}px;top:${(down ? n.y + 44 : n.y - 40).toFixed(1)}px" data-key="mcall-${at.i}-${at.lane}" role="status"><i class="arr" style="left:${(n.x - x + 118).toFixed(1)}px"></i>
@@ -387,8 +390,15 @@ function roadCoach() {
     if (els.length) {
       const rs = els.map(e => e.getBoundingClientRect()), L = Math.min(...rs.map(r => r.left)), T = Math.min(...rs.map(r => r.top)), Rr = Math.max(...rs.map(r => r.right)), B = Math.max(...rs.map(r => r.bottom));
       const pad = 16, sp = c.querySelector('.spot'), tip = c.querySelector('.tip'), below = (T + B) / 2 < innerHeight * .5;
-      sp.style.cssText = `left:${L - pad}px;top:${T - pad}px;width:${Rr - L + pad * 2}px;height:${B - T + pad * 2}px`;
-      tip.style.top = (below ? B + pad + 14 : Math.max(12, T - pad - 14 - tip.offsetHeight)) + 'px';
+      const st = Math.max(4, T - pad), sb = Math.min(innerHeight - 4, B + pad);
+      sp.style.cssText = `left:${L - pad}px;top:${st}px;width:${Rr - L + pad * 2}px;height:${sb - st}px`;
+      if ($('.rmap.across')) {
+        // Across, the note stands in the other half, level with what it points at, so neither it nor its key is on the fold.
+        const f = innerWidth / 2, gap = 16 + 8, sal = parseFloat(getComputedStyle(root).getPropertyValue('--sal')) || 0, sar = parseFloat(getComputedStyle(root).getPropertyValue('--sar')) || 0;
+        const left = (L + Rr) / 2 > f;
+        tip.style.left = (left ? Math.max(20, sal + 12) : f + gap) + 'px'; tip.style.right = (left ? innerWidth - f + gap : Math.max(20, sar)) + 'px'; tip.style.margin = '0';
+        tip.style.top = Math.max(12, Math.min(innerHeight - tip.offsetHeight - 12, (st + sb) / 2 - tip.offsetHeight / 2)) + 'px';
+      } else tip.style.top = (below ? B + pad + 14 : Math.max(12, T - pad - 14 - tip.offsetHeight)) + 'px';
     }
   }
 }
@@ -449,6 +459,10 @@ document.addEventListener('error', e => { const v = e.target; if (v !== loopAt) 
 // Back in front, a phone that saved power may play again.
 document.addEventListener('visibilitychange', () => { if (!document.hidden) { refused = new WeakSet(); root.classList.remove('sky-still'); } roadLoop(); });
 if (calm.addEventListener) calm.addEventListener('change', roadLoop);
+// Folding or unfolding the Duo turns the map (across on the open screen, a climb on the closed one): it is drawn again for
+// the new screen, with any place's card put away, and opens where the player stands.
+const roadRefold = () => { if (ui.tab !== 'road' || !S || !S.program) return; ui.spot = null; render(); roadFocus(false); };
+if (wide.addEventListener) wide.addEventListener('change', roadRefold); else if (wide.addListener) wide.addListener(roadRefold);
 // A step made since the map was last seen, played once.
 function roadReplay() {
   const m = $('.rmap'), mark = (S.program.id || '') + ':' + $$('.rmap .ml.taken').length + ':' + ($('.rmap .mboss.won') ? 1 : 0);

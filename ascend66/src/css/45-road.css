@@ -264,6 +264,10 @@
 .mn.foot small { position: absolute; top: 100%; margin-top: 6px; font: 700 10px/1 var(--label); letter-spacing: .1em; text-transform: uppercase; white-space: nowrap; }
 .mn.foot.here { color: var(--onor); border: 2px solid #fff; background: radial-gradient(80% 80% at 50% 25%, #ffd7b0, #ff8a4c); box-shadow: 0 0 24px rgba(255, 150, 90, .7); }
 .mn.foot.here small { padding: 3px 8px; border-radius: 99px; background: var(--cream); color: var(--oncr); }
+.mn.foot.bend { width: 46px; height: 46px; margin: -23px 0 0 -23px; color: #ffd9a8; border: 1.5px solid rgba(255, 210, 150, .55); background: radial-gradient(circle, rgba(255, 170, 80, .25), rgba(18, 10, 16, .92) 70%); box-shadow: 0 0 18px rgba(255, 160, 70, .35); }
+.mn.foot.bend .ic { width: 22px; height: 22px; }
+.mn.foot.bend.here { color: var(--onor); border: 2px solid #fff; background: radial-gradient(80% 80% at 50% 25%, #ffd7b0, #ff8a4c); box-shadow: 0 0 24px rgba(255, 150, 90, .7); }
+.mn.foot.bend.won { opacity: .7; }
 .rmap.plain .mn { --kc: var(--or); }
 /* On a character's map each place is its token (.tk, A-85): the picture lies on .tok, and under it a layer in the token's
    own shape (::before: round for a fight, a diamond for a quiet place) carries what is lit, so a ring, a glow or a ping
@@ -356,7 +360,9 @@
    under it, the day's two pips, a gold diamond to Today. A haze behind it, fading to nothing at its edges, keeps the
    words readable over whatever part of the map is under them. It rests clear of the Today key that rises over the bar. */
 .rnext { position: sticky; z-index: 7; bottom: calc(var(--navh) + var(--sab) + 30px); display: flex; align-items: center; gap: 12px; margin: -190px max(12px, var(--sar)) 120px max(10px, var(--sal)); padding: 10px 4px 8px 2px; }
-.rnext::before { content: ""; position: absolute; z-index: -1; inset: -34px -14px -24px -14px; pointer-events: none; background: radial-gradient(closest-side at 40% 52%, rgba(10, 5, 8, .9), rgba(10, 5, 8, .72) 55%, rgba(10, 5, 8, 0)); }
+.rnext::before { content: ""; position: absolute; z-index: -1; inset: -34px -14px -24px -14px; pointer-events: none;   /* a haze feathered on all four sides, under every word (UI-4) */
+  background: linear-gradient(90deg, rgba(10, 5, 8, 0), rgba(10, 5, 8, .86) 44px, rgba(10, 5, 8, .86) calc(100% - 44px), rgba(10, 5, 8, 0));
+  -webkit-mask: linear-gradient(180deg, transparent, #000 34px, #000 calc(100% - 26px), transparent); mask: linear-gradient(180deg, transparent, #000 34px, #000 calc(100% - 26px), transparent); }
 .rnext { transition: opacity .2s var(--out, ease-out), translate .28s var(--out, ease-out); }
 .rnext.away, .rnext.shy { opacity: 0; translate: 0 18px; pointer-events: none; }   /* a place's card is open (A-84), or the boss's plate is under it (DES-83) */
 .rnext > span { flex: 1; min-width: 0; }

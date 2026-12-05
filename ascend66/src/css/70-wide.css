@@ -128,5 +128,7 @@
   .t-road .across .rhead h1 { position: absolute; width: 1px; height: 1px; margin: 0; padding: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }   /* seen in the gold plate, heard here */
   .t-road .across .rnext { pointer-events: none; }   /* nothing scrolls, so taps reach a place under its haze */
   .t-road .across .rnext .rgo { pointer-events: auto; }
+  .t-road .across .rnext > .plc { width: 54px; height: 54px; margin: -10px -2px -8px 0; }
+  .t-road .across .rpips u { white-space: nowrap; }
   .t-road .across .rnext em { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
 }
