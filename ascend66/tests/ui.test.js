@@ -359,11 +359,21 @@ async function test(name, fn) {
     await t.act('oathPick:1');
     assert.equal(await page.inputValue('#oath'), 'Read two books');
     await t.act('oathGo');
-    await page.waitForSelector('.lg-top');
+    await page.waitForSelector('.lsp-top');
     await t.modals();
-    assert.equal(await page.locator('.brow.you').count(), 1);
-    assert.equal(await page.locator('.board .brow').count(), D.RIVALS.length + 1);
-    assert.match(await page.textContent('.rankbig'), /^#\d+of \d+$/);
+    // The Spire: the badge in its ring, then the table as one climb with the player on it once, and the Rookie gate at its foot.
+    assert.equal(await page.locator('.lsp-row.you').count(), 1);
+    assert.equal(await page.locator('.lsp-climb .lsp-row').count(), D.RIVALS.length + 1);
+    assert.match(await page.textContent('.lsp-side'), /^#\d+of \d+$/);
+    assert.match(await page.textContent('.lsp-row.you .pass'), /^(\d+ XP behind|Level with|\d+ XP ahead of) \S/);
+    assert.match(await page.textContent('.lsp-climb > :last-child'), /^Rookie0 XP$/);
+    const order = await page.$$eval('.lsp-climb .lsp-row .xp b', bs => bs.map(b => Number(b.textContent.replace(/\D/g, ''))));
+    assert.deepEqual(order, order.slice().sort((a, b) => b - a), 'the climb goes down by XP');
+    // On the open Duo the climb has the right half to itself and opens on the player's row.
+    const phone = page.viewportSize();
+    await page.setViewportSize({ width: 890, height: 626 }); await t.act('tab:road'); await t.act('tab:league');
+    assert.equal(await page.evaluate(() => { const b = document.querySelector('.league .pb').getBoundingClientRect(), r = document.querySelector('.lsp-row.you').getBoundingClientRect(); return r.top >= b.top && r.bottom <= b.bottom; }), true, 'the player is in sight');
+    await page.setViewportSize(phone); await t.act('tab:road'); await t.act('tab:league');
     let s = await t.saved();
     assert.equal(s.season.oath, 'Read two books');
     assert.equal(s.season.joined, '2026-03-18');
