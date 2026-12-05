@@ -2329,6 +2329,11 @@
 "Your first read comes after day {0}.": "Tu primer análisis llega después del día {0}.",
 "<1>{a}</1> is your strongest day": "<1>{a}</1> es tu día más fuerte",
 "<1>{a}</1> gets away": "<1>{a}</1> se te escapa",
+"<1>{a}</1>, your surest": "<1>{a}</1>, tu hábito más fiable",
+"<1>{a}</1> is your surest habit": "<1>{a}</1> es tu hábito más fiable",
+"Done {0}% of the time.": "Hecho el {0}% de las veces.",
+"Before": "Antes",
+"Now": "Ahora",
 "All of Insight": "Todo el análisis",
 "{0} idea": "{0} idea",
 "+{0} XP today": "+{0} XP hoy",
@@ -2349,5 +2354,7 @@
 "{0} g protein, {1} g carbs, {2} g fat": "{0} g de proteína, {1} g de carbohidratos, {2} g de grasa",
 "Food numbers": "Valores de los alimentos",
 "The calories and macros the fuel log gives are typical values, rounded from FoodData Central of the U.S. Department of Agriculture, which is in the public domain, and from typical home recipes for the Turkish dishes. They are a rough guide, not a food label.": "Las calorías y los macros que da Combustible son valores típicos, redondeados a partir de FoodData Central del Departamento de Agricultura de EE. UU., que es de dominio público, y de recetas caseras típicas para los platos turcos. Son una guía aproximada, no una etiqueta nutricional.",
-"<1>{0} g</1> protein to go": "Faltan <1>{0} g</1> de proteína"
+"<1>{0} g</1> protein to go": "Faltan <1>{0} g</1> de proteína",
+"Recent": "Recientes",
+"Nothing logged yet": "Aún no hay registros"
 }

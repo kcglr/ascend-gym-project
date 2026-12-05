@@ -2329,6 +2329,11 @@
 "Your first read comes after day {0}.": "Ton premier bilan arrive après le jour {0}.",
 "<1>{a}</1> is your strongest day": "<1>{a}</1> est ton jour le plus fort",
 "<1>{a}</1> gets away": "<1>{a}</1> t’échappe",
+"<1>{a}</1>, your surest": "<1>{a}</1>, ton habitude la plus fiable",
+"<1>{a}</1> is your surest habit": "<1>{a}</1> est ton habitude la plus fiable",
+"Done {0}% of the time.": "Faite {0} % du temps.",
+"Before": "Avant",
+"Now": "Maintenant",
 "All of Insight": "Tout le bilan",
 "{0} idea": "{0} idée",
 "+{0} XP today": "+{0} XP aujourd’hui",
@@ -2349,5 +2354,7 @@
 "{0} g protein, {1} g carbs, {2} g fat": "{0} g de protéines, {1} g de glucides, {2} g de lipides",
 "Food numbers": "Valeurs des aliments",
 "The calories and macros the fuel log gives are typical values, rounded from FoodData Central of the U.S. Department of Agriculture, which is in the public domain, and from typical home recipes for the Turkish dishes. They are a rough guide, not a food label.": "Les calories et les macros de Carburant sont des valeurs types, arrondies à partir de FoodData Central du ministère de l’Agriculture des États-Unis, qui est dans le domaine public, et de recettes maison types pour les plats turcs. C’est un repère approximatif, pas une étiquette nutritionnelle.",
-"<1>{0} g</1> protein to go": "Encore <1>{0} g</1> de protéines"
+"<1>{0} g</1> protein to go": "Encore <1>{0} g</1> de protéines",
+"Recent": "Récents",
+"Nothing logged yet": "Rien d’enregistré pour l’instant"
 }

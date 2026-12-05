@@ -2308,6 +2308,11 @@
 "Your first read comes after day {0}.": "İlk okuman {0}. günden sonra gelir.",
 "<1>{a}</1> is your strongest day": "En güçlü günün <1>{a}</1>",
 "<1>{a}</1> gets away": "<1>{a}</1> elinden kaçıyor",
+"<1>{a}</1>, your surest": "En sağlam alışkanlığın <1>{a}</1>",
+"<1>{a}</1> is your surest habit": "En sağlam alışkanlığın <1>{a}</1>",
+"Done {0}% of the time.": "%{0} oranında yapılıyor.",
+"Before": "Önce",
+"Now": "Şimdi",
 "All of Insight": "Tüm İçgörü",
 "{0} idea": "{0} fikir",
 "+{0} XP today": "Bugün +{0} XP",
@@ -2328,5 +2333,7 @@
 "{0} g protein, {1} g carbs, {2} g fat": "{0} g protein, {1} g karbonhidrat, {2} g yağ",
 "Food numbers": "Besin değerleri",
 "The calories and macros the fuel log gives are typical values, rounded from FoodData Central of the U.S. Department of Agriculture, which is in the public domain, and from typical home recipes for the Turkish dishes. They are a rough guide, not a food label.": "Yakıt kaydının verdiği kalori ve makrolar tipik değerlerdir; kamu malı olan ABD Tarım Bakanlığı FoodData Central verilerinden ve Türk yemekleri için tipik ev tariflerinden yuvarlanmıştır. Kaba bir rehberdir, besin etiketi değildir.",
-"<1>{0} g</1> protein to go": "<1>{0} g</1> protein kaldı"
+"<1>{0} g</1> protein to go": "<1>{0} g</1> protein kaldı",
+"Recent": "Son kayıtlar",
+"Nothing logged yet": "Henüz kayıt yok"
 }

@@ -2329,6 +2329,11 @@
 "Your first read comes after day {0}.": "Первый обзор появится после дня {0}.",
 "<1>{a}</1> is your strongest day": "<1>{a}</1> — твой самый сильный день",
 "<1>{a}</1> gets away": "<1>{a}</1> ускользает",
+"<1>{a}</1>, your surest": "<1>{a}</1> — твоя самая надёжная привычка",
+"<1>{a}</1> is your surest habit": "<1>{a}</1> — твоя самая надёжная привычка",
+"Done {0}% of the time.": "Выполняется в {0}% случаев.",
+"Before": "До",
+"Now": "Сейчас",
 "All of Insight": "Весь обзор",
 "{0} idea": "Идей: {0}",
 "+{0} XP today": "+{0} XP за сегодня",
@@ -2349,5 +2354,7 @@
 "{0} g protein, {1} g carbs, {2} g fat": "{0} г белка, {1} г углеводов, {2} г жиров",
 "Food numbers": "Пищевая ценность",
 "The calories and macros the fuel log gives are typical values, rounded from FoodData Central of the U.S. Department of Agriculture, which is in the public domain, and from typical home recipes for the Turkish dishes. They are a rough guide, not a food label.": "Калории и макросы в разделе «Топливо» — типичные значения, округлённые по данным FoodData Central Министерства сельского хозяйства США, находящимся в общественном достоянии, и по типичным домашним рецептам турецких блюд. Это примерный ориентир, а не этикетка.",
-"<1>{0} g</1> protein to go": "Осталось <1>{0} г</1> белка"
+"<1>{0} g</1> protein to go": "Осталось <1>{0} г</1> белка",
+"Recent": "Недавнее",
+"Nothing logged yet": "Пока ничего не записано"
 }

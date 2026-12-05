@@ -2329,6 +2329,11 @@
 "Your first read comes after day {0}.": "第 {0} 天之后会有第一次分析。",
 "<1>{a}</1> is your strongest day": "<1>{a}</1>是你最强的一天",
 "<1>{a}</1> gets away": "<1>{a}</1>最常溜走",
+"<1>{a}</1>, your surest": "最可靠的习惯是<1>{a}</1>",
+"<1>{a}</1> is your surest habit": "最可靠的习惯是<1>{a}</1>",
+"Done {0}% of the time.": "完成率 {0}%。",
+"Before": "之前",
+"Now": "现在",
 "All of Insight": "全部洞察",
 "{0} idea": "{0} 个建议",
 "+{0} XP today": "今天 +{0} XP",
@@ -2349,5 +2354,7 @@
 "{0} g protein, {1} g carbs, {2} g fat": "蛋白质 {0} 克，碳水 {1} 克，脂肪 {2} 克",
 "Food numbers": "食物数值",
 "The calories and macros the fuel log gives are typical values, rounded from FoodData Central of the U.S. Department of Agriculture, which is in the public domain, and from typical home recipes for the Turkish dishes. They are a rough guide, not a food label.": "饮食记录给出的热量和三大营养素是常见数值，取自属于公有领域的美国农业部 FoodData Central，土耳其菜则取自常见家常做法，并经四舍五入。它们只是粗略参考，不是营养标签。",
-"<1>{0} g</1> protein to go": "还差 <1>{0} 克</1>蛋白质"
+"<1>{0} g</1> protein to go": "还差 <1>{0} 克</1>蛋白质",
+"Recent": "最近记录",
+"Nothing logged yet": "还没有记录"
 }

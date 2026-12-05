@@ -500,3 +500,51 @@ button.plan.last { border-color: var(--ac); box-shadow: 0 0 0 1px rgba(var(--acg
 @media (max-height: 620px) { .wtab .wstage { --cap: 150px; } .wstage > .wsls { height: 132px; } }
 @media (max-width: 380px) { .wsl > b { left: 0; right: 0; font-stretch: 80%; } }
 @media (prefers-reduced-motion: reduce) { .wsl, .wsl.live::before { animation: none; } }
+
+/* ----- the open Duo: the tool's logbook in the left half while its page stands in the right (A-119, his pick G) ----- */
+.t-tools .pa { position: relative; }
+.tlog { position: absolute; z-index: 3; inset: 0; display: flex; flex-direction: column; gap: 0; overflow: hidden; padding: calc(var(--sat) + 14px) 26px calc(var(--sab) + 22px) 30px; color: var(--ink);
+  background: radial-gradient(120% 60% at 15% 0%, rgba(var(--org), .14), transparent 60%), radial-gradient(60% 40% at 110% 45%, rgba(var(--org), .08), transparent 70%), var(--bg); animation: tlin .42s var(--out) both; }
+@keyframes tlin { from { opacity: 0; } }
+.tlog > * { animation: tlup .5s var(--out) both; }
+.tlog > :nth-child(2) { animation-delay: 40ms; } .tlog > :nth-child(3), .tlog > :nth-child(4) { animation-delay: 80ms; } .tlog > :nth-child(n+5) { animation-delay: 120ms; }
+@keyframes tlup { from { opacity: 0; transform: translateY(14px); } }
+.tlh h1 { margin: 0; font: 900 22px/1 var(--disp); letter-spacing: .06em; text-transform: uppercase; }
+.tlhead { display: flex; align-items: center; gap: 16px; margin: 26px 0 24px; }
+.tlhead h2 { margin: 0; font: 900 clamp(24px, 3.4vw, 30px)/.95 var(--disp); font-stretch: 82%; text-transform: uppercase; }
+.tlhead p { margin: 6px 0 0; font: 800 13px/1 var(--disp); color: var(--or2); }
+.tlring { position: relative; flex: none; display: grid; place-items: center; width: 60px; height: 60px; border-radius: 50%;
+  background: conic-gradient(var(--or2) calc(var(--p) * 360deg), rgba(var(--inkr), .12) 0); box-shadow: 0 0 22px rgba(var(--org), .32); }
+.tlring::before { content: ""; position: absolute; inset: 4px; border-radius: 50%; background: var(--bg); }
+.tlring b { position: relative; font: 900 24px/1 var(--disp); font-style: normal; }
+.tlcap { margin: 0 0 12px; font: 600 10.5px/1.3 var(--mono); letter-spacing: .16em; text-transform: uppercase; color: var(--mut); }
+.tlweek { display: flex; gap: 8px; height: 112px; margin: 0 0 26px; }
+.tlweek > div { flex: 1; min-width: 0; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; gap: 7px; }
+.tlweek i { display: block; width: 100%; max-width: 22px; height: calc(4px + var(--h) * 68px); border-radius: 4px 4px 2px 2px; background: linear-gradient(180deg, var(--or2), rgba(var(--org), .3)); box-shadow: 0 0 14px rgba(var(--org), .38); transform-origin: 50% 100%; animation: tlbar .6s var(--spring) both; }
+.tlweek > div:nth-child(n) i { animation-delay: calc(120ms + var(--h) * 0ms); }
+.tlweek i.no { background: rgba(var(--inkr), .14); box-shadow: none; }
+@keyframes tlbar { from { transform: scaleY(0); } }
+.tlweek em { min-height: 10px; font: 700 10px/1 var(--mono); font-style: normal; color: var(--or2); }
+.tlweek small { font: 700 10px/1 var(--mono); text-transform: uppercase; color: var(--mut); }
+.tlweek .now small { color: var(--ink); }
+.tlweek .now i.no { background: none; outline: 1px dashed rgba(var(--org), .7); outline-offset: -1px; }
+.tllog { margin: 0; padding: 0; list-style: none; }
+.tllog li { display: flex; align-items: center; gap: 12px; padding: 10px 0; border-bottom: 1px solid rgba(255, 236, 226, .08); }
+.tllog li:last-child { border-bottom: 0; }
+.tllog span { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px; }
+.tllog b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: 800 15px/1.1 var(--disp); letter-spacing: .02em; text-transform: uppercase; }
+.tllog small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 12.5px; color: var(--mut); }
+.tllog em { flex: none; font: 700 10.5px/1 var(--mono); font-style: normal; letter-spacing: .1em; text-transform: uppercase; color: var(--mut); }
+.tllog.books li { padding: 6px 0; }
+.tlog:has(.tllog.books) .tlhead { margin: 18px 0 16px; }
+.tllog.books b { font-size: 13.5px; color: var(--mut); }
+.tllog.books small { font-size: 11.5px; }
+.tllog.books li.done b { color: var(--ink); }
+.tllog.books li.done::before { content: ""; flex: none; width: 7px; height: 7px; border-radius: 50%; background: var(--or2); box-shadow: 0 0 10px 2px rgba(var(--org), .7); }
+.tllog.books li:not(.done)::before { content: ""; flex: none; width: 7px; height: 7px; border-radius: 50%; box-shadow: inset 0 0 0 1px rgba(var(--inkr), .3); }
+.tlnone { margin: 0; font-size: 14px; color: var(--mut); }
+.tlog .aim { margin: auto 0 0; padding: 14px 0 0; border: 0; border-radius: 0; background: none; align-items: center; color: var(--mut); }
+.tlog .aim .ic { flex: none; width: 15px; height: 15px; color: var(--or2); filter: drop-shadow(0 0 6px rgba(var(--org), .8)); }
+.tlog .aim b { color: var(--ink); font-weight: 600; }
+.wstage[inert] { visibility: hidden; transition: visibility 0s .42s; }
+@media (prefers-reduced-motion: reduce) { .tlog, .tlog > *, .tlweek i { animation: none; } }
