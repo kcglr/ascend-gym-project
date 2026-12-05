@@ -1553,7 +1553,7 @@ async function test(name, fn) {
     clean(t);
   });
 
-  await test('the open iPhone Duo has a rail and two halves, opens pages and sheets in the right half, and stands windows and toasts in the middle of the whole screen', async () => {
+  await test('the open iPhone Duo has a rail and two halves, opens pages in the right half, and stands windows, sheets and toasts in the middle of the whole screen', async () => {
     const [width, height, insets] = DUO.open, t = await start({ width, height, insets }), { page } = t, half = width / 2;
     const box = sel => page.evaluate(s => { const n = document.querySelector(s); if (!n) return null; const r = n.getBoundingClientRect(); return { l: Math.round(r.left), r: Math.round(r.right), t: Math.round(r.top), b: Math.round(r.bottom), w: Math.round(r.width), h: Math.round(r.height) }; }, sel);
     // The opening: the painting on the left half, the steps on the right.
@@ -1602,10 +1602,13 @@ async function test(name, fn) {
     await page.locator('.wstage .wgo').click(); await page.waitForSelector('.page.p-focus');
     assert.ok((await box('.page.p-focus')).l >= half - 1, 'a tool opens beside the tools');
     await t.act('tab:home'); await page.waitForFunction(() => !document.querySelector('.page'));
-    // A sheet comes up in the right half too. A window (the card of the day here) stands in the middle of the whole screen.
+    // A sheet is a pop-up: it rises in the middle of the whole screen, as a window does (the card of the day here), lifted off
+    // the bottom edge (the owner, 5 Dec 2026: "on the unfodled duo app should always centerize the pop up").
     await page.locator('.list .task .task-in').first().click({ position: { x: 60, y: 30 } });
     await page.waitForSelector('.sheet.s-task');
-    assert.ok((await box('.sheet')).l >= half - 1, 'the sheet of a task rises in the right half');
+    await page.waitForFunction(() => document.querySelector('.sheet').getAnimations().every(a => a.playState !== 'running'));
+    const sh = await box('.sheet');
+    assert.ok(Math.abs(mid(sh) - half) <= 1 && sh.l > nav.r && sh.b <= height - 13, 'the sheet of a task stands in the middle, clear of the rail and the bottom edge: ' + JSON.stringify(sh));
     await page.keyboard.press('Escape'); await t.gone('.sheet');
     await t.act('card'); await page.waitForSelector('.modal .mbox');
     await page.waitForFunction(() => document.querySelector('.modal .mbox').getAnimations().every(a => a.playState !== 'running'));   // it swells as it comes in
