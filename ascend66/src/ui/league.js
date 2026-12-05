@@ -49,11 +49,11 @@ function spireRow(r, b) {
   const t = E.tier(r.xp), m = r.prev - r.rank, top = r.rank <= 3;
   let sub = `<small>${esc(r.oath)}</small>`;
   if (r.you) {
-    const up = b.rows[r.rank - 2], dn = b.rows[r.rank], who = p => `<span data-l10n-off>${esc(p.name)}</span>`;
+    const up = b.rows[r.rank - 2], dn = b.rows[r.rank], who = p => esc(p.name);   // a name stands in the text as itself ({n} in the tables)
     const pass = up ? (up.xp > r.xp ? `<em>${fmt(up.xp - r.xp)} XP</em> behind ${who(up)}` : `Level with ${who(up)}`) : dn ? `<em>${fmt(r.xp - dn.xp)} XP</em> ahead of ${who(dn)}` : '';
     sub = `${pass ? `<small class="pass">${pass}</small>` : ''}<small class="lsp-oath"${S.season.oath && !S.sample ? ' data-l10n-off' : ''}>${ic('flag')}${esc(r.oath) || 'No oath'}</small>`;
   }
-  return `<div class="lsp-row ${tierClass(t)}${top ? ' top' : ''}${r.you ? ' you' : ''}" data-key="sr-${r.you ? 'you' : r.i}"><b class="n">${r.rank}</b>${hexOf(r.name, top || r.you)}<span class="who"><b><span data-l10n-off>${esc(r.name)}</span>${r.flag ? ` <span class="fl-g">${r.flag}</span>` : ''}</b>${sub}</span><span class="mv${m > 0 ? ' up' : m < 0 ? ' dn' : ''}">${m ? ic('tri') + Math.abs(m) : ''}</span><span class="xp"><b>${fmt(r.xp)}</b><small>${r.streak ? ic('flame') + r.streak : ''}</small></span></div>`;
+  return `<div class="lsp-row ${tierClass(t)}${top ? ' top' : ''}${r.you ? ' you' : ''}" data-key="sr-${r.you ? 'you' : r.i}"><b class="n">${r.rank}</b>${hexOf(r.name, top || r.you)}<span class="who"><b><span data-l10n-off>${esc(r.name)}</span>${r.you ? ' <span class="vh">you</span>' : ''}${r.flag ? ` <span class="fl-g">${r.flag}</span>` : ''}</b>${sub}</span><span class="mv${m > 0 ? ' up' : m < 0 ? ' dn' : ''}">${m ? ic('tri') + Math.abs(m) : ''}</span><span class="xp"><b>${fmt(r.xp)}</b><small>${r.streak ? ic('flame') + r.streak : ''}</small></span></div>`;
 }
 // The climb: the leagues above everyone folded together, then each player with the divisions between them, then the
 // divisions below the last player down to the floor of Rookie.
@@ -87,7 +87,7 @@ TABS.league = () => {
   if (!b.joined) return oathView(b);
   const view = ui.lg === 'friends' ? 'friends' : 'table', aside = cls => `<div class="lsp-aside ${cls}">${pastSeasons()}${simNote()}</div>`;
   return `<div class="league lsp ${tierClass(b.tier)}" data-key="league">${panes(`${spireTop(b)}${spireDays(b)}
-    <div class="lsp-tabs"><button class="${view === 'table' ? 'on' : ''}" data-act="lgView:table">The table</button><button class="${view === 'friends' ? 'on' : ''}" data-act="lgView:friends">Friends${S.friends.length ? ' · ' + S.friends.length : ''}</button></div>
+    <div class="lsp-tabs" role="tablist"><button class="${view === 'table' ? 'on' : ''}" role="tab" aria-selected="${view === 'table'}" data-act="lgView:table">The table</button><button class="${view === 'friends' ? 'on' : ''}" role="tab" aria-selected="${view === 'friends'}" data-act="lgView:friends">Friends${S.friends.length ? ' · ' + S.friends.length : ''}</button></div>
     ${aside('wideonly')}`, view === 'table' ? spire(b) + aside('phoneonly') : friendsView())}
   </div>`;
 };

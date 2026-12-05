@@ -62,6 +62,8 @@ button, input, textarea { font: inherit; color: inherit; }
 button { background: none; border: 0; padding: 0; cursor: pointer; text-align: inherit; }
 button:disabled { cursor: default; }
 [hidden] { display: none !important; }
+/* Words for VoiceOver alone ("you" on the player's row of the League). */
+.vh { position: absolute !important; width: 1px; height: 1px; margin: -1px; padding: 0; border: 0; overflow: hidden; clip-path: inset(50%); white-space: normal; }
 h1, h2, h3 { font-family: var(--disp); line-height: 1.05; text-wrap: balance; }
 p { text-wrap: pretty; }
 b { font-weight: 700; }
