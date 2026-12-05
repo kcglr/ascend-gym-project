@@ -2332,5 +2332,9 @@
 "{0} idea": "Идей: {0}",
 "+{0} XP today": "+{0} XP за сегодня",
 "<1>{0} of {1}</1> kept": "Выполнено <1>{0} из {1}</1>",
-"<1>A free day.</1> Rest counts too.": "<1>Свободный день.</1> Отдых тоже считается."
+"<1>A free day.</1> Rest counts too.": "<1>Свободный день.</1> Отдых тоже считается.",
+"Your hero": "Твой герой",
+"Hero {0}": "Герой {0}",
+"Painted into your card and every level-up.": "На твоей карте и в каждом новом уровне.",
+"Your hero is painted into the card on Today and into every level-up.": "Твой герой нарисован на карте в «Сегодня» и в каждом новом уровне."
 }

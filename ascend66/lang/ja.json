@@ -2332,5 +2332,9 @@
 "{0} idea": "{0}個のアイデア",
 "+{0} XP today": "今日は+{0} XP",
 "<1>{0} of {1}</1> kept": "<1>{1}件中{0}件</1>達成",
-"<1>A free day.</1> Rest counts too.": "<1>自由な日。</1>休むことも大切です。"
+"<1>A free day.</1> Rest counts too.": "<1>自由な日。</1>休むことも大切です。",
+"Your hero": "あなたのヒーロー",
+"Hero {0}": "ヒーロー{0}",
+"Painted into your card and every level-up.": "カードとレベルアップの絵に描かれます。",
+"Your hero is painted into the card on Today and into every level-up.": "ヒーローは今日のカードとすべてのレベルアップの絵に描かれます。"
 }

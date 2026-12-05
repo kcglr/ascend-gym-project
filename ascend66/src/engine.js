@@ -18,6 +18,7 @@ const E66 = (() => {
   const WEEKS = 10, LEN = WEEKS * 7, OLD_LEN = 66, DAY = 864e5, CUT = 4 * 36e5, FORMAT = 3;
   const CHAPTERS = 10, PLACES = LEN / CHAPTERS, FAR = 4000;
   const MY_LEN = 80;                                              // the longest reason a player can write for a task
+  const FACES = 8;                                              // heroes a player can pick, painted into every level scene
   const XP = [0, 10, 20, 30], CLEAR = 25, SKIP_COST = 10;
   // The streak's marks fall on boss days: the first and second week, the middle of the arc and its last day.
   const MILESTONES = { 7: 50, 14: 100, [LEN / 2]: 200, [LEN]: 400 };
@@ -96,7 +97,7 @@ const E66 = (() => {
       ach: {}, seen: {}, cards: {}, deck: {}, season: null, seasons: [], friends: [],
       hero: { gear: [], on: {}, kills: 0, bosses: 0 },
       tools: { focus: [], calm: [], lifts: [], lock: [], books: {}, fuel: {}, cap: {}, mx: {} },
-      past: [], keeps: [], marks: {}, tbest: {}, dismissed: {}, settings: { sound: true, haptic: true, tap: 'off', tapVol: 1, voice: true, voiceWho: 'f', shift: 0, backupAt: '' }, sample: false,
+      past: [], keeps: [], marks: {}, tbest: {}, dismissed: {}, settings: { sound: true, haptic: true, tap: 'off', tapVol: 1, voice: true, voiceWho: 'f', face: 1, shift: 0, backupAt: '' }, sample: false,
     };
   }
   // Brings a save from disk or from a backup file up to date. Answers null when it is not one of ours.
@@ -236,7 +237,7 @@ const E66 = (() => {
     s.dismissed = fmap(s.dismissed, fid, () => 1);
     const st = isObj(s.settings) ? s.settings : {};
     s.settings = { sound: st.sound !== false, haptic: st.haptic !== false, tap: ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H', 'note'].includes(st.tap) ? st.tap : 'off', tapVol: [.63, 1.58].includes(st.tapVol) ? st.tapVol : 1,
-      voice: st.voice !== false, voiceWho: ['m', 'device'].includes(st.voiceWho) ? st.voiceWho : 'f', shift: fnum(st.shift, -1e12, 1e12, 0),
+      voice: st.voice !== false, voiceWho: ['m', 'device'].includes(st.voiceWho) ? st.voiceWho : 'f', face: fint(st.face, 1, FACES, 1), shift: fnum(st.shift, -1e12, 1e12, 0),
       backupAt: fdate(st.backupAt) || '' };   // the day a backup file last left the app; '' is never
     if (s.program && s.program.ch) {
       // On a road every task has its ladder, and no chapter begins after the days the arc has.
@@ -1798,6 +1799,6 @@ const E66 = (() => {
     progressText, freqText, H, entry, status, doneCount, allDone, kept, streak, taskStreak, taskFacts, taskMark, tkey, level, need, complete, setAmount, addAmount, undo, skip, unskip, setMood, setNote, ratings, overall, klass, counts, achievements,
     bosses, place, foe, battle, chart, nodesAt, route, spot, hidden, edge, way, goTo, LANES, ROWS, MIST_IS, stay, dareOf, decline, KINDS, QUIET, PACK, CACHE_AT, PAGE_LINES, LONG_XP, CROSS_XP, PAGE_XP, EDGE, TERMS, power, equip, gearBonus, settle, lastActive, leaveHard, restart, canEdit, lastDay, keptRaw, restDay, holding, blockStart, repaired, mendable, mendNeed, mendUsed, fullBoard, paused, pauseOf, planned, pausedDays, pauseLeft, canPause, pause, resume, resumeOn,
     ceiling, climbTo, climbs, keepsake, seeKeep, choice, choose, unchoose, easiest, played, inBack, addTask, removeTask, editTask, setPic, setMine, MY_LEN, seasonId, monthName, seasonXp, tier, joinSeason, board, myCode, readCode, addFriend, card, drawCard,
-    logFocus, logCalm, logLock, logLift, finishBook, logReps, skill, SKILL, logFood, dropFood, fuel, series, shifts, week, rates, suggestions, takeSuggestion, sample };
+    logFocus, logCalm, logLock, logLift, finishBook, logReps, skill, SKILL, logFood, dropFood, fuel, series, shifts, week, rates, suggestions, takeSuggestion, sample, FACES };
 })();
 if (typeof module !== 'undefined') module.exports = E66;

@@ -821,12 +821,14 @@ test('a save survives being written and read, and anything else is turned away',
   assert.deepEqual(back, JSON.parse(JSON.stringify(S)));
   assert.deepEqual(E.load(JSON.stringify(E.backup(S, on(S, 4, 20)))), JSON.parse(JSON.stringify(S)), 'a backup file opens the same way');
   for (const bad of ['', 'null', '[]', '{}', 'not json', '{"app":"other","v":1}', JSON.stringify(Object.assign({}, S, { v: 99 })), JSON.stringify(Object.assign({}, S, { program: { tasks: 'x' } }))]) assert.equal(E.load(bad), null, bad.slice(0, 30));
-  const old = JSON.parse(JSON.stringify(S)); delete old.tools; delete old.settings.voice; delete old.friends;
+  const old = JSON.parse(JSON.stringify(S)); delete old.tools; delete old.settings.voice; delete old.settings.face; delete old.friends;
   const up = E.load(old);
   assert.deepEqual(up.tools, E.fresh(1).tools);
   assert.equal(up.settings.voice, true);
   assert.equal(up.settings.voiceWho, 'f', 'a save from before the recorded voices gets the first of them');
   for (const [had, gets] of [['m', 'm'], ['device', 'device'], ['f', 'f'], ['someone', 'f'], [7, 'f']]) assert.equal(E.load(JSON.stringify(Object.assign({}, S, { settings: Object.assign({}, S.settings, { voiceWho: had }) }))).settings.voiceWho, gets);
+  assert.equal(up.settings.face, 1, 'a save from before the heroes gets the first hero');
+  for (const [had, gets] of [[4, 4], [8, 8], [9, 8], [0, 1], ['3', 3], ['x', 1], [2.6, 3]]) assert.equal(E.load(JSON.stringify(Object.assign({}, S, { settings: Object.assign({}, S.settings, { face: had }) }))).settings.face, gets);
   assert.deepEqual(up.friends, []);
 });
 

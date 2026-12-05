@@ -2332,5 +2332,9 @@
 "{0} idea": "{0} 个建议",
 "+{0} XP today": "今天 +{0} XP",
 "<1>{0} of {1}</1> kept": "完成 <1>{0}/{1}</1>",
-"<1>A free day.</1> Rest counts too.": "<1>自由的一天。</1>休息也算数。"
+"<1>A free day.</1> Rest counts too.": "<1>自由的一天。</1>休息也算数。",
+"Your hero": "你的英雄",
+"Hero {0}": "英雄 {0}",
+"Painted into your card and every level-up.": "画在你的卡片和每次升级的画中。",
+"Your hero is painted into the card on Today and into every level-up.": "你的英雄会画在“今天”的卡片和每次升级的画中。"
 }

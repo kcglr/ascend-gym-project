@@ -2332,5 +2332,9 @@
 "{0} idea": "제안 {0}개",
 "+{0} XP today": "오늘 +{0} XP",
 "<1>{0} of {1}</1> kept": "<1>{1}개 중 {0}개</1> 지킴",
-"<1>A free day.</1> Rest counts too.": "<1>자유로운 하루.</1> 쉬는 것도 중요해요."
+"<1>A free day.</1> Rest counts too.": "<1>자유로운 하루.</1> 쉬는 것도 중요해요.",
+"Your hero": "나의 영웅",
+"Hero {0}": "영웅 {0}",
+"Painted into your card and every level-up.": "카드와 모든 레벨 업 그림에 그려져요.",
+"Your hero is painted into the card on Today and into every level-up.": "영웅은 오늘 탭의 카드와 모든 레벨 업 그림에 그려져요."
 }

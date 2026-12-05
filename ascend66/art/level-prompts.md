@@ -36,3 +36,34 @@ and the character is described, never named. There is no sun and no moon in any 
 | `lv-edge` | 45 to 49 | He stands at the very edge of a high rooftop at night, seen from behind and below, one fist closed at his side, a whole city of small warm lights spread wide beneath and before him to the horizon, a dark sky full of faint stars. | `gpt_image_2_6` | `316c3780-614a-4e7e-8adb-476d148d06cf` |
 
 The jobs of every draft, kept or not, are in the owner's project files (`big-league/level-cards/jobs.md`).
+
+## The other seven heroes (5 Dec 2026)
+
+The player picks who is painted into these scenes (Profile, "Your hero"; `S.settings.face`, 1 to 8, `lvArt()` in
+`src/ui/look.js`). Hero 1 is the young man above; heroes 2 to 8 are the same ten scenes repainted with another person, in
+`assets/lv-{scene}-h{2..8}.webp`. Made with the Higgsfield connector by `seedream_5_0_flash` (3:4, 2k, 0.5 credits a
+picture): 7 portraits of the new heroes and 70 scenes, 38.5 credits, with 4.5 more for the samples the owner chose from;
+quoted to him and approved on a card before it was spent. No prompt names a game, a show, an app, an artist or a real
+person. Every one of the 70 was looked at for letters, marks and likenesses before it went in; none was redrawn.
+
+**The portrait of each hero** took the level painting `lv-track` as its only reference, so the hand and the light match:
+
+> Anime illustration matching the reference image's style exactly: soft cel shading, clean line art, muted dusk plum and peach palette, hazy stadium floodlights. A running track at night. (The person), athletic build, wearing a dark zip hoodie with a thin light trim and training shorts, stands on the track catching (her or his) breath after a run, looking toward the viewer with calm determination, three-quarter body. The figure fills the upper two-thirds of the frame; the lower third is dark, quiet track. Original character. No text, no letters, no logos, no numbers.
+
+**Each scene** took two references, the hero 1 painting of the scene and the hero's portrait:
+
+> Repaint the first image exactly: the same scene, the same pose and action, the same camera angle and framing, the same lighting, the same colours and the same soft anime style with clean line art. Replace only the person with the person shown in the second image: (the person), with the same face and hair as in the second image. Keep the same dark zip hoodie and the same clothes as in the first image. No text, no letters, no numbers, no logos, no marks on clothing or shoes.
+
+| Hero | The person | Portrait job |
+| --- | --- | --- |
+| 2 | a young woman with brown skin and a short black bob haircut | `53163995-1bb4-45f0-ad2b-1c25a91df05d` |
+| 3 | a broad-shouldered man in his thirties with deep brown skin, a close buzz cut and a short trimmed beard | `d3fada98-7997-4136-9565-3c22d0635a51` |
+| 4 | a young woman with fair freckled skin and a long auburn ponytail | `a3fe8c3e-2a56-4fcd-bc5a-1a841b56b6dc` |
+| 5 | a young man with light olive skin, wavy chestnut hair and thin round glasses | `424b99b8-47b7-4a99-8a0e-342f6bd0b7bd` |
+| 6 | a young East Asian woman with long straight black hair tied in a low ponytail | `afd6d1be-5c8a-4e73-be45-e9ebe7aceb88` |
+| 7 | a sturdy man in his forties with fair skin and short dark hair going grey at the sides | `81406613-1df7-4d11-8af3-90e2b775211e` |
+| 8 | a young woman with olive skin wearing a dark plum sports hijab that covers her hair | `cf58e250-b2f9-43e7-ba95-7f1d1fc9a189` |
+
+The 70 scene jobs, hero by hero in the order roof, stairs, hill, bag, rain, track, bar, bridge, path, edge, are in the
+owner's project files (`player-card/hero-scene-jobs.txt`). The pictures came out of the tool at 750 x 1000 and were
+written as WebP at quality 72. The picker's faces are cut from the `lv-bar` scene, where every hero faces the viewer.

@@ -2332,5 +2332,9 @@
 "{0} idea": "{0} ideia",
 "+{0} XP today": "+{0} XP hoje",
 "<1>{0} of {1}</1> kept": "<1>{0} de {1}</1> cumpridas",
-"<1>A free day.</1> Rest counts too.": "<1>Um dia livre.</1> Descansar também conta."
+"<1>A free day.</1> Rest counts too.": "<1>Um dia livre.</1> Descansar também conta.",
+"Your hero": "Seu herói",
+"Hero {0}": "Herói {0}",
+"Painted into your card and every level-up.": "Pintado no seu cartão e em cada subida de nível.",
+"Your hero is painted into the card on Today and into every level-up.": "Seu herói é pintado no cartão de Hoje e em cada subida de nível."
 }

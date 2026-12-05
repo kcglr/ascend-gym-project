@@ -413,7 +413,7 @@ async function test(name, fn) {
     await page.clock.runFor(800); await page.waitForTimeout(100);           // past the moment the tab under it is set back
     assert.ok(!(await page.evaluate(() => document.documentElement.classList.contains('wleaving'))), 'the tab under the page is whole again');
     assert.deepEqual(await page.evaluate(() => document.querySelector('#pages > .page').getAnimations().map(a => a.animationName).filter(n => n === 'pagein')), [], 'no second entrance');
-    await t.back(); await t.gone('.page');
+    await t.back(); await t.back(); await t.gone('.page');
     assert.ok(!(await page.evaluate(() => document.documentElement.classList.contains('wopen'))));
     clean(t);
   });
@@ -870,6 +870,29 @@ async function test(name, fn) {
     await t.back();
     assert.equal((await page.textContent('.page.p-settings [data-act="page:voice"] .end')).trim(), 'Off');
     assert.deepEqual(await t.wide(), []);
+    clean(t);
+  });
+
+  // The player's hero: eight to pick from on the profile, one tap picks, and the card on Today is painted with that hero.
+  await test('the hero is picked on the profile and painted into the card on Today', async () => {
+    const t = await start({ seed: own(3) }), { page } = t;
+    assert.equal((await t.saved()).settings.face, 1, 'the first hero is the one a player starts with');
+    await t.act('page:settings'); await page.waitForSelector('.page.p-settings');
+    await page.locator('.page.p-settings .pcard').click(); await page.waitForSelector('.page.p-profile');
+    await t.act('page:face'); await page.waitForSelector('.page.p-face');
+    assert.equal(await page.locator('.page.p-face .facet').count(), 8);
+    assert.deepEqual(await page.locator('.page.p-face .facet[aria-checked="true"]').evaluateAll(l => l.map(e => e.dataset.key)), ['face-1']);
+    await page.locator('.page.p-face [data-act="facePick:4"]').click();
+    await page.waitForSelector('.page.p-face .facet.picked[data-key="face-4"]');
+    assert.equal(await page.locator('.page.p-face .facet.picked').count(), 1, 'one hero is lit at a time');
+    assert.equal((await t.saved()).settings.face, 4);
+    assert.match(await page.getAttribute('.page.p-face .face-art', 'style'), /lv-[a-z]+-h4\.webp/, 'the large painting shows the pick');
+    assert.ok(await page.evaluate(() => Array.from(document.querySelectorAll('.page.p-face .face-img')).every(e => /assets\/lv-bar(-h\d)?\.webp/.test(e.style.backgroundImage))), 'every face comes from one scene');
+    assert.deepEqual(await t.wide(), []);
+    await t.back();
+    assert.match(await page.getAttribute('.page.p-profile [data-act="page:face"] .face-dot', 'style'), /lv-bar-h4\.webp/, 'the row shows the pick');
+    await t.back(); await t.back(); await t.gone('.page');
+    assert.match(await page.getAttribute('.hc-front .hc-art', 'style'), /lv-[a-z]+-h4\.webp/, 'the card on Today is painted with the pick');
     clean(t);
   });
 
