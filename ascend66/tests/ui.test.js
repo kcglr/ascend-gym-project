@@ -436,7 +436,9 @@ async function test(name, fn) {
     await t.back();
 
     await t.act('sheet:tlist'); await t.act('wpick:counter');
-    for (let i = 0; i < 7; i++) await t.act('ctTap');
+    // Reps at a person's pace. The pad reads two counts closer than 50 ms as one finger read twice, and a test's clicks can come
+    // that close when the page is busy (GitHub's runner counted 6 of 7).
+    for (let i = 0; i < 7; i++) { await t.act('ctTap'); await page.waitForTimeout(90); }
     assert.equal(await page.textContent('#ct-n'), '7');
     await page.waitForTimeout(450);                                         // the keys under the pad rest for a moment after a count
     await t.act('ctSave');
