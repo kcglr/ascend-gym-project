@@ -119,7 +119,7 @@ function hcard(day, t, still) {
     <div class="hc-in">
       <div class="hc-face hc-front"${still ? '' : ' data-act="hcTurn"'}${off}>
         <i class="pic cover own hc-art" style="background-image:url(${lvArt(lvScene(L.n))})"></i><i class="hc-sh" aria-hidden="true"></i><i class="hc-foil" aria-hidden="true"></i>
-        <div class="hc-top">${where}${still ? '' : `<button class="hc-chip" data-act="hcTurn" aria-label="Turn the card over to Insight">${ic('chart')}<span>Insight</span>${pct != null ? `<b>${pct}%</b>` : ''}</button>`}</div>
+        <div class="hc-top">${where}${still ? '' : `<button class="hc-chip" data-act="hcTurn" aria-label="Turn the card over to Insight">${ic('chart')}<span>Insight</span>${pct != null ? `<b>${pct}%</b>` : ''}${ideas && !S.program.hard ? '<i class="dot"></i>' : ''}</button>`}</div>
         <div class="hc-id">
           <button class="hc-rate" data-act="page:rating" aria-label="Rating ${ov}${up > 0 ? ', up ' + up + ' since Day 1' : ''}"><b data-roll="${ov}" data-keep>${ov}</b><span><small>Rating</small>${up > 0 ? `<em>${ic('tri')}${up}</em>` : ''}</span></button>
           <p class="hc-cls">${ic('shield')}<span>${esc(kl.name)}</span><span>Lv ${L.n}</span></p>
@@ -189,6 +189,9 @@ acts.hcTurn = (t, e) => {
 };
 // Before XP flies to the card or the day moves, the front comes back. True when it had to turn.
 const hcFront = () => { if (!ui.hcTurned) return false; return hcSet(false) || (ui.hcTurned = false); };
+// On the open Duo, Insight opened from the card's back stands beside the card: the card turns back to the player, so the two
+// halves never read the same lines side by side (DES-2). On a phone the page covers the card, which stays turned.
+{ const page = acts.page; acts.page = (t, id, a) => { if (wide.matches && id === 'insight' && t.closest('.hc-back')) hcFront(); page(t, id, a); }; }
 (() => {
   let s = null;
   document.addEventListener('pointerdown', e => {

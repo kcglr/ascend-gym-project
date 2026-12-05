@@ -38,6 +38,26 @@ quality 86 (the Cache at 84, to stay under 9 KB).
 
 > A sheet of six game icons in the exact drawing style of the reference picture: chunky stylised game items made of a few large simple shapes, a thick dark outline, cel shading with one crisp highlight, each standing on a small glowing diamond-shaped plinth in its colour. Draw only the items listed here, never the items of the reference. Two rows of three, read left to right then top to bottom: 1) a slim dark card case of worn leather and steel, half open, one blank card rising out of it in warm gold light, warm gold; 2) a small tent with a soft pale green-white light glowing inside its open flap, green; 3) a low bank of soft mist in three flat layers drifting sideways, a faint warm light behind it, pale lavender; 4) three blank cards fanned out and tied together with a cord, glowing softly, warm gold; 5) a rolled bedroll tied with two cords, a soft green glow around it, green; 6) a thin veil of mist hanging in flat soft bands over the plinth, a faint glow behind it, pale lavender. All six share the same line weight, lighting and size: bold shapes that read clearly at forty pixels on a phone, no fine engraving, no tiny ornaments. Each item centred in its cell, evenly spaced with generous empty space between them, none touching. Without: no chest, box lid, lock, keyhole, coins, gems or bag, and no rays bursting out; every card is blank. No fire, flames, logs, embers or smoke. The mist lies in flat layers: no spiral, swirl, curl, ring, portal, door, eye or question mark, and no shape hidden in it. No faces, no eyes, no figures. No letters, numbers, runes, symbols of any faith, logos, labels or marks anywhere. Transparent background, no ground, no cast shadow.
 
+## The start and the finish of a chapter
+
+With Character Mode the road of a chapter now begins at a stone waymarker with a lit lantern (`pl-start.webp`) and ends, where
+the ways meet at the boss's feet, at a broad sword set point-down in a cracked block of stone with light in the cracks
+(`pl-finish.webp`). They took the place of a drawn flag and a crown: the owner's words of 5 Dec 2026, "on the road the flag and
+crown on the finish line should also get updated with better design", and his pick "Paint them" (6:08 PM Istanbul). A crown
+stays off the map (below), so the finish is not one. `45-road.css` lays them on `.mn.foot` and `.mn.foot.bend`, and the quest
+line of the boss's day shows the finish too (`.k-end`). A road without Character Mode keeps its flag and plate.
+
+One sheet, three ideas for each, with sheet `705dd9d5` (the retake above) as the reference picture for its drawing and plinths,
+never its items. Model `gpt_image_2_6`, quality high, 2k, 4:3, see-through background, 2 credits. Job
+`6ae4a6a2-e2a1-4a05-998f-2f8cf42220c8`. Kept: the lantern waymarker and the sword in stone. Not kept: the staff with a pennant and
+the torn banner (a flag again, which these replace), the cairn (a gem, which the Cache is never painted with) and the bell
+(the sword reads more clearly as the end of a road at 40 px). The sheet and the cut takes stay in the owner's project files. Each was
+cut out by its own cell, its faintest edge (below 10 of 255) cleared, scaled so that its plinth is 160 px wide like the other
+places, set 6 px above the foot of a 256 px square with Lanczos, and saved as WebP at quality 86 (the start at 72, to stay
+under 9 KB).
+
+> A sheet of six game icons in the exact drawing style of the reference picture: chunky stylised game items made of a few large simple shapes, a thick dark outline, cel shading with one crisp highlight, each standing on a small glowing diamond-shaped plinth in its colour. Draw only the items listed here, never the items of the reference. Two rows of three, read left to right then top to bottom: 1) a short carved stone waymarker with a small iron lantern hanging from a hook on its side, the lantern glowing warm gold, warm gold; 2) a wooden walking staff planted upright in a small mound of earth, a short blank cloth pennant tied near its top and lifting in the wind, warm gold; 3) a small cairn of three flat stacked stones with a faceted gold gem resting on top, glowing softly, warm gold; 4) a broad greatsword planted point-down in a cracked block of stone, bright light glowing out of the cracks, ember orange and white-hot gold; 5) a heavy bronze bell hanging from a stout wooden frame, a bright rim of light along its edge, ember orange and white-hot gold; 6) a tall torn war banner of blank cloth on a pole planted in a split rock, light glowing from the split, ember orange and white-hot gold. All six share the same line weight, lighting and size: bold shapes that read clearly at forty pixels on a phone, no fine engraving, no tiny ornaments. Each item centred in its cell, evenly spaced with generous empty space between them, none touching. Without: no crown, horns, skull, face, eyes or figure; no fire, flames, logs, embers or smoke, the light comes from inside the stone and the metal only; no ring, portal, swirl or doorway; every cloth is blank with no emblem. No letters, numbers, runes, symbols of any faith, logos, labels or marks anywhere. Transparent background, no ground, no cast shadow.
+
 ## What each place is never painted as
 
 The set of places still matches the map of a well-known game almost one for one, so the picture of each place is kept our own.
@@ -53,6 +73,8 @@ horns, and a portal, ring or swirl; and it never writes a word that draws these 
 | Crossroads | a question mark in any shape, dice, a coin, playing cards, a compass; writing on a sign; a figure |
 | Page | writing or runes; a glowing see-through panel, window or screen; a frame with a title bar |
 | Mist | a spiral, swirl, curl, ring, vortex, rift or doorway; an eye; a question mark; a crystal ball; a shape hidden in it |
+| Start | an open fire or a flame shape; writing or marks on the stone; a face in the stone; a flag |
+| Finish | a crown; fire, ash or bones under the blade; a coiled or twisted blade; a winged, jewelled or marked hilt; a carved pedestal; a hand or figure on the hilt |
 
 The achievement icons that are never used on the map for the same reason: the horned helm (`a-t100`), the crowns (`a-l20`,
 `a-l30`, `a-s66`, `a-kb`) and the crystal ball (`a-hscreen`).
