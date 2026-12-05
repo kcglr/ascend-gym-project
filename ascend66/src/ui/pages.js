@@ -142,17 +142,23 @@ acts.sugTake = (t, id) => { const s = findSug(id); if (!s) return; const tk = E.
 acts.sugSkip = (t, id) => { S.dismissed[id] = 1; sfx.tap(); commit(); };
 
 // ----- the journal -----
+// "Ink and page" (A-111, his pick K-60): a diary, not a stack of cards. Today is a date in the reading face, a question
+// with the five moods as words under it, and a note written on ruled lines; the days behind are entries with their
+// number in the margin, kept apart by a small star of ink. No boxes, no dashes, no chevrons.
 const photoKey = d => S.program.id + ':' + d;
+// The day's full name, in the reader's own language ("Saturday 5 December"); the short form where Intl cannot.
+const dayLong = key => { try { return new Intl.DateTimeFormat(L10N.on ? L10N.tag : 'en-GB', { weekday: 'long', day: 'numeric', month: 'long' }).format(E.noon(key)); } catch (e) { return dateText(key); } };
+const moodName = m => (D.MOODS.find(x => x.id === m) || {}).name || '';
 function jrow(d, t) {
   const r = S.days[d] || { t: {} }, ts = E.tasksOn(S, d), done = E.doneCount(S, d), open = !!ui.open['j' + d], k = E.kept(S, d);
-  const dots = ts.map(x => { const e = r.t[x.id]; return `<i class="${e && e.done ? 'ok' : e && e.skip ? 'sk' : 'no'}"></i>`; }).join('');
   const tasks = open ? `<ul class="jtasks">${ts.map(x => { const s = E.status(S, d, x); return `<li class="${s.st}">${ic(s.st === 'done' ? 'check' : s.st === 'skip' ? 'ban' : 'x')}<span>${esc(E.title(x, d))}</span>${s.kind === 'count' && s.st !== 'done' && s.v ? `<em>${E.num(s.v)} / ${E.num(s.goal)}</em>` : ''}</li>`; }).join('')}</ul>` : '';
   return `<article class="jrow${open ? ' open' : ''}${r.bonus ? ' clear' : k === false ? ' miss' : ''}" data-key="j-${d}">
-    <button class="jhead" data-act="fold:j${d}" aria-expanded="${open}"><b class="jday">${d}</b><span class="jmeta"><b>${dateText(E.dateOf(S, d))}</b><small>${ts.length ? `${done} of ${ts.length} done${r.bonus ? ' · board cleared' : k ? ' · streak kept' : ' · streak broken'}` : 'Rest day'}</small></span>${r.mood ? face(r.mood) : ''}${ic('down', 'chev')}</button>
-    ${dots ? `<div class="jdots">${dots}</div>` : ''}
+    <b class="jday" aria-hidden="true">${d}</b>
+    <div class="jbody"><button class="jhead" data-act="fold:j${d}" aria-expanded="${open}"><span class="vh">Day ${d}</span><span>${dateText(E.dateOf(S, d))}</span>${r.mood ? `<span class="jm m${r.mood}">${moodName(r.mood)}</span>` : ''}</button>
     ${r.note && r.note.trim() ? `<p class="jnote"${S.sample ? '' : ' data-l10n-off'}>${esc(r.note)}</p>` : ''}
+    <p class="jsum">${ts.length ? `${done} of ${ts.length} done${r.bonus ? ' · board cleared' : k ? ' · streak kept' : ' · streak broken'}` : 'Rest day'}</p>
     ${r.photo ? (t - d <= 7 || open ? `<img class="jimg" data-photo="${photoKey(d)}" alt="Photo from Day ${d}">` : `<p class="jhas">${ic('camera')}A photo is kept for this day</p>`) : ''}
-    ${tasks}
+    ${tasks}</div>
   </article>`;
 }
 // Earlier runs keep their journal. Each run folds open to its days, newest first; its photos keep the run's own id.
@@ -160,31 +166,33 @@ const runSpan = x => (x.start && x.end ? `${longDate(x.start)} to ${longDate(x.e
 function pastRun(x, i) {
   const k = 'r' + i, open = !!ui.open[k];
   const days = open ? x.journal.slice().reverse().map(j => `<article class="jrow" data-key="pj-${i}-${j.d}">
-    <div class="jhead"><b class="jday">${j.d}</b><span class="jmeta"><b>${j.date ? dateText(j.date) : 'Day ' + j.d}</b><small>${j.of ? `${j.done} of ${j.of} done` : 'Rest day'}</small></span>${j.mood ? face(j.mood) : ''}</div>
+    <b class="jday" aria-hidden="true">${j.d}</b>
+    <div class="jbody"><p class="jhead"><span class="vh">Day ${j.d}</span><span>${j.date ? dateText(j.date) : 'Day ' + j.d}</span>${j.mood ? `<span class="jm m${j.mood}">${moodName(j.mood)}</span>` : ''}</p>
     ${j.note ? `<p class="jnote" data-l10n-off>${esc(j.note)}</p>` : ''}
-    ${j.photo ? `<img class="jimg" data-photo="${x.id}:${j.d}" alt="Photo from Day ${j.d}">` : ''}
+    <p class="jsum">${j.of ? `${j.done} of ${j.of} done` : 'Rest day'}</p>
+    ${j.photo ? `<img class="jimg" data-photo="${x.id}:${j.d}" alt="Photo from Day ${j.d}">` : ''}</div>
   </article>`).join('') : '';
-  return `<div class="jrun${open ? ' open' : ''}" data-key="jrun-${i}"><button class="rowbtn" data-act="fold:${k}" aria-expanded="${open}">${ic('flag')}<span><b>${runSpan(x)}</b><small>Reached Day ${x.day || 1} · ${plural(x.journal.length, 'entry').replace('entrys', 'entries')}</small></span>${ic('down', 'chev')}</button>${days}</div>`;
+  return `<div class="jrun${open ? ' open' : ''}" data-key="jrun-${i}"><button class="jrunb" data-act="fold:${k}" aria-expanded="${open}"><span><b>${runSpan(x)}</b><small>Reached Day ${x.day || 1} · ${plural(x.journal.length, 'entry').replace('entrys', 'entries')}</small></span>${ic('down', 'chev')}</button>${days ? `<div class="diary">${days}</div>` : ''}</div>`;
 }
 TABS.journal = () => {
   const P = S.program, t = today(), live = t <= P.len, r = (live && S.days[t]) || {}, hasJ = live && E.tasksOn(S, t).some(x => x.habit === 'journal');
   let rows = '', notes = 0;
   const runs = S.past.map((x, i) => (x.journal && x.journal.length ? i : -1)).filter(i => i >= 0).reverse();
   for (let d = Math.min(t - 1, P.len); d >= 1; d--) { rows += jrow(d, t); if (S.days[d] && S.days[d].note && S.days[d].note.trim()) notes++; }
-  return `<div class="journal" data-key="journal">${panes(`
-    <header class="thead"><h1>Journal</h1><p>${live ? 'Day ' + t + '<br>' + dateText(E.dateOf(S, t)) : 'The whole road'}</p></header>
-    ${live ? `<section class="panel jtoday" data-key="jtoday">
-      ${lab('How was today?', r.mood ? '' : '+5 XP')}
-      <div class="moods">${D.MOODS.map(m => `<button class="mood m${m.id}${r.mood === m.id ? ' on' : ''}" data-act="mood:${m.id}" aria-pressed="${r.mood === m.id}">${face(m.id)}<span>${m.name}</span></button>`).join('')}</div>
-      ${lab('A few lines', r.noted ? '' : '+5 XP')}
-      <textarea class="field area" id="jnote" data-in="note" maxlength="2000" rows="4" placeholder="What worked today? What did not? Three lines are enough.">${esc(r.note || '')}</textarea>
+  return `<div class="journal ink" data-key="journal">${panes(`
+    <header class="jtop"><p class="jsc"><span>Journal</span>${live ? `<span>Day ${t}</span>` : ''}</p><h1${live ? ' data-l10n-off' : ''}>${live ? dayLong(E.dateOf(S, t)) : 'The whole road'}</h1></header>
+    ${live ? `<section class="jtoday" data-key="jtoday">
+      <p class="jq"><span id="jq">How was today?</span>${r.mood ? '' : '<b>+5 XP</b>'}</p>
+      <div class="jfelt" role="radiogroup" aria-labelledby="jq">${D.MOODS.map(m => `<button class="mood m${m.id}${r.mood === m.id ? ' on' : ''}" role="radio" aria-checked="${r.mood === m.id}" data-act="mood:${m.id}">${m.name}</button>`).join('')}</div>
+      <p class="jq"><span id="jlines">A few lines</span>${r.noted ? '' : '<b>+5 XP</b>'}</p>
+      <textarea class="jarea" id="jnote" data-in="note" maxlength="2000" rows="4" aria-labelledby="jlines" placeholder="What worked today? What did not? Three lines are enough.">${esc(r.note || '')}</textarea>
       ${hasJ ? `<p class="fine">${ic('feather')} Writing here ticks your Journal task.</p>` : ''}
       ${r.photo ? `<div class="jphoto"><img data-photo="${photoKey(t)}" alt="Photo of the day"><button class="key sq" data-act="jDrop" aria-label="Remove the photo">${ic('x')}</button></div>` : ''}
-      <button class="key gh big" data-act="jPhoto">${ic('camera')}${r.photo ? 'Change the photo' : 'Add a photo of the day'}</button>
+      <button class="jpic" data-act="jPhoto">${ic('camera')}<span>${r.photo ? 'Change the photo' : 'Add a photo of the day'}</span></button>
     </section>` : ''}`, `
-    ${lab('The road so far', notes ? plural(notes, 'entry').replace('entrys', 'entries') : '')}
-    <div class="timeline">${rows || empty('feather', 'Nothing behind you yet', 'Tomorrow, today will be the first entry here.')}</div>
-    ${runs.length ? `${lab('Earlier runs', plural(runs.length, 'run'))}<div class="timeline runs">${runs.map(i => pastRun(S.past[i], i)).join('')}</div>` : ''}`)}
+    <p class="jsc jlab"><span>The road so far</span>${notes ? `<span>${plural(notes, 'entry').replace('entrys', 'entries')}</span>` : ''}</p>
+    <div class="diary">${rows || empty('feather', 'Nothing behind you yet', 'Tomorrow, today will be the first entry here.')}</div>
+    ${runs.length ? `<p class="jsc jlab"><span>Earlier runs</span><span>${plural(runs.length, 'run')}</span></p><div class="runs">${runs.map(i => pastRun(S.past[i], i)).join('')}</div>` : ''}`)}
   </div>`;
 };
 acts.mood = (t, m) => { if (today() > S.program.len) return; const ev = E.setMood(S, Number(m), now()); sfx.tap(); buzz('select'); commit(); celebrate(ev); };

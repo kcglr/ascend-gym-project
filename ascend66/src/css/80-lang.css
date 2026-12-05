@@ -26,3 +26,11 @@
 /* Japanese and Korean put the word for a day after its number (14日目, 14일차): on Today the word stands over the number, so either order reads. */
 /* The league's name under the badge is one line of 40px; Cyrillic and kana fall back to the phone's wider fonts. */
 :root:lang(ru) .lsp-top h1, :root:lang(ja) .lsp-top h1 { font-size: 32px; }
+/* The reading face of the Journal and the book summaries (42-ink.css): Literata holds Latin and Cyrillic. Japanese reads it
+   in the iPhone's own Mincho; Korean and Chinese keep their sans, since a Latin serif beside it would mix two faces in one
+   line. These three have no italics of their own, and a slanted digit beside upright letters looks wrong; nor is the
+   first character of a text floated out as a large initial. */
+:root:lang(ja) { --serif: "Literata", "Hiragino Mincho ProN", serif; }
+:root:lang(ko), :root:lang(zh) { --serif: var(--body); }
+:root:is(:lang(ja), :lang(ko), :lang(zh)) :is(.jtop h1, .jq, .jfelt .mood.on, .jday, .jsum, .jhas, .jpic, .jrunb b, .bkit, .bkrn, .bktoc b, .bktry p, .jarea) { font-style: normal; }
+:root:is(:lang(ja), :lang(ko), :lang(zh)) .idea .drop::first-letter { -webkit-initial-letter: normal; initial-letter: normal; margin: 0; font-weight: inherit; color: inherit; text-shadow: none; }

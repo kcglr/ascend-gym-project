@@ -986,26 +986,33 @@ PAGES.books = () => {
     ${stGo(`<p class="st-status st-nm">${b.title}</p><p class="st-status">${b.who} · ${b.year}</p><p class="st-today"><span>${plural(b.ideas.length, 'idea')}</span></p>`, 'page:book:' + b.id, 'Read', 'book')}
     ${stDial('books', 'Book summaries', true)}</div>`;
 };
+// "Ink and page" (A-112, his pick K-60): a summary reads as a book, not as boxes. The painting and the title stand at the
+// top (on the open Duo they fill the left half with the ideas as contents, the page across the fold as an open book);
+// each idea is a short chapter with its numeral, the first opens with a large initial. Japanese, Korean and Chinese
+// count in their own digits: Roman numerals read as decoration there.
+const ROMAN = ['I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X'];
+const ideaNo = i => (/^(ja|ko|zh)/.test(L10N.on ? L10N.tag : 'en') ? String(i + 1) : ROMAN[i] || String(i + 1));
 PAGES.book = p => {
   const b = D.BOOKS.find(x => x.id === p.a); if (!b) return phead('Summary');
   const read = S.tools.books[b.id], next = bkNext(b.id);
-  return `${phead(b.title)}<div class="pbody tool book">
-    <div class="bkbar" data-keep data-key="bkbar-${b.id}"><i><i id="bk-bar"></i></i><b id="bk-at">1 of ${b.ideas.length}</b></div>
-    <div class="thero tall">${cover(b.art)}<i class="shade"></i><p class="mono">${b.who} · ${b.year}</p><h2>${b.ideas.length} ideas</h2><p class="bkmeta"><span>About 5 minutes, in plain words</span></p></div>
-    ${b.ideas.map((x, i) => `<div class="idea" data-idea="${i + 1}"><b class="num">${i + 1}</b><div><b>${x[0]}</b><p>${x[1]}</p></div></div>`).join('')}
-    <div class="panel try">${lab('Try this')}<p>${b.act}</p></div>
+  return `${phead(b.title)}
+    <aside class="bkfront" data-key="bkf-${b.id}">${cover(b.art)}<i class="shade"></i>
+      <div class="bktp"><p class="mono">${b.who} · ${b.year}</p><p class="bkt" aria-hidden="true">${b.title}</p><p class="bkit">About 5 minutes, in plain words</p>
+      <ol class="bktoc">${b.ideas.map((x, i) => `<li data-toc="${i + 1}"${i ? '' : ' class="on" aria-current="true"'}><b data-l10n-off aria-hidden="true">${ideaNo(i)}</b><span>${x[0]}</span></li>`).join('')}</ol></div></aside>
+    <div class="pbody tool book ink">
+    ${b.ideas.map((x, i) => `<section class="idea" data-idea="${i + 1}"><p class="bkrn" data-l10n-off aria-hidden="true">${ideaNo(i)}</p><h3>${x[0]}</h3><p${i ? '' : ' class="drop"'}>${x[1]}</p></section>`).join('')}
+    <blockquote class="bktry"><p class="jsc"><span>Try this</span></p><p>${b.act}</p></blockquote>
     ${read ? `<p class="pill">${ic('check')} Read on ${longDate(read)}</p>${next ? `<section>${lab('Next book')}${bkHero(next, next.who)}</section>` : ''}` : `<button class="key or big" data-act="bkDone:${b.id}">${ic('check')}I read it · +10 XP</button>`}
     <p class="fine center">A summary written for this app. The book itself is long out of copyright and free to read.</p></div>`;
 };
-// The thin bar under the header fills as the ideas pass the middle of the screen. It is written when the page scrolls
-// and nowhere else.
+// As the ideas pass the middle of the screen the contents light the one being read, and once the painting has gone by,
+// the page's own title shows in its header. Written when the page scrolls and nowhere else.
 document.addEventListener('scroll', e => {
   const pg = e.target; if (!pg || !pg.classList || !pg.classList.contains('p-book')) return;
-  const bar = pg.querySelector('#bk-bar'); if (!bar) return;
   const ideas = pg.querySelectorAll('[data-idea]'), mid = pg.getBoundingClientRect().top + pg.clientHeight * .55; let at = 1;
   for (const n of ideas) if (n.getBoundingClientRect().top < mid) at = Number(n.dataset.idea);
-  const end = pg.scrollTop + pg.clientHeight >= pg.scrollHeight - 40;
-  bar.style.setProperty('--p', (end ? 1 : at / ideas.length * .96).toFixed(3)); setText('#bk-at', `${at} of ${ideas.length}`);
+  for (const li of pg.querySelectorAll('[data-toc]')) { const on = Number(li.dataset.toc) === at; li.classList.toggle('on', on); if (on) li.setAttribute('aria-current', 'true'); else li.removeAttribute('aria-current'); }
+  const f = pg.querySelector('.bkfront'); pg.classList.toggle('past', !!f && pg.scrollTop > f.offsetHeight - 80);
 }, { capture: true, passive: true });
 acts.bkDone = (t, id) => { const ev = E.finishBook(S, id, now()); commit(); sfx.done(); buzz('success'); const q = fx.at(t); fx.burst(q[0], q[1], 22); celebrate(ev); };
 

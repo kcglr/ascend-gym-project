@@ -308,17 +308,6 @@ button.plan.last { border-color: var(--ac); box-shadow: 0 0 0 1px rgba(var(--acg
 .bcard.read em { color: var(--gr); }
 .bcard.read .pic { opacity: .5; }
 .bcard.read b { color: var(--mut); }
-.bkbar { position: sticky; top: calc(var(--sat) + 58px); z-index: 3; display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 12px; margin: -8px 0 -2px; padding: 6px 0 8px; background: var(--bg); }
-.bkbar > i { height: 3px; border-radius: 3px; background: rgba(var(--inkr), .12); overflow: hidden; }
-.bkbar > i > i { --p: .1; display: block; height: 100%; border-radius: 3px; background: var(--sheen); transform-origin: 0 50%; transform: scaleX(var(--p)); transition: transform .3s var(--out); }
-.bkbar b { font: 700 11px/1 var(--body); letter-spacing: .08em; text-transform: uppercase; color: var(--mut); font-variant-numeric: tabular-nums; }
-.idea { display: grid; grid-template-columns: 30px 1fr; gap: 12px; padding: 16px 14px; border-radius: 16px; background: var(--p1); border: 1px solid var(--line); }
-.idea .num { font: 900 42px/.8 var(--disp); font-stretch: 68%; color: var(--or); }
-.idea div { display: grid; gap: 6px; }
-.idea div b { font: 800 17px/1.2 var(--disp); }
-.idea p { font-size: 16px; line-height: 25px; color: var(--mut); }
-.try { border-color: rgba(var(--org), .5); background: rgba(var(--org), .08); box-shadow: 0 0 26px rgba(var(--org), .14); }
-.try p { font-size: 16px; line-height: 25px; }
 
 /* fuel log: an open gauge for protein beside the calories; foods in small groups; anything else on a sheet (DES-52) */
 .fuelcard { display: grid; grid-template-columns: 168px minmax(0, 1fr); align-items: center; gap: 16px; padding: 14px 16px 14px 14px; border-radius: 20px; background: var(--p1); border: 1px solid var(--line); }
