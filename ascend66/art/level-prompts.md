@@ -42,7 +42,7 @@ The jobs of every draft, kept or not, are in the owner's project files (`big-lea
 The player picks who is painted into these scenes (Profile, "Your hero"; `S.settings.face`, 1 to 12, `lvArt()` in
 `src/ui/look.js`). Hero 1 is the young man above; heroes 2 to 12 are the same ten scenes repainted with another person, in
 `assets/lv-{scene}-h{2..12}.webp`. Heroes 9 to 12 were added the same evening at the owner's ask for a blond hero and the
-looks players pick most (two portrait drafts each, the better one kept; 24 credits, approved on a card; 6 more to repaint hero 12 with lighter skin). Made with the Higgsfield connector by `seedream_5_0_flash` (3:4, 2k, 0.5 credits a
+looks players pick most (two portrait drafts each, the better one kept; 24 credits, approved on a card; 6 more to repaint hero 12 with lighter skin, and 7.5 to repaint hero 8 in a long hijab with 2 for its samples). Made with the Higgsfield connector by `seedream_5_0_flash` (3:4, 2k, 0.5 credits a
 picture): for heroes 2 to 8, 7 portraits and 70 scenes, 38.5 credits, with 4.5 more for the samples the owner chose from;
 quoted to him and approved on a card before it was spent. No prompt names a game, a show, an app, an artist or a real
 person. Every one of the 110 was looked at for letters, marks and likenesses before it went in; none was redrawn.
@@ -63,7 +63,7 @@ person. Every one of the 110 was looked at for letters, marks and likenesses bef
 | 5 | a young man with light olive skin, wavy chestnut hair and thin round glasses | `424b99b8-47b7-4a99-8a0e-342f6bd0b7bd` |
 | 6 | a young East Asian woman with long straight black hair tied in a low ponytail | `afd6d1be-5c8a-4e73-be45-e9ebe7aceb88` |
 | 7 | a sturdy man in his forties with fair skin and short dark hair going grey at the sides | `81406613-1df7-4d11-8af3-90e2b775211e` |
-| 8 | a young woman with olive skin wearing a dark plum sports hijab that covers her hair | `cf58e250-b2f9-43e7-ba95-7f1d1fc9a189` |
+| 8 | a young woman with olive skin wearing a dark plum sports hijab that covers her hair (repainted at the owner's ask in a long plain plum jersey hijab, sample `b0200ba3-f6b9-45c9-a450-a680b7945c5a` passed as the second reference, over her own first scenes: "a long plain deep plum jersey hijab that covers all of her hair, her ears and her neck and drapes loosely over her shoulders and down over her chest. No hair shows."; full-length trousers where she had shorts, and sleeves down to the wrists in the bag scene) | `cf58e250-b2f9-43e7-ba95-7f1d1fc9a189` |
 | 9 | a young man with fair skin and short tousled golden-blond hair, warm brown eyes | `161d06a3-70f2-4c60-b739-4b6bcfc9ddbd` |
 | 10 | a young woman with light skin and long loose wavy golden-blonde hair, green eyes | `96e3fdfb-dcc4-4528-9f45-9934d7d3bb29` |
 | 11 | a young man with light brown skin and short neat silver-white hair, grey eyes | `b543b67b-ef0d-4f34-b993-2ca214e3bccf` |
