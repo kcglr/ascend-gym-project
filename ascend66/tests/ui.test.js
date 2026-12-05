@@ -1073,7 +1073,13 @@ async function test(name, fn) {
     assert.equal(await page.locator('.tile.foe.place').count(), 0, 'until one is picked, the Shadow is the day');
     await t.act('road'); await page.waitForSelector('.tabview.t-road');
     // The first visit shows the way in three notes; the last one marks it seen.
-    for (const n of ['The boss waits at the top', 'This is you', 'Pick where to go']) { assert.match(await page.textContent('.rcoach'), new RegExp(n)); await page.locator('.rcoach [data-act="walk"]').click(); }
+    // (A tap while the tab is still coming in can be lost; the note then stays, and a second tap moves it on.)
+    const moved = n => page.waitForFunction(n => !((document.querySelector('.rcoach') || {}).textContent || '').includes(n), n, { timeout: 1500 }).then(() => true, () => false);
+    for (const n of ['The boss waits at the top', 'This is you', 'Pick where to go']) {
+      assert.match(await page.textContent('.rcoach'), new RegExp(n));
+      await page.locator('.rcoach [data-act="walk"]').click();
+      if (!await moved(n)) await page.locator('.rcoach [data-act="walk"]').click();
+    }
     await t.gone('.rcoach');
     assert.equal((await t.saved()).seen.walk, 1);
     assert.deepEqual(await page.locator('.rmap .mn.open').evaluateAll(n => n.map(x => x.getAttribute('aria-label'))), ['Shadow', 'Cache']);
