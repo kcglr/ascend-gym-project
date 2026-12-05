@@ -2354,6 +2354,10 @@
 "Food numbers": "Пищевая ценность",
 "The calories and macros the fuel log gives are typical values, rounded from FoodData Central of the U.S. Department of Agriculture, which is in the public domain, and from typical home recipes for the Turkish dishes. They are a rough guide, not a food label.": "Калории и макросы в разделе «Топливо» — типичные значения, округлённые по данным FoodData Central Министерства сельского хозяйства США, находящимся в общественном достоянии, и по типичным домашним рецептам турецких блюд. Это примерный ориентир, а не этикетка.",
 "<1>{0} g</1> protein to go": "Осталось <1>{0} г</1> белка",
+"Your hero": "Твой герой",
+"Hero {0}": "Герой {0}",
+"Painted into your card and every level-up.": "На твоей карте и в каждом новом уровне.",
+"Your hero is painted into the card on Today and into every level-up.": "Твой герой нарисован на карте в «Сегодня» и в каждом новом уровне.",
 "Recent": "Недавнее",
 "Nothing logged yet": "Пока ничего не записано"
 }

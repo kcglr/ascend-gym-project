@@ -254,6 +254,19 @@ function pcard(link) {
   const inner = `${cover(kl.art)}<i class="shade"></i>${avatar(S.name, 'big', E.tier(sx).name.toLowerCase())}<span class="who"><em>${kl.name}</em><b data-l10n-off>${esc(S.name)}</b><small>${hereOf(Math.min(today(), P.len))}${P.hold ? '' : ' · ' + stageOf(today())} · Level ${E.level(S.xp).n}</small></span>`;
   return link ? `<button class="pcard" data-act="page:profile" data-key="pcard" aria-label="Your profile">${inner}${ic('right')}</button>` : `<div class="pcard" data-key="pcard">${inner}</div>`;
 }
+// ----- your hero -----
+// The player picks who is painted into the level scenes: the card on Today and every level-up show that hero.
+// The faces are cut from the pull-up scene, where every hero looks at the viewer.
+const faceBg = h => `background-image:url(${lvArt('bar', h)})`;
+PAGES.face = () => {
+  const me = S.settings.face || 1, n = E.level(S.xp).n;
+  let grid = ''; for (let h = 1; h <= E.FACES; h++) grid += `<button class="facet${h === me ? ' picked' : ''}" data-act="facePick:${h}" data-key="face-${h}" role="radio" aria-checked="${h === me}" aria-label="Hero ${h}"><i class="face-img" style="${faceBg(h)}"></i>${ic('check')}</button>`;
+  return `${phead('Your hero')}<div class="pbody settings face-page">
+    <div class="face-show" data-key="face-show"><i class="face-art" data-key="face-art-${me}" style="background-image:url(${lvArt(lvScene(n), me)})"></i><i class="face-sh"></i><span class="face-lv">Level ${n}</span></div>
+    <section><div class="faceg" role="radiogroup" aria-label="Your hero">${grid}</div><p class="fine">Your hero is painted into the card on Today and into every level-up.</p></section>
+  </div>`;
+};
+acts.facePick = (t, h) => { h = Number(h); if (S.settings.face === h) return; S.settings.face = h; buzz('select'); touch(1, 1); commit(); };
 const whoName = () => (VOICES.find(v => v[0] === voiceWho()) || VOICES[VOICES.length - 1])[1];
 PAGES.settings = () => {
   const P = S.program, set = S.settings, sh = Shell, native = !!(sh && sh.native), files = !!(sh || filer), before = beforeRestore(), live = P.tasks.filter(x => !x.end).length;
@@ -316,6 +329,7 @@ PAGES.profile = () => {
     ${pcard(false)}
     <section><div class="grp"><label class="rowbtn namerow" data-key="pf-name"><span><b>Name</b></span><input class="namein" data-in="sName" maxlength="20" value="${esc(S.name)}" autocomplete="off" autocapitalize="words" autocorrect="off" spellcheck="false" enterkeyhint="done" data-enter="nameDone" aria-label="Name"></label></div>
       <p class="fine">The name on your card, in the league table and on a friend code.</p></section>
+    ${grp('', [srow({ act: 'page:face', lead: `<i class="stile lg face-dot" style="${faceBg(S.settings.face)}"></i>`, name: 'Your hero', sub: 'Painted into your card and every level-up.', end: 'right', cls: 'two' })])}
     ${grp('This run', [
       factRow('start', (P.arc || 1) > 1 ? `Arc ${P.arc}${P.hold ? ', a Hold,' : ''} started` : 'Started', longDate(P.start)),
       E.onRoad(P) && !P.grad ? factRow('end', 'Ends when the tenth chapter does', 'No last day') : factRow('end', P.hold ? 'Rolls on by itself' : 'The road is walked', longDate(E.dateOf(S, P.len))),

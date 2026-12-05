@@ -36,3 +36,39 @@ and the character is described, never named. There is no sun and no moon in any 
 | `lv-edge` | 45 to 49 | He stands at the very edge of a high rooftop at night, seen from behind and below, one fist closed at his side, a whole city of small warm lights spread wide beneath and before him to the horizon, a dark sky full of faint stars. | `gpt_image_2_6` | `316c3780-614a-4e7e-8adb-476d148d06cf` |
 
 The jobs of every draft, kept or not, are in the owner's project files (`big-league/level-cards/jobs.md`).
+
+## The other heroes (5 Dec 2026)
+
+The player picks who is painted into these scenes (Profile, "Your hero"; `S.settings.face`, 1 to 12, `lvArt()` in
+`src/ui/look.js`). Hero 1 is the young man above; heroes 2 to 12 are the same ten scenes repainted with another person, in
+`assets/lv-{scene}-h{2..12}.webp`. Heroes 9 to 12 were added the same evening at the owner's ask for a blond hero and the
+looks players pick most (two portrait drafts each, the better one kept; 24 credits, approved on a card; 6 more to repaint hero 12 with lighter skin, and 7.5 to repaint hero 8 in a long hijab with 2 for its samples). Made with the Higgsfield connector by `seedream_5_0_flash` (3:4, 2k, 0.5 credits a
+picture): for heroes 2 to 8, 7 portraits and 70 scenes, 38.5 credits, with 4.5 more for the samples the owner chose from;
+quoted to him and approved on a card before it was spent. No prompt names a game, a show, an app, an artist or a real
+person. Every one of the 110 was looked at for letters, marks and likenesses before it went in; none was redrawn.
+
+**The portrait of each hero** took the level painting `lv-track` as its only reference, so the hand and the light match:
+
+> Anime illustration matching the reference image's style exactly: soft cel shading, clean line art, muted dusk plum and peach palette, hazy stadium floodlights. A running track at night. (The person), athletic build, wearing a dark zip hoodie with a thin light trim and training shorts, stands on the track catching (her or his) breath after a run, looking toward the viewer with calm determination, three-quarter body. The figure fills the upper two-thirds of the frame; the lower third is dark, quiet track. Original character. No text, no letters, no logos, no numbers.
+
+**Each scene** took two references, the hero 1 painting of the scene and the hero's portrait:
+
+> Repaint the first image exactly: the same scene, the same pose and action, the same camera angle and framing, the same lighting, the same colours and the same soft anime style with clean line art. Replace only the person with the person shown in the second image: (the person), with the same face and hair as in the second image. Keep the same dark zip hoodie and the same clothes as in the first image. No text, no letters, no numbers, no logos, no marks on clothing or shoes.
+
+| Hero | The person | Portrait job |
+| --- | --- | --- |
+| 2 | a young woman with brown skin and a short black bob haircut | `53163995-1bb4-45f0-ad2b-1c25a91df05d` |
+| 3 | a broad-shouldered man in his thirties with deep brown skin, a close buzz cut and a short trimmed beard | `d3fada98-7997-4136-9565-3c22d0635a51` |
+| 4 | a young woman with fair freckled skin and a long auburn ponytail | `a3fe8c3e-2a56-4fcd-bc5a-1a841b56b6dc` |
+| 5 | a young man with light olive skin, wavy chestnut hair and thin round glasses | `424b99b8-47b7-4a99-8a0e-342f6bd0b7bd` |
+| 6 | a young East Asian woman with long straight black hair tied in a low ponytail | `afd6d1be-5c8a-4e73-be45-e9ebe7aceb88` |
+| 7 | a sturdy man in his forties with fair skin and short dark hair going grey at the sides | `81406613-1df7-4d11-8af3-90e2b775211e` |
+| 8 | a young woman with olive skin wearing a dark plum sports hijab that covers her hair (repainted at the owner's ask in a long plain plum jersey hijab, sample `b0200ba3-f6b9-45c9-a450-a680b7945c5a` passed as the second reference, over her own first scenes: "a long plain deep plum jersey hijab that covers all of her hair, her ears and her neck and drapes loosely over her shoulders and down over her chest. No hair shows."; full-length trousers where she had shorts, and sleeves down to the wrists in the bag scene) | `cf58e250-b2f9-43e7-ba95-7f1d1fc9a189` |
+| 9 | a young man with fair skin and short tousled golden-blond hair, warm brown eyes | `161d06a3-70f2-4c60-b739-4b6bcfc9ddbd` |
+| 10 | a young woman with light skin and long loose wavy golden-blonde hair, green eyes | `96e3fdfb-dcc4-4528-9f45-9934d7d3bb29` |
+| 11 | a young man with light brown skin and short neat silver-white hair, grey eyes | `b543b67b-ef0d-4f34-b993-2ca214e3bccf` |
+| 12 | a young woman with fair light skin and shoulder-length soft pink hair, hazel eyes (repainted lighter at the owner's ask; the scene prompt adds "Her skin is fair and light, as in the second image, not tanned.") | `02fe68c5-4d60-49d6-9b6e-9028be40919c` |
+
+The scene jobs, hero by hero in the order roof, stairs, hill, bag, rain, track, bar, bridge, path, edge, are in the
+owner's project files (`player-card/hero-scene-jobs.txt`). The pictures came out of the tool at 750 x 1000 and were
+written as WebP at quality 72. The picker's faces are cut from the `lv-bar` scene, where every hero faces the viewer.

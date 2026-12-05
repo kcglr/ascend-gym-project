@@ -144,6 +144,8 @@ const LVT = { hit: 560, short: 120, arm: 420 };
 // (The build reads the names of the pictures from this list, so each one is written out.)
 const LV_ART = { roof: art('lv-roof'), stairs: art('lv-stairs'), hill: art('lv-hill'), bag: art('lv-bag'), rain: art('lv-rain'), track: art('lv-track'), bar: art('lv-bar'), bridge: art('lv-bridge'), path: art('lv-path'), edge: art('lv-edge') };
 const LV_SCENES = Object.keys(LV_ART);
+// The player's hero is painted into every scene: hero 1 is the first painting, the others carry -h2 to -h12.
+const lvArt = (scene, h) => { h = h || (S && S.settings.face) || 1; scene = LV_ART[scene] ? scene : 'roof'; return h > 1 ? art(`lv-${scene}-h${h}`) : LV_ART[scene]; };
 const lvScene = n => LV_SCENES[Math.floor(Math.max(1, n) / 5) % LV_SCENES.length];
 function levelUp(level, short) {
   const L = E.level(S.xp), P = S.program, kl = E.klass(E.ratings(S, 'now')), big = level.n % 5 === 0, hit = calm.matches ? 0 : short ? LVT.short : LVT.hit;

@@ -31,7 +31,7 @@ The app is iPhone only, so App Store Connect needs one set of screenshots (6.9 i
 - **Pictures.** Generated for this app, drawn in code, or drawn by the owner himself (the six league badges, `../art/badges.md`
   says how they were handed over and what was changed in them). Keep the prompt and the job id of every generated
   picture, in the same change that adds it (`../art/card-prompts.md`, `task-prompts.md`, `boss-prompts.md`, `emblem-prompts.md`,
-  `badges.md`, `icon.md`, `motion-prompts.md`, `place-prompts.md`; the Art section of `../README.md` says which is which). A prompt describes a scene,
+  `badges.md`, `icon.md`, `motion-prompts.md`, `place-prompts.md`, `level-prompts.md`; the Art section of `../README.md` says which is which). A prompt describes a scene,
   a palette and a way of drawing, and names nothing and nobody.
 - **Moving paintings** are made only from this app's own paintings. Their motion prompt describes motion and
   nothing else, their sound is removed, they are screened in motion as well as still, and a watermark is never

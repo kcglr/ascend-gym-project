@@ -98,6 +98,8 @@ for (const a of D.ACH) wanted.add('a-' + a.id);                                 
 for (const q of D.QUOTES) { const n = 'q-' + String(q.id + 1).padStart(2, '0'); wanted.add(n); wanted.add(n + '-s'); }   // the painting of each card, and its small copy
 for (const b of D.BOSSES) { wanted.add(b.art); wanted.add(b.art + '-s'); wanted.add(b.art + '-w'); }   // the painting of each boss, its small copy and its wide one (the open Duo)
 for (const m of app.matchAll(/\bart\(\s*'([a-z0-9-]+)'/g)) wanted.add(m[1]);
+const faces = Number((read('src/engine.js').match(/const FACES = (\d+)/) || [0, 1])[1]);   // every level scene is painted once for each hero
+for (const n of Array.from(wanted)) if (/^lv-[a-z]+$/.test(n)) for (let h = 2; h <= faces; h++) wanted.add(n + '-h' + h);
 for (const n of wanted) if (!have.has(n)) problems.push('the page asks for assets/' + n + '.webp, which does not exist');
 for (const n of have) if (!wanted.has(n)) problems.push('assets/' + n + '.webp is not used by the page');
 const icons = new Set(Array.from((app.match(/const ICONS = \{([\s\S]*?)\n  \};/) || ['', ''])[1].matchAll(/^\s*'?([a-z0-9]+)'?:/gm), m => m[1]));
