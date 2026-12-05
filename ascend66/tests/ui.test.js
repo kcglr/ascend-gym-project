@@ -413,7 +413,7 @@ async function test(name, fn) {
     await page.clock.runFor(800); await page.waitForTimeout(100);           // past the moment the tab under it is set back
     assert.ok(!(await page.evaluate(() => document.documentElement.classList.contains('wleaving'))), 'the tab under the page is whole again');
     assert.deepEqual(await page.evaluate(() => document.querySelector('#pages > .page').getAnimations().map(a => a.animationName).filter(n => n === 'pagein')), [], 'no second entrance');
-    await t.back(); await t.back(); await t.gone('.page');
+    await t.back(); await t.gone('.page');
     assert.ok(!(await page.evaluate(() => document.documentElement.classList.contains('wopen'))));
     clean(t);
   });
