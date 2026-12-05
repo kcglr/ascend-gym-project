@@ -98,8 +98,6 @@
 .tile.foe.long .foe { filter: drop-shadow(0 0 6px color-mix(in srgb, var(--st-rd) 60%, transparent)); }
 .tile.foe.long.won { border-color: var(--line); background: var(--p1); }
 
-/* A dare on the habit it is about. */
-.tp.dare { color: var(--cy); border-color: color-mix(in srgb, var(--cy) 50%, transparent); background: color-mix(in srgb, var(--cy) 14%, transparent); }
 
 /* The road's page: a quiet place's panel in its colour, a dare's two answers, the pack, and the list of the kinds. */
 .panel[class*=" k-"] { border-color: color-mix(in srgb, var(--kc) 34%, transparent); }

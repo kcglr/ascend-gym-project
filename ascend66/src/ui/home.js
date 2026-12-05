@@ -43,26 +43,32 @@ function tstreak(n, lit, best) {
   if (n < 2) return '';
   return `<span class="tst${lit ? ' lit' : ''}${n >= E.LEN / 2 ? ' r33' : n >= 7 ? ' r7' : ''}" aria-label="Streak: ${n} in a row${best ? ', a new best' : ''}">${ic('flame')}<b>${n}</b>${best ? ic('star') : ''}</span>`;
 }
-// The card of one task: its painting across the whole card, a light down the left edge in the colour of the stat it builds,
-// and a row of small pills under the title, in this order: the stat, the task's run, the amount so far, what it pays (and how
-// often it comes when that is not every day). A day that is over says how it ended. The check fills from the bottom as an
-// amount is logged and turns to first light when the task is done.
 // The habit today's Crossroads dares, while the dare is open.
 const dareOn = t => { const o = S.program.char ? E.stay(S, t) : null; return o && o.kind === 'cross' && !o.got && !o.no ? o.dare.id : null; };
+// The card of one task, a quest window: dark glass with lit corners in the colour of the stat it builds, the task's painting on
+// the right under a shade. Three rows and a key, each fact in one place and no pills: the stat (and how often the task comes,
+// a Dare while today's Crossroads dares it) with what it pays on the right, in gold once earned, or how a day that is over
+// ended; the title; a gauge of ten segments with the amount so far and the task's own run. The key fills from the bottom as an
+// amount is logged and turns to first light when the task is cleared.
 function taskCard(x, day, t) {
   const tk = x.t, s = x.s, id = tk.id, live = day === t, d = Math.min(day, t), st = E.taskStreak(S, id, d), e = E.entry(S, d, id), prog = E.progressText(tk, day, s.v);
   const state = s.st === 'done' ? 'Done' : s.st === 'skip' ? 'Skipped' : day < t ? 'Missed' : '', sk = STAT[topStat(E.H(tk).stat)] || STAT.dis, run = tstreak(st, s.st === 'done', !!(e && e.nb));
-  const pct = s.st === 'done' ? 1 : clamp(s.pct || 0, 0, 1);
+  const pct = s.st === 'done' ? 1 : clamp(s.pct || 0, 0, 1), lit = s.st === 'done' ? 10 : pct > 0 ? Math.max(1, Math.floor(pct * 10)) : 0, title = esc(E.title(tk, day));
+  const right = s.st === 'skip' || (day < t && s.st !== 'done') ? `<span class="qx st">${state}</span>` : day >= t ? `<b class="qx">+${E.XP[tk.diff]} XP</b>` : `<span class="qx st">${state}</span>`;
+  const gauge = day <= t && (prog || s.st === 'done') ? `<span class="qseg" aria-hidden="true">${Array.from({ length: 10 }, (_, i) => `<i${i < lit ? ' class="on"' : ''}></i>`).join('')}</span>${prog ? `<small>${prog}</small>` : ''}` : '';
+  const key = live ? (s.st === 'skip' ? `<button class="check back" data-act="unskip:${id}" aria-label="Put back">${ic('undo')}</button>`
+      : `<button class="check" data-act="tick:${id}" aria-label="${s.st === 'done' ? 'Undo' : 'Done'}: ${title}" aria-pressed="${s.st === 'done'}" style="--p:${pct.toFixed(4)}"><i class="fill" aria-hidden="true"></i>${ic('check')}</button>`)
+    : `<span class="check ro">${ic(day > t ? 'lock' : s.st === 'done' ? 'check' : s.st === 'skip' ? 'ban' : 'x')}</span>`;
   return `<article class="task ${s.st}${live ? '' : ' ro'}${day < t && s.st === 'todo' ? ' miss' : ''}${live && ui.settling.has(id) && s.st === 'done' ? ' hit' : ''}" data-key="task-${id}" data-id="${id}" style="--sc:${STAT_HUE[sk.hue]}">
     ${live && s.st === 'todo' ? `<div class="task-acts"><button class="ta d" data-act="tick:${id}" tabindex="-1">${ic('check')}Done</button><button class="ta s" data-act="skip:${id}" tabindex="-1">${ic('ban')}Skip</button></div>` : ''}
     <div class="task-in" data-act="task:${id}"${live && s.st === 'todo' ? ' data-swipe' : ''} role="button" tabindex="0">
-      ${pic(taskArt(tk))}<i class="shade"></i><i class="sheen" aria-hidden="true"></i><i class="edge" aria-hidden="true"></i>
+      ${pic(taskArt(tk))}<i class="shade"></i><i class="scan" aria-hidden="true"></i><i class="sheen" aria-hidden="true"></i><i class="qc a" aria-hidden="true"></i><i class="qc b" aria-hidden="true"></i>
       <div class="task-txt">
-        <h3>${esc(E.title(tk, day))}</h3>
-        <p class="meta"><span class="tp st">${ic(sk.icon)}${sk.name}</span>${live && dareOn(t) === id ? `<span class="tp dare">${ic('fork')}Dare</span>` : ''}${run ? `<span class="tp fl">${run}</span>` : ''}${prog ? `<span class="tp pg">${prog}</span>` : ''}${day >= t ? `<span class="tp xpv">+${E.XP[tk.diff]} XP${tk.freq < 7 ? ' · ' + E.freqText(tk) : ''}</span>` : tk.freq < 7 ? `<span class="tp xpv">${E.freqText(tk)}</span>` : ''}${state && !live ? `<span class="tp pg">${state}</span>` : ''}</p>
+        <p class="qh"><span class="qs">${ic(sk.icon)}<span>${sk.name}</span>${tk.freq < 7 ? `<span class="qq">${E.freqText(tk)}</span>` : ''}</span>${live && dareOn(t) === id ? `<span class="qd">${ic('fork')}<span>Dare</span></span>` : ''}${right}</p>
+        <h3>${title}</h3>
+        ${gauge || run ? `<div class="qg">${gauge}${run}</div>` : ''}
       </div>
-      ${live ? (s.st === 'skip' ? `<button class="check back" data-act="unskip:${id}" aria-label="Put back">${ic('undo')}</button>` : `<button class="check" data-act="tick:${id}" aria-label="${s.st === 'done' ? 'Undo' : 'Done'}: ${esc(E.title(tk, day))}" aria-pressed="${s.st === 'done'}" style="--p:${pct.toFixed(4)}"><i class="fill" aria-hidden="true"></i>${ic('check')}</button>`)
-        : `<span class="check ro">${ic(day > t ? 'lock' : s.st === 'done' ? 'check' : s.st === 'skip' ? 'ban' : 'x')}</span>`}
+      ${key}
     </div>
   </article>`;
 }

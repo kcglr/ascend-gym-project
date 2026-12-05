@@ -1135,7 +1135,7 @@ async function test(name, fn) {
     await page.locator('#nav [data-act="tab:home"]').click(); await page.waitForSelector('.tile.foe.place.k-cross');
     const S = E.load(await t.saved()), d = E.dareOf(S, 3), x = E.task(S, d.id);
     assert.ok(d.to > d.from, 'a rung higher');
-    assert.equal(await page.locator(`.list .task[data-id="${d.id}"] .tp.dare`).count(), 1, 'the habit carries the dare');
+    assert.equal(await page.locator(`.list .task[data-id="${d.id}"] .qd`).count(), 1, 'the habit carries the dare');
     await page.locator('.tile.foe.place').click(); await page.waitForSelector('.page.p-road');
     assert.match(await page.textContent('.page [data-key="rd-here"]'), /A Crossroads/);
     assert.match(await page.textContent('.page [data-key="rd-here"] .term.dare'), new RegExp('Today’s goal is ' + E.title(x, 3)));
