@@ -138,10 +138,14 @@ async function test(name, fn) {
   }
   // The key of the confirm sheet, which takes no tap in its first 600 ms.
   async function yes(t) { const k = t.page.locator('.sheet.s-sure:not(.out) [data-act="sureYes"]'); await k.waitFor(); await t.page.waitForTimeout(650); await k.click(); }
-  // The key that must be held for what cannot be undone.
+  // The key that must be held for what cannot be undone, held the way a person does: until the sheet lets go. A fixed
+  // 1350 ms against the key's 1200 left too little room on a busy runner, where the finger lifted first (twice on GitHub).
   async function hold(t) {
     const k = t.page.locator('.sheet.s-sure:not(.out) [data-act="sureYes"]'); await k.waitFor(); await t.page.waitForTimeout(650);
-    const b = await k.boundingBox(); await t.page.mouse.move(b.x + b.width / 2, b.y + b.height / 2); await t.page.mouse.down(); await t.page.waitForTimeout(1350); await t.page.mouse.up();
+    const b = await k.boundingBox(); await t.page.mouse.move(b.x + b.width / 2, b.y + b.height / 2); await t.page.mouse.down();
+    await t.page.waitForTimeout(1250);
+    await t.page.locator('.sheet.s-sure:not(.out)').waitFor({ state: 'hidden', timeout: 4000 }).catch(() => {});
+    await t.page.mouse.up();
   }
   // "Skip to tomorrow" in Settings, which has to be open. On a real journey it asks first.
   async function skipDay(t) {
