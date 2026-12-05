@@ -1,25 +1,46 @@
 // ---------- the pages behind the chips, and the two tabs that read the journey back ----------
 const topPage = () => ui.pages[ui.pages.length - 1] || null;
 const pct = v => Math.round(v * 100) + '%';
-// A button that asks to be tapped twice before it does something that cannot be taken back. Only one is armed at a time, and
-// where what follows cannot be undone the second tap counts only after `gap` ms, so a double tap by a hurried thumb does not.
-let armed = null;
-function disarm() {
-  const a = armed; if (!a) return; armed = null; clearTimeout(a.timer);
-  if (a.t.isConnected && a.t.classList.contains('sure')) { a.t.classList.remove('sure'); a.t.innerHTML = a.was; }
-}
-function sure(t, html, gap) {
-  if (armed && armed.t === t && t.classList.contains('sure')) { if (Date.now() - armed.at < (gap || 0)) return false; clearTimeout(armed.timer); armed = null; return true; }
-  disarm();
-  armed = { t, was: t.innerHTML, at: Date.now(), timer: setTimeout(disarm, 3600) };
-  t.classList.add('sure'); t.innerHTML = html; sfx.tap(); buzz('select');
-  return false;
-}
+// ----- one sheet asks before anything that cannot be taken back -----
+// What goes, what stays, then the key that does it and Cancel under it. Three strengths: a cream key for what is easily
+// mended (`plain`), a red key for what is lost (`red`), and a red key that must be held for what ends everything (`hold`).
+// The key takes no tap in its first 600 ms, so the second tap of a double tap cannot land on it; the scrim, the grab bar, a
+// swipe down and Escape all mean no.
+//   ask({ icon, title, lost, kept, yes, no, tone, run, extra })
+function ask(o) { openSheet('sure', Object.assign({ at: performance.now() }, o)); buzz('select'); }
+SHEETS.sure = p => `<div class="sh-body ask ${p.tone || 'red'}" data-key="ask">
+  <i class="ask-ic">${ic(p.icon || 'trash')}</i>
+  <h2 class="sh-h">${p.title}</h2>
+  ${p.lost ? `<p class="ask-l">${p.lost}</p>` : ''}
+  ${p.kept ? `<p class="ask-k">${ic('check')}<span>${p.kept}</span></p>` : ''}
+  ${p.extra || ''}
+  <button class="key big ${p.tone === 'plain' ? 'cr' : 'rd'}${p.tone === 'hold' ? ' hold' : ''}${p.holding ? ' holding' : ''}" data-act="sureYes" data-key="ask-yes"${p.tone === 'hold' ? ' data-hold aria-description="Press and hold"' : ''}>${p.tone === 'hold' ? '<i class="holdfill"></i>' : ''}<span>${p.yes}</span></button>
+  <button class="key big gh" data-act="closeSheet">${p.no || 'Cancel'}</button>
+</div>`;
+function sureRun() { const s = ui.sheet; if (!s || s.id !== 'sure' || s.out) return; const run = s.run; s.run = null; closeSheet(); if (run) run(); }
+// A tap does it, except on the key that must be held: there a tap only says so. A key pressed from a keyboard or by a
+// screen reader (no finger went down) counts as held.
+acts.sureYes = (t, e) => {
+  const s = ui.sheet; if (!s || s.id !== 'sure' || s.out || performance.now() - s.at < 600) return;
+  if (s.tone === 'hold' && e && e.detail !== 0) { if (!s.hint) { s.hint = true; toast('Hold the red key to erase.', '', 1800); } return; }
+  sureRun();
+};
+(() => {
+  let held = null, timer = 0;   // the sheet whose key is being held; the fill is drawn from its `holding`, so a redraw keeps it
+  const end = () => { clearTimeout(timer); if (held) { const s = held; held = null; if (s.holding) { s.holding = false; if (ui.sheet === s) render(); } } };
+  document.addEventListener('pointerdown', e => {
+    const k = e.target.closest && e.target.closest('[data-hold]'), s = ui.sheet; if (!k || !s || s.id !== 'sure' || s.out || performance.now() - s.at < 600) return;
+    end(); held = s; s.holding = true; render(); buzz('step');
+    timer = setTimeout(() => { if (held !== s) return; held = null; buzz('penalty'); sureRun(); }, calm.matches ? 800 : 1200);
+  }, { passive: true });
+  for (const ev of ['pointerup', 'pointercancel']) document.addEventListener(ev, end, { passive: true });
+})();
 
 // ----- achievements -----
-// An achievement as an emblem: a hexagon in the colour of its tier.
+// An achievement as its icon: a bold item of its own (assets/a-<id>.webp) on a light in the colour of its tier. One
+// that is not earned yet shows the same item unlit, so the page is a window of what there is to win.
 function achArt(a, big, locked) {
-  return `<span class="aart t${a.tier}${big ? ' big' : ''}${locked ? ' no' : ''}"><svg viewBox="0 0 64 64" aria-hidden="true"><path class="a1" d="M32 2.5l25.5 14.8v29.400L32 61.500 6.500 46.700V17.300z"/><path class="a2" d="M32 9.500l19.500 11.300v22.400L32 54.500 12.500 43.200V20.800z"/></svg>${locked ? '<b>?</b>' : ic(a.icon)}</span>`;
+  return `<span class="aart t${a.tier}${big ? ' big' : ''}${locked ? ' no' : ''}"><i style="background-image:url(${art(`a-${a.id}`)})"></i></span>`;
 }
 PAGES.ach = () => {
   const list = E.achievements(S, now()), got = list.filter(x => x.got).length;
@@ -43,8 +64,8 @@ PAGES.rating = p => {
   const seg = (k, name) => `<button class="${when === k ? 'on' : ''}" data-act="rWhen:${k}">${name}</button>`;
   const d = E.overall(r) - E.overall(r0);
   return `${phead('Rating')}<div class="pbody">
-    <div class="seg2 three">${seg('day1', 'Day 1')}${seg('now', 'Current')}${seg('day66', 'Day 66')}</div>
-    <div class="overall${when === 'day66' ? ' hot' : ''}"><b data-roll="${E.overall(r)}" data-from="0" data-keep>${E.overall(r)}</b><div><span>Overall</span><em>${when === 'day1' ? 'where the questions put you' : d > 0 ? ic('tri') + '+' + d + (when === 'now' ? ' since Day 1' : ' if you keep showing up') : 'out of 99'}</em></div></div>
+    <div class="seg2 three">${seg('day1', 'Day 1')}${seg('now', 'Current')}${seg('top', lastWeek())}</div>
+    <div class="overall${when === 'top' ? ' hot' : ''}"><b data-roll="${E.overall(r)}" data-from="0" data-keep>${E.overall(r)}</b><div><span>Overall</span><em>${when === 'day1' ? 'where the questions put you' : d > 0 ? ic('tri') + '+' + d + (when === 'now' ? ' since Day 1' : ' if you keep showing up') : 'out of 99'}</em></div></div>
     ${statRows(r, when === 'day1' ? null : r0)}
     ${when === 'now' && gsum ? `<p class="fine">${ic('sword')} Includes +${gsum} from the gear you are wearing.</p>` : ''}
     <div class="lvl"><div class="lvring sm"><i></i><b>${L.n}</b></div><div class="lv-t"><b>Level ${L.n}</b><span>${fmt(L.into)} / ${fmt(L.need)} XP to level ${L.n + 1}</span>${meter(L.into / L.need)}</div><em><b data-roll="${S.xp}" data-keep>${fmt(S.xp)}</b>XP</em></div>
@@ -53,7 +74,7 @@ PAGES.rating = p => {
       const feed = P.tasks.filter(t => !t.end && (E.H(t).stat || {})[s.id]).map(t => esc(E.H(t).name));
       return `<div class="feedrow h-${s.hue}"><i class="sic">${ic(s.icon)}</i><div><b>${s.name}</b><p>${s.line}</p><small>${feed.length ? feed.join(' · ') : 'Nothing in your program feeds this yet.'}</small></div></div>`;
     }).join('')}</div>
-    <p class="fine">Every finished task adds to the bars it feeds, and a little to Discipline and Confidence. Day 66 is where this program can take you if nothing is missed.</p>
+    <p class="fine">Every finished task adds to the bars it feeds, and a little to Discipline and Confidence. ${lastWeek()} is where this program can take you if nothing is missed.</p>
   </div>`;
 };
 acts.rWhen = (t, w) => { const p = topPage(); if (p) { p.when = w; sfx.tap(); render(); } };
@@ -69,57 +90,75 @@ function lineChart(you, plan) {
     <g class="grid">${weeks}<path d="M${L} ${H - B}H${W - R}"/></g><path class="plan" d="${path(plan)}"/>
     ${n > 1 ? `<path class="area" d="${path(you)}L${lx.toFixed(1)} ${H - B}L${L} ${H - B}Z" fill="url(#g-you)"/><path class="you" d="${path(you)}"/>` : ''}
     <circle class="halo" cx="${lx.toFixed(1)}" cy="${ly.toFixed(1)}" r="9"/><circle class="dot" cx="${lx.toFixed(1)}" cy="${ly.toFixed(1)}" r="4"/>
-    <g class="axis"><text x="${L}" y="${H - 6}">Day 1</text><text x="${x(32).toFixed(1)}" y="${H - 6}" text-anchor="middle">33</text><text x="${W - R}" y="${H - 6}" text-anchor="end">66</text></g></svg>`;
+    <g class="axis"><text x="${L}" y="${H - 6}">Day 1</text><text x="${x(Math.round(len / 2) - 1).toFixed(1)}" y="${H - 6}" text-anchor="middle">Week ${Math.round(len / 14)}</text><text x="${W - R}" y="${H - 6}" text-anchor="end">Week ${Math.ceil(len / 7)}</text></g></svg>`;
 }
-function analysis(ra) {
-  const out = [];
-  if (ra.total < 6) return out;
-  const WDN = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'], wd = ra.weekdays.map((v, i) => [v, i]).filter(x => x[0] != null);
-  if (wd.length >= 4) {
-    const hi = wd.reduce((a, b) => (b[0] > a[0] ? b : a)), lo = wd.reduce((a, b) => (b[0] < a[0] ? b : a));
-    if (hi[0] - lo[0] >= .1) { out.push(['trend', `<b>${WDN[hi[1]]}</b> is your strongest day (${pct(hi[0])}).`]); out.push(['calendar', `<b>${WDN[lo[1]]}</b> is where it slips (${pct(lo[0])}). Put the easy ones first that day.`]); }
-  }
-  if (ra.best) out.push(['star', `Your most reliable habit is <b>${esc(E.H(ra.best.t).name)}</b>, done ${pct(ra.best.rate)} of the time.`]);
-  if (ra.worst && ra.best && ra.worst.rate < ra.best.rate - .1) out.push(['target', `<b>${esc(E.H(ra.worst.t).name)}</b> is the one that gets away (${pct(ra.worst.rate)}). Make it smaller, or do it first.`]);
-  if (ra.done >= 8) out.push(['clock', `You get most of it done <b>${['in the morning', 'in the afternoon', 'in the evening', 'late at night'][ra.hours.indexOf(Math.max.apply(null, ra.hours))]}</b>.`]);
-  return out;
-}
+// Insight is The Read (A-117; the owner, 5 Dec 2026: "the insight page re-design it, it looks outdated", his pick K-62 "A The
+// Read"). What the days say leads in one gold line, and the numbers that bear it out stand under it; then the chart edge to
+// edge, the week as a lit strip, then and now, the ideas and the tips, as rows on the page with hairlines between them and
+// no boxes. The class card is the Rating page's and the mood is on each Journal day, so neither is shown here a second time.
+// It is only a page now, in one half of the open Duo, so it has no halves of its own.
 TABS.insight = () => {
-  const P = S.program, t = Math.min(today(), P.len), r = E.ratings(S, 'now'), r0 = E.ratings(S, 'day1'), kl = E.klass(r);
-  const se = E.series(S, t), plan = E.series(S, P.len).plan, ra = E.rates(S, today()), sug = E.suggestions(S, t), sh = E.shifts(S, t), an = analysis(ra);
+  const P = S.program, t = Math.min(today(), P.len), r = E.ratings(S, 'now');
+  const se = E.series(S, t), plan = E.series(S, P.len).plan, ra = E.rates(S, today()), sug = E.suggestions(S, t), sh = E.shifts(S, t);
   // The count stops at yesterday: today is still being played, so its open tasks are not misses yet.
-  const upto = today() > P.len ? 'all 66 days' : 'up to yesterday', did = ra.done, due = ra.total;
-  const wd = ra.weekdays, known = wd.filter(v => v != null), hi = known.length ? Math.max.apply(null, known) : -1;
-  const weak = D.STATS.slice().sort((a, b) => r[a.id] - r[b.id]).map(s => s.id), tips = D.TIPS.slice().sort((a, b) => weak.indexOf(a.stat) - weak.indexOf(b.stat)).slice(0, 4);
-  let moods = ''; for (let d = Math.max(1, t - 13); d <= t; d++) { const m = S.days[d] && S.days[d].mood; moods += `<i class="${m ? 'm' + m : ''}"><b>${d}</b></i>`; }
-  return `<div class="insight" data-key="insight">${panes(`
-    <header class="thead"><h1>Insight</h1><p>Day ${dayNo(P, t)}${P.hold ? '' : ' of ' + P.len}</p></header>
-    <button class="classcard" data-act="page:rating">${cover(kl.art)}<i class="shade"></i><span class="mono">Your class</span><b>${kl.name}</b><em>${kl.line}</em><span class="ov"><b data-roll="${E.overall(r)}" data-keep>${E.overall(r)}</b><small>overall${E.overall(r) > E.overall(r0) ? ' · +' + (E.overall(r) - E.overall(r0)) : ''}</small></span></button>
-    ${sug.length ? `<section class="sugs" data-key="sugs">${lab('Suggested for you', sug.length > 1 ? sug.length + ' ideas' : '')}<div class="sugrow">${sug.map(s => `<div class="sug" data-key="sug-${s.id}">${s.kind === 'add' ? pic(D.HABITS[s.habit].art, '', .9) + '<i class="shade"></i>' : ''}<p class="mono">${s.kind === 'raise' ? 'Step up' : 'New habit'}</p><b>${esc(s.title)}</b><p>${esc(s.why)}</p><div class="row"><button class="key or" data-act="sugTake:${s.id}">${ic(s.kind === 'raise' ? 'trend' : 'plus')}${s.kind === 'raise' ? 'Raise it' : 'Add it'}</button><button class="key gh" data-act="sugSkip:${s.id}">Not now</button></div></div>`).join('')}</div></section>` : ''}`, `
-    <section class="panel">${lab('Tasks completed', due ? `${did} of ${due} · ${upto}` : '')}${lineChart(se.you, plan)}<p class="legend"><i class="you"></i>You<i class="plan"></i>The plan${due ? `<b>${pct(did / due)}</b>` : ''}</p></section>
-    <section class="panel">${lab('What the days say')}${an.length ? an.map(a => `<p class="aline">${ic(a[0])}<span>${a[1]}</span></p>`).join('') : `<p class="aline dim">${ic('hourglass')}<span>There is not enough to read yet. Come back after a few days.</span></p>`}</section>
-    <section class="panel">${lab('By weekday', 'share of tasks done')}<div class="wbars">${[1, 2, 3, 4, 5, 6, 0].map(w => `<div class="${wd[w] == null ? 'na' : wd[w] === hi ? 'top' : ''}"><i style="--p:${(wd[w] || 0).toFixed(3)}"></i><b>${WD[w].charAt(0)}</b><small>${wd[w] == null ? '' : Math.round(wd[w] * 100)}</small></div>`).join('')}</div></section>
-    ${sh.length ? `<section class="panel">${lab('Then and now')}${sh.map(x => `<div class="shift${x.good ? ' good' : ''}">${ic(x.icon)}<div><b>${esc(x.name)}</b><p><span>Before</span>${esc(x.before)}</p><p class="nowp"><span>Now</span>${esc(x.now)}</p></div>${ic(x.good ? 'trend' : 'hourglass', 'mark')}</div>`).join('')}</section>` : ''}
-    <section class="panel">${lab('Mood', 'last two weeks')}<div class="moodrow">${moods}</div><p class="fine">Log it in the Journal tab. It takes one tap.</p></section>
-    <section class="tips">${lab('For your weakest side')}<div class="tiprow">${tips.map(x => `<div class="tip h-${STAT[x.stat].hue}"><p class="mono">${ic(STAT[x.stat].icon)}${STAT[x.stat].name}</p><b>${esc(x.title)}</b><p>${esc(x.text)}</p></div>`).join('')}</div></section>`)}
+  const upto = today() > P.len ? 'the whole arc' : 'up to yesterday', did = ra.done, due = ra.total;
+  const WDN = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'], wd = ra.weekdays, known = wd.filter(v => v != null), top = known.length ? Math.max.apply(null, known) : -1;
+  // What the days say, once there are enough of them: the strongest day and the one where it slips, the surest habit and
+  // the one that gets away, and the time of day most of it is done.
+  const enough = ra.total >= 6, days = wd.map((v, i) => [v, i]).filter(x => x[0] != null);
+  const hi = enough && days.length >= 4 ? days.reduce((x, y) => (y[0] > x[0] ? y : x)) : null, lo = hi ? days.reduce((x, y) => (y[0] < x[0] ? y : x)) : null, spread = hi && hi[0] - lo[0] >= .1;
+  const best = enough && ra.best, away = enough && ra.worst && ra.best && ra.worst.rate < ra.best.rate - .1 ? ra.worst : null;
+  const when = enough && ra.done >= 8 ? ['in the morning', 'in the afternoon', 'in the evening', 'late at night'][ra.hours.indexOf(Math.max.apply(null, ra.hours))] : '';
+  const weak = D.STATS.slice().sort((x, y) => r[x.id] - r[y.id]).map(x => x.id), tips = D.TIPS.slice().sort((x, y) => weak.indexOf(x.stat) - weak.indexOf(y.stat)).slice(0, 4);
+  const name = h => esc(E.H(h.t).name);
+  // The gold line is the strongest day, or else the surest habit; the numbers under it are what the line does not say. The
+  // share of tasks kept is the chart's own label, so it is not a number here a second time (DES-7), and the card on Today,
+  // which counts two weeks, is never set beside another count with the same words (DES-2).
+  const lead = spread ? `<h2><b>${WDN[hi[1]]}</b> is your strongest day</h2><p><b>${WDN[lo[1]]}</b> is where it slips (${pct(lo[0])}). Put the easy ones first that day.</p>`
+    : best ? `<h2><b>${name(best)}</b> is your surest habit</h2><p>Done ${pct(best.rate)} of the time.</p>`
+    : `<p class="dim">There is not enough to read yet. Come back after a few days.</p>`;
+  const nums = [spread && best ? [pct(best.rate), `<b>${name(best)}</b>, your surest`] : null, away ? [pct(away.rate), `<b>${name(away)}</b> gets away`] : null].filter(Boolean);
+  // The section names are headings, so VoiceOver can step through a page of rows with no boxes (A11Y review).
+  const hl = (a, b) => lab(a, b).replace('<p class="lab"', '<p class="lab" role="heading" aria-level="2"');
+  return `<div class="insight" data-key="insight">
+    <header class="thead"><h1>Insight</h1><p>${hereOf(t)}${P.hold ? '' : ' · ' + stageOf(t)}</p></header>
+    <div class="ir">
+    <section class="ir-lead" data-key="ir-lead"><p class="ir-eb">What the days say</p>${lead}</section>
+    ${nums.length ? `<div class="ir-nums" data-key="ir-nums">${nums.map(x => `<p><b>${x[0]}</b><small>${x[1]}</small></p>`).join('')}</div>` : ''}
+    <section class="ir-sec" data-key="ir-chart">${hl('Tasks completed', due ? `${did} of ${due} · ${upto}` : '')}<div class="ir-chart">${lineChart(se.you, plan)}</div><p class="legend"><i class="you"></i>You<i class="plan"></i>The plan</p></section>
+    <section class="ir-sec" data-key="ir-week">${hl('By weekday', 'share of tasks done')}<div class="ir-wk">${[1, 2, 3, 4, 5, 6, 0].map(w => `<p class="${wd[w] == null ? 'na' : wd[w] === top ? 'top' : ''}" style="--p:${(wd[w] || 0).toFixed(3)}"><b aria-hidden="true">${L10N.wd1(w)}</b><span class="vh">${WDN[w]}</span><small>${wd[w] == null ? '' : Math.round(wd[w] * 100)}${wd[w] == null ? '' : '<span class="vh">%</span>'}</small></p>`).join('')}</div>
+      ${when ? `<p class="ir-when">${ic('clock')}<span>You get most of it done <b>${when}</b>.</span></p>` : ''}</section>
+    ${sh.length ? `<section class="ir-sec" data-key="ir-shifts">${hl('Then and now')}${sh.map(x => `<div class="ir-tn${x.good ? ' good' : ''}"><b>${esc(x.name)}</b><p><span class="vh">Before</span><span class="was">${esc(x.before)}</span>${ic('right')}<span class="vh">Now</span><em>${esc(x.now)}</em>${ic(x.good ? 'trend' : 'hourglass', 'mark')}${x.good ? '<span class="vh">Steady</span>' : ''}</p></div>`).join('')}</section>` : ''}
+    ${sug.length ? `<section class="ir-sec" data-key="sugs">${hl('Suggested for you', sug.length > 1 ? sug.length + ' ideas' : '')}${sug.map((x, i) => `<div class="ir-idea" data-key="sug-${x.id}">${x.kind === 'add' ? `<i class="ir-th">${pic(D.HABITS[x.habit].art, '', 1, true)}</i>` : `<i class="ir-th up">${ic('trend')}</i>`}<div><small>${x.kind === 'raise' ? 'Step up' : 'New habit'}</small><b id="sug-t-${x.id}">${esc(x.title)}</b><p>${esc(x.why)}</p></div>
+      <div class="ir-keys"><button class="key ${i ? 'gh' : 'or'}" data-act="sugTake:${x.id}" aria-describedby="sug-t-${x.id}">${ic(x.kind === 'raise' ? 'trend' : 'plus')}${x.kind === 'raise' ? 'Raise it' : 'Add it'}</button><button class="ir-skip" data-act="sugSkip:${x.id}" aria-describedby="sug-t-${x.id}">Not now</button></div></div>`).join('')}</section>` : ''}
+    <section class="ir-sec" data-key="ir-tips">${hl('For your weakest side')}${tips.map(x => `<div class="ir-tip h-${STAT[x.stat].hue}"><p class="mono">${ic(STAT[x.stat].icon)}${STAT[x.stat].name}</p><b>${esc(x.title)}</b><p>${esc(x.text)}</p></div>`).join('')}</section>
+    </div>
   </div>`;
 };
+// Insight opens as a page from the player card on Today (it left the Road's header, A-117).
+PAGES.insight = () => `${phead('Insight')}<div class="pbody insight-page">${TABS.insight().replace(/<header class="thead">[\s\S]*?<\/header>/, '')}</div>`;
 const findSug = id => E.suggestions(S, Math.min(today(), S.program.len)).find(s => s.id === id);
 acts.sugTake = (t, id) => { const s = findSug(id); if (!s) return; const tk = E.takeSuggestion(S, s, now()); commit(); sfx.done(); buzz('success'); toast(`${ic('check')} ${s.kind === 'raise' ? 'Goal raised.' : `<b>${esc(tk ? E.H(tk).name : s.title)}</b> joins your program today.`}`, 'good', 3000); };
 acts.sugSkip = (t, id) => { S.dismissed[id] = 1; sfx.tap(); commit(); };
 
 // ----- the journal -----
+// "Ink and page" (A-111, his pick K-60): a diary, not a stack of cards. Today is a date in the reading face, a question
+// with the five moods as words under it, and a note written on ruled lines; the days behind are entries with their
+// number in the margin, kept apart by a small star of ink. No boxes, no dashes, no chevrons.
 const photoKey = d => S.program.id + ':' + d;
+// The day's full name, in the reader's own language ("Saturday 5 December"); the short form where Intl cannot.
+const dayLong = key => { try { return new Intl.DateTimeFormat(L10N.on ? L10N.tag : 'en-GB', { weekday: 'long', day: 'numeric', month: 'long' }).format(E.noon(key)); } catch (e) { return dateText(key); } };
+const moodName = m => (D.MOODS.find(x => x.id === m) || {}).name || '';
 function jrow(d, t) {
   const r = S.days[d] || { t: {} }, ts = E.tasksOn(S, d), done = E.doneCount(S, d), open = !!ui.open['j' + d], k = E.kept(S, d);
-  const dots = ts.map(x => { const e = r.t[x.id]; return `<i class="${e && e.done ? 'ok' : e && e.skip ? 'sk' : 'no'}"></i>`; }).join('');
   const tasks = open ? `<ul class="jtasks">${ts.map(x => { const s = E.status(S, d, x); return `<li class="${s.st}">${ic(s.st === 'done' ? 'check' : s.st === 'skip' ? 'ban' : 'x')}<span>${esc(E.title(x, d))}</span>${s.kind === 'count' && s.st !== 'done' && s.v ? `<em>${E.num(s.v)} / ${E.num(s.goal)}</em>` : ''}</li>`; }).join('')}</ul>` : '';
   return `<article class="jrow${open ? ' open' : ''}${r.bonus ? ' clear' : k === false ? ' miss' : ''}" data-key="j-${d}">
-    <button class="jhead" data-act="fold:j${d}" aria-expanded="${open}"><b class="jday">${d}</b><span class="jmeta"><b>${dateText(E.dateOf(S, d))}</b><small>${ts.length ? `${done} of ${ts.length} done${r.bonus ? ' · board cleared' : k ? ' · streak kept' : ' · streak broken'}` : 'Rest day'}</small></span>${r.mood ? face(r.mood) : ''}${ic('down', 'chev')}</button>
-    ${dots ? `<div class="jdots">${dots}</div>` : ''}
-    ${r.note && r.note.trim() ? `<p class="jnote">${esc(r.note)}</p>` : ''}
+    <b class="jday" aria-hidden="true">${d}</b>
+    <div class="jbody"><button class="jhead" data-act="fold:j${d}" aria-expanded="${open}"><span class="vh">Day ${d}</span><span>${dateText(E.dateOf(S, d))}</span>${r.mood ? `<span class="jm m${r.mood}">${moodName(r.mood)}</span>` : ''}</button>
+    ${r.note && r.note.trim() ? `<p class="jnote"${S.sample ? '' : ' data-l10n-off'}>${esc(r.note)}</p>` : ''}
+    <p class="jsum">${ts.length ? `${done} of ${ts.length} done${r.bonus ? ' · board cleared' : k ? ' · streak kept' : ' · streak broken'}` : 'Rest day'}</p>
     ${r.photo ? (t - d <= 7 || open ? `<img class="jimg" data-photo="${photoKey(d)}" alt="Photo from Day ${d}">` : `<p class="jhas">${ic('camera')}A photo is kept for this day</p>`) : ''}
-    ${tasks}
+    ${tasks}</div>
   </article>`;
 }
 // Earlier runs keep their journal. Each run folds open to its days, newest first; its photos keep the run's own id.
@@ -127,31 +166,33 @@ const runSpan = x => (x.start && x.end ? `${longDate(x.start)} to ${longDate(x.e
 function pastRun(x, i) {
   const k = 'r' + i, open = !!ui.open[k];
   const days = open ? x.journal.slice().reverse().map(j => `<article class="jrow" data-key="pj-${i}-${j.d}">
-    <div class="jhead"><b class="jday">${j.d}</b><span class="jmeta"><b>${j.date ? dateText(j.date) : 'Day ' + j.d}</b><small>${j.of ? `${j.done} of ${j.of} done` : 'Rest day'}</small></span>${j.mood ? face(j.mood) : ''}</div>
-    ${j.note ? `<p class="jnote">${esc(j.note)}</p>` : ''}
-    ${j.photo ? `<img class="jimg" data-photo="${x.id}:${j.d}" alt="Photo from Day ${j.d}">` : ''}
+    <b class="jday" aria-hidden="true">${j.d}</b>
+    <div class="jbody"><p class="jhead"><span class="vh">Day ${j.d}</span><span>${j.date ? dateText(j.date) : 'Day ' + j.d}</span>${j.mood ? `<span class="jm m${j.mood}">${moodName(j.mood)}</span>` : ''}</p>
+    ${j.note ? `<p class="jnote" data-l10n-off>${esc(j.note)}</p>` : ''}
+    <p class="jsum">${j.of ? `${j.done} of ${j.of} done` : 'Rest day'}</p>
+    ${j.photo ? `<img class="jimg" data-photo="${x.id}:${j.d}" alt="Photo from Day ${j.d}">` : ''}</div>
   </article>`).join('') : '';
-  return `<div class="jrun${open ? ' open' : ''}" data-key="jrun-${i}"><button class="rowbtn" data-act="fold:${k}" aria-expanded="${open}">${ic('flag')}<span><b>${runSpan(x)}</b><small>Reached Day ${x.day || 1} · ${plural(x.journal.length, 'entry').replace('entrys', 'entries')}</small></span>${ic('down', 'chev')}</button>${days}</div>`;
+  return `<div class="jrun${open ? ' open' : ''}" data-key="jrun-${i}"><button class="jrunb" data-act="fold:${k}" aria-expanded="${open}"><span><b>${runSpan(x)}</b><small>Reached Day ${x.day || 1} · ${plural(x.journal.length, 'entry').replace('entrys', 'entries')}</small></span>${ic('down', 'chev')}</button>${days ? `<div class="diary">${days}</div>` : ''}</div>`;
 }
 TABS.journal = () => {
   const P = S.program, t = today(), live = t <= P.len, r = (live && S.days[t]) || {}, hasJ = live && E.tasksOn(S, t).some(x => x.habit === 'journal');
   let rows = '', notes = 0;
   const runs = S.past.map((x, i) => (x.journal && x.journal.length ? i : -1)).filter(i => i >= 0).reverse();
   for (let d = Math.min(t - 1, P.len); d >= 1; d--) { rows += jrow(d, t); if (S.days[d] && S.days[d].note && S.days[d].note.trim()) notes++; }
-  return `<div class="journal" data-key="journal">${panes(`
-    <header class="thead"><h1>Journal</h1><p>${live ? 'Day ' + t + '<br>' + dateText(E.dateOf(S, t)) : 'The whole road'}</p></header>
-    ${live ? `<section class="panel jtoday" data-key="jtoday">
-      ${lab('How was today?', r.mood ? '' : '+5 XP')}
-      <div class="moods">${D.MOODS.map(m => `<button class="mood m${m.id}${r.mood === m.id ? ' on' : ''}" data-act="mood:${m.id}" aria-pressed="${r.mood === m.id}">${face(m.id)}<span>${m.name}</span></button>`).join('')}</div>
-      ${lab('A few lines', r.noted ? '' : '+5 XP')}
-      <textarea class="field area" id="jnote" data-in="note" maxlength="2000" rows="4" placeholder="What worked today? What did not? Three lines are enough.">${esc(r.note || '')}</textarea>
+  return `<div class="journal ink" data-key="journal">${panes(`
+    <header class="jtop"><p class="jsc"><span>Journal</span>${live ? `<span>Day ${t}</span>` : ''}</p><h1${live ? ' data-l10n-off' : ''}>${live ? dayLong(E.dateOf(S, t)) : 'The whole road'}</h1></header>
+    ${live ? `<section class="jtoday" data-key="jtoday">
+      <p class="jq"><span id="jq">How was today?</span>${r.mood ? '' : '<b>+5 XP</b>'}</p>
+      <div class="jfelt" role="radiogroup" aria-labelledby="jq">${D.MOODS.map(m => `<button class="mood m${m.id}${r.mood === m.id ? ' on' : ''}" role="radio" aria-checked="${r.mood === m.id}" data-act="mood:${m.id}">${m.name}</button>`).join('')}</div>
+      <p class="jq"><span id="jlines">A few lines</span>${r.noted ? '' : '<b>+5 XP</b>'}</p>
+      <textarea class="jarea" id="jnote" data-in="note" maxlength="2000" rows="4" aria-labelledby="jlines" placeholder="What worked today? What did not? Three lines are enough.">${esc(r.note || '')}</textarea>
       ${hasJ ? `<p class="fine">${ic('feather')} Writing here ticks your Journal task.</p>` : ''}
       ${r.photo ? `<div class="jphoto"><img data-photo="${photoKey(t)}" alt="Photo of the day"><button class="key sq" data-act="jDrop" aria-label="Remove the photo">${ic('x')}</button></div>` : ''}
-      <button class="key gh big" data-act="jPhoto">${ic('camera')}${r.photo ? 'Change the photo' : 'Add a photo of the day'}</button>
+      <button class="jpic" data-act="jPhoto">${ic('camera')}<span>${r.photo ? 'Change the photo' : 'Add a photo of the day'}</span></button>
     </section>` : ''}`, `
-    ${lab('The road so far', notes ? plural(notes, 'entry').replace('entrys', 'entries') : '')}
-    <div class="timeline">${rows || empty('feather', 'Nothing behind you yet', 'Tomorrow, today will be the first entry here.')}</div>
-    ${runs.length ? `${lab('Earlier runs', plural(runs.length, 'run'))}<div class="timeline runs">${runs.map(i => pastRun(S.past[i], i)).join('')}</div>` : ''}`)}
+    <p class="jsc jlab"><span>The road so far</span>${notes ? `<span>${plural(notes, 'entry').replace('entrys', 'entries')}</span>` : ''}</p>
+    <div class="diary">${rows || empty('feather', 'Nothing behind you yet', 'Tomorrow, today will be the first entry here.')}</div>
+    ${runs.length ? `<p class="jsc jlab"><span>Earlier runs</span><span>${plural(runs.length, 'run')}</span></p><div class="runs">${runs.map(i => pastRun(S.past[i], i)).join('')}</div>` : ''}`)}
   </div>`;
 };
 acts.mood = (t, m) => { if (today() > S.program.len) return; const ev = E.setMood(S, Number(m), now()); sfx.tap(); buzz('select'); commit(); celebrate(ev); };
@@ -176,26 +217,29 @@ acts.jPhoto = async () => {
   for (const img of $$('img[data-photo]')) if (img.dataset.photo === k) img.src = url;
   toast(`${ic('camera')} Photo kept on this device.`, 'good');
 };
-acts.jDrop = async t => { if (!sure(t, ic('trash'))) return; const d = today(); await photos.del(photoKey(d)); if (S.days[d]) delete S.days[d].photo; commit(); };
+acts.jDrop = () => ask({ icon: 'image', tone: 'plain', title: 'Remove today’s photo?', lost: 'The photo leaves the journal.', yes: 'Remove', run: async () => { const d = today(); await photos.del(photoKey(d)); if (S.days[d]) delete S.days[d].photo; commit(); } });
 
 // ----- Character Mode -----
 PAGES.hero = () => {
   const P = S.program, t = Math.min(today(), P.len);
-  if (!P.char) return `${phead('Character Mode')}<div class="pbody"><div class="arena boss off">${cover('boss')}<i class="shade"></i><p class="pill">${ic('sword')} Switched off</p><h2>Shadows and bosses</h2><p class="mtext">Every day a shadow of an old habit shows up, and your tasks are the hits. A boss waits at the end of each week.</p></div><button class="key or big" data-act="setChar">Switch it on</button></div>`;
+  if (!P.char) return `${phead('Character Mode')}<div class="pbody"><div class="arena boss off">${cover(D.BOSSES[0].art, 'own')}<i class="shade"></i><p class="pill">${ic('sword')} Switched off</p><h2>Shadows and bosses</h2><p class="mtext">Every day a shadow of an old habit shows up, and your tasks are the hits. A boss waits at the end of each chapter.</p></div><button class="key or big" data-act="setChar">Switch it on</button></div>`;
   const b = E.battle(S, t), f = b.foe, gearOf = id => D.GEAR.find(g => g.id === id), bag = S.hero.gear.map(gearOf).filter(Boolean).sort((x, y) => y.tier - x.tier || y.n - x.n);
-  let week = ''; for (let d = Math.max(1, t - 6); d <= t; d++) { const x = E.foe(S, d), won = !!(S.days[d] && S.days[d].won); week += `<div class="wk${won ? ' won' : d === t ? ' now' : ' lost'}${x.boss ? ' boss' : ''}">${x.boss ? ic('skull') : foeSvg(x.shape, 'mini')}<b>${d}</b><small>${won ? 'Fell' : d === t ? 'Today' : 'Got away'}</small></div>`; }
+  let week = ''; for (let d = Math.max(1, t - 6); d <= t; d++) { const x = E.foe(S, d), o = x.quiet ? E.stay(S, d) : null, won = o ? o.got : !!(S.days[d] && S.days[d].won); week += `<div class="wk${won ? ' won' : d === t ? ' now' : ' lost'}${x.boss ? ' boss' : ''}${x.quiet ? ' place' : ''}">${x.boss ? ic('skull') : x.quiet ? ic(x.icon) : foeSvg(x.shape, 'mini')}<b>${d}</b><small>${o ? (won ? 'Done' : d === t ? 'Today' : 'Passed') : won ? 'Fell' : d === t ? 'Today' : 'Got away'}</small></div>`; }
+  // A quiet place has no fight: the arena says where the player is, and the road's page says the rest.
+  const arena = f.quiet ? `<div class="arena place k-${f.place}">${plIco(f.place, 'big')}<p class="pill">${ic('eye')} No fight today</p><h2>${esc(f.name)}</h2><p class="mtext"><b>${f.asks}</b></p><p class="fine">${f.gives}</p>
+      ${b.won ? `<p class="felled">${ic('check')}Done</p>` : ''}<button class="key gh" data-act="road">${ic('right')}See it on the road</button></div>` : '';
   return `${phead('Character Mode')}<div class="pbody">
-    <div class="arena${f.boss ? ' boss' : ''}${b.won ? ' won' : ''}">${f.boss ? cover('boss') + '<i class="shade"></i>' : foeSvg(f.shape, 'big')}
-      <p class="pill">${ic(f.boss ? 'skull' : 'eye')} ${f.boss ? 'Boss of week ' + Math.ceil(t / 7) : 'Shadow of Day ' + t}</p><h2>${esc(f.name)}</h2><p class="mtext">${esc(f.line)}</p>
+    ${arena || `<div class="arena${f.boss ? ' boss' : ''}${f.long ? ' long' : ''}${b.won ? ' won' : ''}">${f.boss ? cover(f.art, 'own') + '<i class="shade"></i>' : foeSvg(f.shape, 'big')}
+      <p class="pill">${ic(f.boss ? 'skull' : 'eye')} ${f.boss ? 'Boss ' + f.n + ' of ' + D.BOSSES.length : f.long ? 'Long Shadow of Day ' + t : 'Shadow of Day ' + t}</p><h2>${esc(f.name)}</h2><p class="mtext">${esc(f.line)}</p>
       ${b.won ? `<p class="felled">${ic('check')}Defeated</p>` : `<div class="hpbar">${meter(b.hp / 100, 'fat')}<span><b>${b.hp}</b> HP</span></div>`}
-      <p class="fine">${f.boss ? 'A boss looks at the whole week. It falls when 70% of the last seven days of work is done, and the last hit has to land today.' : 'It falls when three quarters of today’s work is done. Harder tasks hit harder.'}</p>
-    </div>
+      <p class="fine">${f.long ? 'A Long Shadow falls only when the whole board is done. It always leaves a piece of gear.' : !f.boss ? 'It falls when three quarters of today’s work is done. Harder tasks hit harder.' : E.onRoad(P) ? `A boss looks at its whole chapter. It falls when ${Math.round(b.at * 100)}% of the chapter’s work is done, on a day you keep. If it stands, it asks a little less at every try.` : 'A boss looks at the whole week. It falls when 70% of the last seven days of work is done, and the last hit has to land today.'}</p>
+    </div>`}
     <div class="facts"><div><b>${E.power(S)}</b><span>power</span></div><div><b>${S.hero.kills}</b><span>shadows</span></div><div><b>${S.hero.bosses}</b><span>bosses</span></div><div><b>${S.hero.gear.length}</b><span>gear</span></div></div>
     <div class="panel">${lab('Wearing', 'counts toward your rating')}<div class="slots">${D.SLOTS.map(s => { const g = gearOf(S.hero.on[s.id]); return `<div class="slot${g ? ' t' + g.tier : ''}"><small>${s.name}</small><b>${g ? esc(g.name) : 'Empty'}</b>${g ? `<em class="h-${STAT[g.stat].hue}">+${g.n} ${STAT[g.stat].name}</em>` : '<em>Shadows drop gear</em>'}</div>`; }).join('')}</div>
-      ${bag.length ? `<div class="bag">${bag.map(g => { const on = S.hero.on[g.slot] === g.id; return `<button class="gear t${g.tier}${on ? ' on' : ''}" data-act="equip:${g.id}" aria-pressed="${on}"><span><b>${esc(g.name)}</b><small>${D.TIERS[g.tier]} ${D.SLOTS.find(s => s.id === g.slot).name.toLowerCase()} · +${g.n} ${STAT[g.stat].name}</small></span>${on ? `<em>${ic('check')}On</em>` : '<em>Wear</em>'}</button>`; }).join('')}</div>` : `<p class="fine">Nothing in the bag yet. About one shadow in three drops something. Bosses always do.</p>`}
+      ${bag.length ? `<div class="bag">${bag.map(g => { const on = S.hero.on[g.slot] === g.id; return `<button class="gear t${g.tier}${on ? ' on' : ''}" data-act="equip:${g.id}" aria-pressed="${on}"><span><b>${esc(g.name)}</b><small>${D.TIERS[g.tier]} ${D.SLOTS.find(s => s.id === g.slot).name.toLowerCase()} · +${g.n} ${STAT[g.stat].name}</small></span>${on ? `<em data-l10n-as="worn">${ic('check')}On</em>` : '<em>Wear</em>'}</button>`; }).join('')}</div>` : `<p class="fine">Nothing in the bag yet. About one shadow in three drops something. Bosses always do.</p>`}
     </div>
-    <div class="panel">${lab('This week')}<div class="wkrow">${week}</div></div>
-    <div class="panel">${lab('Bosses', S.hero.bosses + ' of ' + D.BOSSES.length)}${D.BOSSES.map(x => { const won = !!(S.days[x.day] && S.days[x.day].won), st = won ? 'won' : x.day < t ? 'lost' : x.day === t ? 'now' : 'next'; return `<div class="bossrow ${st}"><b>${x.day}</b><div><b>${st === 'next' && x.day - t > 7 ? '???' : esc(x.name)}</b><small>${st === 'won' ? 'Defeated' : st === 'lost' ? 'Got away' : st === 'now' ? 'Today' : 'Day ' + x.day}</small></div>${ic(st === 'won' ? 'check' : st === 'lost' ? 'x' : st === 'now' ? 'sword' : 'lock')}</div>`; }).join('')}</div>
+    <div class="panel">${lab(E.onRoad(P) ? 'The last seven days' : 'This week')}<div class="wkrow">${week}</div></div>
+    <div class="panel">${lab('Bosses', S.hero.bosses + ' of ' + D.BOSSES.length)}${E.bosses(S, t).map(x => { const st = x.st, far = E.onRoad(P) ? x.n > placeOf(t).chapter + 1 : x.day - t > 7; return `<div class="bossrow ${st}${st === 'next' && far ? ' far' : ''}"><b>${x.n}</b>${foeArt(x, 'row')}<div><b>${st === 'next' && far ? '???' : esc(x.name)}</b><small>${st === 'won' ? 'Defeated' : st === 'lost' ? 'Got away' : st === 'now' ? 'Today' : (E.onRoad(P) ? 'Chapter ' : 'Week ') + x.n}</small></div>${ic(st === 'won' ? 'check' : st === 'lost' ? 'x' : st === 'now' ? 'sword' : 'lock')}</div>`; }).join('')}</div>
     <button class="key gh big" data-act="setChar">Switch Character Mode off</button>
   </div>`;
 };
@@ -215,14 +259,27 @@ const grp = (head, rows, foot, cls) => `<section>${head ? `<p class="grp-h">${he
 // Who the player is, as one card: the league's frame around the initial, the class, the day and the level, on the class's painting.
 function pcard(link) {
   const P = S.program, kl = E.klass(E.ratings(S, 'now')), sx = S.season ? E.seasonXp(S, S.season.id, S.season.joined) : 0;
-  const inner = `${cover(kl.art)}<i class="shade"></i>${avatar(S.name, 'big', E.tier(sx).name.toLowerCase())}<span class="who"><em>${kl.name}</em><b>${esc(S.name)}</b><small>Day ${dayNo(P, Math.min(today(), P.len))}${P.hold ? '' : ' of ' + P.len} · Level ${E.level(S.xp).n}</small></span>`;
+  const inner = `${cover(kl.art)}<i class="shade"></i>${avatar(S.name, 'big', E.tier(sx).name.toLowerCase())}<span class="who"><em>${kl.name}</em><b data-l10n-off>${esc(S.name)}</b><small>${hereOf(Math.min(today(), P.len))}${P.hold ? '' : ' · ' + stageOf(today())} · Level ${E.level(S.xp).n}</small></span>`;
   return link ? `<button class="pcard" data-act="page:profile" data-key="pcard" aria-label="Your profile">${inner}${ic('right')}</button>` : `<div class="pcard" data-key="pcard">${inner}</div>`;
 }
+// ----- your hero -----
+// The player picks who is painted into the level scenes: the card on Today and every level-up show that hero.
+// The faces are cut from the pull-up scene, where every hero looks at the viewer.
+const faceBg = h => `background-image:url(${lvArt('bar', h)})`;
+PAGES.face = () => {
+  const me = S.settings.face || 1, n = E.level(S.xp).n;
+  let grid = ''; for (let h = 1; h <= E.FACES; h++) grid += `<button class="facet${h === me ? ' picked' : ''}" data-act="facePick:${h}" data-key="face-${h}" role="radio" aria-checked="${h === me}" aria-label="Hero ${h}"><i class="face-img" style="${faceBg(h)}"></i>${ic('check')}</button>`;
+  return `${phead('Your hero')}<div class="pbody settings face-page">
+    <div class="face-show" data-key="face-show"><i class="face-art" data-key="face-art-${me}" style="background-image:url(${lvArt(lvScene(n), me)})"></i><i class="face-sh"></i><span class="face-lv">Level ${n}</span></div>
+    <section><div class="faceg" role="radiogroup" aria-label="Your hero">${grid}</div><p class="fine">Your hero is painted into the card on Today and into every level-up.</p></section>
+  </div>`;
+};
+acts.facePick = (t, h) => { h = Number(h); if (S.settings.face === h) return; S.settings.face = h; buzz('select'); touch(1, 1); commit(); };
 const whoName = () => (VOICES.find(v => v[0] === voiceWho()) || VOICES[VOICES.length - 1])[1];
 PAGES.settings = () => {
   const P = S.program, set = S.settings, sh = Shell, native = !!(sh && sh.native), files = !!(sh || filer), before = beforeRestore(), live = P.tasks.filter(x => !x.end).length;
   const install = !sh || native ? '' : sh.standalone ? srow({ key: 'inst', icon: 'check', name: 'Installed', sub: 'You opened this from your home screen.' })
-    : sh.canInstall ? srow({ act: 'appInstall', icon: 'download', name: 'Install the app', sub: 'Puts Better by Day on your home screen, full screen.', end: 'right' })
+    : sh.canInstall ? srow({ act: 'appInstall', icon: 'download', name: 'Install the app', sub: 'Puts Logged In on your home screen, full screen.', end: 'right' })
     : sh.ios ? srow({ key: 'inst', icon: 'share', name: 'Add it to your home screen', sub: 'In Safari, tap Share, then “Add to Home Screen”. It opens full screen and keeps its data longer.' })
     : srow({ key: 'inst', icon: 'download', name: 'Install from the browser menu', sub: 'Look for “Install app” or “Add to Home screen”.' });
   return `${phead('Settings')}<div class="pbody settings">
@@ -237,17 +294,15 @@ PAGES.settings = () => {
     ], P.hard ? 'Hard Mode cannot be switched off.' : 'Hard Mode can only be chosen when a program starts.')}
     ${grp('Sound and feel', [
       srow({ act: 'set:sound', icon: 'sound', name: 'Sound', sw: !!set.sound }),
+      srow({ act: 'page:tap', icon: 'target', name: 'Tap sound', val: !set.sound || tapId() === 'off' ? 'Off' : (TAPS[tapId()] || TAPS.A)[0], end: 'right', cls: set.sound && tapId() !== 'off' ? 'on' : 'unlit' }),
       srow({ act: 'set:haptic', icon: 'hand', name: 'Vibration', sw: !!set.haptic }),
       srow({ act: 'page:voice', icon: 'mic', name: 'Spoken guidance', val: set.voice ? whoName() : 'Off', end: 'right', cls: set.voice ? 'on' : 'unlit' }),
     ], 'Sound is the ticks, chimes and the bell. It stays quiet when the phone is on silent.', 'h-pink')}
-    <section>${saveOk ? '' : `<p class="aim bad">${ic('ban')}<span>This browser is not letting the app save (private mode does that). Keep a backup.</span></p>`}
+    ${grp('', [langRow()], '', 'h-plain')}
+    <section>${saveOk ? '' : `<p class="aim bad">${ic('ban')}<span>${native ? 'This iPhone is not storing your progress. Make a backup file now.' : 'This browser is not letting the app save (private mode does that). Keep a backup.'}</span></p>`}
       <p class="grp-h">Your data</p><div class="grp h-lilac">
-      ${files ? srow({ act: 'backupSave', icon: 'download', name: 'Save a backup file' }) : ''}
-      ${srow({ act: 'backupCopy', icon: 'copy', name: files ? 'Copy the backup as text' : 'Copy a backup' })}
-      ${srow({ act: 'restore', icon: 'upload', name: 'Restore a backup', sub: 'From a file or from the text. Replaces what is on this device.', end: 'right' })}
-      ${before ? srow({ act: 'unrestore', icon: 'undo', name: 'Bring back what was here before the restore', sub: `${esc(before.name)}, Day ${runDay(before, Date.now())}, level ${E.level(before.xp).n}.` }) : ''}
-      </div><p class="fine">There are no accounts. Your progress lives in this ${native ? 'app' : 'browser'} on this device, so a backup is the only copy that survives a lost phone. A backup holds everything except the journal photos.${sh ? '' : ' This is the preview page: take a backup before you clear this browser or move to another one.'}${set.shift ? ' While the Lab’s clock is ahead, a backup holds your progress as it really is.' : ''}</p>
-    </section>
+      ${srow({ act: 'page:backup', icon: 'download', name: 'Backup', val: backupWhen(), end: 'right', cls: backupAge() == null && !S.sample && today() >= 3 ? 'warm' : '' })}
+      </div></section>
     ${sh && !native ? grp('App', [
       srow({ key: 'offl', icon: 'wifi', name: sh.offline ? 'Works offline' : 'Not kept offline yet', sub: sh.offline ? 'A copy of the app is kept on this device.' : 'The offline copy is made after the first full load.' }),
       install,
@@ -263,12 +318,8 @@ PAGES.settings = () => {
       srow({ act: 'page:credits', icon: 'feather', name: 'Credits and licences', end: 'right' }),
       srow({ href: D.LEGAL.supportUrl, key: 'help', icon: 'heart', name: 'Help and contact', end: 'out' }),
     ], native ? 'Installed app. Everything is inside it, so it works without a connection. New versions arrive as app updates.' : '', 'h-plain')}
-    ${grp('Start over', [
-      srow({ act: 'newProgram', name: 'Retake the questions', sub: 'A new program from your answers. This run moves to Earlier runs.' }),
-      srow({ act: 'restartRun', name: 'Restart from Day 1', sub: 'The same program again. Your XP, level and achievements stay.', cls: 'red' }),
-      srow({ act: 'wipe', name: 'Erase everything', sub: 'Removes the journey, the journal and its photos from this device.', cls: 'red' }),
-    ], '', 'danger')}
-    <footer class="foot">${logo()}<b>Better by Day</b>${sh ? `<small>version ${sh.version}</small>` : ''}
+    ${grp('', [srow({ act: 'page:startover', icon: 'refresh', hue: 'h-off', name: 'Start over', sub: 'Retake the questions, restart or erase.', end: 'right' })], '', 'h-plain')}
+    <footer class="foot">${logo()}<b data-l10n-off>Logged In</b>${sh ? `<small>version ${sh.version}</small>` : ''}
       <p class="fine center">The pictures and words were made for this app; the quotes are from public-domain books.<br>Not medical advice. Check with a doctor before a new exercise plan.</p></footer>
   </div>`;
 };
@@ -286,9 +337,10 @@ PAGES.profile = () => {
     ${pcard(false)}
     <section><div class="grp"><label class="rowbtn namerow" data-key="pf-name"><span><b>Name</b></span><input class="namein" data-in="sName" maxlength="20" value="${esc(S.name)}" autocomplete="off" autocapitalize="words" autocorrect="off" spellcheck="false" enterkeyhint="done" data-enter="nameDone" aria-label="Name"></label></div>
       <p class="fine">The name on your card, in the league table and on a friend code.</p></section>
+    ${grp('', [srow({ act: 'page:face', lead: `<i class="stile lg face-dot" style="${faceBg(S.settings.face)}"></i>`, name: 'Your hero', sub: 'Painted into your card and every level-up.', end: 'right', cls: 'two' })])}
     ${grp('This run', [
       factRow('start', (P.arc || 1) > 1 ? `Arc ${P.arc}${P.hold ? ', a Hold,' : ''} started` : 'Started', longDate(P.start)),
-      factRow('end', P.hold ? 'Rolls on by itself' : 'Day ' + P.len, longDate(E.dateOf(S, P.len))),
+      E.onRoad(P) && !P.grad ? factRow('end', 'Ends when the tenth chapter does', 'No last day') : factRow('end', P.hold ? 'Rolls on by itself' : 'The road is walked', longDate(E.dateOf(S, P.len))),
       paused ? factRow('paused', 'Paused in this arc', plural(paused, 'day')) : '',
       factRow('four', 'A new day starts', '4:00'),
     ])}
@@ -318,13 +370,40 @@ PAGES.runs = () => {
 };
 // The voice of the guided sessions: on or off, then who speaks. The row picks; the round button plays a sample.
 PAGES.voice = () => {
-  const on = !!S.settings.voice, who = voiceWho(), list = CLIPS ? VOICES : VOICES.filter(v => v[0] === 'device');
+  const on = !!S.settings.voice, who = voiceWho(), list = clipsOn() ? VOICES : VOICES.filter(v => v[0] === 'device');
   return `${phead('Spoken guidance')}<div class="pbody settings">
     ${grp('', [srow({ act: 'set:voice', icon: 'mic', name: 'Spoken guidance', sw: on })], speech || CLIPS ? 'A voice reads each line of a guided session. The lines are shown as well.' : 'This browser has no voice, so the lines are shown instead.', 'h-pink')}
     <section class="${on ? '' : 'dimmed'}"><p class="grp-h">Voice</p><div class="grp h-pink" role="radiogroup">
       ${list.map(v => `<div class="rowbtn vrow two${who === v[0] ? ' picked' : ''}" data-key="v-${v[0]}"><button class="vplay${ui.preview === v[0] ? ' playing' : ''}" data-act="voicePlay:${v[0]}" data-key="vp-${v[0]}" style="--dur:${(CLIPS && CLIPS[v[0] + '-hello']) || 3}s" aria-label="Play ${v[1]}’s sample"${on ? '' : ' disabled'}><svg class="vring" viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="18.250"/></svg>${ic('play')}<i class="stopsq"></i></button><button class="vpick" data-act="voicePick:${v[0]}" role="radio" aria-checked="${who === v[0]}"${on ? '' : ' disabled'}><span><b>${v[1]}</b><small>${v[2]}</small></span></button><span class="end">${ic('check')}</span></div>`).join('')}
-    </div><p class="fine">${CLIPS ? 'Maren and Edmund are voices made for this app. They play even when the phone is on silent, and other audio pauses while a session runs.' : 'The voice comes from this device.'}</p></section>
+    </div><p class="fine">${clipsOn() ? 'Maren and Edmund are voices made for this app. They play even when the phone is on silent, and other audio pauses while a session runs.' : L10N.mute ? 'This phone has no voice for this language, so the lines are shown without one. A voice can be added in the phone’s settings, under Accessibility, Spoken Content.' : CLIPS ? 'The two recorded voices of the guided sessions speak English. In another language your phone’s own voice reads the lines.' : 'The voice comes from this device.'}</p></section>
   </div>`;
+};
+// The tap sound: which touch the app's keys make, and how present it is. A row picks it and plays it at once; the keys under
+// the list are the app's own, so it is heard the way it will be used. Step, count and undo are made from the same recipe.
+PAGES.tap = () => {
+  const set = S.settings, id = tapId(), vol = set.tapVol || 1, on = !!set.sound;
+  const TAG = { A: 'Dry, no pitch', B: 'Bright', C: 'Warm', D: 'Playful', E: 'Most character', F: 'Dark and soft', G: 'Musical', H: 'The shortest', note: 'The click before', off: 'Touch only' };
+  const tile = (k, name, sub) => `<button class="tapt${id === k ? ' picked' : ''}" data-act="tapPick:${k}" data-key="tap-${k}" role="radio" aria-checked="${id === k}" aria-label="${name}. ${sub}"${on ? '' : ' disabled'}><b>${name}</b><small>${TAG[k]}</small>${ic('check')}</button>`;
+  return `${phead('Tap sound')}<div class="pbody settings">
+    ${on ? '' : `<p class="aim">${ic('sound')}<span>Sound is switched off in Settings, so nothing plays here.</span></p>`}
+    <section class="${on ? '' : 'dimmed'}"><div class="tapg" role="radiogroup" aria-label="Tap sound">${Object.keys(TAPS).map(k => tile(k, TAPS[k][0], TAPS[k][1])).join('')}${tile('off', 'Off', 'No sound on a tap. The touch you feel stays.')}</div></section>
+    <section class="${on && id !== 'off' ? '' : 'dimmed'}"><p class="grp-h">How present</p><div class="seg2 three" role="radiogroup" aria-label="How present">${TAP_VOL.map(v => `<button class="${vol === v[0] ? 'on' : ''}" data-act="tapVol:${v[0]}" role="radio" aria-checked="${vol === v[0]}"${on && id !== 'off' ? '' : ' disabled'}>${v[1]}</button>`).join('')}</div></section>
+    <section class="${on && id !== 'off' ? '' : 'dimmed'}"><p class="grp-h">Try it</p><div class="taptry">
+      <button class="key cr" data-act="tapTry:tap">Tap</button>
+      <div class="stepper" role="group" aria-label="Step"><button data-act="tapTry:down" aria-label="Less">${ic('minus')}</button><b data-key="tapn">${ui.tapN || 5}</b><button data-act="tapTry:up" aria-label="More">${ic('plus')}</button></div>
+      <button class="key" data-act="tapTry:undo">${ic('undo')} Undo</button>
+      <button class="key wide${ui.tapRun ? ' busy' : ''}" data-act="tapTry:ten" data-key="tapten">Ten in a row</button>
+    </div><p class="fine">A step is the same sound a little lower, a count is firmer, and an undo is two that fall. All of them stay quiet when the phone is on silent.</p></section>
+  </div>`;
+};
+acts.tapPick = (t, k) => { S.settings.tap = k; commit(); touch(1, 1); buzz('select'); };
+acts.tapVol = (t, v) => { S.settings.tapVol = Number(v); commit(); sfx.tap(); };
+// Ten taps at the pace of real use, uneven on purpose: a sound that is pleasant once can be tiring the tenth time.
+acts.tapTry = (t, k) => {
+  if (k === 'tap') sfx.tap();
+  else if (k === 'undo') { sfx.undo(); buzz('select'); }
+  else if (k === 'ten') { if (ui.tapRun) return; ui.tapRun = true; render(); let at = 0; for (const gap of [0, 260, 180, 340, 220, 150, 400, 240, 190, 310]) { at += gap; setTimeout(() => sfx.tap(), at); } setTimeout(() => { ui.tapRun = false; render(); }, at + 200); }
+  else { ui.tapN = clamp((ui.tapN || 5) + (k === 'up' ? 1 : -1), 0, 99); sfx.step(); buzz('select'); render(); }
 };
 acts.voicePick = (t, id) => { if (voiceWho() === id) return; S.settings.voiceWho = id; buzz('select'); commit(); };
 acts.voicePlay = (t, id) => { if (ui.preview === id) previewStop(); else previewPlay(id); };
@@ -343,17 +422,55 @@ acts.set = (t, k) => {
   if (k === 'sound' && S.settings.sound) sfx.done(); else sfx.tap();
   buzz(k === 'haptic' && S.settings.haptic ? 'tick' : 'select');
 };
-acts.restartRun = t => {
-  if (!sure(t, '<span><b>Tap again: back to Day 1</b></span>', 500)) return;
-  E.restart(S, now()); ui.pages = []; ui.day = 0; ui.tab = 'home'; ui.seen = 0; commit(); sfx.clear();
+acts.restartRun = () => ask({ icon: 'flag', tone: 'red', title: 'Restart from Day 1?', lost: 'The same program starts again today.', kept: 'Your XP, level and achievements stay.', yes: 'Restart', run: () => {
+  stopTools(); E.restart(S, now()); ui.pages = []; ui.day = 0; ui.tab = 'home'; ui.seen = 0; commit(); sfx.clear();
   toast(`${ic('flag')} Day 1 again. Your XP, level and achievements stay.`, 'good', 3600);
+} });
+
+// ----- backup -----
+// The page says when a backup file last left the app, and nothing more: the app cannot see where the file was put, so it
+// never says "safe". The date is written only when a file was handed over, never for a copied text (DES-47, QA-14, QA-18).
+const PHONE = Shell && Shell.native ? 'this iPhone' : 'this device';
+// A date the other languages can write their own way: "Wed 18 Mar" this year, "18 Mar 2025" before it.
+const dayMon = key => (E.noon(key).getFullYear() === new Date().getFullYear() ? dateText(key) : longDate(key));
+// Days since the last backup file; null when there is none or its date cannot be right.
+const backupAge = () => { const r = realSave(), k = r && r.settings.backupAt; if (!k) return null; const d = E.diffDays(E.dayKey(Date.now()), k); return d < 0 ? null : d; };
+const backupWhen = () => { const a = backupAge(); return a == null ? 'Never' : a === 0 ? 'Today' : dayMon(realSave().settings.backupAt); };
+const sumOf = (s, at) => ({ name: s.name, day: clamp(E.today(s, at), 1, s.program.len), level: E.level(s.xp).n, xp: s.xp });
+PAGES.backup = () => {
+  const r = realSave(), files = !!(Shell || filer), age = backupAge(), me = sumOf(r, Date.now() + (r.settings.shift || 0)), before = beforeRestore(), state = age == null ? 'never' : age <= 7 ? 'fresh' : age <= 30 ? 'half' : 'old';
+  return `${phead('Backup')}<div class="pbody backup" data-key="bk">
+    ${saveOk ? '' : `<p class="aim bad">${ic('ban')}<span>${Shell && Shell.native ? 'This iPhone is not storing your progress. Make a backup file now.' : 'This browser is not letting the app save (private mode does that). Keep a backup.'}</span></p>`}
+    <div class="bkcard ${state}" data-key="bkcard-${r.settings.backupAt || 'none'}"><i class="bkmark"><svg class="bkring" viewBox="0 0 48 48" aria-hidden="true"><circle class="t" cx="24" cy="24" r="21"/><circle class="a" cx="24" cy="24" r="21" pathLength="100"/></svg>${ic(age == null ? 'download' : 'check')}</i>
+      <div><h2>${S.sample ? 'Sample journey' : age == null ? 'No backup file yet' : age === 0 ? 'Backup file made today' : 'Backup file made ' + dayMon(r.settings.backupAt)}</h2>
+      <p>${S.sample ? 'Nothing of yours to back up yet.' : `<span data-l10n-off>${esc(me.name)}</span> · Day ${me.day} · Level ${me.level} · ${fmt(me.xp)} XP`}</p></div></div>
+    ${S.sample ? '' : files ? `<button class="key or big${ui.bkBusy ? ' busy' : ''}" data-act="backupSave" data-key="bk-save">${ic('download')}Back up now</button>` : `<button class="key or big" data-act="backupCopy" data-key="bk-copy">${ic('copy')}Copy the backup as text</button>`}
+    ${ui.bkNote ? `<p class="aim${ui.bkNote[1] ? ' bad' : ''}" data-key="bk-note">${ic(ui.bkNote[1] ? 'ban' : 'info')}<span>${ui.bkNote[0]}</span></p>` : ''}
+    <p class="fine">There are no accounts, so a backup file is the only other copy of your progress. Keep it in Files or iCloud Drive. Journal photos are not in it.${r !== S ? ' While the Lab’s clock is ahead, a backup holds your progress from before the first skip.' : ''}</p>
+    <div class="grp h-lilac">
+      ${srow({ act: 'restoreFile', icon: 'upload', name: 'Restore from a backup', sub: 'You see what is in it before anything changes.', end: 'right' })}
+      ${before ? srow({ act: 'unrestore', icon: 'undo', name: 'Undo the last restore', sub: `Brings back ${esc(before.name)}, Day ${runDay(before, Date.now())}, level ${E.level(before.xp).n}.` }) : ''}
+    </div>
+    <div class="grp h-plain">
+      ${srow({ act: 'fold:bkways', key: 'bkways', icon: 'dots', hue: 'h-off', name: 'Other ways', sub: 'A backup as text, for where a file cannot go.', end: ui.open.bkways ? 'down' : 'right' })}
+      ${ui.open.bkways ? (S.sample || !files ? '' : srow({ act: 'backupCopy', icon: 'copy', hue: 'h-off', name: 'Copy the backup as text' })) + srow({ act: 'restore', icon: 'edit', hue: 'h-off', name: 'Restore from pasted text', end: 'right' }) : ''}
+    </div>
+  </div>`;
 };
+const backupName = () => { const r = realSave(), d = new Date(); return `Logged-In-Day${clamp(E.today(r, Date.now() + (r.settings.shift || 0)), 1, r.program.len)}-${d.getDate()}${MON[d.getMonth()]}${d.getFullYear()}.json`; };
+// The day a file left the app, written into the save that is really the player's (the one kept aside while the Lab is ahead).
+function backupDone() { const k = E.dayKey(Date.now()); S.settings.backupAt = k; labSave.set('backupAt', k); commit(); }
 // The backup as a file where one can be saved, and always as text: copied, or shown to be copied by hand.
 acts.backupSave = async () => {
-  const name = 'better-by-day-' + E.dayKey(Date.now()) + '.json', viewer = !!filer || !!(Shell && Shell.native), how = await saveFile(name, backupText());
-  if (how === 'saved') toast(`${ic('download')} ${viewer ? 'Backup file handed over. Keep it somewhere safe.' : 'Saved as ' + name}`, 'good', 3600);
-  else if (how === 'wait') toast(`${ic('clock')} One moment, then try again.`, '', 2600);
-  else if (how === 'failed') toast(`${ic('ban')} A file could not be saved here. Copy it as text instead.`, 'bad', 3600);
+  if (ui.bkBusy) return;                           // one share sheet at a time
+  ui.bkBusy = true; ui.bkNote = null; render();
+  const viewer = !!filer || !!(Shell && Shell.native), name = backupName(), how = await saveFile(name, backupText());
+  ui.bkBusy = false;
+  if (how === 'saved') { backupDone(); buzz('success'); sfx.done(); if (!onTop('backup')) toast(`${ic('download')} ${viewer ? 'Backup file handed over.' : `<span>Saved as <b data-l10n-off>${esc(name)}</b></span>`}`, 'good', 3600); }
+  else if (how === 'copied') ui.bkNote = ['The backup was copied as text. Paste it into a note to keep it; no file was made.', 0];
+  else if (how === 'wait') ui.bkNote = ['One moment, then try again.', 0];
+  else if (how === 'failed') { const still = !!(Shell || filer); ui.bkNote = [still ? 'A file could not be made here. Copy the backup as text instead, under Other ways.' : 'A file cannot be made here. Copy the backup as text instead.', 1]; if (still) ui.open.bkways = true; sfx.bad(); }
+  render();
 };
 acts.backupCopy = async () => {
   const text = backupText();
@@ -361,28 +478,45 @@ acts.backupCopy = async () => {
 };
 SHEETS.bktext = p => `<div class="sh-body bk">
   <h2 class="sh-h">Your backup</h2>
-  <p class="mtext">Copying was not allowed here. Select all of the text in the box, copy it, and paste it into a note to keep it.</p>
+  <p class="mtext">Select all of the text in the box, copy it, and paste it into a note to keep it.</p>
   <textarea class="field area raw" id="bk-out" rows="6" readonly spellcheck="false">${esc(p.text)}</textarea>
   <button class="key or big" data-act="bkSelect">${ic('copy')}Select all of it</button>
 </div>`;
 acts.bkSelect = () => { const f = $('#bk-out'); if (!f) return; f.focus(); f.select(); try { f.setSelectionRange(0, f.value.length); } catch (e) {} };
 acts.lab = (t, k) => {
-  if (k === '0') { const was = labSave.take(); if (was) { was.settings.shift = 0; S = was; } else S.settings.shift = 0; ui.pages = ui.pages.filter(p => p.id === 'settings'); }
-  else { if (!S.sample && !sure(t, `${tile('hourglass')}<span><b>Tap again to skip a day</b><small>Unfinished tasks will count as missed. Going back undoes it.</small></span>`)) return; if (!S.settings.shift) labSave.keep(); S.settings.shift = (S.settings.shift || 0) + E.DAY; }
-  const ev = E.settle(S, now()); ui.day = 0; ui.seen = E.today(S, now()); commit(); sfx.step();
-  toast(k === '0' ? `${ic('clock')} Back to real time. Everything is as it was before the skip.` : `${ic('hourglass')} It is now ${dateText(E.dayKey(now()))}.`, '', 2600);
-  afterSettle(ev);
+  const go = () => {
+    if (k === '0') { const was = labSave.take(); if (was) { was.settings.shift = 0; S = was; } else S.settings.shift = 0; ui.pages = ui.pages.filter(p => p.id === 'settings'); }
+    else { if (!S.settings.shift) labSave.keep(); S.settings.shift = (S.settings.shift || 0) + E.DAY; }
+    const ev = E.settle(S, now()); ui.day = 0; ui.seen = E.today(S, now()); commit(); sfx.step();
+    toast(k === '0' ? `${ic('clock')} Back to real time. Everything is as it was before the skip.` : `${ic('hourglass')} It is now ${dateText(E.dayKey(now()))}.`, '', 2600);
+    afterSettle(ev);
+  };
+  if (k !== '0' && !S.sample) ask({ icon: 'hourglass', tone: 'plain', title: 'Skip to tomorrow?', lost: 'Unfinished tasks will count as missed.', kept: 'Going back to real time undoes it.', yes: 'Skip a day', run: go }); else go();
 };
-acts.wipe = async t => {
-  if (!sure(t, '<span><b>Tap again to erase everything</b></span>', 500)) return;
-  buzz('penalty');
-  try { localStorage.removeItem(KEY); localStorage.removeItem(BEFORE); } catch (e) {}
+// ----- start over: three ways, the mildest first -----
+PAGES.startover = () => `${phead('Start over')}<div class="pbody startover">
+  <p class="sub">Three ways to begin again, the mildest first.</p>
+  <button class="socard" data-act="newProgram">${tile('edit', 'h-off')}<span><b>Retake the questions</b><small>A new program from your answers. This run moves to Earlier runs.</small></span>${ic('right')}</button>
+  <button class="socard warm" data-act="restartRun">${tile('flag')}<span><b>Restart from Day 1</b><small>The same program again. Your XP, level and achievements stay.</small></span>${ic('right')}</button>
+  <button class="socard red" data-act="wipe">${tile('trash', 'h-danger')}<span><b>Erase everything</b><small>Removes the journey, the journal and its photos from ${PHONE}.</small></span>${ic('right')}</button>
+</div>`;
+acts.backupFirst = () => { closeSheet(); openPage('backup'); };
+acts.wipe = () => {
+  const r = realSave(), me = sumOf(r, Date.now() + (r.settings.shift || 0));
+  ask({ icon: 'trash', tone: 'hold', title: 'Erase everything?', lost: `<b>Day ${me.day}, level ${me.level}, ${fmt(me.xp)} XP</b>, the journal and its photos will be removed from ${PHONE}. This cannot be undone.`,
+    extra: S.sample || backupAge() === 0 ? '' : `<button class="key big" data-act="backupFirst">${ic('download')}Back up first</button>`, yes: 'Hold to erase', run: wipeNow });
+};
+// Everything that runs is stopped and the first screen is drawn before anything is waited for, so nothing can save or
+// sound in between (QA-16).
+async function wipeNow() {
+  buzz('penalty'); stopTools(); ui.queue = [];
+  try { localStorage.removeItem(KEY); localStorage.removeItem(BEFORE); localStorage.removeItem(BEFORE_OF); } catch (e) {}
   labSave.drop();
+  S = null; ui.pages = []; ui.sheet = null; ui.tab = 'home'; ui.day = 0; ui.seen = 0; ui.bkNote = null; ui.ob = obNew(); el.view.scrollTop = 0; render();
   await photos.wipe();
   try { if (Shell && Shell.forget) await Shell.forget(); } catch (e) {}       // the native app's second copy of the save
-  S = null; ui.pages = []; ui.sheet = null; ui.tab = 'home'; ui.day = 0; ui.seen = 0; ui.ob = obNew(); el.view.scrollTop = 0; render();
-  toast('Everything on this device was erased.');
-};
+  toast(`Everything on ${PHONE} was erased.`);
+}
 acts.appInstall = async () => { if (Shell) { const ok = await Shell.install(); if (ok) toast(`${ic('check')} Installed.`, 'good'); render(); } };
 acts.appUpdate = () => { if (Shell) Shell.update(); };
 acts.appCheck = async t => {

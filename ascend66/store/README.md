@@ -1,4 +1,4 @@
-# The App Store kit of Better by Day
+# The App Store kit of Logged In
 
 What the listing in App Store Connect is filled in from, and the rules that keep the app free of other
 people's work.
@@ -25,8 +25,34 @@ The app is iPhone only, so App Store Connect needs one set of screenshots (6.9 i
 - **Quotes.** A card may quote a book only if its author died more than 70 years ago, and it may name a
   translator only if the translator did too. Otherwise the line is translated from the original for this app
   and no translator is named. `tests/engine.test.js` holds the list of translators that pass.
-- **Pictures.** Generated for this app, or drawn in code. Keep the prompt and the job id of every generated
-  picture (the Art section of `../README.md`).
+- **Food numbers.** The fuel log's table (`D66.FOODDB` in `../src/data.js`) holds typical values rounded from the
+  public-domain FoodData Central of the U.S. Department of Agriculture and, for Turkish dishes, typical home recipes. No
+  brand, product or restaurant item is named in it. The credits in Settings say so.
+- **Pictures.** Generated for this app, drawn in code, or drawn by the owner himself (the six league badges, `../art/badges.md`
+  says how they were handed over and what was changed in them). Keep the prompt and the job id of every generated
+  picture, in the same change that adds it (`../art/card-prompts.md`, `task-prompts.md`, `boss-prompts.md`, `emblem-prompts.md`,
+  `badges.md`, `icon.md`, `motion-prompts.md`, `place-prompts.md`, `level-prompts.md`; the Art section of `../README.md` says which is which). A prompt describes a scene,
+  a palette and a way of drawing, and names nothing and nobody.
+- **Moving paintings** are made only from this app's own paintings. Their motion prompt describes motion and
+  nothing else, their sound is removed, they are screened in motion as well as still, and a watermark is never
+  cut out: a loop that carries one is made again (`../art/motion-prompts.md`, `../motion/motion.json`).
+- **Before a new picture is kept** it is looked at in full size, and dropped on the first of these:
+  - *Marks.* A shape that reads as a mark or a patch on shoes, chest, sleeve, cap, bag, the back of a phone, the
+    lid of a laptop, headphones, cans, vehicles, shop fronts or screens. Screens are blank light.
+  - *Text.* A letter, a numeral or pretend-writing anywhere, including pages, signs, coins, banners and hulls.
+    Clock faces have ticks only.
+  - *People and places.* A portrait, bust, statue or coin-face of a person; a real landmark, flag, uniform or map.
+  - *Religion.* A sage figure, a shrine gate, a halo or a symbol of a faith.
+  - *Weapons and blood.* Blood, a wound or a body on the ground. A blade is clean and never points at a figure;
+    no guns. The player never hits a human and is never hit by one.
+  - *Rating.* A bottle, drink, cigarette, pill or syringe; playing-card suits, dice or chips; a roof edge, a leap,
+    a rope or a rail track.
+  - *Dignity.* A boss is a creature or a thing, never a person's body made fun of; a crowd wears the dress of no
+    real people or faith; no chains and nobody bound.
+  - *Likeness.* Anything a viewer could take for a character or a well-known scene of an existing work. An emblem
+    is also looked at small, in its tier's colour, and dropped if a company's mark comes to mind.
+
+  The record of a set says what was dropped and why.
 - **Fonts and code.** Only under a licence that allows shipping in a paid or free app, with its notice in
   Settings, About, Credits and licences (`D66.LEGAL.credits`).
 - **Sounds** are made by the app as it runs, with one exception: the two voices of the guided sessions.
@@ -40,5 +66,14 @@ The app is iPhone only, so App Store Connect needs one set of screenshots (6.9 i
   the lines with the device's own voice. Both voices were recorded twice on that day: the owner heard samples
   of other presets and chose a different one for each, with the same descriptions; the first pair's record is
   in this file's history.
+- **Translations.** Every text of the app in another language (`../lang/`) was translated for this app from
+  its own English, the quotes on the cards and the book summaries included: no published translation of any
+  book was copied, and no translator is named. The privacy page says in each language that it is a
+  translation and that the English text decides. JetBrains Mono is carried in three subsets (latin, latin-ext
+  for Turkish and Central European letters, cyrillic), all from `@fontsource-variable/jetbrains-mono` 5.3.0
+  under the SIL Open Font License, the same licence and notice as before.
+- **Literata**, the reading face of the Journal and the book summaries (added 5 Dec 2026), is carried in six
+  files (latin, latin-ext and cyrillic, each upright and italic) from `@fontsource-variable/literata` 5.3.0, under the
+  SIL Open Font License 1.1; its notice is in `../fonts/LICENSE.txt` and in the app's credits.
 - **Claims.** The listing says what the app does and nothing it does not: the league's rivals are simulated
   and the listing says so, Phone Down cannot block other apps, and the app is not medical advice.

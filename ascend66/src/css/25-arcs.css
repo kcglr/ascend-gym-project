@@ -1,4 +1,4 @@
-/* ---------- after Day 66: the arc in the header, Hold's week, mending, the choice, the pause, the look back and the keepsake ---------- */
+/* ---------- after the last week: the arc in the header, Hold's week, mending, the choice, the pause, the look back and the keepsake ---------- */
 /* The week strip of the look back: a miss that could still be mended is an outline, a free rest day is dashed, a paused day is hatched. */
 .strip i.p { background: none; box-shadow: inset 0 0 0 1.5px var(--rd); }
 .strip i.z { background: repeating-linear-gradient(90deg, var(--creamd) 0 3px, transparent 3px 5px); }
@@ -49,7 +49,7 @@
 .pausebox p:not(.pill) { color: #ead8d3; }
 .pausebox .pill { justify-self: start; }
 
-/* ----- the keepsake: a Mythic card that says 66 / 66, the name, then the stats ----- */
+/* ----- the keepsake: a Mythic card that says how many weeks the arc was, the name, then the stats ----- */
 .kcard { --clear: 26%; }
 .kcard .qveil { background: linear-gradient(180deg, rgba(var(--bgr), .45), rgba(var(--bgr), 0) 14%, rgba(var(--bgr), 0) 26%, rgba(var(--bgr), .82) 50%, rgba(var(--bgr), .97)); }
 .ktext { align-self: end; display: grid; gap: 1.2cqw; padding: 0 6cqw 5.4cqw; }
@@ -64,7 +64,7 @@
 .krows em { color: var(--ink); }
 .kfoot { display: flex; justify-content: space-between; gap: 3cqw; margin-top: 1.8cqw; padding-top: 2.4cqw; border-top: 1px solid color-mix(in srgb, var(--rc) 40%, transparent); font: 700 3.3cqw/1 var(--mono); letter-spacing: .08em; text-transform: uppercase; color: var(--rc); }
 .kflip { width: min(100%, 330px, 52dvh); }
-.lkcard { justify-self: center; width: min(100%, 360px); }
+.lkcard { justify-self: center; width: min(100%, 360px); perspective: 1100px; }
 .dcard.kd b { position: absolute; left: 8px; right: 8px; bottom: 8px; }
 
 /* ----- the look back: the opening's frame, played backwards ----- */

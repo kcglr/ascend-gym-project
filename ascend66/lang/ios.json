@@ -1,0 +1,42 @@
+{
+"tr": {
+"camera": "Uygulama kamerayı yalnızca günlüğün için fotoğraf çektiğinde kullanır.",
+"photos": "Uygulama fotoğraflarını yalnızca günlüğün için bir fotoğraf seçtiğinde açar."
+},
+"es": {
+"camera": "La app usa la cámara solo cuando tomas una foto para tu diario.",
+"photos": "La app abre tus fotos solo cuando eliges una para tu diario."
+},
+"pt": {
+"camera": "O app usa a câmera só quando você tira uma foto para o seu diário.",
+"photos": "O app abre suas fotos só quando você escolhe uma para o seu diário."
+},
+"fr": {
+"camera": "L’application utilise l’appareil photo seulement quand tu prends une photo pour ton journal.",
+"photos": "L’application ouvre tes photos seulement quand tu en choisis une pour ton journal."
+},
+"de": {
+"camera": "Die App nutzt die Kamera nur, wenn du ein Foto für dein Tagebuch aufnimmst.",
+"photos": "Die App öffnet deine Fotos nur, wenn du eines für dein Tagebuch auswählst."
+},
+"it": {
+"camera": "L’app usa la fotocamera solo quando scatti una foto per il tuo diario.",
+"photos": "L’app apre le tue foto solo quando ne scegli una per il tuo diario."
+},
+"ru": {
+"camera": "Приложение использует камеру, только когда ты делаешь фото для дневника.",
+"photos": "Приложение открывает твои фото, только когда ты выбираешь одно для дневника."
+},
+"ja": {
+"camera": "アプリは、日記の写真を撮るときだけカメラを使います。",
+"photos": "アプリは、日記に使う写真を選ぶときだけ写真を開きます。"
+},
+"zh": {
+"camera": "只有在你为日记拍照时，本应用才会使用相机。",
+"photos": "只有在你为日记选择照片时，本应用才会打开你的照片。"
+},
+"ko": {
+"camera": "일지에 넣을 사진을 찍을 때만 앱이 카메라를 사용해요.",
+"photos": "일지에 넣을 사진을 고를 때만 앱이 사진을 열어요."
+}
+}

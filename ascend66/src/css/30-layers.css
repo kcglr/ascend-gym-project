@@ -71,7 +71,27 @@
 .pkt:active { transform: scale(.94); }
 
 .sh-body.streak { justify-items: center; text-align: center; }
-/* The big flame of the streak sheet (flameBig in ui/home.js). --sz is its box, from 48px on day 1 to 168px on day 66; everything in
+/* The sheet that asks before something is lost: a mark, the question, what goes, what stays, the key, Cancel. The mark and the
+   key are red when something is lost and cream when it is easily mended. A held key fills from the left while it is held. */
+.sh-body.ask { justify-items: center; gap: 12px; text-align: center; padding-bottom: calc(var(--sab) + 18px); }
+.ask-ic { display: grid; place-items: center; width: 52px; height: 52px; border-radius: 16px; color: #ff8a80; background: linear-gradient(rgba(255, 255, 255, .08), rgba(255, 255, 255, 0) 62%), rgba(240, 70, 58, .16); box-shadow: inset 0 0 0 1px rgba(240, 70, 58, .42), 0 2px 0 rgba(var(--scr), .6); }
+.ask-ic .ic { width: 24px; height: 24px; }
+.ask.plain .ask-ic { color: var(--or2); background: linear-gradient(rgba(255, 255, 255, .08), rgba(255, 255, 255, 0) 62%), rgba(var(--org), .14); box-shadow: inset 0 0 0 1px rgba(var(--org), .4), 0 2px 0 rgba(var(--scr), .6); }
+.ask .sh-h { max-width: 18ch; }
+.ask-l { max-width: 34ch; font-size: 15px; line-height: 1.45; color: var(--mut); }
+.ask-l b { color: var(--ink); font-weight: 700; }
+.ask-k { display: inline-flex; align-items: flex-start; gap: 8px; max-width: 34ch; padding: 9px 12px; border-radius: 12px; background: var(--p1); border: 1px solid var(--line); font-size: 13.5px; line-height: 1.4; color: var(--mut); text-align: left; }
+.ask-k .ic { flex: none; width: 16px; height: 16px; margin-top: 1px; color: var(--gr); }
+.ask .key.big { margin-top: 2px; }
+.ask .key.big + .key.big { margin-top: -4px; }
+.key.rd { --ks: #8e1f17; position: relative; overflow: hidden; color: #fff; border-color: transparent; background: linear-gradient(rgba(255, 255, 255, .22), rgba(255, 255, 255, 0) 60%), #e0463a; box-shadow: 0 4px 0 var(--ks), 0 10px 26px rgba(240, 70, 58, .26); }
+.key.rd:active:not(:disabled) { transform: translateY(4px); box-shadow: 0 0 0 var(--ks); }
+.key.rd > span { position: relative; }
+.key.hold { background: linear-gradient(rgba(255, 255, 255, .1), rgba(255, 255, 255, 0) 60%), #7a2a26; touch-action: none; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+.holdfill { position: absolute; inset: 0; background: linear-gradient(rgba(255, 255, 255, .22), rgba(255, 255, 255, 0) 60%), #e0463a; transform: scaleX(0); transform-origin: 0 50%; transition: transform .2s var(--out); }
+.key.hold.holding .holdfill { transform: scaleX(1); transition: transform 1.2s linear; }
+@media (prefers-reduced-motion: reduce) { .key.hold.holding .holdfill { transition-duration: .8s !important; } }
+/* The big flame of the streak sheet (flameBig in ui/home.js). --sz is its box, from 48px on day 1 to 168px on the last day of an arc; everything in
    it is measured from the box, so the number stays in the round body of the flame at every size. */
 .flame-big { position: relative; display: grid; place-items: center; width: var(--sz); height: var(--sz); margin: 6px 0 2px; color: var(--p3); }
 .flame-big .fl { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
@@ -101,8 +121,9 @@
 .miles b { font: 900 20px/1 var(--disp); }
 .miles span { font: 600 9.5px/1 var(--mono); }
 .miles .got { border: 1px solid var(--or); background: rgba(var(--org), .12); color: var(--or2); }
-.cal { display: grid; grid-template-columns: repeat(11, 1fr); gap: 4px; width: 100%; }
-.cal i { display: grid; place-items: center; aspect-ratio: 1; border-radius: 7px; background: var(--p2); font: 600 9.5px/1 var(--mono); color: var(--dim); }
+/* The days of the arc, a week to a row: ten rows for ten weeks. */
+.cal { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; width: 100%; }
+.cal i { display: grid; place-items: center; height: 25px; border-radius: 7px; background: var(--p2); font: 600 9.5px/1 var(--mono); color: var(--dim); }
 .cal .c { background: var(--or); color: var(--onor); }
 .cal .k { background: var(--cream); color: var(--oncr); }
 .cal .m { background: rgba(240, 70, 58, .26); color: #ff8a80; }
@@ -144,6 +165,111 @@
 .lvring.sm::before { animation: none; box-shadow: 0 0 16px rgba(var(--org), .4), inset 0 0 12px rgba(var(--org), .25); }
 .lvring.sm i { --rw: 2px; }
 .lvring.sm b { font-size: 22px; }
+
+/* ----- level up: a plate that lands with the new level on it. The old level stands in a ring that fills; at --lh (counted
+   from the window opening) the plate lands on it: that one instant carries the flash, the ring of light, the heavy tap and
+   the hit of the sound, and the new number. Then one light crosses the plate, and the line and the key arrive. levelUp() in
+   look.js keeps the same time (LVT), so what is seen, heard and felt cannot drift apart. After a cleared board or a boss the
+   plate comes without the build-up (.short). Three plates by how rare the level is: plum for every level, foil with cut
+   corners for every fifth (.foil), the player's own class scene for every tenth (.painted). Nothing here blurs and all that
+   moves is a transform or an opacity, so the phone only moves layers it has painted once. A tap while it arrives brings the
+   rest in at once (.skip). ----- */
+.mbox.lustage { --lh: .56s; gap: 16px; padding: 0; border: 0; border-radius: 0; background: none; box-shadow: none; animation: none; -webkit-tap-highlight-color: transparent; }
+.mbox.lustage > .lu-well { animation: none; }
+.modal.m-level { overflow: hidden; }
+.modal.out .mbox.lustage { animation: boxout .2s var(--io) both; }
+.lustage.skip *, .lustage.skip *::before, .lustage.skip *::after { animation-delay: -6s !important; }
+.lu-well { --pw: min(76%, 264px, 40vh); position: relative; display: grid; place-items: center; width: var(--pw); aspect-ratio: 5 / 7; margin: 22px 0 14px; perspective: 900px; }
+.lu-well > * { grid-area: 1 / 1; }
+.lu-rays { position: absolute; left: 50%; top: 50%; width: 180vmin; height: 180vmin; margin: -90vmin 0 0 -90vmin; border-radius: 50%; pointer-events: none; opacity: 0;
+  background: repeating-conic-gradient(rgba(var(--org), 0) 0 6deg, rgba(var(--org), .24) 9deg, rgba(var(--or2g), .09) 11deg, rgba(var(--org), 0) 14deg 24deg);
+  -webkit-mask: radial-gradient(closest-side, #000 10%, rgba(0, 0, 0, .55) 32%, transparent 68%); mask: radial-gradient(closest-side, #000 10%, rgba(0, 0, 0, .55) 32%, transparent 68%);
+  animation: lushow .8s calc(var(--lh) + .06s) var(--out) forwards, spin 80s linear infinite; }
+.lu-glow { position: absolute; left: 50%; top: 50%; width: 230%; aspect-ratio: 1; margin: 0; translate: -50% -50%; border-radius: 50%; pointer-events: none; opacity: 0;
+  background: radial-gradient(closest-side, rgba(var(--org), .42), rgba(var(--vio), .12) 52%, transparent 74%); animation: lushow .5s var(--lh) var(--out) forwards, luglow 4.6s calc(var(--lh) + .6s) ease-in-out infinite; }
+.lu-flash { position: absolute; left: 50%; top: 50%; width: 150vmax; height: 150vmax; margin: -75vmax 0 0 -75vmax; border-radius: 50%; pointer-events: none; opacity: 0;
+  background: radial-gradient(closest-side, rgba(255, 247, 240, .96) 18%, rgba(var(--or2g), .78) 32%, rgba(var(--org), .36) 50%, rgba(var(--org), 0) 76%); animation: luflash .5s calc(var(--lh) - .03s) both; }
+.lu-shock { width: 150px; height: 150px; border-radius: 50%; opacity: 0; pointer-events: none; background: radial-gradient(closest-side, transparent 84%, rgba(var(--or2g), .5) 90%, rgba(255, 244, 236, .95) 94.5%, rgba(var(--org), .55) 97.5%, transparent);
+  animation: lushock .7s var(--lh) cubic-bezier(.12, .7, .2, 1) both; }
+.lu-shock.b { background: radial-gradient(closest-side, transparent 91%, rgba(var(--or2g), .7) 95.5%, transparent); animation-duration: 1.05s; animation-delay: calc(var(--lh) + .12s); }
+/* a few four-pointed glints around the plate, once it has landed */
+.lu-stars { position: absolute; inset: -16% -22%; pointer-events: none; }
+.lu-stars i { position: absolute; left: 3%; top: 16%; width: 15px; height: 15px; opacity: 0; background: radial-gradient(closest-side, #fff, var(--or2) 60%, var(--or)); clip-path: polygon(50% 0, 59% 41%, 100% 50%, 59% 59%, 50% 100%, 41% 59%, 0 50%, 41% 41%); animation: twinkle 3.4s calc(var(--lh) + .5s) ease-in-out infinite; }
+.lu-stars i:nth-child(2) { left: 91%; top: 9%; width: 11px; height: 11px; animation-delay: calc(var(--lh) + 1.3s); }
+.lu-stars i:nth-child(3) { left: 96%; top: 63%; width: 18px; height: 18px; animation-delay: calc(var(--lh) + .9s); }
+.lu-stars i:nth-child(4) { left: 0%; top: 78%; width: 10px; height: 10px; animation-delay: calc(var(--lh) + 2.2s); }
+.lu-stars i:nth-child(5) { left: 12%; top: -1%; width: 9px; height: 9px; animation-delay: calc(var(--lh) + 2.8s); }
+/* the old level in its ring: it appears, fills as the level is earned, swells, and bursts away under the plate */
+.lu-charge { position: relative; display: grid; place-items: center; width: 138px; height: 138px; animation: luchargein .2s .06s var(--out) both, luswell calc(var(--lh) - .16s) .14s cubic-bezier(.5, 0, 1, 1) forwards, luchargeout .16s var(--lh) var(--exit) forwards; }
+.lu-charge::before { content: ""; position: absolute; inset: -34%; border-radius: 50%; background: radial-gradient(closest-side, rgba(var(--org), .5), transparent 72%); opacity: 0; animation: lushow calc(var(--lh) - .16s) .14s cubic-bezier(.6, 0, .9, .5) forwards; }
+.lu-charge svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; transform: rotate(-90deg); }
+.lu-charge circle { fill: none; stroke-width: 5; }
+.lu-charge .tr { stroke: rgba(var(--inkr), .14); }
+.lu-charge .fl { stroke: url(#lug); stroke-linecap: round; stroke-dasharray: 100; stroke-dashoffset: 64; animation: lufill calc(var(--lh) - .16s) .14s cubic-bezier(.55, 0, .85, .35) forwards; }
+.lu-charge b { position: relative; font: 900 60px/1 var(--disp); font-stretch: 100%; font-variant-numeric: tabular-nums; }
+.lu-charge small { position: absolute; left: 0; right: 0; top: -30px; font: 700 11px/1 var(--label); letter-spacing: .32em; margin-right: -.32em; text-transform: uppercase; color: var(--or2); }
+/* the plate: .lu-plate lands and floats, .lup inside it rests a little turned and follows a finger */
+.lu-plate { position: relative; width: 100%; height: 100%; opacity: 0; animation: luland .62s calc(var(--lh) - .19s) both, lufloat 6.5s calc(var(--lh) + 1.5s) ease-in-out infinite; }
+.lup { position: absolute; inset: 0; display: grid; grid-template-columns: minmax(0, 1fr); justify-items: center; align-content: center; overflow: hidden; isolation: isolate; container-type: inline-size; border-radius: 22px; touch-action: none;
+  box-shadow: 0 26px 54px rgba(0, 0, 0, .62), 0 0 46px rgba(var(--org), .3); transform: rotate(-2.4deg) rotateX(var(--hx)) rotateY(var(--hy)); transition: transform .5s var(--out); }
+.lup.held { transition: none; }
+.lup.held.meet { transition: transform .16s ease-out; }
+/* the card: a painting of the app's own hero fills it, the number stands in its dark lower third. A fine edge in the three
+   colours of the sheen turns slowly behind it. */
+.lup { align-content: end; padding-bottom: 7cqw; }
+.lup-face { position: absolute; z-index: -3; inset: 2px; border-radius: 20px; background: var(--bg); }
+.lup-art { position: absolute; z-index: -2; inset: 2px; border-radius: 20px; overflow: hidden; background: no-repeat 50% 0 / cover; }
+.lup-art::before { content: ""; position: absolute; inset: 0; background: linear-gradient(rgba(var(--scr), .2), transparent 20%, transparent 50%, rgba(var(--scr), .66) 70%, rgba(var(--scr), .96) 92%); }
+.lup-art::after { content: ""; position: absolute; inset: 7px; border-radius: 14px; border: 1px solid rgba(255, 244, 236, .24); }
+.lup-seal { position: absolute; z-index: 1; left: 6.5cqw; top: 6.5cqw; width: 9cqw; height: 9cqw; fill: none; stroke: var(--cream); stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; opacity: .86; filter: drop-shadow(0 1px 3px rgba(var(--scr), .9)); }
+.lup-catch { position: absolute; z-index: -1; left: -10%; right: -10%; top: 30%; height: 60%; border-radius: 50%; pointer-events: none; opacity: 0; background: radial-gradient(closest-side, rgba(255, 247, 240, .5), rgba(var(--or2g), .34) 40%, transparent 72%); animation: luseat .7s var(--lh) var(--out) both; }
+.lup-foil { position: absolute; z-index: 2; inset: -2% -40%; pointer-events: none; background: linear-gradient(112deg, transparent 40%, rgba(255, 255, 255, .26) 48%, rgba(255, 255, 255, .08) 53%, transparent 61%); transform: translateX(-70%);
+  animation: lufoil 5.2s calc(var(--lh) + .09s) var(--io) infinite; }
+.lup-glare { position: absolute; z-index: 2; inset: 0; pointer-events: none; opacity: 0; background: radial-gradient(circle at calc((var(--mx) + var(--hmx)) * 1%) calc((var(--my) + var(--hmy)) * 1%), rgba(255, 255, 255, .34), transparent 52%); transition: opacity .3s; }
+.lup.held .lup-glare { opacity: 1; }
+.lup small { font: 800 clamp(11px, 4.9cqw, 13px)/1 var(--disp); font-stretch: 100%; letter-spacing: .32em; margin-right: -.32em; text-transform: uppercase; color: var(--or2); text-shadow: 0 1px 6px rgba(var(--scr), .9); }
+.lup-n { position: relative; margin: 1.5cqw 0 0; padding: 0 .06em; font: 900 33cqw/.9 var(--disp); font-stretch: 100%; letter-spacing: -.02em; font-variant-numeric: tabular-nums;
+  background: var(--sheen); -webkit-background-clip: text; background-clip: text; color: transparent; filter: drop-shadow(0 .8cqw 0 rgba(var(--scr), .6)); }
+.lup-n.d3 { font-size: 30cqw; font-stretch: 84%; }
+.lup h3 { margin-top: 1.8cqw; font: 800 clamp(15px, 7.4cqw, 20px)/1 var(--disp); font-stretch: 84%; letter-spacing: .2em; margin-right: -.2em; text-transform: uppercase; text-shadow: 0 1px 6px rgba(var(--scr), .9); }
+.lup p { margin-top: 3.4cqw; font: 700 11px/1 var(--label); letter-spacing: .14em; margin-right: -.14em; text-transform: uppercase; color: var(--mut); }
+.lu-crown { display: inline-flex; align-items: center; gap: 6px; min-height: 28px; padding: 0 12px; border-radius: 99px; font: 700 11px/1 var(--label); letter-spacing: .14em; text-transform: uppercase; color: var(--onor); background: var(--sheen);
+  box-shadow: 0 0 22px rgba(var(--org), .45); }
+.lu-crown .ic { width: 14px; height: 14px; }
+.lu-line { max-width: 34ch; font-size: 15px; line-height: 1.4; color: var(--mut); }
+.lu-line b { color: var(--ink); font-weight: 700; }
+/* What stands under the plate arrives after it. The key is not there at all until it arrives, so a tap meant for the page
+   behind cannot land on it (QA-20). */
+.mbox.lustage > .lu-crown { animation: obin .5s calc(var(--lh) + .3s) var(--out) both; }
+.mbox.lustage > .lu-line { animation: obin .5s calc(var(--lh) + .34s) var(--out) both; }
+.mbox.lustage > .key.big { margin-top: 0; animation: lukey .5s calc(var(--lh) + .44s) var(--out) both; }
+/* every fifth level: the edge takes the blue and the mint and turns faster, the frame inside is doubled, the rays are brighter. */
+.lustage.big .lup-rim { background: conic-gradient(var(--sh1), var(--sh2) 18%, var(--sh3) 38%, #9fd4ff 56%, #b9f2d4 72%, var(--sh1) 88%, var(--sh2)); animation-duration: 6s; }
+.lustage.big .lu-rays { background: repeating-conic-gradient(rgba(var(--org), 0) 0 4deg, rgba(var(--org), .34) 7deg, rgba(var(--or2g), .16) 9deg, rgba(var(--org), 0) 12deg 18deg); }
+.lustage.big .lup-art { inset: 3px; border-radius: 19px; }
+.lustage.big .lup-art::after { inset: 6px; border-color: rgba(var(--or2g), .6); box-shadow: inset 0 0 0 3px rgba(var(--bgr), .42), inset 0 0 0 4px rgba(var(--or2g), .26); }
+.lustage.big .lup-foil { animation-duration: 3.4s; }
+/* every tenth level: a wider edge and a film of colour over the painting that shifts as the card is turned. */
+.lustage.grand .lup-art { inset: 5px; border-radius: 17px; }
+.lup-holo { position: absolute; z-index: 1; inset: 5px; border-radius: 17px; pointer-events: none; mix-blend-mode: soft-light; opacity: .5;
+  background: linear-gradient(calc(118deg + var(--hy, 0deg) * 3), rgba(255, 210, 122, .0) 8%, rgba(255, 210, 122, .8) 24%, rgba(255, 154, 139, .7) 38%, rgba(211, 155, 255, .8) 52%, rgba(159, 212, 255, .7) 66%, rgba(185, 242, 212, .6) 78%, rgba(255, 210, 122, 0) 92%); }
+@keyframes lushow { to { opacity: 1; } }
+@keyframes luglow { 50% { opacity: .7; } }
+@keyframes luflash { 0% { opacity: 0; transform: scale(.7); animation-timing-function: linear; } 12% { opacity: 1; transform: scale(.92); animation-timing-function: var(--out); } 100% { opacity: 0; transform: scale(1.4); } }
+@keyframes lushock { 0% { opacity: 0; transform: scale(.6); } 8% { opacity: 1; } 45% { opacity: .5; } 100% { opacity: 0; transform: scale(5.6); } }
+@keyframes luchargein { from { opacity: 0; transform: scale(.86); } }
+@keyframes luswell { to { scale: 1.07; } }
+@keyframes luchargeout { from { opacity: 1; scale: 1.07; } to { opacity: 0; scale: 1.5; } }
+@keyframes lufill { to { stroke-dashoffset: 0; } }
+@keyframes luland { 0% { opacity: 0; transform: translateY(-30%) scale(1.8) rotate(10deg); animation-timing-function: cubic-bezier(.6, 0, .95, .6); } 16% { opacity: 1; }
+  30% { opacity: 1; transform: translateY(0) scale(.93) rotate(-1.6deg); animation-timing-function: var(--out); } 64% { opacity: 1; transform: scale(1.035) rotate(.7deg); animation-timing-function: var(--io); } 100% { opacity: 1; transform: none; } }
+@keyframes lufloat { 0%, 100% { opacity: 1; transform: none; } 50% { opacity: 1; transform: translateY(-6px) rotate(.6deg); } }
+@keyframes lufoil { 0% { transform: translateX(-70%); } 15%, 100% { transform: translateX(70%); } }
+@keyframes luseat { 0% { opacity: 1; transform: scale(1.3); } 100% { opacity: 0; transform: scale(.7); } }
+@keyframes lukey { 0% { opacity: 0; transform: translateY(14px); visibility: hidden; } 1% { visibility: visible; } }
+@media (max-height: 560px) { .lu-well { margin: 8px 0 6px; } .mbox.lustage { gap: 10px; } }
+/* Reduced motion: the plate, the line and the key dissolve in at rest. Nothing fills, flashes or sweeps; the rays stand still. */
+@media (prefers-reduced-motion: reduce) { .lu-flash, .lu-shock, .lu-charge, .lu-stars, .lup-foil, .lup-catch { display: none; } .lu-rays { animation: none; opacity: .25; } .lup-rim { animation: none; } }
 .slain { position: relative; display: grid; place-items: center; width: 176px; height: 176px; }
 .slain .foe, .slain .foe-pic { animation: slain 1.1s .2s var(--out) both; }
 .slash { position: absolute; inset: -10%; background: linear-gradient(118deg, transparent 47%, #fff 49.5%, var(--or) 51%, transparent 54%); mix-blend-mode: screen; animation: slash .6s .12s var(--out) both; pointer-events: none; }
@@ -153,16 +279,13 @@
 .loot small { font: 600 9.5px/1.2 var(--mono); letter-spacing: .08em; text-transform: uppercase; color: var(--tc); }
 .loot b { font: 800 16px/1.2 var(--disp); }
 .loot em { font: 600 11px/1.2 var(--mono); color: var(--mut); }
-.aart { position: relative; display: grid; place-items: center; flex: none; width: 56px; height: 56px; color: var(--tc); }
-.aart > svg:first-child { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
-.aart .a1 { fill: color-mix(in srgb, var(--tc) 15%, #1e1525); stroke: var(--tc); stroke-width: 2; stroke-linejoin: round; }
-.aart .a2 { fill: none; stroke: color-mix(in srgb, var(--tc) 42%, transparent); stroke-width: 1; }
-.aart > .ic { position: relative; width: 42%; height: 42%; filter: drop-shadow(0 0 6px color-mix(in srgb, var(--tc) 70%, transparent)); }
-.aart.no { --tc: #453f37; }
-.aart.no b { position: relative; font: 900 22px/1 var(--disp); color: #7d6875; }
-.aart.big { width: 136px; height: 136px; filter: drop-shadow(0 0 30px color-mix(in srgb, var(--tc) 50%, transparent)); }
+.aart { position: relative; display: grid; place-items: center; flex: none; width: 60px; aspect-ratio: 1; }
+.aart::before { content: ""; position: absolute; inset: 4%; border-radius: 50%; background: radial-gradient(closest-side, color-mix(in srgb, var(--tc) 34%, transparent), transparent); }
+.aart > i { position: relative; width: 100%; height: 100%; background: center / contain no-repeat; }
+.aart.no::before { content: none; }
+.aart.no > i { filter: grayscale(1) brightness(.7); opacity: .4; }
+.aart.big { width: 156px; filter: drop-shadow(0 0 26px color-mix(in srgb, var(--tc) 46%, transparent)); }
 .aart.big.no { filter: none; }
-.aart.big.no b { font-size: 52px; }
 .achbox { border-color: color-mix(in srgb, var(--tc) 60%, transparent); background: radial-gradient(120% 60% at 50% 0%, color-mix(in srgb, var(--tc) 22%, transparent), transparent 62%), linear-gradient(180deg, color-mix(in srgb, var(--tc) 8%, var(--bg)), var(--p1) 62%); }
 .achbox .pill { background: color-mix(in srgb, var(--tc) 14%, transparent); border-color: color-mix(in srgb, var(--tc) 45%, transparent); color: var(--tc); }
 .achcard { position: relative; display: grid; place-items: center; width: 190px; height: 170px; }
@@ -180,23 +303,32 @@
 @property --my { syntax: "<number>"; inherits: true; initial-value: 30; }
 @property --rx { syntax: "<angle>"; inherits: true; initial-value: 0deg; }
 @property --ry { syntax: "<angle>"; inherits: true; initial-value: 0deg; }
+/* What a finger adds to the sway while it holds a card (home.js): a turn toward it, and the place of the light. They are added to
+   the sway and ease back to nothing when the finger lifts, so the sway itself is only ever paused and never started again. */
+@property --hx { syntax: "<angle>"; inherits: true; initial-value: 0deg; }
+@property --hy { syntax: "<angle>"; inherits: true; initial-value: 0deg; }
+@property --hmx { syntax: "<number>"; inherits: true; initial-value: 0; }
+@property --hmy { syntax: "<number>"; inherits: true; initial-value: 0; }
 .qcard, .dcard { position: relative; aspect-ratio: 5 / 7; overflow: hidden; isolation: isolate; text-align: left; border: 2px solid transparent;
   background: linear-gradient(#17111d, #17111d) padding-box, linear-gradient(150deg, color-mix(in srgb, var(--rc) 50%, #fff), var(--rc) 28%, color-mix(in srgb, var(--rc) 38%, #000) 52%, var(--rc) 76%, color-mix(in srgb, var(--rc) 55%, #fff)) border-box; }
 .qcard { container-type: inline-size; display: grid; grid-template-rows: auto minmax(0, 1fr); width: 100%; border-radius: 20px; touch-action: pan-y;
-  box-shadow: 0 16px 36px rgba(0, 0, 0, .55), 0 0 30px color-mix(in srgb, var(--rc) 30%, transparent); transform: rotateX(var(--rx)) rotateY(var(--ry)); transition: transform .5s var(--out); }
+  box-shadow: 0 16px 36px rgba(0, 0, 0, .55), 0 0 30px color-mix(in srgb, var(--rc) 30%, transparent); transform: rotateX(calc(var(--rx) + var(--hx))) rotateY(calc(var(--ry) + var(--hy))); transition: --hx .5s var(--out), --hy .5s var(--out), --hmx .5s var(--out), --hmy .5s var(--out); }
 .qcard.big { animation: sway 9s ease-in-out infinite; }
-.qcard.held { transition: none; animation: none !important; }
+.qcard.held { transition: none; animation-play-state: paused; }
+/* The first sixth of a second of a touch: the card comes to the finger instead of jumping to it (a touch at a corner is a
+   turn of twenty degrees), and follows it exactly from then on. */
+.qcard.held.meet { transition: --hx .16s ease-out, --hy .16s ease-out, --hmx .16s ease-out, --hmy .16s ease-out; }
 .qart { position: absolute; inset: 0; z-index: -3; background-size: cover; background-repeat: no-repeat; }
-.qart.mir { transform: scaleX(-1); }
-.qveil { position: absolute; inset: 0; z-index: -2; background: linear-gradient(180deg, rgba(var(--bgr), .5), rgba(var(--bgr), 0) 17%, rgba(var(--bgr), 0) var(--clear, 44%), rgba(var(--bgr), .8) calc(var(--clear, 44%) + 20%), rgba(var(--bgr), .96)); }
-.qcard.lg .qveil { --clear: 36%; } .qcard.xl .qveil { --clear: 28%; }
+/* The veil darkens only the band under the two chips. The dark plate of the words hangs on the words themselves (.qtext::before
+   below), so it begins a little above their first line whatever their length, and the painting above it stays clear. */
+.qveil { position: absolute; inset: 0; z-index: -2; background: linear-gradient(180deg, rgba(var(--bgr), .5), rgba(var(--bgr), 0) 17%); }
 .dcard .qveil { background: linear-gradient(180deg, rgba(var(--bgr), 0) 52%, rgba(var(--bgr), .9) 88%); }
-.qfoil { position: absolute; inset: 0; z-index: -1; pointer-events: none; opacity: 0; mix-blend-mode: color-dodge; background-size: 300% 300%; background-position: calc(var(--mx) * 1%) calc(var(--my) * 1%);
+.qfoil { position: absolute; inset: 0; z-index: -1; pointer-events: none; opacity: 0; mix-blend-mode: color-dodge; background-size: 300% 300%; background-position: calc((var(--mx) + var(--hmx)) * 1%) calc((var(--my) + var(--hmy)) * 1%);
   background-image: repeating-linear-gradient(118deg, transparent 0 8%, color-mix(in srgb, var(--rc) 60%, transparent) 13%, transparent 19%, rgba(110, 255, 235, .3) 24%, transparent 30%); }
 .r-r .qfoil { opacity: .28; } .r-e .qfoil { opacity: .4; }
 .r-m .qfoil { opacity: .46; background-image: repeating-linear-gradient(118deg, transparent 0 5%, rgba(255, 110, 140, .3) 10%, rgba(255, 214, 90, .42) 15%, rgba(120, 255, 200, .3) 20%, rgba(120, 190, 255, .32) 25%, rgba(200, 140, 255, .3) 30%, transparent 36%); }
 .dcard .qfoil { opacity: .22; }
-.qglare { position: absolute; inset: 0; z-index: -1; pointer-events: none; mix-blend-mode: soft-light; opacity: .45; background: radial-gradient(circle at calc(var(--mx) * 1%) calc(var(--my) * 1%), rgba(255, 255, 255, .9), transparent 46%); transition: opacity .3s; }
+.qglare { position: absolute; inset: 0; z-index: -1; pointer-events: none; mix-blend-mode: soft-light; opacity: .45; background: radial-gradient(circle at calc((var(--mx) + var(--hmx)) * 1%) calc((var(--my) + var(--hmy)) * 1%), rgba(255, 255, 255, .9), transparent 46%); transition: opacity .3s; }
 .qcard.held .qglare { opacity: 1; }
 .qframe { position: absolute; inset: 5px; z-index: -1; border-radius: 14px; border: 1px solid color-mix(in srgb, var(--rc) 45%, transparent); pointer-events: none; }
 .qspark { position: absolute; inset: 0; z-index: -1; pointer-events: none; }
@@ -211,7 +343,9 @@
 .qtop .ic { width: 4.6cqw; height: 4.6cqw; }
 .qtop em { color: var(--rc); }
 .qtop .gems { gap: 1.1cqw; } .qtop .gems i { width: 2.1cqw; height: 2.1cqw; }
-.qtext { align-self: end; display: grid; gap: 4cqw; padding: 0 6cqw 5.8cqw; }
+.qtext { position: relative; align-self: end; display: grid; gap: 4cqw; padding: 0 6cqw 5.8cqw; }
+.qtext::before { content: ""; position: absolute; z-index: -2; left: 0; right: 0; bottom: 0; top: -22cqw; pointer-events: none;
+  background: linear-gradient(180deg, rgba(var(--bgr), 0), rgba(var(--bgr), .62) 15cqw, rgba(var(--bgr), .86) 24cqw, rgba(var(--bgr), .96)); }
 .qcard blockquote { font: 700 7cqw/1.2 var(--disp); font-stretch: 92%; letter-spacing: -.005em; text-wrap: balance; text-shadow: 0 2px 12px rgba(0, 0, 0, .75); }
 .qcard.lg blockquote { font-size: 5.9cqw; } .qcard.xl blockquote { font-size: 4.9cqw; line-height: 1.25; }
 .qby { display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: 3cqw; row-gap: .7cqw; padding-top: 3.6cqw; border-top: 1px solid color-mix(in srgb, var(--rc) 40%, transparent); }
@@ -219,20 +353,21 @@
 .qby span { grid-column: 1; font-size: 3.9cqw; line-height: 1.3; color: var(--mut); }
 .qby small { grid-column: 2; grid-row: 1 / 3; align-self: end; font: 600 3.3cqw/1 var(--mono); letter-spacing: .08em; color: var(--rc); }
 /* The back of a card, and the turn that shows its face with a burst of light in the colour of its rarity. */
-.cback { display: block; width: 100%; height: 100%; background: radial-gradient(circle at 50% 50%, #4c2c4a, #251c2e 62%, #140f1a); }
-.cback .in { fill: none; stroke: rgba(var(--org), .5); stroke-width: 1.2; }
-.cback .halo { fill: rgba(var(--org), .08); }
-.cback .dia { fill: var(--or); opacity: .7; }
-.cback .ring { fill: none; stroke: var(--or); stroke-width: 2.4; stroke-linecap: round; filter: drop-shadow(0 0 4px rgba(var(--org), .8)); }
-.cback .chev { fill: none; stroke: var(--or2); stroke-width: 9; stroke-linecap: square; filter: drop-shadow(0 0 8px rgba(var(--org), .9)); }
+.cback { display: block; width: 100%; height: 100%; background: #14101c center / cover no-repeat; }
 .flip { position: relative; width: min(100%, 310px, 37dvh); perspective: 1100px; }
 .flip .back { position: absolute; inset: 0; border-radius: 20px; overflow: hidden; border: 2px solid var(--or); box-shadow: 0 0 30px rgba(var(--org), .35); -webkit-backface-visibility: hidden; backface-visibility: hidden; transform: rotateY(180deg); opacity: 0; animation: none; }
+/* The face turns in on a holder of its own (.turn). The card inside keeps its sway and follows a finger, and nothing a touch
+   does reaches the turn, so the turn plays once. It used to be an animation of the card itself, which a touch took away and put
+   back: the card then turned in again from its hidden side, and for a moment there was no card on the screen. */
+.flip .turn { perspective: 1100px; -webkit-backface-visibility: hidden; backface-visibility: hidden; }
 .flip .qcard { -webkit-backface-visibility: hidden; backface-visibility: hidden; }
-.flip.go .qcard { animation: flipin 1.1s var(--out) backwards, sway 9s 1.1s ease-in-out infinite; }
-.flip.go .back { opacity: 1; animation: flipback 1.1s var(--out) both; }
+/* The turn waits until the window has landed (.45s): it is the reward of the draw, and it used to be half over before the
+   window could be seen. Until then the back faces the player. The sound, the taps and the burst wait with it (acts.card). */
+.flip.go .turn { animation: flipin 1.1s .45s var(--out) backwards; }
+.flip.go .back { opacity: 1; animation: flipback 1.1s .45s var(--out) both; }
 .flip .burst { position: absolute; inset: -42%; z-index: -1; border-radius: 50%; pointer-events: none; opacity: 0; background: repeating-conic-gradient(color-mix(in srgb, var(--rc) 60%, transparent) 0 4deg, transparent 4deg 14deg);
   -webkit-mask: radial-gradient(closest-side, #000 30%, transparent 78%); mask: radial-gradient(closest-side, #000 30%, transparent 78%); }
-.flip.go .burst { animation: burst 1.9s .5s var(--out) both; }
+.flip.go .burst { animation: burst 1.9s .95s var(--out) both; }
 .cardbox { gap: 12px; overflow: hidden; }
 .decksec { display: grid; gap: 4px; }
 .deck { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 9px; }
@@ -256,3 +391,44 @@
 @keyframes twinkle { 0%, 100% { opacity: 0; transform: scale(.3); } 50% { opacity: .95; transform: scale(1); } }
 @keyframes burst { 0% { opacity: 0; transform: scale(.5) rotate(0deg); } 25% { opacity: .9; } 100% { opacity: 0; transform: scale(1.25) rotate(40deg); } }
 @keyframes flipback { from { transform: rotateY(0deg) scale(.8); } 60% { transform: rotateY(188deg) scale(1.04); } to { transform: rotateY(180deg); } }
+
+/* ----- the big moments, staged (A-72, his pick of 4 Dec 2026: the cinematic, K-27). A window marked .staged plays as a scene
+   on the clock of its moment in look.js (stage()): the parts wait unseen for their beat and set in one after another, and one
+   soft hit lands on the word that matters. So the plain entrances stop here. Without .staged (Reduce Motion, a card opened from
+   the collection) the plain entrances stay. ----- */
+.mbox.staged, .mbox.staged > *, .mbox.staged .stamp, .mbox.staged .flip .turn, .mbox.staged .flip .back, .mbox.staged .flip .burst { animation: none !important; }
+.modal.out .mbox.staged { animation: boxout .2s var(--io) both !important; }
+/* The boss and the shadow: the slash crosses at 0.4 s and the foe falls on the hit, the moment the slash has gone through. */
+.killbox.staged .slash { animation: slash .26s .4s cubic-bezier(.55, 0, 1, .45) both; }
+.killbox.staged .slain .foe, .killbox.staged .slain .foe-pic { animation: slain 1.1s .54s var(--out) both; }
+/* A soft wash of light over the whole screen (flash() in core.js): under the sparks, over the window. */
+.flash { position: fixed; inset: 0; z-index: 69; pointer-events: none; opacity: 0; background: radial-gradient(60% 45% at 50% 45%, #fffaf2 0, #ffe1bf 40%, rgba(255, 190, 150, .55) 70%, rgba(255, 170, 140, .25)); }
+/* The parts of a staged CLEARED that the clock puts in (look.js): the letters of the step, a glow behind the word, and a light
+   that crosses it. */
+.mbox.clear .stamp em { position: relative; display: inline-block; isolation: isolate; }
+.stamp .let { display: inline-block; white-space: pre; font-style: normal; }
+.cl-bloom { position: absolute; inset: 0; z-index: -1; color: #ffcfa8; -webkit-text-fill-color: #ffcfa8; filter: blur(14px); opacity: 0; pointer-events: none; }
+.cl-sweep { position: absolute; inset: 0; color: transparent; -webkit-text-fill-color: transparent; text-shadow: none; pointer-events: none; background: linear-gradient(100deg, transparent 38%, rgba(255, 252, 245, .95) 50%, transparent 62%) no-repeat; background-size: 260% 100%; background-position: 160% 0; -webkit-background-clip: text; background-clip: text; }
+/* ----- the cinematic frame (K-27): letterbox bars close in, and behind a cleared day the painting of the task that cleared it
+   comes up and slowly pushes in. Drawn by render() in core.js when a window asks for it (m.cine), so a redraw keeps it; one
+   frame for the windows of one moment. The window keeps clear of the bars, and a cleared day's box and a card's give way to
+   what is behind them (.bare). ----- */
+.cine-scene { position: fixed; inset: 0; z-index: 49; overflow: hidden; pointer-events: none; animation: fade .7s linear both; }
+.cine-scene .pic { animation: cinepush 5s cubic-bezier(.25, .1, .25, 1) both; }
+.cine-scene::after { content: ""; position: absolute; inset: 0; background: radial-gradient(80% 55% at 50% 48%, rgba(var(--scr), .35), rgba(var(--scr), .88)), linear-gradient(180deg, rgba(var(--scr), .6), transparent 30%, transparent 70%, rgba(var(--scr), .8)); }
+.cine-bar { position: fixed; left: 0; right: 0; z-index: 65; height: 10dvh; background: #050307; pointer-events: none; animation: cinebar .34s cubic-bezier(.65, 0, .35, 1) both; }
+.cine-bar.t { top: 0; transform-origin: 50% 0; }
+.cine-bar.b { bottom: 0; transform-origin: 50% 100%; }
+.cine.out .cine-bar { animation: cinebarout .26s cubic-bezier(.65, 0, .35, 1) both; }
+.cine-scene.out { animation: fadeout .22s both; }
+.cine ~ .modal { padding-top: max(calc(var(--sat) + 20px), calc(10dvh + 10px)); padding-bottom: max(calc(var(--sab) + 20px), calc(10dvh + 10px)); }
+.cine ~ .modal .flip { width: min(100%, 310px, 31dvh); }
+.cine ~ .modal .lu-well { --pw: min(76%, 264px, 33dvh); }
+.mbox.staged.bare { background: none; border-color: transparent; box-shadow: none; }
+.mbox.staged.bare .tally div { background: rgba(var(--scr), .55); }
+@keyframes cinebar { from { transform: scaleY(0); } }
+@keyframes cinebarout { to { transform: scaleY(0); } }
+@keyframes cinepush { from { transform: scale(1); } to { transform: scale(1.08); } }
+/* A ticked task: a band of light crosses its card (sweep() in look.js). */
+.tsweep { position: fixed; z-index: 30; overflow: hidden; pointer-events: none; }
+.tsweep i { position: absolute; top: 0; bottom: 0; width: 45%; background: linear-gradient(100deg, transparent, rgba(255, 220, 190, .45), transparent); }

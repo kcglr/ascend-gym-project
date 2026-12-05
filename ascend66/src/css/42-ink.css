@@ -1,0 +1,106 @@
+/* ---------- Ink and page: the Journal and the book summaries (A-111, A-112, his pick K-60, 5 Dec 2026) ----------
+   "way too ai looking" and "the boxed design is not it": no cards, chips, dashes or chevrons here. A diary and a book,
+   set in Literata (fonts/fonts.css), lit in gold. Small text here is never fainter than --inkdim (5.4:1 or more on
+   the page, A11Y), and everything tapped is at least 44 points. 80-lang.css sets the face for Japanese, Korean, Chinese. */
+:root { --serif: "Literata", Georgia, serif; --inkdim: #a08d9a; }
+
+.jsc { display: flex; flex-wrap: wrap; gap: 0 10px; font: 600 11.5px/1.3 var(--body); letter-spacing: .16em; text-transform: uppercase; color: var(--or); }
+.jsc span + span::before { content: "·" / ""; margin-right: 10px; }
+.jlab { justify-content: space-between; padding-top: 10px; color: var(--mut); }
+.jlab span + span { color: var(--inkdim); letter-spacing: .1em; }
+.jlab span + span::before { content: none; }
+
+/* ----- today ----- */
+.jtop { display: grid; gap: 8px; padding-top: 6px; }
+.jtop h1 { font: italic 500 32px/1.12 var(--serif); color: var(--ink); text-shadow: 0 0 24px rgba(var(--org), .25); }
+.jtoday { display: grid; gap: 12px; }
+.jq { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; margin-top: 6px; font: italic 400 19px/1.3 var(--serif); color: var(--mut); }
+.jq b { font: normal 700 11px/1 var(--body); letter-spacing: .1em; text-transform: uppercase; color: var(--or); text-shadow: 0 0 10px rgba(var(--org), .5); }
+.jfelt { display: flex; flex-wrap: wrap; align-items: baseline; row-gap: 4px; margin: -8px 0 0 -9px; }
+.jfelt .mood { --mc: var(--ink); position: relative; min-width: 44px; min-height: 44px; padding: 0 9px; font: 400 20px/44px var(--serif); color: var(--inkdim); transition: color .2s, transform .25s var(--spring); }
+:root:lang(en) .jfelt .mood { text-transform: lowercase; }
+.jfelt .mood:not(:last-child)::after { content: "·" / ""; position: absolute; right: -3px; font-style: normal; font-weight: 400; color: var(--inkdim); pointer-events: none; }
+.jfelt .mood:active { transform: scale(.94); }
+.jfelt .mood.on { color: var(--ink); font-style: italic; font-weight: 600; text-decoration: underline 2px var(--mc); text-underline-offset: 7px; text-shadow: 0 0 14px var(--mc); }
+.mood.m1, .jm.m1 { --mc: var(--st-rd); } .mood.m2, .jm.m2 { --mc: var(--or2); } .mood.m3, .jm.m3 { --mc: #e2d3da; } .mood.m4, .jm.m4 { --mc: #a8d98a; } .mood.m5, .jm.m5 { --mc: #ffd27a; }
+.jarea { --lh: 1.68em; display: block; width: 100%; min-height: calc(var(--lh) * 4); padding: 0; border: 0; border-radius: 0; resize: none; outline: none;
+  background: repeating-linear-gradient(rgba(var(--org), 0) 0 calc(var(--lh) - 1px), rgba(var(--org), .3) calc(var(--lh) - 1px) var(--lh)); background-attachment: local;
+  font: 400 19px/var(--lh) var(--serif); color: var(--ink); caret-color: var(--or); -webkit-user-select: text; user-select: text; transition: background-image .2s; }
+.jarea:focus { background-image: repeating-linear-gradient(rgba(var(--org), 0) 0 calc(var(--lh) - 1px), rgba(var(--org), .55) calc(var(--lh) - 1px) var(--lh)); }
+.jarea::placeholder { font-style: italic; color: var(--inkdim); }
+.jtoday .fine { color: var(--inkdim); }
+.jpic { display: inline-flex; align-items: center; gap: 9px; justify-self: start; min-height: 44px; font: italic 400 17px/1.2 var(--serif); color: var(--or); text-align: left; }
+.jpic .ic { flex: none; width: 18px; height: 18px; }
+.jpic:active { opacity: .7; }
+/* A photo is a print laid in the diary. */
+.jphoto { position: relative; justify-self: start; max-width: 88%; min-height: 80px; padding: 6px 6px 20px; border-radius: 3px; background: #f3e6dc; rotate: -1.2deg; box-shadow: 0 12px 30px rgba(0, 0, 0, .45); }
+.jphoto img { display: block; width: 100%; max-height: 300px; object-fit: cover; border-radius: 1px; }
+.jphoto .key { position: absolute; top: 12px; right: 12px; background: rgba(var(--bgr), .72); }
+
+/* ----- the days behind: entries, the number in the margin, a star of ink between two ----- */
+.diary { display: grid; }
+.diary .jrow { position: relative; display: grid; grid-template-columns: minmax(46px, auto) minmax(0, 1fr); gap: 14px; padding: 18px 0; }
+.diary .jrow + .jrow::before { content: "✦" / ""; position: absolute; top: -7px; left: 0; right: 0; text-align: center; font-size: 10px; line-height: 14px; color: var(--or); opacity: .7; text-shadow: 0 0 8px var(--or); }
+.jday { font: italic 500 34px/1 var(--serif); font-variant-numeric: lining-nums; text-align: right; color: var(--or2); text-shadow: 0 0 16px rgba(var(--org), .35); }
+.jrow.clear .jday { color: var(--go); text-shadow: 0 0 16px rgba(240, 192, 83, .6); }
+.jrow.miss .jday { color: var(--inkdim); text-shadow: none; }
+.jbody { display: grid; gap: 6px; min-width: 0; }
+.jhead { display: flex; flex-wrap: wrap; gap: 0 8px; padding-top: 6px; text-align: left; font: 600 11.5px/1.3 var(--body); letter-spacing: .12em; text-transform: uppercase; color: var(--mut); }
+button.jhead::after { content: ""; position: absolute; inset: 0; }        /* the whole entry folds open to its tasks */
+.jhead .jm { color: var(--mc); }
+.jhead .jm::before { content: "·" / ""; margin-right: 8px; color: var(--inkdim); }
+.jnote { font: 400 18px/1.5 var(--serif); color: var(--ink); white-space: pre-wrap; overflow-wrap: anywhere; }
+.jsum { font: italic 400 14.5px/1.35 var(--serif); color: var(--inkdim); }
+.jimg { display: block; width: 100%; max-height: 260px; min-height: 60px; margin: 6px 0; object-fit: cover; border: 5px solid #f3e6dc; border-radius: 3px; rotate: .8deg; box-shadow: 0 10px 24px rgba(0, 0, 0, .4); background: var(--p2); }
+.jhas { display: flex; align-items: center; gap: 7px; font: italic 400 14.5px/1.3 var(--serif); color: var(--inkdim); }
+.jhas .ic { width: 15px; height: 15px; }
+.diary .jtasks { position: relative; z-index: 1; margin-top: 6px; }
+.runs { display: grid; gap: 6px; }
+.jrunb { display: flex; justify-content: space-between; align-items: center; gap: 12px; width: 100%; min-height: 48px; padding: 8px 0; text-align: left; border-bottom: 1px solid rgba(var(--org), .25); }
+.jrunb span { display: grid; gap: 5px; }
+.jrunb b { font: italic 500 18px/1.25 var(--serif); color: var(--ink); }
+.jrunb small { font: 600 11px/1.2 var(--body); letter-spacing: .1em; text-transform: uppercase; color: var(--inkdim); }
+.jrun.open > .jrunb .chev { transform: rotate(180deg); }
+
+/* ----- a book summary ----- */
+.bkfront { position: relative; isolation: isolate; display: grid; align-content: end; min-height: 290px; padding: 0 var(--edge-r) 6px var(--edge-l); }
+.bkfront .pic { z-index: -2; }
+.bkfront .shade { z-index: -1; background: linear-gradient(rgba(var(--bgr), .2), rgba(var(--bgr), 0) 25%, rgba(var(--bgr), .75) 62%, var(--bg)); }
+.bktp { display: grid; gap: 10px; }
+.bktp .mono { font: 600 11.5px/1.3 var(--body); letter-spacing: .16em; text-transform: uppercase; color: var(--or); }
+.bkt { font: 600 44px/1.04 var(--serif); color: var(--ink); text-shadow: 0 2px 24px rgba(0, 0, 0, .6); overflow-wrap: anywhere; }
+.bkit { font: italic 400 17px/1.3 var(--serif); color: var(--mut); }
+.bktoc { display: none; }
+.p-book .phead h1 { opacity: 0; transition: opacity .25s; }               /* the title stands on the painting; the header takes it once that has gone by */
+.p-book.past .phead h1 { opacity: 1; }
+.pbody.book.ink { gap: 0; padding-top: 22px; }
+.book.ink .idea + .idea::before, .book.ink .bktry::before { content: "✦" / ""; display: block; margin: 18px 0 20px; text-align: center; font-size: 10px; color: var(--or); opacity: .7; text-shadow: 0 0 8px var(--or); }
+.bkrn { font: italic 500 15px/1 var(--serif); letter-spacing: .1em; color: var(--or); }
+.book.ink h3 { margin: 8px 0 10px; font: 600 24px/1.2 var(--serif); color: var(--ink); }
+.idea > p:last-child { font: 400 18px/1.62 var(--serif); color: var(--mut); }
+.idea .drop::first-letter { -webkit-initial-letter: 3; initial-letter: 3; margin-right: 8px; font-weight: 600; color: var(--or); text-shadow: 0 0 18px rgba(var(--org), .5); }
+.bktry { margin: 0 0 26px; padding: 20px 6px; text-align: center; border-top: 1px solid rgba(var(--org), .35); border-bottom: 1px solid rgba(var(--org), .35); background: radial-gradient(ellipse at 50% 50%, rgba(var(--org), .1), rgba(var(--org), 0) 70%); }
+.bktry::before { content: none !important; }
+.bktry .jsc { justify-content: center; }
+.bktry p:last-child { margin-top: 12px; font: italic 400 21px/1.48 var(--serif); color: var(--ink); }
+.book.ink > .pill, .book.ink > section, .book.ink > .key { margin-bottom: 14px; }
+.book.ink .bknext h2 { font: 600 28px/1.05 var(--serif); font-stretch: normal; text-transform: none; }
+
+/* ----- the open Duo: the summary is an open book. The painting, the title and the ideas as contents fill the left half,
+   the text the right; the page stands beside the rail and the fold is its gutter. Agreed with the Tools thread: a book
+   page owns its left half. ----- */
+@media (min-width: 700px) and (min-height: 460px) {
+  .page.p-book { left: var(--rail); display: grid; grid-template-columns: calc(50vw - var(--rail)) minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr); align-items: start; border-left: 0; box-shadow: none; }
+  .p-book > .phead { grid-column: 2; grid-row: 1; }
+  .p-book > .pbody { grid-column: 2; grid-row: 2; }
+  .p-book > .bkfront { grid-column: 1; grid-row: 1 / 3; position: sticky; top: 0; height: 100vh; min-height: 0; padding: calc(var(--sat) + 16px) var(--fold) calc(var(--sab) + 28px) 22px; overflow: hidden auto; scrollbar-width: none; }
+  .p-book > .bkfront::after { content: ""; position: absolute; top: 0; bottom: 0; right: 0; width: 44px; background: linear-gradient(90deg, rgba(0, 0, 0, 0), rgba(0, 0, 0, .4)); pointer-events: none; }
+  .p-book .phead h1, .p-book.past .phead h1 { opacity: 0; }
+  .p-book .bktoc { display: grid; gap: 9px; margin: 14px 0 0; padding: 14px 0 0; list-style: none; border-top: 1px solid rgba(var(--org), .3); }
+  .bktoc li { display: grid; grid-template-columns: 36px minmax(0, 1fr); font: 400 16px/1.3 var(--serif); color: var(--inkdim); transition: color .25s; }
+  .bktoc b { font-weight: 500; font-style: italic; }
+  .bktoc li.on { color: var(--ink); font-weight: 600; }
+  .pa .jfelt .mood { padding: 0 7px; font-size: 19px; }
+  .pa .jfelt { margin-left: -7px; }
+  .bktoc li.on b { color: var(--or); text-shadow: 0 0 10px var(--or); }
+}

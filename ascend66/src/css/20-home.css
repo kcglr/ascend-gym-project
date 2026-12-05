@@ -4,86 +4,15 @@
 .chip.hard span { display: none; }                                  /* on a phone the skull says it; the word comes back where there is room */
 @media (min-width: 480px) { .chip.hard span { display: inline; } }
 .arrows { display: flex; gap: 6px; flex: none; padding-bottom: 1px; }
-/* The keys that change the day are the exact way to do it (the dial's ticks are close together), so they are full size. */
+/* The keys that change the day are full size. */
 .arrows .key, .hd .chips .key.sq { width: 44px; min-height: 44px; }
-/* ----- the top of Today: a sunrise dial and four stones ----- */
+/* ----- the top of Today: the player card (22-hcard.css) ----- */
 /* The week and the weekday of the day in view, small, at the start of the row of keys. */
 .hd .when { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: 700 11px/1.2 var(--body); letter-spacing: .14em; text-transform: uppercase; color: var(--mut); }
 .hd .when b { font-weight: 700; color: var(--or2); }
 .hd .when .sm { display: none; }
-/* The dial: one tick a day on a rising curve. Kept days are cream, cleared boards are first light with a glow (one glow for
-   the group, not one per tick), a miss is red, a miss today can still mend is red dots, a free rest day is dashes, days to
-   come are faint. Today's tick is white and a little longer, under the sun. */
-.dial { position: relative; width: calc(100% + 8px); max-width: 388px; margin: -18px auto 0; left: -4px; }
-/* A band of painted cloud (from the hero painting, in the theme's tint) lies faint inside the dome, behind the day. */
-.dial .sky { position: absolute; left: 7%; right: 7%; top: 16%; bottom: 4.5%; border-radius: 50% 50% 0 0 / 100% 100% 0 0; overflow: hidden; opacity: .34; pointer-events: none; -webkit-mask-image: radial-gradient(ellipse 52% 100% at 50% 100%, #000 45%, transparent 98%); mask-image: radial-gradient(ellipse 52% 100% at 50% 100%, #000 45%, transparent 98%); transition: opacity .8s; }
-.dial .sky .pic { background-size: 100% auto; background-position: 50% 9.5%; }
-.dial.full .sky { opacity: .5; }
-.dial svg { display: block; width: 100%; height: auto; overflow: visible; pointer-events: none; }  /* only the curve takes a touch: the top of the drawing lies under the keys */
-.dial .t { fill: none; stroke: rgba(var(--inkr), .14); stroke-width: 3.4; stroke-linecap: round; }
-.dial .t.k { stroke: var(--cream); }
-.dial .t.c { stroke: var(--or); }
-.dial .lit { filter: drop-shadow(0 0 3px rgba(var(--org), .9)); }
-.dial .t.m { stroke: var(--rd); }
-.dial .t.p { stroke: var(--st-rd); stroke-dasharray: .1 5.6; }
-.dial .t.z { stroke: var(--creamd); stroke-linecap: butt; stroke-dasharray: 3.4 2.6; }
-/* The states differ in shape too, not in colour alone: a cleared board reaches a little further out, a miss is half as long,
-   a day that asked for nothing is one dot. */
-.dial .t.r { stroke: var(--dim); stroke-dasharray: .1 99; }
-.dial .t.n { stroke: #fff; stroke-width: 4.4; }
-/* A paused day: today's tick is dim and broken, the sun low and quiet, the flame out. */
-.dial .t.n.h { stroke: var(--mut); stroke-dasharray: 2.4 2.4; stroke-linecap: butt; }
-.paused .dial .sun { opacity: .5; }
-.paused .dial .sun .gl { transform: scale(.4); }
-.paused .stone.fire .ic { color: var(--dim); filter: none; }
-.dial .t.v { stroke-width: 4.4; }
-.dial .t.f.v { stroke: rgba(var(--inkr), .5); }
-.dial.seven .t { stroke-width: 9; }
-.dial.seven .t.n, .dial.seven .t.v { stroke-width: 11; }
-.dial.seven .t.p { stroke-dasharray: .1 13; }
-.dial.seven .t.z { stroke-dasharray: 7 5; }
-.dial.seven .t.c { stroke-width: 11; }
-.dial.seven .t.m { stroke-width: 4.5; }
-.dial.seven .t.r { stroke-dasharray: .1 999; }
-/* A day in view that is not today: a small ring where the sun would stand. */
-.dial .view { fill: rgba(var(--bgr), .6); stroke: var(--cream); stroke-width: 2; }
-/* The sun. Its glow grows with the share of today's board that is done (--g, 0 to 1); with the board cleared it shines. */
-.dial .sun .gl { transform-box: fill-box; transform-origin: center; transform: scale(calc(.5 + .35 * var(--g, 0))); opacity: calc(.6 + .4 * var(--g, 0)); transition: transform .8s var(--out), opacity .8s; }
-.dial .sun .rays { stroke: var(--sh1); stroke-width: 1.8; stroke-linecap: round; opacity: 0; transform: scale(.6); transition: opacity .5s, transform .8s var(--spring-soft); }
-.dial .sun.full .rays { opacity: .9; transform: none; }
-.dial .sun.full .gl { transform: scale(1.07); }
-.dial .bed { opacity: .7; transition: opacity .8s; }
-.dial.full .bed { opacity: 1; }
-.dial .sun.away { opacity: .7; }
-.dial .hit { fill: none; stroke: transparent; stroke-width: 46; pointer-events: stroke; cursor: pointer; }
-/* The day, under the curve. */
-.dial .day { position: absolute; left: 0; right: 0; bottom: 7.5%; display: grid; justify-items: center; gap: 3px; pointer-events: none; font: 900 clamp(60px, 18.5vw, 78px)/.82 var(--disp); letter-spacing: -.01em; text-transform: uppercase; white-space: nowrap; }
-.dial .day span { font: 700 11px/1 var(--body); letter-spacing: .3em; text-indent: .3em; color: var(--or2); }
-.dial .day b { font-weight: 900; font-stretch: 78%; font-variant-numeric: tabular-nums; text-shadow: 0 2px 14px rgba(var(--bgr), .7), 0 0 40px rgba(var(--org), .35); transition: text-shadow .4s; }
-.dial.off .day b { text-shadow: 0 2px 14px rgba(var(--bgr), .7); }
-.dial .day em { margin: 0; font: 600 13px/1 var(--body); letter-spacing: 0; text-transform: none; color: var(--ink); }   /* ink: it lies on the painted sky */
-/* The four stones: glass on the plum, a number each, a word under it. */
-.stones { display: grid; grid-template-columns: 1fr 1fr 1.22fr 1fr; gap: 8px; container-type: inline-size; }
-.stone { display: grid; align-content: space-between; gap: 6px; min-width: 0; min-height: 56px; padding: 10px 10px 9px; border-radius: 14px; text-align: left; background: linear-gradient(180deg, rgba(var(--inkr), .07), rgba(var(--inkr), .02)), rgba(var(--p1r), .78); border: 1px solid var(--line); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .07), 0 8px 20px rgba(0, 0, 0, .26); transition: scale var(--t-press) var(--out), border-color var(--t-fast); }
-.stone:active { scale: .96; border-color: var(--line2); }
-.stone .r { display: flex; align-items: center; gap: 6px; min-width: 0; }
-/* The numbers are sized by the row's own width (the left half of an open Duo is narrower than a phone). */
-.stone .r b { font: 900 clamp(19px, 5.4vw, 23px)/.9 var(--disp); font-size: clamp(18px, 6.2cqw, 23px); font-stretch: 78%; font-variant-numeric: tabular-nums; letter-spacing: -.01em; }
-.stone .r i { font: 900 13px/1 var(--disp); font-stretch: 86%; font-style: normal; letter-spacing: .06em; text-transform: uppercase; color: var(--or2); }
-.stone .ic { flex: none; width: 15px; height: 15px; color: var(--or); }
-.stone.fire .ic { color: var(--dim); }
-.stone.fire.lit .ic { color: var(--or); filter: drop-shadow(0 0 6px rgba(var(--org), .9)); }
-.stone small { font: 600 11px/1 var(--body); color: var(--mut); white-space: nowrap; }
-.stone .lvbar { align-self: center; height: 4px; margin: 3.5px 0; border-radius: 4px; background: rgba(var(--inkr), .1); overflow: hidden; }
-/* The bar waits for flying XP to land before it grows. */
-.stone .lvbar i { display: block; height: 100%; border-radius: inherit; background: var(--sheen); transform-origin: 0 50%; transform: scaleX(var(--p, 0)); transition: transform .8s .45s var(--out); }
-/* A long XP total takes room from its neighbours instead of pressing on its stone's edge. */
-.stones.xp-long { grid-template-columns: 1fr .92fr 1.42fr .9fr; }
-.stones.xp-xl { grid-template-columns: 1fr .9fr 1.55fr .85fr; }
 @media (max-width: 429px) { .hd .when .lg { display: none; } .hd .when .sm { display: inline; } }
-@media (max-width: 399px) { .stone small .lg { display: none; } }
-@media (max-width: 359px) { .stones { gap: 6px; } .hd .when { letter-spacing: .1em; } }
-@container (max-width: 330px) { .stone { padding: 9px 8px 8px; } .stone .r { gap: 4px; } .stone .ic { width: 13px; height: 13px; } .stone .r i { font-size: 11px; } }
+@media (max-width: 359px) { .hd .when { letter-spacing: .1em; } }
 .hd .chips .arrows { gap: 6px; }
 /* A week of an arc as seven blocks, in the look back (the states of the dial's ticks). */
 .strip { display: flex; align-items: flex-end; gap: 1.5px; height: 30px; padding: 8px 0; }
@@ -151,36 +80,47 @@
 .task.full .ta.d { justify-items: end; padding-right: 22px; }
 .ta.d { background: var(--ac); color: var(--onac); }
 .ta.s { background: var(--p3); color: var(--mut); border: 1px solid var(--line2); }
-.task-in { position: relative; display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 12px; min-height: 104px; padding: 16px 16px 16px 19px; border-radius: 18px; overflow: hidden; isolation: isolate; background: var(--p1); border: 1px solid rgba(var(--inkr), .14);
-  box-shadow: 0 8px 20px rgba(0, 0, 0, .3), inset 0 1px 0 rgba(255, 255, 255, .07);
-  cursor: pointer; touch-action: pan-y; transition: transform .34s var(--out), border-color .25s, box-shadow .25s, opacity .25s; }
+/* The quest window: dark glass, a quiet border, and two lit corners in the colour of the stat the task builds; the painting
+   shows on the right under a shade from the left, with faint scan lines over it. */
+.task-in { position: relative; display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 14px; min-height: 104px; padding: 14px 14px 14px 17px; border-radius: 10px; overflow: hidden; isolation: isolate; background: rgba(var(--scr), .92); border: 1px solid var(--line);
+  box-shadow: 0 10px 24px rgba(0, 0, 0, .35), inset 0 0 26px color-mix(in srgb, var(--sc) 12%, transparent);
+  cursor: pointer; touch-action: pan-y; transition: transform .34s var(--out), border-color .25s, box-shadow .25s, opacity .25s, scale var(--t-press) var(--out); }
 .task-in.drag { transition: none; }
 /* The card answers a touch: it gives a little and brightens (scale, so it never fights the swipe's transform). */
 /* (A light layer fades in for the brightening: a filter would redraw the whole card on every frame of the press.) */
 .task-in::after { content: ""; position: absolute; inset: 0; z-index: 1; pointer-events: none; background: rgba(var(--inkr), .07); opacity: 0; transition: opacity var(--t-press); }
 .task-in:active:not(.drag) { scale: .985; }
 .task-in:active:not(.drag)::after { opacity: 1; }
-.task-in { transition: transform .34s var(--out), border-color .25s, box-shadow .25s, opacity .25s, scale var(--t-press) var(--out); }
-/* The painting fills the whole card. A shade from the left keeps the title and pills on calm ground, and a second one from the
-   bottom seats the card; the scene shows clearest on the right, around the check. */
-.task-in .pic { z-index: -2; }
+.task-in .pic { z-index: -3; left: 42%; background-position: 60% 30%; }
+.task-in .shade { z-index: -2; background: linear-gradient(90deg, rgba(var(--scr), 1) 42%, rgba(var(--scr), .6) 66%, rgba(var(--scr), .22)); }
+.task-in .scan { position: absolute; inset: 0; z-index: -1; pointer-events: none; background: repeating-linear-gradient(180deg, rgba(255, 255, 255, .03) 0 1px, transparent 1px 3px); }
 /* A band of mother-of-pearl light crosses the card once when it is ticked. */
 .task-in .sheen { position: absolute; inset: 0; z-index: -1; pointer-events: none; background: linear-gradient(100deg, transparent 32%, color-mix(in srgb, var(--sh1) 30%, transparent) 44%, color-mix(in srgb, var(--sh2) 30%, transparent) 50%, color-mix(in srgb, var(--sh3) 30%, transparent) 56%, transparent 68%); transform: translateX(-120%); }
 .task.hit .sheen { animation: sweep .6s cubic-bezier(.3, 0, .2, 1) both; }
-.task-in .shade { z-index: -1; background: linear-gradient(90deg, rgba(var(--p1r), .96) 18%, rgba(var(--p1r), .58) 52%, rgba(var(--p1r), .1) 82%), linear-gradient(0deg, rgba(var(--bgr), .5), transparent 48%); }
-/* A light down the left edge in the colour of the stat the task builds. */
-.task-in .edge { position: absolute; left: 0; top: 16px; bottom: 16px; width: 3px; border-radius: 0 3px 3px 0; background: var(--sc); box-shadow: 0 0 12px color-mix(in srgb, var(--sc) 85%, transparent); pointer-events: none; }
-.task-txt { display: grid; gap: 10px; justify-items: start; min-width: 0; }
+.qc { position: absolute; width: 14px; height: 14px; border: 2px solid var(--sc); filter: drop-shadow(0 0 4px var(--sc)); pointer-events: none; }
+.qc.a { left: 4px; top: 4px; border-right: 0; border-bottom: 0; border-top-left-radius: 5px; }
+.qc.b { right: 4px; bottom: 4px; border-left: 0; border-top: 0; border-bottom-right-radius: 5px; }
+.task-txt { display: grid; gap: 7px; min-width: 0; }
 .task h3 { font: 800 21px/1.05 var(--disp); font-stretch: 88%; letter-spacing: -.005em; text-shadow: 0 2px 12px rgba(0, 0, 0, .7); }
-/* The pills sit on a near-solid panel (no blur behind them: a list of cards scrolls, and blur under each pill costs every
-   frame). The stat pill is in the stat's colour lifted toward white so small text stays readable on the plum. */
-.meta { display: flex; flex-wrap: wrap; align-items: center; gap: 5px; }
-.meta span { display: inline-flex; align-items: center; gap: 4px; }
-.meta .tp { height: 23px; padding: 0 8px; border-radius: 7px; background: rgba(var(--p1r), .8); border: 1px solid rgba(var(--inkr), .13); font: 650 11.5px/1 var(--body); color: var(--ink); white-space: nowrap; }
-.meta .tp .ic { width: 12px; height: 12px; }
-.meta .tp.st { color: color-mix(in srgb, var(--sc) 70%, #fff); border-color: color-mix(in srgb, var(--sc) 40%, transparent); }
-.meta .tp.st .ic { color: var(--sc); }
-.meta .tp.fl .tst { font: 700 11.5px/1 var(--body); }
+/* The first row: the stat and how often the task comes on the left, what it pays on the right (in the stat's tint until it is
+   earned, then gold), or how a day that is over ended. */
+.qh { display: flex; align-items: center; gap: 10px; min-width: 0; font: 600 10.5px/1 var(--mono); letter-spacing: .12em; text-transform: uppercase; color: color-mix(in srgb, var(--sc) 62%, #fff); white-space: nowrap; }
+.qh .ic { width: 12px; height: 12px; color: var(--sc); }
+.qs { display: inline-flex; align-items: center; gap: 6px; min-width: 0; overflow: hidden; }
+.qs > span { overflow: hidden; text-overflow: ellipsis; }
+.qq { color: var(--mut); } .qq::before { content: "·"; margin-right: 6px; }
+/* A dare on the habit it is about. */
+.qd { display: inline-flex; align-items: center; gap: 4px; padding: 3px 6px; border-radius: 4px; color: var(--cy); background: color-mix(in srgb, var(--cy) 14%, transparent); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--cy) 50%, transparent); } .qd .ic { color: var(--cy); }
+.qx { margin-left: auto; font-weight: 700; color: color-mix(in srgb, var(--sc) 62%, #fff); }
+.task.done .qx { color: var(--sh1); text-shadow: 0 0 8px rgba(255, 210, 122, .45); }
+.qx.st { color: var(--mut); font-weight: 600; }
+/* The third row: ten segments in the stat's colour, the amount so far, and the task's own run at the end. */
+.qg { display: flex; align-items: center; gap: 10px; min-height: 13px; }
+.qseg { flex: 1; display: flex; gap: 3px; max-width: 220px; }
+.qseg i { flex: 1; height: 7px; transform: skewX(-20deg); background: rgba(var(--inkr), .13); transition: background .3s, box-shadow .3s; }
+.qseg i.on { background: var(--sc); box-shadow: 0 0 6px var(--sc); }
+.qg small { font: 600 11px/1 var(--mono); color: var(--mut); white-space: nowrap; }
+.qg .tst { margin-left: auto; }
 /* The streak of one task: waiting (outline, muted) until today's is done, then lit. From 7 the number takes the sheen, from
    33 it glows too; a new best carries a star. */
 .tst { display: inline-flex; align-items: center; gap: 3px; color: var(--mut); font: 700 11px/1 var(--mono); }
@@ -193,32 +133,36 @@
 .tst .ic + b + .ic { width: 11px; height: 11px; fill: var(--sh3); stroke: none; }
 .tst.ign { animation: ignite .56s var(--spring); }
 .tst.ign .ic:first-child { animation: flare .56s var(--spring); }
-.meta .xpv { color: var(--ink); }
-/* The check: a lit square that fills from the bottom with first light as an amount is logged (--p, 0 to 1), and turns to the
-   full sheen with a dark tick when the task is done. A thin dark ring outside the cream border keeps it clear on a bright
-   painting. */
-.check { position: relative; display: grid; place-items: center; flex: none; width: 48px; height: 48px; border-radius: 14px; overflow: hidden; border: 2px solid var(--cream); background: rgba(var(--scr), .55); color: transparent;
-  box-shadow: 0 0 0 1px rgba(var(--scr), .6), 0 6px 16px rgba(0, 0, 0, .4), inset 0 1px 0 rgba(255, 255, 255, .15); transition: transform .18s var(--spring), background .2s, color .2s, border-color .2s; }
+/* The key: a lit square that fills from the bottom with first light as an amount is logged (--p, 0 to 1), and turns to the
+   full sheen with a dark tick when the task is cleared. A thin dark ring outside it keeps it clear on a bright painting. */
+.check { position: relative; display: grid; place-items: center; flex: none; width: 58px; height: 58px; border-radius: 10px; overflow: hidden; border: 1.5px solid color-mix(in srgb, var(--sc) 55%, var(--cream)); background: color-mix(in srgb, var(--sc) 10%, rgba(var(--scr), .82)); color: rgba(var(--inkr), .22);
+  box-shadow: 0 0 0 1px rgba(var(--scr), .6), 0 0 16px color-mix(in srgb, var(--sc) 30%, transparent), inset 0 0 12px color-mix(in srgb, var(--sc) 22%, transparent); transition: transform .18s var(--spring), background .2s, color .2s, border-color .2s; }
 .check .fill { position: absolute; left: 0; right: 0; bottom: 0; height: calc(var(--p, 0) * 100%); background: linear-gradient(0deg, rgba(var(--org), .78), rgba(var(--or2g), .38)); box-shadow: 0 -2px 8px rgba(var(--org), .6); transition: height .7s var(--out); }
-.check .ic { position: relative; width: 24px; height: 24px; stroke-width: 3; }
+.check .ic { position: relative; width: 26px; height: 26px; stroke-width: 3; }
 button.check:active { transform: scale(.86); }
 .task.done .check { background: var(--sheen); border-color: var(--orhi); color: var(--onor); box-shadow: 0 0 0 1px rgba(var(--scr), .6), 0 0 18px rgba(var(--org), .5), 0 3px 0 var(--creamd); }
 .task.done .check .fill { display: none; }
 .task.hit { pointer-events: none; }
-.task.hit .check { background: var(--sheen); border-color: var(--orhi); color: var(--onor); box-shadow: 0 0 0 1px rgba(var(--scr), .6), 0 0 24px rgba(var(--org), .8); animation: checkpop .36s var(--spring); }
+.task.hit .check { background: var(--sheen); border-color: var(--orhi); color: var(--onor); box-shadow: 0 0 0 1px rgba(var(--scr), .6), 0 0 24px rgba(var(--org), .8); animation: keypop .32s var(--spring); }
 .task.hit .check .ic path { stroke-dasharray: 20; animation: draw .24s .06s cubic-bezier(.65, 0, .35, 1) both; }
 .task.hit .task-in { border-color: var(--or); }
-.check.back { border-color: var(--line2); color: var(--mut); }
-.check.ro { border-color: var(--line2); color: var(--dim); }
+.check.back { border-color: var(--line2); background: rgba(var(--scr), .82); color: var(--mut); box-shadow: 0 0 0 1px rgba(var(--scr), .6); }
+.check.ro { width: 46px; height: 46px; border-color: var(--line2); background: rgba(var(--scr), .7); color: var(--dim); box-shadow: none; }
+.check.ro .ic { width: 22px; height: 22px; }
 .task.done .check.ro { background: transparent; box-shadow: none; border-color: var(--cream); color: var(--cream); }
-.task.done .task-in { border-color: rgba(var(--inkr), .22); }
-.task.done .edge, .task.skip .edge { opacity: .4; box-shadow: none; }
 .task.done h3 { color: var(--mut); }
 .task.done .pic { filter: saturate(.45) brightness(.75); }
 .task.skip .task-in { opacity: .72; }
 .task.skip .pic { filter: grayscale(1) brightness(.55); }
-.task.miss .task-in { border-color: rgba(240, 70, 58, .38); }
+.task.skip .qc { border-color: var(--line2); filter: none; }
+.task.miss .qc { border-color: rgba(240, 70, 58, .5); filter: none; }
 .task.miss .check.ro { color: var(--rd); border-color: rgba(240, 70, 58, .5); }
+/* Pressing the key presses the key only, not the whole card. On the tick the gauge lights left to right, one segment after another. */
+.task-in:has(.check:active) { scale: 1; }
+.task-in:has(.check:active)::after { opacity: 0; }
+.task.hit .qseg i { animation: seglit .32s var(--out) both; }
+.task.hit .qseg i:nth-child(2) { animation-delay: .04s; } .task.hit .qseg i:nth-child(3) { animation-delay: .08s; } .task.hit .qseg i:nth-child(4) { animation-delay: .12s; } .task.hit .qseg i:nth-child(5) { animation-delay: .16s; }
+.task.hit .qseg i:nth-child(6) { animation-delay: .2s; } .task.hit .qseg i:nth-child(7) { animation-delay: .24s; } .task.hit .qseg i:nth-child(8) { animation-delay: .28s; } .task.hit .qseg i:nth-child(9) { animation-delay: .32s; } .task.hit .qseg i:nth-child(10) { animation-delay: .36s; }
 .cleared { position: relative; display: grid; justify-items: center; gap: 8px; padding: 44px 20px; border-radius: 18px; overflow: hidden; isolation: isolate; border: 1px solid rgba(var(--or2g), .42); text-align: center; animation: cardin .5s var(--out) both; }
 .cleared .pic { z-index: -2; opacity: .6; }
 .cleared .shade { z-index: -1; background: radial-gradient(80% 80% at 50% 40%, rgba(var(--bgr), .25), rgba(var(--bgr), .93)); }
@@ -231,7 +175,8 @@ button.check:active { transform: scale(.86); }
 .later p b { margin-right: 5px; color: var(--ink); }
 
 @keyframes cardin { from { opacity: 0; transform: translateY(12px) scale(.985); } }
-@keyframes checkpop { 40% { transform: scale(1.28) rotate(-6deg); } }
+@keyframes keypop { 45% { transform: scale(1.1); } }
+@keyframes seglit { from { background: rgba(var(--inkr), .13); box-shadow: none; } 50% { background: #fff; box-shadow: 0 0 10px var(--sc); transform: skewX(-20deg) scaleY(1.8); } }
 @keyframes draw { from { stroke-dashoffset: 20; } to { stroke-dashoffset: 0; } }
 @keyframes sweep { from { transform: translateX(-120%); } to { transform: translateX(120%); } }
 @keyframes ignite { 0% { transform: none; } 45% { transform: scale(1.22); } 100% { transform: none; } }

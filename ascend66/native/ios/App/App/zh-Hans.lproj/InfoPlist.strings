@@ -1,0 +1,3 @@
+/* What iOS says when it asks for the camera and the photos. Made by ci/languages.js from lang/ios.json. */
+"NSCameraUsageDescription" = "只有在你为日记拍照时，本应用才会使用相机。";
+"NSPhotoLibraryUsageDescription" = "只有在你为日记选择照片时，本应用才会打开你的照片。";

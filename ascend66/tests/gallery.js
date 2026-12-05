@@ -27,6 +27,7 @@ const NOW = new Date('2026-03-18T10:30:00'); // a Wednesday in the middle of a m
   const tap = async (sel, ms) => { await page.locator(sel).first().click(); await rest(ms == null ? 450 : ms); };
   const act = (a, ms) => tap(`[data-act="${a}"]`, ms);
   const back = async () => { await page.locator('.page [data-act="back"]').last().click(); await rest(420); };
+  const yes = async () => { await page.locator('.sheet.s-sure [data-act="sureYes"]').waitFor(); await rest(650); await page.locator('.sheet.s-sure [data-act="sureYes"]').click(); await rest(700); };
   const shut = async () => { await page.keyboard.press('Escape'); await rest(450); };
   // Closes whatever celebration came up (a level, an achievement), so the walk can go on.
   const clear = async () => { for (let i = 0; i < 6 && await page.locator('.modal').count(); i++) { await page.locator('.modal [data-act="closeModal"]').last().click(); await rest(420); } };
@@ -45,8 +46,8 @@ const NOW = new Date('2026-03-18T10:30:00'); // a Wednesday in the middle of a m
   await snap('reading', 200);
   await page.waitForSelector('.ob-rating', { timeout: 15000 });
   await snap('rating-day1', 900);
-  await act('obWhen:day66');
-  await snap('rating-day66', 1200);
+  await act('obWhen:top');
+  await snap('rating-week10', 1200);
   await act('obNext');
   await snap('pick');
   await down('#view', 600); await snap('pick-2', 100);
@@ -68,7 +69,7 @@ const NOW = new Date('2026-03-18T10:30:00'); // a Wednesday in the middle of a m
   await act('sheet:add'); await snap('add'); await act('sheet:add:custom'); await snap('add-own'); await shut();
   await act('card', 1800); await snap('card', 900); await act('deck'); await snap('collection'); await back();
   await act('page:hero'); await snap('character'); await down('.page', 620); await snap('character-2', 100); await back();
-  await act('page:rating'); await snap('rating'); await act('rWhen:day66'); await snap('rating-66', 900); await down('.page', 520); await snap('rating-2', 100); await back();
+  await act('page:rating'); await snap('rating'); await act('rWhen:top'); await snap('rating-page-week10', 900); await down('.page', 520); await snap('rating-2', 100); await back();
   await act('page:ach'); await snap('achievements'); await tap('.atile'); await snap('achievement'); await shut(); await back();
   await act('page:settings'); await snap('settings'); await down('.page', 640); await snap('settings-2', 100); await down('.page', 1280); await snap('settings-3', 100); await down('.page', 0);
   for (const id of ['profile', 'tasks', 'voice']) { await act('page:' + id); await snap('settings-' + id); await back(); }
@@ -78,7 +79,8 @@ const NOW = new Date('2026-03-18T10:30:00'); // a Wednesday in the middle of a m
   await act('filter:todo');
   await act('day:-1'); await snap('yesterday'); await act('day:0');
 
-  await act('tab:insight'); await snap('insight'); await down('#view', 640); await snap('insight-2', 100); await down('#view', 1400); await snap('insight-3', 100);
+  await act('tab:road'); await snap('road', 1200); await down('#view', 0); await snap('road-top', 300); await act('sheet:roadKey'); await snap('road-key'); await shut();
+  await act('tab:home'); await tap('.hc-front .hc-chip', 700); await act('page:insight'); await snap('insight'); await down('.page', 640); await snap('insight-2', 100); await down('.page', 1400); await snap('insight-3', 100); await back(); if (await page.locator('.hcard.turned').count()) await tap('.hc-back .hc-big', 700);
   await act('tab:journal'); await snap('journal'); await act('mood:4'); await page.fill('#jnote', 'Up at 6:30 and it was almost easy. The run felt long, but I did not stop.'); await snap('journal-written', 1200); await clear(); await snap('journal-saved', 300);
   await down('#view', 620); await tap('.jrow .jhead'); await snap('journal-2', 300);
   await act('tab:league');
@@ -88,13 +90,13 @@ const NOW = new Date('2026-03-18T10:30:00'); // a Wednesday in the middle of a m
   await act('lgView:friends'); await snap('friends'); if (await page.locator('.frow').count()) { await tap('.frow'); await snap('friend'); await shut(); }
 
   await act('tab:tools'); await snap('tools'); await down('#view', 400); await snap('tools-2', 100);
-  await act('page:focus'); await snap('focus'); await act('foStart'); await snap('focus-running', 1500); await act('foStop'); await back();
-  await act('page:calm'); await snap('sessions'); await act('caStart:box'); await snap('session-running', 2600); await act('caStop'); await back();
-  await act('page:lift'); await snap('workout'); await act('liStart:push'); await act('liLog:0'); await snap('workout-running', 700); await act('liDrop'); await act('liDrop'); await back();
-  await act('page:counter'); for (let i = 0; i < 7; i++) await act('ctTap', 90); await snap('counter'); await back();
-  await act('page:books'); await snap('books'); await tap('.bcard'); await snap('book'); await down('.page:last-child', 700); await snap('book-2', 100); await back(); await back();
-  await act('page:lock'); await snap('phone-down'); await act('lkStart'); await snap('phone-down-running', 1200); await act('lkStop'); await act('lkStop'); await back();
-  await act('page:fuel'); await act('fuAdd:0'); await act('fuAdd:3'); await snap('fuel'); await back();
+  await act('sheet:tlist'); await act('wpick:focus'); await snap('focus'); await act('foStart'); await snap('focus-running', 1500); await act('foStop'); await back();
+  await act('sheet:tlist'); await act('wpick:calm'); await snap('sessions'); await act('caStart:box'); await snap('session-running', 2600); await act('caStop'); await back();
+  await act('sheet:tlist'); await act('wpick:lift'); await snap('workout'); await act('liStart:push'); await act('liLog:0'); await snap('workout-running', 700); await act('liDrop'); await snap('confirm-sheet', 500); await yes();
+  await act('sheet:tlist'); await act('wpick:counter'); for (let i = 0; i < 7; i++) await act('ctTap', 90); await snap('counter'); await back();
+  await act('sheet:tlist'); await act('wpick:books'); await snap('books'); await tap('.page [data-act^="page:book:"]'); await snap('book'); await down('.page:last-child', 700); await snap('book-2', 100); await back(); await back();
+  await act('sheet:tlist'); await act('wpick:lock'); await snap('phone-down'); await act('lkStart'); await snap('phone-down-running', 1200); await act('lkStop'); await yes(); await snap('phone-down-given-up', 300); await back();
+  await act('sheet:tlist'); await act('wpick:fuel'); await act('fuAdd:0'); await act('fuAdd:3'); await snap('fuel'); await back();
   await ctx.close();
 
   // ----- the big moments: a cleared board, the days that got away, the last day -----
@@ -111,7 +113,7 @@ const NOW = new Date('2026-03-18T10:30:00'); // a Wednesday in the middle of a m
   };
   for (let i = 0; i < 12 && await page.locator('.list .task.todo .check').count(); i++) { await page.locator('.list .task.todo .check').first().click(); await rest(1300); await moments(); }
   await snap('board-cleared');
-  await act('page:settings'); await down('.page', 3000); await act('lab:1', 700); await act('lab:1', 900); await moments();
+  await act('page:settings'); await down('.page', 3000); await act('lab:1', 700); await yes(); await moments();
   await back().catch(() => {});
   await snap('next-day');
   await page.evaluate(() => { const s = JSON.parse(localStorage.getItem('ascend66.v1')); s.settings.shift = (s.settings.shift || 0) + 60 * 864e5; localStorage.setItem('ascend66.v1', JSON.stringify(s)); Storage.prototype.setItem = () => {}; }); // the page saves as it closes: that save must not undo this one
