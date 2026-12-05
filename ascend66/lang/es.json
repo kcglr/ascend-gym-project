@@ -2332,5 +2332,20 @@
 "{0} idea": "{0} idea",
 "+{0} XP today": "+{0} XP hoy",
 "<1>{0} of {1}</1> kept": "<1>{0} de {1}</1> cumplidas",
-"<1>A free day.</1> Rest counts too.": "<1>Un día libre.</1> Descansar también cuenta."
+"<1>A free day.</1> Rest counts too.": "<1>Un día libre.</1> Descansar también cuenta.",
+"Write what you ate": "Escribe lo que comiste",
+"{0} eggs, {1} g chicken, a banana": "{0} eggs, {1} g chicken, a banana",
+"Not in the food list": "No está en la lista de alimentos",
+"Set it": "A mano",
+"{0} g · {1} kcal": "{0} g · {1} kcal",
+"g carbs": "g carbos",
+"g fat": "g grasa",
+"Type its name, calories and macros.": "Escribe su nombre, sus calorías y sus macros.",
+"Write it above, or tap a food.": "Escríbelo arriba o toca un alimento.",
+"The numbers are typical portions, read on your phone: nothing you write is sent anywhere. This is a rough log, not nutrition advice.": "Los números son raciones típicas y se calculan en tu teléfono: nada de lo que escribes se envía a ningún sitio. Es un registro aproximado, no un consejo nutricional.",
+"Carbs": "Carbohidratos",
+"Fat": "Grasa",
+"{0} g protein, {1} g carbs, {2} g fat": "{0} g de proteína, {1} g de carbohidratos, {2} g de grasa",
+"Food numbers": "Valores de los alimentos",
+"The calories and macros the fuel log gives are typical values, rounded from FoodData Central of the U.S. Department of Agriculture, which is in the public domain, and from typical home recipes for the Turkish dishes. They are a rough guide, not a food label.": "Las calorías y los macros que da Combustible son valores típicos, redondeados a partir de FoodData Central del Departamento de Agricultura de EE. UU., que es de dominio público, y de recetas caseras típicas para los platos turcos. Son una guía aproximada, no una etiqueta nutricional."
 }

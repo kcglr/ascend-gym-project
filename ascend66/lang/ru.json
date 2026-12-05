@@ -2332,5 +2332,20 @@
 "{0} idea": "Идей: {0}",
 "+{0} XP today": "+{0} XP за сегодня",
 "<1>{0} of {1}</1> kept": "Выполнено <1>{0} из {1}</1>",
-"<1>A free day.</1> Rest counts too.": "<1>Свободный день.</1> Отдых тоже считается."
+"<1>A free day.</1> Rest counts too.": "<1>Свободный день.</1> Отдых тоже считается.",
+"Write what you ate": "Запиши, что съедено",
+"{0} eggs, {1} g chicken, a banana": "{0} eggs, {1} g chicken, a banana",
+"Not in the food list": "Нет в списке продуктов",
+"Set it": "Ввести",
+"{0} g · {1} kcal": "{0} г · {1} ккал",
+"g carbs": "г углев.",
+"g fat": "г жиров",
+"Type its name, calories and macros.": "Введи название, калории и макросы.",
+"Write it above, or tap a food.": "Напиши выше или коснись продукта.",
+"The numbers are typical portions, read on your phone: nothing you write is sent anywhere. This is a rough log, not nutrition advice.": "Цифры — типичные порции, они считаются на твоём телефоне: ничего из написанного никуда не отправляется. Это примерный дневник, а не совет по питанию.",
+"Carbs": "Углеводы",
+"Fat": "Жиры",
+"{0} g protein, {1} g carbs, {2} g fat": "{0} г белка, {1} г углеводов, {2} г жиров",
+"Food numbers": "Пищевая ценность",
+"The calories and macros the fuel log gives are typical values, rounded from FoodData Central of the U.S. Department of Agriculture, which is in the public domain, and from typical home recipes for the Turkish dishes. They are a rough guide, not a food label.": "Калории и макросы в разделе «Топливо» — типичные значения, округлённые по данным FoodData Central Министерства сельского хозяйства США, находящимся в общественном достоянии, и по типичным домашним рецептам турецких блюд. Это примерный ориентир, а не этикетка."
 }
