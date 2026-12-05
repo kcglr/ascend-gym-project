@@ -69,5 +69,8 @@ The app is iPhone only, so App Store Connect needs one set of screenshots (6.9 i
   translation and that the English text decides. JetBrains Mono is carried in three subsets (latin, latin-ext
   for Turkish and Central European letters, cyrillic), all from `@fontsource-variable/jetbrains-mono` 5.3.0
   under the SIL Open Font License, the same licence and notice as before.
+- **Literata**, the reading face of the Journal and the book summaries (added 5 Dec 2026), is carried in six
+  files (latin, latin-ext and cyrillic, each upright and italic) from `@fontsource-variable/literata` 5.3.0, under the
+  SIL Open Font License 1.1; its notice is in `../fonts/LICENSE.txt` and in the app's credits.
 - **Claims.** The listing says what the app does and nothing it does not: the league's rivals are simulated
   and the listing says so, Phone Down cannot block other apps, and the app is not medical advice.

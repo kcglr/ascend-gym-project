@@ -621,7 +621,7 @@ async function test(name, fn) {
     assert.equal(await t.day(), 1);
     await t.act('tab:journal');
     assert.equal(await page.locator('.jrun').count(), 1);
-    await page.locator('.jrun .rowbtn').click();
+    await page.locator('.jrun .jrunb').click();
     assert.equal(await page.locator('.runs .jrow').count(), 2);
     assert.match(await page.textContent('.runs'), /Run one, day 1\./);
     assert.deepEqual(await t.wide(), []);
@@ -1725,7 +1725,7 @@ async function test(name, fn) {
     await page.waitForFunction(() => !document.documentElement.classList.contains('refold'));
     const open = await page.evaluate(() => {
       const r = s => document.querySelector(s).getBoundingClientRect();
-      return { view: document.getElementById('view').scrollTop, app: r('#app').top, head: r('.pa .thead').top, panel: r('.pb > *').top, h: innerHeight };
+      return { view: document.getElementById('view').scrollTop, app: r('#app').top, head: r('.pa .jtop').top, panel: r('.pb > *').top, h: innerHeight };
     });
     assert.ok(open.view === 0 && open.app === 0, 'the view starts at the top: ' + JSON.stringify(open));
     assert.ok(open.head >= 0 && open.head < 120 && open.panel >= 0 && open.panel < 120, 'both halves show their first block: ' + JSON.stringify(open));
@@ -1733,7 +1733,7 @@ async function test(name, fn) {
     await page.setViewportSize({ width: DUO.closed[0], height: DUO.closed[1] });
     await page.waitForFunction(() => getComputedStyle(document.querySelector('.pane')).display === 'contents');
     await page.waitForFunction(() => !document.documentElement.classList.contains('refold'));
-    const shut = await page.evaluate(() => ({ view: document.getElementById('view').scrollTop, head: document.querySelector('.thead').getBoundingClientRect().top }));
+    const shut = await page.evaluate(() => ({ view: document.getElementById('view').scrollTop, head: document.querySelector('.jtop').getBoundingClientRect().top }));
     assert.ok(shut.view === 0 && shut.head >= 0 && shut.head < 120, 'folded shut, the column starts at the top: ' + JSON.stringify(shut));
     // A page or a sheet that is open clears with the rest, and does not slide or rise in a second time when the dissolve ends.
     for (const [act, layer, entrance] of [['page:settings', '.page', 'pagein'], ['sheet:streak', '.sheet', 'sheetin']]) {
