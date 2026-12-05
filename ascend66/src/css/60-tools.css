@@ -19,7 +19,7 @@
 .wchip b { font-variant-numeric: tabular-nums; }
 .wtitle { position: absolute; z-index: 2; left: var(--edge-l); right: calc(var(--edge-r) + 78px); bottom: calc(var(--nt) + var(--cap) + 26px); }
 .weye { display: flex; align-items: center; gap: 9px; min-height: 16px; font: 600 10.5px/1 var(--mono); letter-spacing: .16em; text-transform: uppercase; color: var(--mut); }
-.weye b { white-space: nowrap; font: 800 13px/1 var(--disp); letter-spacing: .04em; color: var(--or2); }
+.weye b { font: 800 13px/1 var(--disp); letter-spacing: .04em; color: var(--or2); }
 .weye span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .wtitle.live .weye span, .wtitle.held .weye span { color: var(--or2); }
 .sktrack { position: relative; flex: none; display: block; width: 46px; height: 4px; border-radius: 4px; background: rgba(var(--inkr), .16); overflow: hidden; }
@@ -417,27 +417,3 @@
 }
 /* below 60% the shade is solid, so the painting there is never seen: it is not drawn (A-94, PERF review) */
 .pbody.tool > .pscene { clip-path: inset(0 0 40% 0); }
-
-/* ----- the Tools tab, look "A Slices" (A-103, 5 Dec 2026): the dial gives way to the six other tools as tall painted slices ----- */
-.wtab .wstage { --cap: 214px; }
-.wsls { display: flex; gap: 6px; }
-.wstage > .wsls { position: absolute; z-index: 2; left: var(--edge-l); right: var(--edge-r); bottom: calc(var(--nt) + 18px); height: 190px; }
-.wsl { position: relative; flex: 1 1 0; min-width: 0; overflow: hidden; isolation: isolate; padding: 0; border-radius: 16px; border: 1px solid rgba(255, 236, 226, .14); background: var(--p1); color: var(--ink);
-  box-shadow: 0 10px 28px rgba(0, 0, 0, .45); -webkit-tap-highlight-color: transparent; transition: transform .16s var(--out), border-color .2s; animation: wslin .5s var(--sp-sheet) both; }
-.wsl .pic { z-index: -1; filter: brightness(.9); }
-.wsl::after { content: ""; position: absolute; z-index: -1; inset: 0; background: linear-gradient(180deg, rgba(var(--bgr), .2), rgba(var(--bgr), .08) 38%, rgba(var(--bgr), .9)); }
-.wsl:active { transform: scale(.96); border-color: rgba(var(--org), .6); }
-.wslic { position: absolute; left: 50%; top: 9px; translate: -50% 0; display: grid; place-items: center; width: 32px; height: 32px; border-radius: 50%; background: rgba(var(--bgr), .55); border: 1px solid rgba(255, 236, 226, .22); color: var(--or2); -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); }
-.wslic .ic { width: 15px; height: 15px; }
-.wsl > b { position: absolute; left: 50%; bottom: 32px; writing-mode: vertical-rl; rotate: 180deg; translate: -50% 0; max-height: calc(100% - 80px); overflow: hidden; text-overflow: ellipsis;
-  font: 900 17px/1 var(--disp); font-stretch: 80%; letter-spacing: .04em; text-transform: uppercase; white-space: nowrap; text-shadow: 0 2px 14px rgba(0, 0, 0, .85); }
-.wsl > small { position: absolute; left: 0; right: 0; bottom: 11px; text-align: center; font: 800 10px/1 var(--mono); letter-spacing: .1em; text-transform: uppercase; color: var(--or2); }
-.wsl.live { border-color: rgba(var(--org), .85); box-shadow: 0 0 0 1px rgba(var(--org), .4), 0 0 22px rgba(var(--org), .35); }
-.wsl.live .wslic::after { content: ""; position: absolute; inset: -5px; border-radius: 50%; border: 2px solid rgba(var(--org), .9); animation: wpulse 1.8s ease-out infinite; }
-@keyframes wslin { from { opacity: 0; transform: translateY(40px); } }
-.wslfly { position: absolute; inset: 0; z-index: 1; pointer-events: none; }
-.wslfly .pic { position: absolute; inset: 0; }
-.wleaving .wstage .wsls { animation: wfade .2s var(--exit) both; }
-.wsl .wfn { display: none; }
-.tabview.t-tools .wsl { animation-delay: calc(var(--k) * 34ms); }
-@media (prefers-reduced-motion: reduce) { .wsl { animation: none; } }

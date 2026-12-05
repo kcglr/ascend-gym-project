@@ -407,20 +407,6 @@ async function test(name, fn) {
     clean(t);
   });
 
-  await test('the other tools stand as slices under the chosen one: a slice chooses its tool and takes the place it leaves', async () => {
-    const t = await start({ seed: own(6, { char: false }, ['deepwork', 'pushups', 'water']) }), { page } = t;
-    await t.act('tab:tools'); await page.waitForTimeout(700);
-    const keys = () => page.$$eval('.wstage .wsl', l => l.map(e => e.dataset.key.slice(4)));
-    const ALL = ['focus', 'calm', 'lift', 'counter', 'books', 'lock', 'fuel'], before = await keys(), was = ALL.find(x => !before.includes(x));
-    assert.equal(await page.locator('.wstage .wsl').count(), 6, 'six slices, the chosen tool not among them');
-    await page.locator('.wstage [data-key="wsl-books"]').click(); await page.clock.runFor(900);
-    assert.match(await page.textContent('.wstage .wname'), /book summaries/i, 'the slice chose its tool');
-    assert.equal(await page.locator('.wstage [data-key="wsl-books"]').count(), 0, 'the chosen tool left the row');
-    assert.deepEqual(await keys(), ALL.filter(x => x !== 'books'), 'the tool chosen before came back as a slice, in its own place');
-    await t.act('wgo'); await page.waitForSelector('.page.p-books');
-    clean(t);
-  });
-
   await test('the tools feed their tasks: a focus block that runs out, and a count of reps', async () => {
     const seed = own(6, { char: false }, ['deepwork', 'pushups', 'water']), deep = seed.program.tasks.find(x => x.habit === 'deepwork'), push = seed.program.tasks.find(x => x.habit === 'pushups');
     assert.ok(E.tasksOn(seed, 7).includes(deep) && E.tasksOn(seed, 7).includes(push), 'both are due on Day 7');
@@ -1413,9 +1399,8 @@ async function test(name, fn) {
     await page.keyboard.press('Escape'); await t.gone('.sheet');
     await t.act('page:insight'); await page.waitForSelector('.page.p-insight'); await look('insight'); await t.back();
     await t.act('tab:tools'); await page.waitForSelector('.tabview.t-tools'); await page.waitForTimeout(700);   // the dial has risen
-    // A tool from the list: on a phone the list is a sheet; the open Duo has the other tools as slices beside the chosen one,
-    // and a slice chooses its tool, which Start opens.
-    const pick = async id => { if (width > 700) { const sl = page.locator(`.wside [data-key="wsl-${id}"]`); if (await sl.count()) { await sl.click(); await page.waitForTimeout(700); } await page.locator('.wstage .wgo').click(); } else { await t.act('sheet:tlist'); await t.act('wpick:' + id); } };
+    // A tool from the list: on a phone the list is a sheet; the open Duo has it beside the dial, which turns to the tool and settles.
+    const pick = async id => { if (width > 700) { await t.act('wpick:' + id); await page.waitForTimeout(1200); } else { await t.act('sheet:tlist'); await t.act('wpick:' + id); } };
     await look('tools');
     for (const id of ['focus', 'calm', 'lift', 'counter', 'books', 'lock', 'fuel']) { await pick(id); await page.waitForSelector('.page.p-' + id); await look(id); await t.back(); }
     await pick('lift'); await t.act('liStart:push'); await t.act('liLog:0'); await look('a running workout');
@@ -1469,10 +1454,8 @@ async function test(name, fn) {
     // Another tab closes the pages that belonged to this one.
     await t.act('tab:tools'); await page.waitForSelector('.tabview.t-tools');
     await page.waitForFunction(() => !document.querySelector('.page'));
-    assert.equal(await page.locator('.wside .wsl:visible').count(), 6, 'the right half of Tools holds the six other tools as slices');
-    if (await page.locator('.wside [data-key="wsl-focus"]').count()) { await page.locator('.wside [data-key="wsl-focus"]').click(); await page.waitForTimeout(700); }
-    assert.match(await page.textContent('.wstage .wname'), /focus timer/i, 'a slice chooses its tool');
-    await page.locator('.wstage .wgo').click(); await page.waitForSelector('.page.p-focus');
+    assert.ok(await page.locator('.wside').isVisible(), 'the right half of Tools lists all seven beside the dial');
+    await page.locator('.wside [data-act="wpick:focus"]').click(); await page.waitForSelector('.page.p-focus');
     assert.ok((await box('.page.p-focus')).l >= half - 1, 'a tool opens beside the tools');
     await t.act('tab:home'); await page.waitForFunction(() => !document.querySelector('.page'));
     // A sheet comes up in the right half too. A window (the card of the day here) stands in the middle of the whole screen.

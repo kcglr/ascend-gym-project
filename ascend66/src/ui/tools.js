@@ -172,11 +172,6 @@ function wtitle(x) {
 const wrow = (x, i, sel) => { const sk = E.skill(S, x.id), lv = liveOf(x.id);
   return `<button class="wrow${i === sel ? ' on' : ''}${lv ? ' live' : ''}" data-act="wpick:${x.id}" data-key="wr-${x.id}"><i class="wri">${ic(x.icon)}</i><span><b>${x.name}</b><small>${lv ? (lv.still ? 'Waiting for you' : 'Running now') : toolLine(x)}</small></span><em><b>Lv ${sk.n}</b>${sk.n > 1 || sk.into > 0 ? sktrack(sk.p) : ''}</em></button>`; };
 const wlist = sel => TOOLS.map((x, i) => wrow(x, i, sel)).join('');
-// The other six as tall painted slices, in their own order (A-103, look "A Slices", 5 Dec 2026): under the chosen tool on a
-// phone, with its short name, filling the right half on the open Duo, with its whole name. A slice chooses its tool; Start opens it.
-// Choosing changes two slices only: the one chosen leaves the row and the one it replaces comes back in its place.
-const wslices = sel => `<div class="wsls" data-key="wsls">${TOOLS.map((x, i) => { if (i === sel) return ''; const s = SCENE[x.id], sk = E.skill(S, x.id), lv = liveOf(x.id);
-  return `<button class="wsl${lv ? ' live' : ''}" style="--k:${i}" data-act="wsl:${i}" data-key="wsl-${x.id}" aria-label="${esc(x.name)}"><i class="pic cover" style="background-image:url(${art(s[0])});background-position:${s[1]}"></i><i class="wslic">${ic(x.icon)}</i><b><span class="wsn">${x.short}</span><span class="wfn">${x.name}</span></b><small>Lv ${sk.n}</small></button>`; }).join('')}</div>`;
 SHEETS.tlist = () => `<div class="sh-body"><h2 class="sh-h">All tools</h2><p class="sub">Each one levels up as you use it.</p><div class="wlist">${wlist(wselOf())}</div></div>`;
 TABS.tools = () => {
   const sel = wselOf(), x = TOOLS[sel], lv = liveOf(x.id), on = TOOLS.findIndex(t => liveOf(t.id)), away = on >= 0 && on !== sel ? TOOLS[on] : null;
@@ -186,8 +181,8 @@ TABS.tools = () => {
       : `<button class="wcount" data-act="sheet:tlist" data-key="wcount" aria-label="${esc('All tools')}">${ic('list')}<span><b>${sel + 1}</b> / ${TOOLS.length}</span></button>`}</header>
     ${wtitle(x)}
     <button class="key or wgo" data-act="wgo" data-key="wgo" aria-label="${esc(lv ? 'Open' : 'Start')}">${ic(lv ? 'right' : 'play')}</button>
-    ${wslices(sel)}
-  </div>`, `<div class="wside wideonly" data-key="wside">${wslices(sel)}</div>`)}</div>`;
+    ${dialHtml('tools', 'Tools')}
+  </div>`, `<div class="wside wideonly" data-key="wside"><p class="lab"><span>All tools</span><b>Each one levels up as you use it.</b></p><div class="wlist">${wlist(sel)}</div></div>`)}</div>`;
 };
 
 // ----- turning a dial -----
@@ -270,22 +265,6 @@ acts.wpick = (t, id) => {
   if (ui.tab === 'tools' && wide.matches) { const k = wk(i, wselOf(), TOOLS.length, true); if (k) wturn('tools', k); ui.pages = []; }
   else { if (wheel.id === 'tools') { cancelAnimationFrame(wheel.raf); wheel.to = null; wheel.d = 0; } ui.wsel = i; }
   acts.tool(null, id);
-};
-// A slice chooses its tool: a copy of its painting opens out to fill the chosen tool's place, which then takes the painting.
-acts.wsl = (t, i) => {
-  i = Number(i); if (!TOOLS[i] || i === wselOf()) return;
-  wsettle(); selTick('change');
-  const from = t && t.getBoundingClientRect(), sc = $('.wscene'), to = sc && sc.getBoundingClientRect();
-  if (from && to && !calm.matches) {
-    const fly = document.createElement('i'), pic = t.querySelector('.pic');
-    fly.className = 'wslfly'; fly.setAttribute('aria-hidden', 'true');
-    fly.innerHTML = `<i class="pic cover" style="${pic ? pic.getAttribute('style') : ''}"></i>`;
-    sc.appendChild(fly);                                        // inside the painting's own layer: the name and keys stay over it
-    const clip = r => `inset(${r.top - to.top}px ${to.right - r.right}px ${to.bottom - r.bottom}px ${r.left - to.left}px round 16px)`;
-    fly.animate([{ clipPath: clip(from), opacity: 1 }, { clipPath: 'inset(0px 0px 0px 0px round 0px)', opacity: 1, offset: .82 }, { clipPath: 'inset(0px 0px 0px 0px round 0px)', opacity: 0 }],
-      { duration: 520, easing: 'cubic-bezier(.16,1,.3,1)', fill: 'forwards' }).finished.then(() => fly.remove(), () => fly.remove());
-  }
-  wswap(i, 1);
 };
 // A tap on a disc: the chosen one is the dial's key, a side one turns the dial there. A click that ends a drag is not a tap.
 acts.whTap = (t, id, i) => {
