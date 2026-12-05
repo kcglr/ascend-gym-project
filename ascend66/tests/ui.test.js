@@ -1270,6 +1270,12 @@ async function test(name, fn) {
     assert.ok(/^boss-[a-z]+-w\.webp$/.test(wa.img) && wa.whole, 'the boss’s wide painting, edge to edge: ' + JSON.stringify(wa));
     const got = await wideArt;
     assert.ok(got && got.url().endsWith('assets/' + wa.img), 'the wide painting was loaded');
+    // Under Increase Contrast the left half keeps a solid night under its words, as before the wide paintings (A11Y review of A-109).
+    const shade = () => page.$eval('.rmap .mshade', e => getComputedStyle(e).backgroundImage);
+    assert.doesNotMatch(await shade(), /^linear-gradient\(90deg, rgb\(19, 13, 22\) 280px/, 'a see-through veil over the wide painting');
+    await page.emulateMedia({ contrast: 'more' });
+    assert.match(await shade(), /^linear-gradient\(90deg, rgb\(19, 13, 22\) 280px/, 'Increase Contrast: a solid left half');
+    await page.emulateMedia({ contrast: 'no-preference' });
     // For VoiceOver: the title is still a heading, the quest line comes before the map as it does on the screen, and the
     // diamond to Today is an upright 48 square, so a tap anywhere near its middle lands (A11Y-1 to A11Y-3).
     const a = await page.evaluate(() => { const h = document.querySelector('.t-road .rhead h1'), n = document.querySelector('.t-road .rnext'), m = document.querySelector('.t-road .rmap'), g = n.querySelector('.rgo').getBoundingClientRect();

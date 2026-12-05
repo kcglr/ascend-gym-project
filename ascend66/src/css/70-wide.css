@@ -131,6 +131,13 @@
   .t-road .rmap.across .msky .mart .pic { background-size: cover; background-position: 50% 0; }
   .t-road .rmap.across .mshade { background: radial-gradient(460px 300px at 150px 0, rgba(19, 13, 22, .85), rgba(19, 13, 22, .5) 55%, rgba(19, 13, 22, 0)), linear-gradient(90deg, rgba(19, 13, 22, .42), rgba(19, 13, 22, .22) 300px, rgba(19, 13, 22, 0) 440px), linear-gradient(180deg, rgba(19, 13, 22, 0) 50%, rgba(19, 13, 22, .5) 78%, rgba(19, 13, 22, .85)); }
   .t-road .rmap.across .mmist { top: 380px; height: 246px; }
+  /* Over the wide painting the left half's ways, places and labels stay clear of its lit windows (A11Y review of A-109):
+     the ways ahead and the places ahead are dimmed less than on the dark climb, and a step's label is the muted ink. */
+  .t-road .rmap.across .stone .ml.ahead { opacity: .9; stroke-width: 1.8; }
+  .t-road .rmap.across .stone .ml.near { opacity: 1; stroke-width: 2.1; }
+  .t-road .rmap.across .mn.ahead { opacity: .92; }
+  .t-road .rmap.across .mn.near { opacity: 1; }
+  .t-road .rmap.across .mn.foot:not(.here) small { color: var(--mut); }
   .t-road .across .rnext { position: absolute; left: 6px; top: calc(var(--sat) + 80px); bottom: auto; width: 306px; margin: 0; }   /* its diamond clear of the fold */
   .t-road .across .rhead { position: absolute; z-index: 8; left: 0; top: 0; width: 339px; background: none; padding-bottom: 0; }
   .t-road .across .rhead h1 { position: absolute; width: 1px; height: 1px; margin: 0; padding: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }   /* seen in the gold plate, heard here */
@@ -139,4 +146,9 @@
   .t-road .across .rnext > .plc { width: 54px; height: 54px; margin: -10px -2px -8px 0; }
   .t-road .across .rpips u { white-space: nowrap; }
   .t-road .across .rnext em { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
+}
+/* Increase Contrast or Reduce Transparency: the left half of the road across keeps a solid night under its words, as before
+   the wide paintings (A11Y review of A-109). */
+@media (min-width: 700px) and (min-height: 460px) and (prefers-contrast: more), (min-width: 700px) and (min-height: 460px) and (prefers-reduced-transparency: reduce) {
+  .t-road .rmap.across .mshade { background: linear-gradient(90deg, #130d16 280px, rgba(19, 13, 22, .55) 330px, rgba(19, 13, 22, 0) 420px), linear-gradient(180deg, rgba(19, 13, 22, 0) 50%, rgba(19, 13, 22, .5) 78%, rgba(19, 13, 22, .85)); }
 }
