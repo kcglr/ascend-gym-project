@@ -111,6 +111,7 @@ async function test(name, fn) {
         const f = innerWidth / 2, out = [];
         for (const e of document.querySelectorAll('[data-act], button, a, input, textarea')) {
           if (e.closest('.scrim, .sugrow, .tiprow, .modal, #toasts')) continue;
+          if (e.dataset.act === 'spotOff') continue;               // the Road's ground across the open Duo: a tap on it only puts a place's card away
           const r = e.getBoundingClientRect();
           if (!r.width || !r.height || r.bottom <= 0 || r.top >= innerHeight) continue;
           if (r.left < f + 12 && r.right > f - 12) out.push((e.dataset.act || e.tagName.toLowerCase()) + ' spans ' + Math.round(r.left) + ' to ' + Math.round(r.right));
@@ -1020,14 +1021,13 @@ async function test(name, fn) {
 
   // Six full days: the boss stands on day 7, and the last tick fells it. It falls between the bars in front of its own
   // painting; then the Road tab dims that painting and opens the gate of the next chapter, and a light crosses the gate.
-  await test('a boss falls in front of its own painting, and the Road then opens the gate of the next chapter', async () => {
+  await test('a boss falls in front of its own painting, and the Road then shows it fallen, with no box over it', async () => {
     const seed = own(6); seed.seen.walk = 1;
     const t = await start({ seed }), { page } = t;
     const w = E.place(E.load(await t.saved()), 7, 7);
     assert.deepEqual([w.chapter, w.atBoss], [1, true]);
     await t.act('tab:road'); await page.waitForSelector('.tabview.t-road');
-    assert.match(await page.textContent('.vgate'), /Chapter 2 of 10\s*The Hollow Crowd\s*Opens when The Comfort King falls/);
-    assert.equal(await page.locator('.rmap.fell, .vgate.open').count(), 0);
+    assert.equal(await page.locator('.rmap.fell, .rmap .vgate, .rmap .mveil').count(), 0, 'no box of the next chapter over the boss (A-102)');
     await t.act('tab:home'); await page.waitForSelector('.tabview.t-home');
     const ids = await page.locator('.list .task').evaluateAll(n => n.map(x => x.dataset.id));
     // The windows of each tick are closed one after another; the boss's is looked at before it closes.
@@ -1046,17 +1046,15 @@ async function test(name, fn) {
     for (const id of ids) { await t.card(id).locator('.check').click(); await t.gone(`.list .task[data-id="${id}"]`); await windows(); }
     assert.ok(scene && /Boss defeated/.test(scene.pill) && /boss-king\.webp/.test(scene.pic) && scene.bars === 2, 'the boss falls between the bars over its own painting: ' + JSON.stringify(scene));
     await t.act('tab:road'); await page.waitForSelector('.rmap.fell');
-    // Seen for the first time, the painting starts as it was and dims; the gate starts faint and rises to its lit look.
-    const from = await page.evaluate(() => [document.querySelector('.rmap.fell .msky .pic'), document.querySelector('.vgate.open')].map(n => n.getAnimations().map(a => { const k = a.effect.getKeyframes()[0]; return k.offset + ':' + k.opacity; }).join()));
-    assert.deepEqual(from, ['0:1', '0:0.45'], 'the painting dims from full and the gate rises from faint: ' + from);
-    assert.match(await page.textContent('.vgate.open'), /Chapter 2 of 10\s*The Hollow Crowd\s*Opens tomorrow/);
-    assert.match(await page.textContent('.rnext'), /The Comfort King has fallen/);
-    await page.waitForSelector('.tsweep', { state: 'attached', timeout: 4000 });
+    // Seen for the first time, the painting starts as it was and dims.
+    const from = await page.evaluate(() => document.querySelector('.rmap.fell .msky .pic').getAnimations().map(a => { const k = a.effect.getKeyframes()[0]; return k.offset + ':' + k.opacity; }).join());
+    assert.equal(from, '0:1', 'the painting dims from full: ' + from);
+    assert.equal(await page.locator('.rmap .vgate').count(), 0, 'and no gate box stands over it');
+    assert.match(await page.textContent('.rnext'), /The Comfort King has fallen[\s\S]*Chapter 2 begins tomorrow/);
     const plate = await page.evaluate(() => { const r = document.querySelector('.mboss .bplate').getBoundingClientRect(), n = document.querySelector('.rnext').getBoundingClientRect(); return { top: r.top, bottom: r.bottom, next: n.top }; });
     assert.ok(plate.top > 0 && plate.bottom < plate.next, 'the Road opens on the fallen boss, clear of the card under the map: ' + JSON.stringify(plate));
-    await page.waitForFunction(() => !document.querySelector('.rmap.fell .msky .pic').getAnimations().length && !document.querySelector('.vgate.open').getAnimations().length);
-    const rest = await page.evaluate(() => [getComputedStyle(document.querySelector('.rmap.fell .msky .pic')).opacity, getComputedStyle(document.querySelector('.vgate.open')).opacity]);
-    assert.deepEqual(rest, ['0.5', '1'], 'then the painting stays dim and the gate lit');
+    await page.waitForFunction(() => !document.querySelector('.rmap.fell .msky .pic').getAnimations().length);
+    assert.equal(await page.evaluate(() => getComputedStyle(document.querySelector('.rmap.fell .msky .pic')).opacity), '0.5', 'then the painting stays dim');
     assert.deepEqual(await page.evaluate(() => [document.querySelectorAll('.rmap.fell .mlight, .rmap.fell .msky .embers').length, getComputedStyle(document.querySelector('.rmap.fell .mart')).animationName]), [0, 'none'], 'and its light, its embers and its push are gone');
     assert.deepEqual(await t.wide(), []);
     clean(t);
@@ -1200,6 +1198,9 @@ async function test(name, fn) {
     await page.keyboard.press('Escape'); await t.gone('.sheet');
     await t.act('page:insight'); await page.waitForSelector('.page.p-insight');
     assert.ok(await page.locator('.page.p-insight .panel').count() > 2, 'Insight opens as a page, with its charts');
+    // The plan's mark in the legend is a short dashed line, not the Tools tab's tall plan card (the class is shared).
+    const mark = await page.evaluate(() => { const i = document.querySelector('.p-insight .legend i.plan'); if (!i) return null; const r = i.getBoundingClientRect(); return [Math.round(r.width), Math.round(r.height)]; });
+    if (mark) assert.ok(mark[0] <= 16 && mark[1] <= 4, `the plan's mark in the legend is a short line, not ${mark}`);
     assert.deepEqual(await t.wide(), []);
     await t.back();
     clean(t);
@@ -1214,9 +1215,9 @@ async function test(name, fn) {
     clean(t);
   });
 
-  // The owner's picks of 4 Dec 2026: the boss's name is a gold title over its painting (A-95, K-45 "A Gold title"), and the
-  // Today key wears the app icon's own painted eye (A-97, K-46 "B The icon's own eye").
-  await test('the boss’s name is a gold title on the Road, and the Today key wears the icon’s own eye', async () => {
+  // The owner's picks: the boss's name is a gold title over its painting (A-95, K-45 "A Gold title", 4 Dec 2026), and the
+  // Today key carries today's step in gold (A-104, K-52 "A Step number", 5 Dec 2026, in place of the painted eye).
+  await test('the boss’s name is a gold title on the Road, and the Today key carries today’s step', async () => {
     const t = await start({ seed: own(2) }), { page } = t;
     await t.act('tab:road'); await page.waitForSelector('.tabview.t-road .rmap .mboss .bplate b');
     const look = await page.evaluate(() => { const b = document.querySelector('.rmap .mboss .bplate b'), p = b.parentElement, h = document.querySelector('.rhead h1'), cs = getComputedStyle(b);
@@ -1225,9 +1226,88 @@ async function test(name, fn) {
     assert.match(look.text, /Comfort King/, 'the name is still text that is read out');
     const clear = await page.evaluate(() => ({ bar: document.querySelector('.rmap .mboss .bbar').getBoundingClientRect().bottom, ways: Math.min(...[...document.querySelectorAll('.rmap svg.mlines path')].map(e => e.getBoundingClientRect().top)) }));
     assert.ok(clear.ways >= clear.bar, 'the ways end at the title’s foot, never behind its words (“it overlaps with the path”): ' + JSON.stringify(clear));
-    const key = await page.evaluate(() => { const k = document.querySelector('#nav .nv.mid .sun'); return { eye: k.classList.contains('eye'), pic: getComputedStyle(k).backgroundImage, svg: !!k.querySelector('svg'), hidden: k.getAttribute('aria-hidden') }; });
-    assert.deepEqual([key.eye, /key-eye\.webp/.test(key.pic), key.svg, key.hidden], [true, true, false, 'true'], 'the key is the painted eye: ' + JSON.stringify(key));
+    const key = await page.evaluate(() => { const k = document.querySelector('#nav .nv.mid .sun'), b = k.querySelector('b'); return { num: b && b.textContent, clip: b && (getComputedStyle(b).webkitBackgroundClip || getComputedStyle(b).backgroundClip), eye: k.classList.contains('eye'), svg: !!k.querySelector('svg'), hidden: k.getAttribute('aria-hidden'), word: k.parentElement.querySelector('span').textContent, say: (k.parentElement.querySelector('.vh') || {}).textContent }; });
+    await t.act('tab:home'); const step = await page.evaluate(() => (document.querySelector('.tabview').innerText.match(/Step\s*(\d+)/i) || [])[1]);
+    assert.deepEqual([key.num, key.clip, key.eye, key.svg, key.hidden, key.word, key.say], [step, 'text', false, false, 'true', 'Today', 'Step ' + step], 'the key carries today’s step in gold, the tab is still named Today and VoiceOver hears the step after it: ' + JSON.stringify(key) + ' step ' + step);
+    const lit = await page.evaluate(() => { const b = document.querySelector('#nav .nv.mid.on .sun b'); return b && getComputedStyle(b).webkitTextFillColor; });
+    assert.ok(lit && !/rgba\(0, 0, 0, 0\)|transparent/.test(lit), 'on Today the number is engraved in the lit key, not gold leaf: ' + lit);
     assert.deepEqual(await t.wide(), []);
+    clean(t);
+  });
+
+  // On the open Duo the road runs across the whole screen (A-105; the owner's pick of 5 Dec 2026, "A Across"): nothing
+  // scrolls, the player and the boss are both in view with today's quest line, nothing tapped rests on the fold, and a
+  // place's card opens in the half its place is in.
+  await test('on the open iPhone Duo the road runs across the whole screen, you and the boss in view and nothing on the fold', async () => {
+    const seed = own(9); seed.seen.walk = 1;
+    const t = await start({ seed, width: DUO.open[0], height: DUO.open[1], insets: DUO.open[2] }), { page } = t;
+    await t.act('tab:road'); await page.waitForSelector('.tabview.t-road .rmap.across'); await page.waitForTimeout(400);
+    const v = await page.evaluate(() => { const pa = document.querySelector('.t-road .pa'), pb = document.querySelector('.t-road .pb');
+      const seen = s => { const e = document.querySelector(s); if (!e) return null; const r = e.getBoundingClientRect(); return r.top >= 0 && r.bottom <= innerHeight && r.left >= 0 && r.right <= innerWidth; };
+      return { scroll: pa.scrollHeight - pa.clientHeight, pb: getComputedStyle(pb).display, you: seen('.rmap .mn.now, .rmap .mn.foot.here'), boss: seen('.rmap .mboss .bplate b'), card: seen('.rnext:not(.shy):not(.away)') }; });
+    assert.deepEqual(v, { scroll: 0, pb: 'none', you: true, boss: true, card: true }, 'one screen, with the boss, you and today’s quest line on it: ' + JSON.stringify(v));
+    assert.deepEqual(await t.fold(), [], 'nothing to tap on the fold');
+    // For VoiceOver: the title is still a heading, the quest line comes before the map as it does on the screen, and the
+    // diamond to Today is an upright 48 square, so a tap anywhere near its middle lands (A11Y-1 to A11Y-3).
+    const a = await page.evaluate(() => { const h = document.querySelector('.t-road .rhead h1'), n = document.querySelector('.t-road .rnext'), m = document.querySelector('.t-road .rmap'), g = n.querySelector('.rgo').getBoundingClientRect();
+      return { heading: getComputedStyle(h).display !== 'none' && h.textContent.length > 3, first: !!(n.compareDocumentPosition(m) & Node.DOCUMENT_POSITION_FOLLOWING), go: [Math.round(g.width), Math.round(g.height)] }; });
+    assert.deepEqual(a, { heading: true, first: true, go: [48, 48] }, 'heard in the order it is seen: ' + JSON.stringify(a));
+    await tapPlace(page, '.rmap .mn.open, .rmap .mn.near'); await page.waitForSelector('.rmap .mcall'); await page.waitForTimeout(450);
+    assert.equal(await page.evaluate(() => document.querySelector('.rnext').inert), true, 'the hidden quest line cannot take focus');
+    const c = await page.evaluate(() => { const r = document.querySelector('.rmap .mcall').getBoundingClientRect(), f = innerWidth / 2; return { half: r.right <= f - 12 || r.left >= f + 12, on: r.top >= 0 && r.bottom <= innerHeight }; });
+    assert.deepEqual(c, { half: true, on: true }, 'the place’s card stays in one half, on the screen');
+    assert.deepEqual(await t.fold(), [], 'and still nothing to tap on the fold');
+    // Every place's card, on every row of either half, stays on the screen above the home indicator and in its half (UI-2).
+    const acts = await page.evaluate(() => [...document.querySelectorAll('.rmap .mn[data-act^="spot:"]')].map(e => e.dataset.act));
+    const off = [];
+    for (const a of acts) {
+      await page.locator(`.rmap [data-act="${a}"]`).dispatchEvent('click'); await page.waitForTimeout(300);
+      const r = await page.evaluate(() => { const e = document.querySelector('.rmap .mcall'); if (!e) return null; const b = e.getBoundingClientRect(), f = innerWidth / 2; return { top: Math.round(b.top), bottom: Math.round(b.bottom), dn: e.classList.contains('dn'), half: b.right <= f - 12 || b.left >= f + 12 }; });
+      // One that opens downward leaves room for the tallest card, today's place just picked with its key to Today (about 230).
+      const limit = DUO.open[1] - DUO.open[2].bottom;
+      if (r && (r.top < 0 || r.bottom > limit || (r.dn && r.top + 240 > limit) || !r.half)) off.push(a + ' ' + JSON.stringify(r));
+    }
+    assert.deepEqual(off, [], 'every place’s card on the screen and in its half');
+    // Folded, the map climbs again in the one screen, and unfolded it runs across again (UI-1).
+    await page.setViewportSize({ width: DUO.closed[0], height: DUO.closed[1] });
+    await page.waitForSelector('.tabview.t-road .rmap:not(.across)');
+    assert.ok(await page.evaluate(() => document.querySelector('.rmap').getBoundingClientRect().right <= innerWidth + 1), 'folded, the map fits the closed screen');
+    await page.setViewportSize({ width: DUO.open[0], height: DUO.open[1] });
+    await page.waitForSelector('.tabview.t-road .rmap.across');
+    assert.deepEqual(await t.fold(), [], 'unfolded again, nothing on the fold');
+    assert.deepEqual(await t.wide(), []);
+    clean(t);
+  });
+
+  // The first visit's notes across the open Duo stand in the half away from what they point at: none of them, nor its key, on
+  // the fold, and the ring around what they point at whole on the screen (UI-3).
+  await test('on the open iPhone Duo the Road’s first-visit notes keep off the fold', async () => {
+    const t = await start({ seed: own(9), width: DUO.open[0], height: DUO.open[1], insets: DUO.open[2] }), { page } = t;
+    await t.act('tab:road'); await page.waitForSelector('.tabview.t-road .rmap.across');
+    for (let i = 0; i < 3; i++) {
+      await page.waitForSelector('.rcoach .tip'); await page.waitForTimeout(550);
+      const v = await page.evaluate(() => { const f = innerWidth / 2, tip = document.querySelector('.rcoach .tip').getBoundingClientRect(), sp = document.querySelector('.rcoach .spot').getBoundingClientRect();
+        return { tip: tip.right <= f - 12 || tip.left >= f + 12, on: tip.top >= 0 && tip.bottom <= innerHeight, ring: sp.top >= 0 && sp.bottom <= innerHeight }; });
+      assert.deepEqual(v, { tip: true, on: true, ring: true }, `note ${i + 1}: ` + JSON.stringify(v));
+      assert.deepEqual(await t.fold(), [], `note ${i + 1}: nothing to tap on the fold`);
+      await page.locator('.rcoach [data-act="walk"]').click();
+    }
+    await t.gone('.rcoach');
+    clean(t);
+  });
+
+  // On the boss's day across, the ways end at a crown at the boss's feet, and the player stands on it, not under the plate (UI-5).
+  await test('on the open iPhone Duo, on the boss’s day the road ends at a crown under the boss and the player stands on it', async () => {
+    const S = E.fresh(4242), t0 = NOW - 8 * DAY;
+    S.name = 'Mika'; E.begin(S, QUIZ, HABITS, {}, t0);
+    for (let i = 1; i <= 8; i++) { const at = t0 + (i - 1) * DAY; E.settle(S, at); E.tasksOn(S, E.today(S, at)).slice(0, 2).forEach((x, k) => E.complete(S, x.id, at + (k + 1) * 36e5)); }
+    S.seen.walk = 1;
+    const t = await start({ seed: S, width: DUO.open[0], height: DUO.open[1], insets: DUO.open[2] }), { page } = t;
+    await t.act('tab:road'); await page.waitForSelector('.tabview.t-road .rmap.across');
+    const v = await page.evaluate(() => { const c = document.querySelector('.rmap .mn.bend'), r = c && c.getBoundingClientRect();
+      return { here: !!(c && c.classList.contains('here')), you: c && c.textContent.trim(), plate: !!document.querySelector('.rmap .mboss .you'), on: !!r && r.top >= 0 && r.bottom <= innerHeight && r.right <= innerWidth }; });
+    assert.deepEqual(v, { here: true, you: 'You', plate: false, on: true }, JSON.stringify(v));
+    assert.deepEqual(await t.fold(), []);
     clean(t);
   });
 

@@ -103,14 +103,20 @@ const NAV = [['road', 'route', 'Road'], ['journal', 'feather', 'Journal'], ['hom
 // the same on both sides of the key: the rim's gradient (#nvr) mirrors itself.
 const NAV_RISE = 'M-42.53 0A14 14 0 0 0-29.86-8.04A33 33 0 0 1 29.86-8.04A14 14 0 0 0 42.53 0';
 const NAV_BG = `<svg class="nav-bg" aria-hidden="true"><defs><linearGradient id="nvf" gradientUnits="userSpaceOnUse" x1="0" y1="-27" x2="0" y2="62"><stop offset="0" class="a"/><stop offset="1" class="b"/></linearGradient><linearGradient id="nve" gradientUnits="userSpaceOnUse" x1="0" y1="-27" x2="0" y2="62"><stop offset="0" class="a"/><stop offset=".32" class="b"/><stop offset="1" class="c"/></linearGradient><linearGradient id="nvr" gradientUnits="userSpaceOnUse" x1="-43" y1="0" x2="43" y2="0"><stop offset="0" class="a"/><stop offset=".24" class="b"/><stop offset=".5" class="c"/><stop offset=".76" class="b"/><stop offset="1" class="a"/></linearGradient><linearGradient id="nvm" gradientUnits="userSpaceOnUse" x1="9" y1="4" x2="15" y2="20.500"><stop offset="0" class="a"/><stop offset=".5" class="b"/><stop offset="1" class="c"/></linearGradient><radialGradient id="nvw" gradientUnits="userSpaceOnUse" cx="0" cy="6" r="46"><stop offset=".5" class="a"/><stop offset=".74" class="m"/><stop offset="1" class="b"/></radialGradient></defs><rect class="g" width="100%" height="100%" rx="24"/><svg class="rise" x="50%" overflow="visible"><path class="g f" d="${NAV_RISE}V3H-42.53Z"/><path class="w" d="M-60 0H-42.53${NAV_RISE.slice(NAV_RISE.indexOf('A'))}H60V62H-60Z"/><path class="g e" d="${NAV_RISE}"/><path class="r" d="${NAV_RISE}"/></svg></svg>`;
-// The Today key wears the app icon's own eye, painted (A-97; the owner's pick of 4 Dec 2026, "B The icon's own eye"), so the
-// key and the icon on the home screen read as one app. The picture is assets/key-eye.webp, cut by art/icon-variants.py.
-const SUN = `<i class="sun eye" aria-hidden="true"></i>`;
+// The Today key carries today's step on the Road (A-104; the owner's pick of 5 Dec 2026, "A Step number", in place of the
+// painted eye he found did not look good), so the key itself says where the player stands. A Hold, which has no road, shows
+// its day. Before a program starts the key keeps the mark. The number is a picture; VoiceOver hears it after the tab's word.
+function sunKey() {
+  if (!S || !S.program) return `<i class="sun" aria-hidden="true">${ic('logo')}</i>`;
+  const d = Math.min(today(), S.program.len), w = placeOf(d), n = w.road ? w.step : dayNo(S.program, d);
+  return `<i class="sun num${String(n).length > 2 ? ' long' : ''}" aria-hidden="true"><b>${n}</b></i>`;
+}
+const sunSay = () => { if (!S || !S.program) return ''; const d = Math.min(today(), S.program.len), w = placeOf(d); return `<span class="vh">${w.road ? 'Step ' + w.step : 'Day ' + dayNo(S.program, d)}</span>`; };
 // The word under the sun key is marked as the tab's own ("Today [tab]" in the tables): a language whose word for today
 // is too long for a tab can name the tab differently there and keep the long word everywhere else.
 function navHtml() {
   const t = today(), dots = { journal: S.program && t <= S.program.len && !(S.days[t] && S.days[t].mood), league: !S.season, road: !!(S.program && (w => w && !w.chosen)(E.way(S, Math.min(t, S.program.len)))) };
-  return `<div class="nav-in${ui.tab === 'home' ? ' home' : ''}" data-key="nav-in" role="tablist">${NAV_BG}` + NAV.map(n => `<button class="nv${n[0] === 'home' ? ' mid' : ''}${ui.tab === n[0] ? ' on' : ''}" role="tab" aria-selected="${ui.tab === n[0]}" data-act="tab:${n[0]}" data-key="nv-${n[0]}">${n[0] === 'home' ? SUN : ic(n[1])}<span${n[0] === 'home' ? ' data-l10n-as="tab"' : ''}>${n[2]}</span>${dots[n[0]] ? '<i class="dot"></i>' : ''}</button>`).join('') + '</div>';
+  return `<div class="nav-in${ui.tab === 'home' ? ' home' : ''}" data-key="nav-in" role="tablist">${NAV_BG}` + NAV.map(n => `<button class="nv${n[0] === 'home' ? ' mid' : ''}${ui.tab === n[0] ? ' on' : ''}" role="tab" aria-selected="${ui.tab === n[0]}" data-act="tab:${n[0]}" data-key="nv-${n[0]}">${n[0] === 'home' ? sunKey() : ic(n[1])}<span${n[0] === 'home' ? ' data-l10n-as="tab"' : ''}>${n[2]}</span>${n[0] === 'home' ? sunSay() : ''}${dots[n[0]] ? '<i class="dot"></i>' : ''}</button>`).join('') + '</div>';
 }
 acts.tab = (t, id) => {
   const open = wide.matches && ui.pages.length;                   // on a wide screen the pages beside the tab belong to it

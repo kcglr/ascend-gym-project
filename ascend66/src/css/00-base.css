@@ -140,15 +140,18 @@ ul { list-style: none; padding: 0; }
 .nv.mid.on .sun svg { stroke: var(--onac); filter: drop-shadow(0 1px 0 rgba(255, 255, 255, .42)); }
 .nv.mid:active .sun { transform: translateY(3px); box-shadow: 0 0 0 var(--ks), 0 3px 6px -2px rgba(var(--scr), .7); }
 .nv.mid.on:active .sun { box-shadow: 0 0 0 var(--ks), 0 3px 6px -2px rgba(var(--scr), .7), 0 3px 12px rgba(var(--acg), .3); }
-/* The Today key's face is the app icon's eye and band of light, painted, in a ring of gold (A-97). At rest (another tab open)
-   it is a little dimmed; on Today it is full and its gold catches the light, its warmth on the bar around it as before. */
-.sun.eye { border: 2px solid transparent; background: url(assets/key-eye.webp) center / cover no-repeat padding-box, linear-gradient(180deg, #ffd27a, #c96a2a) border-box; transition: transform .09s var(--out), box-shadow .09s var(--out), filter .3s; }
-.sun.eye::before { display: none; }
-.nv.mid:not(.on) .sun.eye { filter: saturate(.75) brightness(.8); }
-.nv.mid.on .sun.eye { --ks: #6a2a10; box-shadow: 0 3px 0 var(--ks), 0 0 0 3px rgba(255, 190, 100, .35), 0 8px 26px rgba(255, 150, 60, .6); }
-.nv.mid.on:active .sun.eye { box-shadow: 0 0 0 var(--ks), 0 0 0 3px rgba(255, 190, 100, .35), 0 3px 12px rgba(255, 150, 60, .5); }
+/* The Today key carries today's step (A-104): the number in gold leaf on the plum key at rest, engraved dark in the lit key on
+   Today, like the mark it took the place of. Three figures (a long Hold) are set a size down so they stay inside the ring. */
+.sun.num b { position: relative; margin-top: -1px; font: 900 27px/1 var(--disp); font-stretch: 78%; font-variant-numeric: lining-nums;
+  background: linear-gradient(180deg, #fffaf0 8%, #ffe2a6 38%, #f4a64e 62%, #c76a22 80%, #ffe7b8 100%); -webkit-background-clip: text; background-clip: text;
+  color: #ffe2a6; -webkit-text-fill-color: transparent; filter: drop-shadow(0 1px 0 #3a1606); transition: color .3s, -webkit-text-fill-color .3s, filter .3s; }
+.sun.num.long b { font-size: 21px; }
+.nv.mid.on .sun.num b { color: var(--onac); -webkit-text-fill-color: var(--onac); filter: drop-shadow(0 1px 0 rgba(255, 255, 255, .42)); }
+@media (prefers-contrast: more), (prefers-reduced-transparency: reduce), (inverted-colors: inverted) { .sun.num b { background: none; -webkit-text-fill-color: currentColor; filter: none; } }
 .sun.swell { animation: sunswell .42s var(--spring); }
 @keyframes sunswell { 35% { transform: scale(1.09); } }
+/* Words for VoiceOver only: kept in the page, taking no room and drawing nothing. */
+.vh { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; border: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 .dot { position: absolute; top: 11px; left: calc(50% + 9px); width: 7px; height: 7px; border-radius: 50%; background: var(--or); box-shadow: 0 0 0 2px var(--p2), 0 0 8px var(--or); }
 
 /* Folding or unfolding the iPhone Duo: the screen clears into its new layout like frosted glass instead of jumping (core.js).

@@ -186,19 +186,8 @@
 .rmap.plain .msky { background: radial-gradient(70% 520px at 50% 470px, rgba(255, 170, 110, .3), rgba(255, 120, 90, .1) 45%, transparent 75%), linear-gradient(#0f0b16, var(--bg) 60%); }
 .rmap.plain .mshade { display: none; }
 .mstars { position: absolute; z-index: 0; inset: 0; opacity: .25; pointer-events: none; background-image: radial-gradient(1.2px 1.2px at 12% 8%, #fff, transparent), radial-gradient(1px 1px at 78% 14%, #ffe, transparent), radial-gradient(1.4px 1.4px at 40% 22%, #fff, transparent), radial-gradient(1px 1px at 88% 36%, #fff, transparent), radial-gradient(1px 1px at 22% 44%, #fde, transparent), radial-gradient(1.3px 1.3px at 64% 58%, #fff, transparent), radial-gradient(1px 1px at 8% 70%, #fff, transparent), radial-gradient(1px 1px at 92% 80%, #fff, transparent); background-size: 390px 700px; }
-.mveil { position: absolute; z-index: 2; left: 0; right: 0; top: 0; height: 190px; display: flex; align-items: flex-end; justify-content: center; padding-bottom: 20px; }
-.vgate { display: flex; align-items: center; gap: 12px; padding: 12px 16px; border-radius: 16px; background: rgba(var(--inkr), .05); border: 1px dashed rgba(var(--inkr), .22); color: var(--mut); }
-.vgate > .ic { width: 28px; height: 28px; color: var(--dim); }
-.vgate p { display: grid; gap: 2px; }
-.vgate small { font: 700 10px/1.2 var(--label); letter-spacing: .1em; text-transform: uppercase; color: var(--dim); }
-.vgate b { font: 800 16px/1.1 var(--disp); color: var(--ink); opacity: .85; }
-.vgate em { font: 500 12px/1.2 var(--body); font-style: normal; }
-/* The day its boss falls: the painting dims and the gate stands open, lit. */
+/* The day its boss falls: the painting dims. */
 .rmap.fell .msky .pic { opacity: .5; filter: saturate(.55); }
-.vgate.open { border: 1px solid rgba(var(--org), .7); background: color-mix(in srgb, var(--or) 14%, transparent); box-shadow: 0 0 26px rgba(var(--org), .3); color: var(--ink); }
-.vgate.open > .ic { color: var(--or); }
-.vgate.open small { color: var(--or); }
-.vgate.open b { opacity: 1; }
 
 /* The ways: dotted ahead, faint where not taken, lit where walked; the ways open today run toward the player. A walked way
    glows with a second, wider stroke under it, not a filter (UI-47). */
@@ -273,6 +262,10 @@
 .mn.foot small { position: absolute; top: 100%; margin-top: 6px; font: 700 10px/1 var(--label); letter-spacing: .1em; text-transform: uppercase; white-space: nowrap; }
 .mn.foot.here { color: var(--onor); border: 2px solid #fff; background: radial-gradient(80% 80% at 50% 25%, #ffd7b0, #ff8a4c); box-shadow: 0 0 24px rgba(255, 150, 90, .7); }
 .mn.foot.here small { padding: 3px 8px; border-radius: 99px; background: var(--cream); color: var(--oncr); }
+.mn.foot.bend { width: 46px; height: 46px; margin: -23px 0 0 -23px; color: #ffd9a8; border: 1.5px solid rgba(255, 210, 150, .55); background: radial-gradient(circle, rgba(255, 170, 80, .25), rgba(18, 10, 16, .92) 70%); box-shadow: 0 0 18px rgba(255, 160, 70, .35); }
+.mn.foot.bend .ic { width: 22px; height: 22px; }
+.mn.foot.bend.here { color: var(--onor); border: 2px solid #fff; background: radial-gradient(80% 80% at 50% 25%, #ffd7b0, #ff8a4c); box-shadow: 0 0 24px rgba(255, 150, 90, .7); }
+.mn.foot.bend.won { opacity: .7; }
 .rmap.plain .mn { --kc: var(--or); }
 /* On a character's map each place is its token (.tk, A-85): the picture lies on .tok, and under it a layer in the token's
    own shape (::before: round for a fight, a diamond for a quiet place) carries what is lit, so a ring, a glow or a ping
@@ -360,21 +353,42 @@
 .mcall > .key { width: 100%; min-height: 40px; margin-top: 10px; font-size: 13px; }
 .mcall > .key .ic { width: 16px; height: 16px; }
 
-/* What to do now: a card that stays above the tab bar while the map scrolls. */
-.rnext { position: sticky; z-index: 7; bottom: calc(var(--navh) + var(--sab) + 20px); display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 12px; margin: -190px max(12px, var(--sar)) 120px max(12px, var(--sal)); padding: 12px 12px 12px 14px; border-radius: 20px; background: rgba(var(--p1r), .97); border: 1px solid rgba(var(--org), .38); box-shadow: 0 14px 34px rgba(0, 0, 0, .6); }
+/* What to do now, above the tab bar while the map scrolls: a quest line, not a box (A-107, the owner's pick of 5 Dec 2026,
+   "A Quest line"). The place's token stands on the map; its name is in the gold leaf of the boss's title, what it asks
+   under it, the day's two pips, a gold diamond to Today. A haze behind it, fading to nothing at its edges, keeps the
+   words readable over whatever part of the map is under them. It rests clear of the Today key that rises over the bar. */
+.rnext { position: sticky; z-index: 7; bottom: calc(var(--navh) + var(--sab) + 30px); display: flex; align-items: center; gap: 12px; margin: -190px max(12px, var(--sar)) 120px max(10px, var(--sal)); padding: 10px 4px 8px 2px; }
+.rnext::before { content: ""; position: absolute; z-index: -1; inset: -34px -14px -24px -14px; pointer-events: none;   /* a haze feathered on all four sides, under every word (UI-4) */
+  background: linear-gradient(90deg, rgba(10, 5, 8, 0), rgba(10, 5, 8, .86) 44px, rgba(10, 5, 8, .86) calc(100% - 44px), rgba(10, 5, 8, 0));
+  -webkit-mask: linear-gradient(180deg, transparent, #000 34px, #000 calc(100% - 26px), transparent); mask: linear-gradient(180deg, transparent, #000 34px, #000 calc(100% - 26px), transparent); }
 .rnext { transition: opacity .2s var(--out, ease-out), translate .28s var(--out, ease-out); }
 .rnext.away, .rnext.shy { opacity: 0; translate: 0 18px; pointer-events: none; }   /* a place's card is open (A-84), or the boss's plate is under it (DES-83) */
-.rnext > span { min-width: 0; }
-.rnext small { display: block; font: 700 10px/1.2 var(--label); letter-spacing: .1em; text-transform: uppercase; color: var(--or); }
-.rnext b { display: block; margin-top: 2px; font: 900 19px/1.15 var(--disp); text-transform: uppercase; overflow-wrap: anywhere; }
-.rnext em { display: block; margin-top: 2px; font: 500 13px/1.3 var(--body); font-style: normal; color: var(--mut); }
-.rnext.ask, .rnext.won { grid-template-columns: auto minmax(0, 1fr); }
-.rnext[class*=" k-"] { border-color: color-mix(in srgb, var(--kc) 60%, transparent); }
-.rnext .key { min-height: 42px; padding: 0 14px; font-size: 13px; }
-.rnext .key .ic { width: 16px; height: 16px; }
-.rn-i { display: grid; place-items: center; width: 44px; height: 44px; border-radius: 14px; background: rgba(var(--org), .14); color: var(--or); }
+.rnext > span { flex: 1; min-width: 0; }
+.rnext > .plc { width: 68px; height: 68px; margin: -14px 0 -10px; border-radius: 0; box-shadow: none; filter: drop-shadow(0 0 14px color-mix(in srgb, var(--kc) 70%, transparent)) drop-shadow(0 6px 8px rgba(0, 0, 0, .6)); }
+.rnext small { display: block; font: 700 11px/1.2 var(--label); letter-spacing: .14em; text-transform: uppercase; color: var(--or); }
+.rnext[class*=" k-"] small { color: color-mix(in srgb, var(--kc) 75%, #fff); }
+.rnext b { display: block; margin: 1px 0 0 -3px; padding: .1em 3px .12em; font: 900 31px/.92 var(--disp); font-stretch: 74%; letter-spacing: .01em; text-transform: uppercase; overflow-wrap: anywhere;
+  background: linear-gradient(180deg, #fffaf0 8%, #ffe2a6 38%, #f4a64e 62%, #c76a22 80%, #ffe7b8 100%) 0 .1em / 100% 1lh repeat-y; -webkit-background-clip: text; background-clip: text; color: #ffe2a6; -webkit-text-fill-color: transparent;
+  filter: drop-shadow(0 1px 0 #3a1606) drop-shadow(0 0 10px rgba(255, 170, 80, .35)); }
+.rnext.ask b, .rnext.won b, .rnext.boss b { font-size: 25px; }
+.rnext em { display: block; margin-top: 2px; font: 500 13px/1.3 var(--body); font-style: normal; color: var(--ink); text-shadow: 0 1px 4px #000; }
+.rpips { display: flex; align-items: center; gap: 5px; margin-top: 6px; }
+.rpips i { width: 9px; height: 9px; transform: rotate(45deg); border: 1.5px solid color-mix(in srgb, var(--kc, var(--or)) 80%, #fff); border-radius: 2px; }
+.rpips i.on { background: color-mix(in srgb, var(--kc, var(--or)) 85%, #fff); box-shadow: 0 0 8px var(--kc, var(--or)); }
+.rpips u { margin-left: 5px; text-decoration: none; font: 700 11px/1 var(--label); letter-spacing: .1em; text-transform: uppercase; color: var(--mut); }
+/* The way to Today: a gold diamond with a hard lower edge, like every key in the app, that sinks when pressed. The button
+   itself stands upright, 48 square, so a tap anywhere near the diamond's middle lands on it; the diamond is its ::before. */
+.rgo { position: relative; flex: none; display: grid; place-items: center; width: 48px; height: 48px; margin: 0 7px 0 5px; padding: 0; border: 0; background: none; color: #3a1606; }
+.rgo::before { content: ""; position: absolute; inset: 1px; z-index: -1; border-radius: 9px; rotate: 45deg;
+  background: linear-gradient(135deg, #ffe7b8, #f4a64e 55%, #c76a22); box-shadow: 0 0 0 2px rgba(255, 226, 166, .35), 0 0 22px rgba(255, 160, 70, .5), 4px 4px 0 #6a2a10; transition: translate .09s var(--out), box-shadow .09s var(--out); }
+.rgo .ic { width: 22px; height: 22px; stroke-width: 2.8; transition: translate .09s var(--out); }
+.rgo:active::before { translate: 0 4px; box-shadow: 0 0 0 2px rgba(255, 226, 166, .35), 0 0 12px rgba(255, 160, 70, .4), 1px 1px 0 #6a2a10; }
+.rgo:active .ic { translate: 0 4px; }
+/* A card with no place: its mark in a lit gold ring. */
+.rn-i { flex: none; display: grid; place-items: center; width: 52px; height: 52px; border-radius: 50%; color: #ffe2a6; background: radial-gradient(circle, rgba(255, 170, 80, .22), rgba(18, 10, 16, .9) 70%); box-shadow: 0 0 0 1.5px #e9a957, 0 0 18px rgba(255, 160, 70, .35); }
 .rn-i .ic { width: 24px; height: 24px; }
-.rnext.boss { border-color: rgba(255, 120, 70, .6); }
+.rnext.boss .rn-i { color: #ffd0b8; box-shadow: 0 0 0 1.5px #ff8a5a, 0 0 18px rgba(255, 110, 60, .45); }
+@media (prefers-contrast: more), (prefers-reduced-transparency: reduce), (inverted-colors: inverted) { .rnext b { background: none; -webkit-text-fill-color: currentColor; color: #ffe2a6; filter: none; } .rnext::before { background: rgba(10, 5, 8, .94); } }
 
 /* The first visit: the screen dims around what each note is about. */
 .rcoach { position: fixed; inset: 0; z-index: 40; }

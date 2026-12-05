@@ -39,6 +39,8 @@
   .nv.mid::before { content: none; }
   .sun { position: relative; left: auto; top: auto; margin: 0; width: 46px; height: 46px; }
   .sun svg { width: 29px; height: 29px; }
+  .sun.num b { font-size: 24px; }
+  .sun.num.long b { font-size: 19px; }
   .dot { top: 10px; }
   .nv.mid .dot { top: 12px; left: calc(50% + 15px); }
 
@@ -108,4 +110,25 @@
   .t-road .rnext { bottom: calc(var(--sab) + 16px); margin-bottom: 40px; }
   .t-road .rpanels { display: grid; gap: 12px; }
   .t-road .rmap .msky { left: calc(-16px / var(--rz, 1)); right: calc(-16px / var(--rz, 1)); width: auto; }   /* the sky fills the half */
+
+  /* The road across (A-105, the owner's pick of 5 Dec 2026, "A Across"): the map is the whole screen right of the rail and
+     nothing scrolls. The boss's painting fills the right half under its gold title, fading into the night of the left
+     half; the chapter's line, its steps, the Key and Insight stand at the top of the left half, today's quest line under
+     them. The chapter's page opens over the right half from the gold title, as every page does here. */
+  .t-road .across .pa { grid-column: 1 / -1; position: relative; overflow: hidden; padding: 0; }
+  .t-road .across .pb { display: none; }
+  .t-road .rmap.across { position: absolute; left: 0; top: 0; width: 784px; margin: 0; }
+  .t-road .rmap.across .msky { left: 0; right: 0; width: auto; }
+  .t-road .rmap.across .msky .mart { inset: 0 0 0 300px; height: auto; -webkit-mask: linear-gradient(90deg, transparent, #000 120px); mask: linear-gradient(90deg, transparent, #000 120px); }
+  .t-road .rmap.across .msky .mart .pic { background-size: cover; background-position: 50% 0; }
+  .t-road .rmap.across .mshade { background: linear-gradient(90deg, #130d16 280px, rgba(19, 13, 22, .55) 330px, rgba(19, 13, 22, 0) 420px), linear-gradient(180deg, rgba(19, 13, 22, 0) 50%, rgba(19, 13, 22, .5) 78%, rgba(19, 13, 22, .85)); }
+  .t-road .rmap.across .mmist { top: 380px; height: 246px; }
+  .t-road .across .rnext { position: absolute; left: 6px; top: calc(var(--sat) + 80px); bottom: auto; width: 306px; margin: 0; }   /* its diamond clear of the fold */
+  .t-road .across .rhead { position: absolute; z-index: 8; left: 0; top: 0; width: 339px; background: none; padding-bottom: 0; }
+  .t-road .across .rhead h1 { position: absolute; width: 1px; height: 1px; margin: 0; padding: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }   /* seen in the gold plate, heard here */
+  .t-road .across .rnext { pointer-events: none; }   /* nothing scrolls, so taps reach a place under its haze */
+  .t-road .across .rnext .rgo { pointer-events: auto; }
+  .t-road .across .rnext > .plc { width: 54px; height: 54px; margin: -10px -2px -8px 0; }
+  .t-road .across .rpips u { white-space: nowrap; }
+  .t-road .across .rnext em { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
 }
