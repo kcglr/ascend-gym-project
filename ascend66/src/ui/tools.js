@@ -217,7 +217,7 @@ SHEETS.tlist = () => `<div class="sh-body"><h2 class="sh-h">All tools</h2><p cla
 // ----- the open Duo: while a tool's page stands in the right half, the left half is that tool's logbook (A-119, his pick
 // "G The tool's logbook", 5 Dec 2026). Its level, the last seven days as bars, its last entries and the task it feeds, from
 // the player's own records. LEFT[page id] draws the left half for a page; a page that has none leaves the Tools tab there.
-// The reading page of a book (`book`) gets its own from the thread on the book summaries; until then it shows the books' log.
+// The reading page of a book (`book`) has none: on the open Duo it spans both halves itself (42-ink.css).
 const LOGN = 3, DAY = 864e5;
 const lastDays = () => Array.from({ length: 7 }, (_, i) => { const at = now() - (6 - i) * DAY; return { k: E.dayKey(at), w: new Date(at).getDay(), t: today() - (6 - i) }; });
 const sumOn = (list, k, f) => list.reduce((n, x) => n + (E.dayKey(x.at) === k ? f(x) : 0), 0);
@@ -257,7 +257,6 @@ function logbook(id) {
 }
 const LEFT = {};
 for (const t of ['focus', 'calm', 'lift', 'counter', 'books', 'lock', 'fuel']) LEFT[t] = () => logbook(t);
-LEFT.book = () => logbook('books');
 // The page whose left half is drawn now: only on the open Duo, only while it is the page on top and not leaving.
 const leftPage = () => { if (!wide.matches) return null; const p = ui.pages[ui.pages.length - 1]; return p && !p.out && LEFT[p.id] ? p : null; };
 TABS.tools = () => {
