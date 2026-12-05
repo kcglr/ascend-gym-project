@@ -118,7 +118,7 @@ function hcard(day, t, still) {
   return `<div class="hcard${turned ? ' turned' : ''}${still ? ' still' : ''}${first ? ' enter' : ''}" data-key="hcard">
     <div class="hc-in">
       <div class="hc-face hc-front"${still ? '' : ' data-act="hcTurn"'}${off}>
-        <i class="pic cover own hc-art" style="background-image:url(${LV_ART[lvScene(L.n)]})"></i><i class="hc-sh" aria-hidden="true"></i><i class="hc-foil" aria-hidden="true"></i>
+        <i class="pic cover own hc-art" style="background-image:url(${lvArt(lvScene(L.n))})"></i><i class="hc-sh" aria-hidden="true"></i><i class="hc-foil" aria-hidden="true"></i>
         <div class="hc-top">${where}${still ? '' : `<button class="hc-chip" data-act="hcTurn" aria-label="Turn the card over to Insight">${ic('chart')}<span>Insight</span>${pct != null ? `<b>${pct}%</b>` : ''}${ideas && !S.program.hard ? '<i class="dot"></i>' : ''}</button>`}</div>
         <div class="hc-id">
           <button class="hc-rate" data-act="page:rating" aria-label="Rating ${ov}${up > 0 ? ', up ' + up + ' since Day 1' : ''}"><b data-roll="${ov}" data-keep>${ov}</b><span><small>Rating</small>${up > 0 ? `<em>${ic('tri')}${up}</em>` : ''}</span></button>
@@ -134,7 +134,7 @@ function hcard(day, t, still) {
         </div>
       </div>
       ${still ? '' : `<div class="hc-face hc-back" data-act="hcTurn"${boff}>
-        <i class="pic cover own hc-art" style="background-image:url(${LV_ART[lvScene(L.n)]})"></i><i class="hc-bsh" aria-hidden="true"></i><i class="hc-foil" aria-hidden="true"></i>
+        <i class="pic cover own hc-art" style="background-image:url(${lvArt(lvScene(L.n))})"></i><i class="hc-bsh" aria-hidden="true"></i><i class="hc-foil" aria-hidden="true"></i>
         <div class="hc-top"><p class="hc-bh">${ic('chart')}<span>Insight</span></p><button class="hc-chip" data-act="hcTurn" aria-label="Turn the card back">${ic('undo')}<span>Card</span></button></div>
         <div class="hc-big">${speaks ? `<p><b>${pct}<i>%</i></b><small>of your tasks kept, up to yesterday</small></p>` : `<p class="wait"><small>Your first read comes after day ${KEEP_FROM}.</small></p>`}<div class="hc-sp"><span class="hc-spark" aria-hidden="true">${spark}</span><small>last two weeks</small></div></div>
         <div class="hc-stats">${stats}</div>
@@ -684,7 +684,7 @@ MODALS.level = m => `<div class="mbox levelup lustage${m.big ? ' big' : ''}${m.g
     <i class="lu-rays"></i><i class="lu-glow"></i><i class="lu-flash"></i><i class="lu-shock"></i>${m.big ? '<i class="lu-shock b"></i>' : ''}<div class="lu-stars" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div>
     ${m.short ? '' : `<div class="lu-charge" aria-hidden="true"><svg viewBox="0 0 120 120"><defs><linearGradient id="lug" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="var(--sh1)"/><stop offset=".5" stop-color="var(--sh2)"/><stop offset="1" stop-color="var(--sh3)"/></linearGradient></defs><circle class="tr" cx="60" cy="60" r="56"/><circle class="fl" cx="60" cy="60" r="56" pathLength="100"/></svg><small>Level</small><b>${m.from}</b></div>`}
     <div class="lu-plate"><div class="lup" data-tilt role="img" aria-label="Level ${m.n}, ${esc(m.cls)}">
-      <i class="lup-rim"></i><i class="lup-face"></i><i class="lup-art" style="background-image:url(${LV_ART[m.art] || LV_ART.roof})"></i>${m.grand ? '<i class="lup-holo"></i>' : ''}<i class="lup-catch"></i><i class="lup-foil"></i><i class="lup-glare"></i>
+      <i class="lup-rim"></i><i class="lup-face"></i><i class="lup-art" style="background-image:url(${lvArt(m.art)})"></i>${m.grand ? '<i class="lup-holo"></i>' : ''}<i class="lup-catch"></i><i class="lup-foil"></i><i class="lup-glare"></i>
       <svg class="lup-seal" viewBox="0 0 24 24" aria-hidden="true">${ICONS.logo}</svg>
       <small>Level</small>
       <b class="lup-n${m.n > 99 ? ' d3' : ''}">${m.n}</b>

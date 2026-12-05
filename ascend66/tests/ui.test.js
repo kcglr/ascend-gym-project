@@ -912,6 +912,29 @@ async function test(name, fn) {
     clean(t);
   });
 
+  // The player's hero: twelve to pick from on the profile, one tap picks, and the card on Today is painted with that hero.
+  await test('the hero is picked on the profile and painted into the card on Today', async () => {
+    const t = await start({ seed: own(3) }), { page } = t;
+    assert.equal((await t.saved()).settings.face, 1, 'the first hero is the one a player starts with');
+    await t.act('page:settings'); await page.waitForSelector('.page.p-settings');
+    await page.locator('.page.p-settings .pcard').click(); await page.waitForSelector('.page.p-profile');
+    await t.act('page:face'); await page.waitForSelector('.page.p-face');
+    assert.equal(await page.locator('.page.p-face .facet').count(), 12);
+    assert.deepEqual(await page.locator('.page.p-face .facet[aria-checked="true"]').evaluateAll(l => l.map(e => e.dataset.key)), ['face-1']);
+    await page.locator('.page.p-face [data-act="facePick:4"]').click();
+    await page.waitForSelector('.page.p-face .facet.picked[data-key="face-4"]');
+    assert.equal(await page.locator('.page.p-face .facet.picked').count(), 1, 'one hero is lit at a time');
+    assert.equal((await t.saved()).settings.face, 4);
+    assert.match(await page.getAttribute('.page.p-face .face-art', 'style'), /lv-[a-z]+-h4\.webp/, 'the large painting shows the pick');
+    assert.ok(await page.evaluate(() => Array.from(document.querySelectorAll('.page.p-face .face-img')).every(e => /assets\/lv-bar(-h\d+)?\.webp/.test(e.style.backgroundImage))), 'every face comes from one scene');
+    assert.deepEqual(await t.wide(), []);
+    await t.back();
+    assert.match(await page.getAttribute('.page.p-profile [data-act="page:face"] .face-dot', 'style'), /lv-bar-h4\.webp/, 'the row shows the pick');
+    await t.back(); await t.back(); await t.gone('.page');
+    assert.match(await page.getAttribute('.hc-front .hc-art', 'style'), /lv-[a-z]+-h4\.webp/, 'the card on Today is painted with the pick');
+    clean(t);
+  });
+
   await test('the streak flame grows with the streak and keeps its number in the round body of the flame', async () => {
     const seen = [];
     for (const [ago, tier, embers] of [[1, 't0', 0], [7, 't1', 0], [14, 't2', 4], [E.LEN / 2, 't3', 7]]) {

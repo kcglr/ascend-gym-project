@@ -2355,6 +2355,10 @@
 "Food numbers": "食物数值",
 "The calories and macros the fuel log gives are typical values, rounded from FoodData Central of the U.S. Department of Agriculture, which is in the public domain, and from typical home recipes for the Turkish dishes. They are a rough guide, not a food label.": "饮食记录给出的热量和三大营养素是常见数值，取自属于公有领域的美国农业部 FoodData Central，土耳其菜则取自常见家常做法，并经四舍五入。它们只是粗略参考，不是营养标签。",
 "<1>{0} g</1> protein to go": "还差 <1>{0} 克</1>蛋白质",
+"Your hero": "你的英雄",
+"Hero {0}": "英雄 {0}",
+"Painted into your card and every level-up.": "画在你的卡片和每次升级的画中。",
+"Your hero is painted into the card on Today and into every level-up.": "你的英雄会画在“今天”的卡片和每次升级的画中。",
 "Recent": "最近记录",
 "Nothing logged yet": "还没有记录"
 }

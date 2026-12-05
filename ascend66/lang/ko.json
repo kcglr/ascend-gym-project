@@ -2355,6 +2355,10 @@
 "Food numbers": "음식 수치",
 "The calories and macros the fuel log gives are typical values, rounded from FoodData Central of the U.S. Department of Agriculture, which is in the public domain, and from typical home recipes for the Turkish dishes. They are a rough guide, not a food label.": "식단 기록의 칼로리와 매크로는 일반적인 값으로, 퍼블릭 도메인인 미국 농무부 FoodData Central과 터키 요리의 일반적인 가정식 레시피에서 반올림한 것이에요. 대략적인 기준일 뿐, 영양 성분 표시가 아니에요.",
 "<1>{0} g</1> protein to go": "단백질 <1>{0}g</1> 남음",
+"Your hero": "나의 영웅",
+"Hero {0}": "영웅 {0}",
+"Painted into your card and every level-up.": "카드와 모든 레벨 업 그림에 그려져요.",
+"Your hero is painted into the card on Today and into every level-up.": "영웅은 오늘 탭의 카드와 모든 레벨 업 그림에 그려져요.",
 "Recent": "최근 기록",
 "Nothing logged yet": "아직 기록이 없어요"
 }

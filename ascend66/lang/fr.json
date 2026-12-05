@@ -2355,6 +2355,10 @@
 "Food numbers": "Valeurs des aliments",
 "The calories and macros the fuel log gives are typical values, rounded from FoodData Central of the U.S. Department of Agriculture, which is in the public domain, and from typical home recipes for the Turkish dishes. They are a rough guide, not a food label.": "Les calories et les macros de Carburant sont des valeurs types, arrondies à partir de FoodData Central du ministère de l’Agriculture des États-Unis, qui est dans le domaine public, et de recettes maison types pour les plats turcs. C’est un repère approximatif, pas une étiquette nutritionnelle.",
 "<1>{0} g</1> protein to go": "Encore <1>{0} g</1> de protéines",
+"Your hero": "Ton héros",
+"Hero {0}": "Héros {0}",
+"Painted into your card and every level-up.": "Peint sur ta carte et à chaque montée de niveau.",
+"Your hero is painted into the card on Today and into every level-up.": "Ton héros est peint sur la carte d’Aujourd’hui et à chaque montée de niveau.",
 "Recent": "Récents",
 "Nothing logged yet": "Rien d’enregistré pour l’instant"
 }
