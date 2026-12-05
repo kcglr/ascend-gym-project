@@ -567,9 +567,13 @@ function bridge(opt) {
     await page.waitForSelector('.tabview.t-road .rmap.across');
     await page.waitForFunction(() => { const e = document.querySelector('.rmap .mloop'); return e && e.getAttribute('src') === 'motion/boss-king-w.mp4' && !e.paused; });
     assert.match(await page.$eval('.rmap .mart .pic', e => getComputedStyle(e).backgroundImage), /assets\/boss-king-w\.webp/);
+    const wideLoop = await page.$('.rmap .mloop');
     await page.setViewportSize({ width: 390, height: 844 });
     await page.waitForSelector('.tabview.t-road .rmap:not(.across)');
+    await page.evaluate(() => { document.getElementById('view').scrollTop = 0; });      // folded, the map opens where the player stands, below the painting
     await page.waitForFunction(() => { const e = document.querySelector('.rmap .mloop'); return e && e.getAttribute('src') === 'motion/boss-king.mp4' && !e.paused; });
+    // The wide loop, now off the page, has let go of its file (PERF-26).
+    assert.deepEqual(await wideLoop.evaluate(e => [e.isConnected, e.getAttribute('src')]), [false, null]);
     // Under Reduce Motion the still painting shows, and nothing plays.
     await page.emulateMedia({ reducedMotion: 'reduce' });
     await page.waitForFunction(() => document.querySelector('.mloop').paused);

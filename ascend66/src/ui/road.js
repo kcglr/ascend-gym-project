@@ -442,7 +442,11 @@ function roadSky() {
 }
 function roadLoop() {
   const v = skyAt && skyAt.querySelector('.mloop');
-  if (v !== loopAt) { loopAt = v; root.classList.remove('sky-live', 'sky-set', 'sky-still'); }
+  if (v !== loopAt) {
+    // A loop taken off the page (the Duo folded or unfolded, another tab) lets go of its player and frames at once (PERF-26).
+    if (loopAt && !loopAt.isConnected) { loopAt.removeAttribute('src'); loopAt.load(); }
+    loopAt = v; root.classList.remove('sky-live', 'sky-set', 'sky-still');
+  }
   if (!v) return;
   const seen = !document.hidden && !calm.matches && !root.classList.contains('covered') && !root.classList.contains('sky-off');
   if (!seen) { if (!v.paused) v.pause(); return; }
