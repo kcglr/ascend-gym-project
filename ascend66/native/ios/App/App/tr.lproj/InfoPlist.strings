@@ -1,3 +1,5 @@
 /* What iOS says when it asks for the camera and the photos. Made by ci/languages.js from lang/ios.json. */
 "NSCameraUsageDescription" = "Uygulama kamerayı yalnızca günlüğün için fotoğraf çektiğinde kullanır.";
 "NSPhotoLibraryUsageDescription" = "Uygulama fotoğraflarını yalnızca günlüğün için bir fotoğraf seçtiğinde açar.";
+/* The rep counter in the icon's long-press menu (A-125). */
+"Count reps" = "Tekrarları say";

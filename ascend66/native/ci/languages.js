@@ -4,7 +4,7 @@
 //   node ascend66/native/ci/languages.js check    changes nothing; fails when the files are behind the tables
 //
 // A language counts once its table (lang/<id>.json) is begun, which the build only allows when it is whole, and
-// lang/ios.json holds its two sentences for the camera and the photos. For each one the project gets a folder
+// lang/ios.json holds its two sentences for the camera and the photos, and the words of the icon's menu ("Count reps"). For each one the project gets a folder
 // <code>.lproj with an InfoPlist.strings: iOS then asks for the camera in that language, offers the language under
 // Settings > Logged In, and the App Store lists it. So a language is added here only when its table has no gaps.
 // English stays in Info.plist. The entries in project.pbxproj carry ids that begin A6600002, made by hand like the
@@ -15,13 +15,14 @@ const L = require(path.join(root, 'src', 'l10n.js'));
 const words = JSON.parse(fs.readFileSync(path.join(root, 'lang', 'ios.json'), 'utf8'));
 const begun = l => l.id !== 'en' && Object.keys(JSON.parse(fs.readFileSync(path.join(root, 'lang', l.id + '.json'), 'utf8'))).length > 0;
 const langs = L.LANGS.filter(begun);
-for (const l of langs) if (!words[l.id] || !words[l.id].camera || !words[l.id].photos) { console.error('lang/ios.json has no camera and photos sentence for ' + l.id); process.exit(1); }
+for (const l of langs) if (!words[l.id] || !words[l.id].camera || !words[l.id].photos || !words[l.id].count) { console.error('lang/ios.json has no camera and photos sentence, or no name of the rep counter in the icon\'s menu, for ' + l.id); process.exit(1); }
 
 const out = new Map();
 const q = s => '"' + String(s).replace(/\\/g, '\\\\').replace(/"/g, '\\"') + '"';
 for (const l of langs) out.set(path.join(app, 'App', l.tag + '.lproj', 'InfoPlist.strings'),
   '/* What iOS says when it asks for the camera and the photos. Made by ci/languages.js from lang/ios.json. */\n' +
-  '"NSCameraUsageDescription" = ' + q(words[l.id].camera) + ';\n"NSPhotoLibraryUsageDescription" = ' + q(words[l.id].photos) + ';\n');
+  '"NSCameraUsageDescription" = ' + q(words[l.id].camera) + ';\n"NSPhotoLibraryUsageDescription" = ' + q(words[l.id].photos) + ';\n' +
+  '/* The rep counter in the icon\'s long-press menu (A-125). */\n"Count reps" = ' + q(words[l.id].count) + ';\n');
 
 // ----- project.pbxproj: everything of ours out, then in again -----
 const pbx = path.join(app, 'App.xcodeproj', 'project.pbxproj');

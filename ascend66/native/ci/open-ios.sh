@@ -65,4 +65,22 @@ if ! node -e 'const m = JSON.parse(require("fs").readFileSync(process.argv[1], "
   echo "::error::The iPhone app did not write its own copy of the save into its folder."; exit 1
 fi
 echo "The iPhone app took its save back from its own folder and wrote its own copy."
+
+# ---- the rep counter from outside the app (A-125) ----
+# A link betterbyday://count, which is also where the icon's menu, Siri and the Action Button lead, reaches the page of
+# a running app: the page writes that it was asked.
+SIMCTL_CHILD_NSUnbufferedIO=YES xcrun simctl launch --console-pty "$PHONE" "$ID" > "$OUT/iphone-count.log" 2>&1 &
+for _ in $(seq 1 90); do grep -q 'Ascend 66 is up' "$OUT/iphone-count.log" && break; sleep 2; done
+sleep 4
+xcrun simctl openurl "$PHONE" "betterbyday://count" || echo "::warning::The simulator would not open the link."
+for _ in $(seq 1 15); do grep -q 'Asked from outside: count' "$OUT/iphone-count.log" && break; sleep 2; done
+sleep 2
+xcrun simctl io "$PHONE" screenshot "$OUT/iphone-count.png"
+xcrun simctl terminate "$PHONE" "$ID" || true
+node "$HERE/show-picture.js" "$OUT/iphone-count.png" iphone-count || echo "::warning::No small copy of the picture iphone-count could be written into the log."
+echo "---- what the app wrote (iphone-count) ----"; cat "$OUT/iphone-count.log"; echo "----"
+if ! grep -q 'Asked from outside: count' "$OUT/iphone-count.log"; then
+  echo "::error::The link betterbyday://count did not reach the page of the running iPhone app."; exit 1
+fi
+echo "The link betterbyday://count reached the page: $(grep -o 'Asked from outside: count.*' "$OUT/iphone-count.log" | head -1)"
 sleep 5                                                    # the runner gets the time to take in the last lines

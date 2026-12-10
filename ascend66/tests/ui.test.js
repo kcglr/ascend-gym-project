@@ -420,6 +420,20 @@ async function test(name, fn) {
     clean(t);
   });
 
+  await test('asked from outside to count (the icon\'s menu, a link, Siri), the app opens on the rep counter and keeps a set under way', async () => {
+    const t = await start({ seed: own(6, { char: false }, ['deepwork', 'pushups', 'squats']) }), { page } = t;
+    assert.equal(await page.evaluate(() => window.launchTo('count')), 1);
+    await page.waitForSelector('.tabview.t-train .counter .pad');
+    for (let i = 0; i < 3; i++) { await t.act('ctTap'); await page.waitForTimeout(90); }
+    await t.act('tab:home'); await page.waitForSelector('.tabview.t-home');
+    await page.evaluate(() => window.launchTo('count'));
+    await page.waitForSelector('.tabview.t-train .counter');
+    assert.equal(await page.textContent('#ct-n'), '3', 'the set that was being counted is still there');
+    assert.equal(await page.evaluate(() => window.launchTo('nothing')), 1, 'a route it does not know changes nothing');
+    assert.ok(await page.locator('.tabview.t-train').count());
+    clean(t);
+  });
+
   await test('a tool opened from the wheel comes in once: its page does not come in a second time when the tab under it is set back', async () => {
     const t = await start({ seed: own(6, { char: false }, ['deepwork', 'pushups', 'water']) }), { page } = t;
     await t.act('tab:tools'); await page.waitForTimeout(700);

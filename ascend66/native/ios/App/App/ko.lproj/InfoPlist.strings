@@ -1,3 +1,5 @@
 /* What iOS says when it asks for the camera and the photos. Made by ci/languages.js from lang/ios.json. */
 "NSCameraUsageDescription" = "일지에 넣을 사진을 찍을 때만 앱이 카메라를 사용해요.";
 "NSPhotoLibraryUsageDescription" = "일지에 넣을 사진을 고를 때만 앱이 사진을 열어요.";
+/* The rep counter in the icon's long-press menu (A-125). */
+"Count reps" = "횟수 세기";

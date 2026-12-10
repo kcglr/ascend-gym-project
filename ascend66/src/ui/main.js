@@ -48,7 +48,23 @@ function begin() {
     save(); render(); afterSettle(ev);
   } else { ui.ob = obNew(); render(); }
   root.classList.add('ready');
+  if (window.LaunchTo) { const r = window.LaunchTo; window.LaunchTo = ''; launchTo(r); }
 }
+// Asked from outside the app for a screen (A-125): the icon's long-press menu, a link betterbyday://count, Siri or the Action
+// Button, by way of the native shell (SceneDelegate.swift). "count" opens the rep counter: the Train tab on a day with
+// something to count, else the counter's page. The opening and a journey not begun stay where they are. The answer is 1
+// once the page is up, so the shell stops asking.
+function launchTo(r) {
+  if (!root.classList.contains('ready')) return 0;
+  const go = r === 'count' && S && S.program && !ui.ob;
+  console.log('Asked from outside: ' + r + (go ? '' : ' (nothing to open yet)'));
+  if (!go) return 1;
+  if (ui.sheet) { ui.sheet = null; }
+  if (trainCounts()) ctTo('');
+  else if (!onTop('counter')) { ui.pages = []; ui.tab = 'tools'; ui.wsel = TOOLS.findIndex(x => x.id === 'counter'); acts.tool(null, 'counter'); }
+  return 1;
+}
+window.launchTo = launchTo;
 // A phone may clear the storage of the web view inside the native app, and then the save would be gone. The app
 // keeps a second copy in its own files (native.js). When web storage comes up empty there, that copy is asked for
 // first and put back, and the first screen waits the moment that takes.
