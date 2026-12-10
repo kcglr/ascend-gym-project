@@ -384,3 +384,9 @@ button.pcard:active { transform: scale(.985); }
 .facet.picked .face-img { filter: none; }
 .facet.picked .ic { opacity: 1; transform: none; }
 @media (prefers-reduced-motion: reduce) { .face-art { animation: none; } }
+
+/* ---------- More (A-125): what is not used every day, as lit rows ---------- */
+.tabview.t-more .settings, .tabview.t-more .more { gap: 22px; }
+.mhead { padding-bottom: 2px; }
+.rowbtn.due .end::before { content: ""; width: 8px; height: 8px; margin-right: 8px; border-radius: 50%; background: var(--rd); box-shadow: 0 0 8px var(--rd); }
+.rowbtn.due .end { display: inline-flex; align-items: center; }

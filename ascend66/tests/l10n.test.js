@@ -122,6 +122,14 @@ function dataTexts() {
 
   // ---------- the page ----------
   let chromium = null;
+// Since A-125 Tools is reached through Train (the rep counter's tab, which is the tools on a day with nothing to count) and
+// the Journal through More, and the Lab is a folded row at the foot of Settings: a step that is not on screen goes through them.
+const VIA = { 'tab:tools': 'tab:train', 'tab:journal': 'tab:more', 'lab:1': 'fold:lab' };
+async function via(page, a) {
+  if (!VIA[a] || await page.locator(`[data-act="${a}"]:visible`).count()) return true;
+  await page.locator(`[data-act="${VIA[a]}"]:visible`).first().click(); await page.waitForTimeout(250);
+  return !!(await page.locator(`[data-act="${a}"]:visible`).count());
+}
   try { chromium = require('playwright').chromium; } catch (e) { console.log('  (Playwright is not here: the checks of the page were left out)'); }
   if (chromium && fs.existsSync(path.join(__dirname, '..', '..', 'dist', 'site', '66', 'index.html'))) {
     const serve = require('../../tests/serve.js');
@@ -137,7 +145,7 @@ function dataTexts() {
       page.on('pageerror', e => errors.push('page error: ' + e.message));
       await page.goto(site.url + '66/'); await page.waitForSelector('html.ready');
       const rest = ms => page.waitForTimeout(ms || 350);
-      const act = async (a, ms) => { await page.locator(`[data-act="${a}"]:visible`).first().click(); await rest(ms); };
+      const act = async (a, ms) => { if (await via(page, a)) await page.locator(`[data-act="${a}"]:visible`).first().click(); await rest(ms); };
       const back = async () => { await page.locator('.page [data-act="back"]').last().click(); await rest(); };
       const shut = async () => { await page.keyboard.press('Escape'); await rest(); };
       return { ctx, page, lacks, errors, rest, act, back, shut };
@@ -177,12 +185,12 @@ function dataTexts() {
       await s.act('page:settings'); await look('settings');
       for (const p of ['profile', 'tasks', 'voice', 'lang']) { await s.act('page:' + p); await look(p); if (p === 'profile') { await s.act('page:face'); await look('face'); await s.back(); } await s.back(); }
       await s.back();
-      for (const t of ['road', 'journal', 'league', 'tools']) { await s.act('tab:' + t); await s.rest(500); await look(t); }
+      for (const t of ['road', 'train', 'more', 'journal', 'league', 'tools']) { await s.act('tab:' + t); await s.rest(500); await look(t); }
       await s.act('tab:road'); await s.act('sheet:roadKey'); await look('road key'); await s.shut();
       await s.act('tab:home'); await s.act('hcTurn', 700); await s.act('page:insight'); await look('insight'); await s.back();   // Insight opens from the player card (A-117)
       await s.act('tab:tools'); await s.rest(500);
       await s.act('sheet:tlist'); await look('all tools'); await s.act('wpick:focus'); await look('focus'); await s.back();
-      for (const p of ['calm', 'lift', 'counter', 'books', 'lock', 'fuel']) { await s.act('sheet:tlist'); await s.act('wpick:' + p); await look(p); await s.back(); }
+      for (const p of ['calm', 'lift', 'counter', 'books', 'lock', 'fuel']) { await s.act('sheet:tlist'); await s.act('wpick:' + p); await look(p); if (p === 'counter') { await s.act('tab:tools'); await s.rest(500); } else await s.back(); }   // the counter is the Train tab (A-125)
       await s.ctx.close();
       return { errors: s.errors, lacks: [...new Set(s.lacks)], tight };
     }

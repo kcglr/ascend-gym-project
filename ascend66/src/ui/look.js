@@ -95,7 +95,12 @@ const panes = (a, b) => `<div class="pane pa" data-key="pa">${a}</div><div class
 function toTop() { const how = { top: 0, behavior: calm.matches ? 'auto' : 'smooth' }; el.view.scrollTo(how); for (const p of $$('.tabview .pane')) p.scrollTo(how); }
 
 // The tab bar, which is a rail at the side on a wide screen.
-const NAV = [['road', 'route', 'Road'], ['journal', 'feather', 'Journal'], ['home', 'logo', 'Today'], ['league', 'trophy', 'League'], ['tools', 'grid', 'Tools']];
+// Since A-125 (10 Dec 2026, the owner's pick K-64 "B Train tab and More"): the rep counter is what is used most, so it has a
+// tab of its own, Train, which opens on it; the other tools are one tap away from there. Journal, Insight, the Collection,
+// the achievements and Settings are gathered in More. A tab that is reached from another lights the one it belongs to.
+const NAV = [['road', 'route', 'Road'], ['train', 'hand', 'Train'], ['home', 'logo', 'Today'], ['league', 'trophy', 'League'], ['more', 'dots', 'More']];
+const NAV_OF = { tools: 'train', journal: 'more' };
+const navOn = () => NAV_OF[ui.tab] || ui.tab;
 // The ground of the tab bar is drawn as one shape: the pill and, over Today, a rise that holds the sun key. The rise is an arc
 // of 33 around the key's centre (0, 6), joined to the top edge by two fillets of 14, so the edge flows over it without a corner.
 // On Today the key's warmth lies on the bar around it (.w): the bar's outline under the rise, filled with a round glow that
@@ -114,11 +119,22 @@ function sunKey() {
 const sunSay = () => { if (!S || !S.program) return ''; const d = Math.min(today(), S.program.len), w = placeOf(d); return `<span class="vh">${w.road ? 'Step ' + w.step : 'Day ' + dayNo(S.program, d)}</span>`; };
 // The word under the sun key is marked as the tab's own ("Today [tab]" in the tables): a language whose word for today
 // is too long for a tab can name the tab differently there and keep the long word everywhere else.
+// What calls for the player on the tab bar: one dot at a time (A-125), the most pressing first: today's place on the Road
+// still to choose, then today's journal lines (in More), then a season to join.
+const journalDue = () => { const t = today(); return !!(S.program && t <= S.program.len && !(S.days[t] && S.days[t].mood)); };
+function navDots() {
+  const t = today();
+  if (S.program && (w => w && !w.chosen)(E.way(S, Math.min(t, S.program.len)))) return 'road';
+  if (journalDue()) return 'more';
+  if (!S.season) return 'league';
+  return '';
+}
 function navHtml() {
-  const t = today(), dots = { journal: S.program && t <= S.program.len && !(S.days[t] && S.days[t].mood), league: !S.season, road: !!(S.program && (w => w && !w.chosen)(E.way(S, Math.min(t, S.program.len)))) };
-  return `<div class="nav-in${ui.tab === 'home' ? ' home' : ''}" data-key="nav-in" role="tablist">${NAV_BG}` + NAV.map(n => `<button class="nv${n[0] === 'home' ? ' mid' : ''}${ui.tab === n[0] ? ' on' : ''}" role="tab" aria-selected="${ui.tab === n[0]}" data-act="tab:${n[0]}" data-key="nv-${n[0]}">${n[0] === 'home' ? sunKey() : ic(n[1])}<span${n[0] === 'home' ? ' data-l10n-as="tab"' : ''}>${n[2]}</span>${n[0] === 'home' ? sunSay() : ''}${dots[n[0]] ? '<i class="dot"></i>' : ''}</button>`).join('') + '</div>';
+  const on = navOn(), d = navDots(), dots = { [d]: !!d };
+  return `<div class="nav-in${on === 'home' ? ' home' : ''}" data-key="nav-in" role="tablist">${NAV_BG}` + NAV.map(n => `<button class="nv${n[0] === 'home' ? ' mid' : ''}${on === n[0] ? ' on' : ''}" role="tab" aria-selected="${on === n[0]}" data-act="tab:${n[0]}" data-key="nv-${n[0]}">${n[0] === 'home' ? sunKey() : ic(n[1])}<span${n[0] === 'home' || n[0] === 'train' || n[0] === 'more' ? ' data-l10n-as="tab"' : ''}>${n[2]}</span>${n[0] === 'home' ? sunSay() : ''}${dots[n[0]] ? '<i class="dot"></i>' : ''}</button>`).join('') + '</div>';
 }
 acts.tab = (t, id) => {
+  if (id === 'train' && !trainCounts()) id = 'tools';             // a day with nothing to count: Train is the tools
   const open = wide.matches && ui.pages.length;                   // on a wide screen the pages beside the tab belong to it
   if (ui.tab === id) {                                           // a tap on the tab you are on still answers: back to the top, and Today back to today
     if (open) { ui.pages = []; sfx.tap(); render(); return; }

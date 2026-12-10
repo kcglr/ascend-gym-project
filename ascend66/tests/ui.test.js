@@ -9,6 +9,15 @@ const fs = require('fs'), os = require('os'), path = require('path'), assert = r
 const { chromium } = require('playwright');
 const serve = require('../../tests/serve.js');
 const E = require('../src/engine.js');
+// Since A-125 Tools is reached through Train (the rep counter's tab, which is the tools on a day with nothing to count) and
+// the Journal through More, and the Lab is a folded row at the foot of Settings: a step that is not on screen goes through them.
+const VIA = { 'tab:tools': 'tab:train', 'tab:journal': 'tab:more', 'lab:1': 'fold:lab' };
+async function via(page, a) {
+  if (!VIA[a] || await page.locator(`[data-act="${a}"]:visible`).count()) return true;
+  await page.locator(`[data-act="${VIA[a]}"]:visible`).first().click(); await page.waitForTimeout(250);
+  return !!(await page.locator(`[data-act="${a}"]:visible`).count());
+}
+
 const D = E.D;
 
 const KEY = 'ascend66.v1', DAY = 864e5;
@@ -76,7 +85,7 @@ async function test(name, fn) {
     const num = async sel => Number(await page.getAttribute(sel, 'data-roll'));
     const t = {
       ctx, page, errors,
-      act: a => page.locator(`[data-act="${a}"]:visible`).first().click(),
+      act: async a => { if (await via(page, a)) await page.locator(`[data-act="${a}"]:visible`).first().click(); },
       saved: () => page.evaluate(k => JSON.parse(localStorage.getItem(k)), KEY),
       day: () => num('h1.day b'), xp: () => num('#xpchip .xpt'), streak: () => num('.hc-box.fire b'),
       count: async k => Number(await page.textContent(`[data-key="seg-${k}"] b`)),
@@ -151,7 +160,7 @@ async function test(name, fn) {
   // "Skip to tomorrow" in Settings, which has to be open. On a real journey it asks first.
   async function skipDay(t) {
     const was = (await t.saved()).settings.shift || 0;
-    await t.page.locator('.page [data-act="lab:1"]').click();
+    await via(t.page, 'lab:1'); await t.page.locator('.page [data-act="lab:1"]').click();
     if (!(await t.saved()).sample) await yes(t);
     await t.page.waitForFunction(([k, w]) => JSON.parse(localStorage.getItem(k)).settings.shift > w, [KEY, was]);
     await t.modals();
@@ -671,7 +680,7 @@ async function test(name, fn) {
     const seed = own(2), t = await start({ seed }), { page } = t;
     const before = await t.saved();
     await t.act('page:settings');
-    await page.locator('.page [data-act="lab:1"]').click();
+    await via(page, 'lab:1'); await page.locator('.page [data-act="lab:1"]').click();
     await page.waitForSelector('.sheet.s-sure');
     assert.equal((await t.saved()).settings.shift, 0, 'the first tap only asks');
     await yes(t);
@@ -864,7 +873,7 @@ async function test(name, fn) {
   await test('Settings is grouped rows with a page for each kind of thing: switches answer, the name is typed on the profile, and a page that leaves puts the keyboard away', async () => {
     const t = await start({ seed: own(3) }), { page } = t;
     await t.act('page:settings'); await page.waitForSelector('.page.p-settings');
-    assert.deepEqual(await page.locator('.page.p-settings .grp-h').allTextContents(), ['Program', 'Sound and feel', 'Your data', 'App', 'Lab', 'About']);
+    assert.deepEqual(await page.locator('.page.p-settings .grp-h').allTextContents(), ['Program', 'Sound and feel', 'Your data', 'App', 'About']);
     // A switch is a button that says its state, and flips on one tap.
     const sound = page.locator('.page.p-settings [data-act="set:sound"]');
     assert.equal(await sound.getAttribute('aria-pressed'), 'true');
@@ -1606,7 +1615,7 @@ async function test(name, fn) {
     await page.keyboard.press('Escape'); await t.gone('.sheet');
     await t.act('card'); await page.waitForSelector('.modal .cardbox'); await look('card of the day');
     await t.act('deck'); await page.waitForSelector('.page.p-deck'); await look('collection'); await t.back();
-    for (const tab of ['road', 'journal', 'league', 'tools']) { await t.act('tab:' + tab); await page.waitForSelector('.tabview.t-' + tab); if (tab === 'tools') await page.waitForTimeout(700); await look(tab); }   // the dial rises first
+    for (const tab of ['road', 'train', 'more', 'journal', 'league', 'tools']) { await t.act('tab:' + tab); await page.waitForSelector('.tabview.t-' + tab); if (tab === 'tools') await page.waitForTimeout(700); await look(tab); }   // the dial rises first
     // Behind the Road tab's buttons: the chapter's page from the boss's name, and the Key. Insight, from the player card.
     await t.act('tab:road'); await page.locator('.rhead .rtitle').click(); await page.waitForSelector('.page.p-road'); await look('road'); await t.back();
     await t.act('sheet:roadKey'); await page.waitForSelector('.sheet .keyl'); await look('the key of the road');
@@ -1622,7 +1631,11 @@ async function test(name, fn) {
     // and a slice chooses its tool, which Start opens.
     const pick = async id => { if (width > 700) { const sl = page.locator(`.wside [data-key="wsl-${id}"]`); if (await sl.count()) { await sl.click(); await page.waitForTimeout(700); } await page.locator('.wstage .wgo').click(); } else { await t.act('sheet:tlist'); await t.act('wpick:' + id); } };
     await look('tools');
-    for (const id of ['focus', 'calm', 'lift', 'counter', 'books', 'lock', 'fuel']) { await pick(id); await page.waitForSelector('.page.p-' + id); await look(id); await t.back(); }
+    for (const id of ['focus', 'calm', 'lift', 'counter', 'books', 'lock', 'fuel']) {
+      await pick(id);
+      if (id === 'counter') { await page.waitForSelector('.tabview.t-train .counter'); await look(id); await t.act('tab:tools'); await page.waitForSelector('.tabview.t-tools'); await page.waitForTimeout(700); continue; }   // the counter is the Train tab (A-125)
+      await page.waitForSelector('.page.p-' + id); await look(id); await t.back();
+    }
     await pick('lift'); await t.act('liStart:push'); await t.act('liLog:0'); await look('a running workout');
     await page.locator('.page [data-act="liDrop"]').click(); await yes(t); await t.gone('.page');   // a set is logged, so the bin asks; then the page leaves
     await pick('books'); await page.locator('.page [data-act^="page:book:"]').first().click(); await page.waitForSelector('.page.p-book'); await look('book'); await t.back(); await t.back();
@@ -1645,9 +1658,9 @@ async function test(name, fn) {
     assert.ok(note && Math.abs(mid(note) - half) <= 1, 'the toast is centred on the screen: ' + JSON.stringify(note));
     await page.locator('#toasts .toast').click(); await t.gone('#toasts .toast');
     // The rail: the five tabs stand one above the other at the left edge, clear of the island.
-    const nav = await box('.nav-in'), road = await box('[data-key="nv-road"]'), tools = await box('[data-key="nv-tools"]');
+    const nav = await box('.nav-in'), road = await box('[data-key="nv-road"]'), tools = await box('[data-key="nv-more"]');
     assert.ok(nav.l >= insets.left && nav.r < 130 && nav.h > nav.w * 3, 'the tabs are a rail at the side: ' + JSON.stringify(nav));
-    assert.ok(tools.t > road.b, 'the Road is above Tools');
+    assert.ok(tools.t > road.b, 'the Road is above More');
     // The two halves: the day on the left, the board on the right, each with its own scroll.
     const pa = await box('.pa'), pb = await box('.pb');
     assert.ok(pa.l >= nav.r && pa.r <= half + 1 && pb.l >= half - 1 && pb.r <= width + 1, 'the panes meet at the fold: ' + JSON.stringify([pa, pb]));

@@ -174,6 +174,27 @@ function pastRun(x, i) {
   </article>`).join('') : '';
   return `<div class="jrun${open ? ' open' : ''}" data-key="jrun-${i}"><button class="jrunb" data-act="fold:${k}" aria-expanded="${open}"><span><b>${runSpan(x)}</b><small>Reached Day ${x.day || 1} · ${plural(x.journal.length, 'entry').replace('entrys', 'entries')}</small></span>${ic('down', 'chev')}</button>${days ? `<div class="diary">${days}</div>` : ''}</div>`;
 }
+// More (A-125, the owner's pick K-64 "B Train tab and More"): what is not used every day, gathered in one list of lit rows,
+// each with what is new there. Nothing left the app: Journal is still a whole tab (More stays lit on it), Insight still also
+// opens from the back of the player card, Settings still from the gear on Today.
+TABS.more = () => {
+  const have = Object.keys(S.deck).length, ach = E.achievements(S, now()), got = ach.filter(x => x.got).length, jd = journalDue();
+  const list = `<header class="thead mhead"><h1 data-l10n-as="tab">More</h1></header>
+    ${S.sample ? `<button class="banner" data-act="newProgram" data-key="sample">${ic('eye')}<span><b>Sample journey.</b> None of this is yours yet.</span><em>Start my own ${ic('right')}</em></button>` : ''}
+    ${pcard(true)}`, rows = `
+    ${grp('Your story', [
+      srow({ act: 'tab:journal', icon: 'feather', hue: 'h-pu', name: 'Journal', sub: jd ? 'How was today?' : '', end: 'right', cls: jd ? 'due' : '' }),
+      srow({ act: 'page:insight', icon: 'chart', hue: 'h-cy', name: 'Insight', end: 'right' }),
+      srow({ act: 'page:deck', icon: 'cards', hue: 'h-bl', name: 'Collection', val: have + ' of ' + D.QUOTES.length, end: 'right' }),
+      srow({ act: 'page:ach', icon: 'trophy', name: 'Achievements', val: got + ' of ' + ach.length, end: 'right' }),
+    ])}
+    ${grp('', [
+      srow({ act: 'tab:tools', icon: 'grid', hue: 'h-gr', name: 'All tools', sub: TOOLS.map(x => x.short).join(' · '), end: 'right' }),
+      srow({ act: 'page:settings', icon: 'gear', hue: 'h-off', name: 'Settings', end: 'right' }),
+    ])}`;
+  // On the open Duo the player's card stands in the left half and the rows in the right one.
+  return `<div class="more settings" data-key="more">${panes(list, rows)}</div>`;
+};
 TABS.journal = () => {
   const P = S.program, t = today(), live = t <= P.len, r = (live && S.days[t]) || {}, hasJ = live && E.tasksOn(S, t).some(x => x.habit === 'journal');
   let rows = '', notes = 0;
@@ -309,15 +330,15 @@ PAGES.settings = () => {
       sh.updateReady ? srow({ act: 'appUpdate', icon: 'bolt', name: 'A new version is ready', sub: 'Tap to switch to it.', end: 'right', cls: 'hot' })
         : srow({ act: 'appCheck', icon: 'refresh', name: 'Check for a new version', sub: sh.built ? 'This one is from ' + sh.built + '.' : 'Usually it updates by itself.' }),
     ], '', 'h-plain') : ''}
-    ${grp('Lab', [
-      srow({ act: 'lab:1', icon: 'hourglass', name: 'Skip to tomorrow', sub: 'Moves the app’s clock one day ahead. What is not done today counts as missed.' }),
-      set.shift ? srow({ act: 'lab:0', icon: 'undo', name: 'Back to real time', sub: `The clock is ${plural(Math.round(set.shift / E.DAY), 'day')} ahead. Going back undoes everything since the first skip.`, cls: 'hot' }) : '',
-    ], '', 'h-plain')}
     ${grp('About', [
       srow({ act: 'page:privacy', icon: 'lock', name: 'Privacy', end: 'right' }),
       srow({ act: 'page:credits', icon: 'feather', name: 'Credits and licences', end: 'right' }),
       srow({ href: D.LEGAL.supportUrl, key: 'help', icon: 'heart', name: 'Help and contact', end: 'out' }),
     ], native ? 'Installed app. Everything is inside it, so it works without a connection. New versions arrive as app updates.' : '', 'h-plain')}
+    ${set.shift || ui.open.lab ? grp('Lab', [
+      srow({ act: 'lab:1', icon: 'hourglass', name: 'Skip to tomorrow', sub: 'Moves the app’s clock one day ahead. What is not done today counts as missed.' }),
+      set.shift ? srow({ act: 'lab:0', icon: 'undo', name: 'Back to real time', sub: `The clock is ${plural(Math.round(set.shift / E.DAY), 'day')} ahead. Going back undoes everything since the first skip.`, cls: 'hot' }) : '',
+    ], '', 'h-plain') : grp('', [srow({ act: 'fold:lab', icon: 'hourglass', name: 'Lab', end: 'right', cls: 'unlit' })], '', 'h-plain')}
     ${grp('', [srow({ act: 'page:startover', icon: 'refresh', hue: 'h-off', name: 'Start over', sub: 'Retake the questions, restart or erase.', end: 'right' })], '', 'h-plain')}
     <footer class="foot">${logo()}<b data-l10n-off>Logged In</b>${sh ? `<small>version ${sh.version}</small>` : ''}
       <p class="fine center">The pictures and words were made for this app; the quotes are from public-domain books.<br>Not medical advice. Check with a doctor before a new exercise plan.</p></footer>

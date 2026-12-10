@@ -135,7 +135,7 @@ function bridge(opt) {
     }), 'true 8 8', 'a picture of the app, a blob: photo and a data: photo');
     await page.click('[data-act="obSample"]');
     await page.waitForSelector('h1.day');
-    for (const tab of ['road', 'journal', 'league', 'tools', 'home']) { await page.click(`[data-act="tab:${tab}"]`); await page.waitForTimeout(150); }
+    for (const tab of ['road', 'train', 'more', 'league', 'home']) { await page.click(`[data-act="tab:${tab}"]`); await page.waitForTimeout(150); }
     assert.deepEqual(errors, [], 'nothing the app uses is refused');
     // What it keeps out: a script that got into the page, code in an attribute, and any fetch.
     const kept = await page.evaluate(async () => {
@@ -414,6 +414,7 @@ function bridge(opt) {
     await page.waitForFunction(k => window.__files[k], A);
     // the Lab moves the clock ahead in a sandbox: the copy stays the save as it really is
     await settings(page);
+    await page.click('.page.p-settings [data-act="fold:lab"]');
     await page.click('.page.p-settings [data-act="lab:1"]');
     await page.waitForSelector('.sheet.s-sure [data-act="sureYes"]'); await page.waitForTimeout(650);   // it asks first
     await page.click('.sheet.s-sure [data-act="sureYes"]');
@@ -482,7 +483,7 @@ function bridge(opt) {
     await page.click('.page.p-settings [data-act="back"]');
     await page.waitForFunction(() => !document.querySelector('.page'));
     // A session: the first line a moment after the bell, in the chosen voice.
-    await page.click('[data-act="tab:tools"]');
+    await page.click('[data-act="tab:train"]'); if (await page.locator('[data-act="tab:tools"]:visible').count()) await page.click('[data-act="tab:tools"]');
     await page.click('[data-act="sheet:tlist"]'); await page.click('.sheet [data-act="wpick:calm"]');
     await page.click('.page.p-calm [data-act="caStart:box"]');
     await page.waitForSelector('.calmrun');
@@ -501,7 +502,7 @@ function bridge(opt) {
     await ctx.route('**/voice/*.mp3', r => r.abort());
     await page.waitForSelector('h1.day');
     await page.evaluate(() => { window.__said = []; speechSynthesis.speak = u => { window.__said.push(u.text); }; speechSynthesis.cancel = () => {}; });
-    await page.click('[data-act="tab:tools"]');
+    await page.click('[data-act="tab:train"]'); if (await page.locator('[data-act="tab:tools"]:visible').count()) await page.click('[data-act="tab:tools"]');
     await page.click('[data-act="sheet:tlist"]'); await page.click('.sheet [data-act="wpick:calm"]');
     await page.click('.page.p-calm [data-act="caStart:box"]');
     await page.waitForSelector('.calmrun');

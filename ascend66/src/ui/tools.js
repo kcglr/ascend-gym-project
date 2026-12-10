@@ -441,6 +441,7 @@ acts.wgo = () => {
   wsettle();
   const x = TOOLS[wselOf()]; if (!x) return;
   buzz('tick');
+  if (x.id === 'counter' && trainCounts()) { acts.tool(null, 'counter'); return; }
   if (wide.matches || calm.matches) { if (wide.matches) ui.pages = []; acts.tool(null, x.id); return; }
   const name = $('.wtitle .wname'), from = name && name.getBoundingClientRect(), fs = name && parseFloat(getComputedStyle(name).fontSize), col = name && getComputedStyle(name).color;
   root.classList.add('wleaving', 'wopen');
@@ -468,7 +469,7 @@ function skillUps(ev) {
   for (const e of ev) if (e.type === 'skill') { const x = TOOLS.find(t => t.id === e.id); if (x) toastAfter(`${ic('tri')}<span>Skill up · ${x.name} · Lv ${e.n}</span>`, 'xp', 3200); }
   if (ev.some(e => e.type === 'skill')) setTimeout(() => { toastsOut(); buzz('land'); }, 700);
 }
-acts.tool = (t, kind, tid) => { closeSheet(); if (kind === 'counter') tl.count = null; openPage(kind, { tid }); };
+acts.tool = (t, kind, tid) => { closeSheet(); if (kind === 'counter' && trainCounts()) { ctTo(tid); return; } if (kind === 'counter') tl.count = null; openPage(kind, { tid }); };
 
 // ----- focus timer -----
 // One screen, set and then running: the dial does not move when the block starts. Before the start it shows the block that
@@ -581,6 +582,8 @@ function afterDraw() {
   const top = ui.pages[ui.pages.length - 1]; if (ui.preview && (!top || top.id !== 'voice' || top.out)) { previewStop(); render(); }
   // back from a tool opened from the wheel: the dial rises again as the page leaves
   if (!ui.pages.some(p => !p.out)) root.classList.remove('wleaving', 'wopen');
+  // a new day with nothing to count while the Train tab is open: the tab is the tools then
+  if (ui.tab === 'train' && S && S.program && !trainCounts()) { ui.tab = 'tools'; ui.wsel = null; requestAnimationFrame(render); }
   roadAfter();
   wslFit();
 }
@@ -909,12 +912,23 @@ function gauge(goal, v) {
 const ctOf = c => { const t = liveDay(), tk = c.tid && t ? E.task(S, c.tid) : null, s = tk ? E.status(S, t, tk) : null; return { tk, v: s ? s.v : 0, goal: s ? s.goal : 0 }; };
 const ctKey = (c, tk) => (tk ? `Add ${c.n} to ${esc(E.H(tk).name)}` : 'Done');
 const tens = n => { const k = Math.min(10, Math.floor(n / 10)); return k ? Array.from({ length: k }, () => '<i class="on"></i>').join('') : ''; };
-PAGES.counter = p => {
-  const t = liveDay(), list = t ? E.tasksOn(S, t).filter(x => E.H(x).tool === 'counter') : [];
-  const c = tl.count || (tl.count = { tid: p.tid && list.some(x => x.id === p.tid) ? p.tid : (list.find(x => !(E.entry(S, t, x.id) || {}).done) || {}).id || '', n: 0, at: 0, was: 0, wasAt: 0 });
+// Since A-125 the counter is also a tab, Train, which opens on it whenever today has something to count (push-ups, sit-ups,
+// squats): one tap from every screen. There it stays after a set is added and moves on to the next exercise not yet done,
+// and the exercises already done carry a check. Opened from the wheel on a day with nothing to count, it is a page, as before.
+const ctList = () => { const t = liveDay(); return t ? E.tasksOn(S, t).filter(x => E.H(x).tool === 'counter') : []; };
+const trainCounts = () => ctList().length > 0;
+const ctDone = id => { const t = liveDay(); return !!(t && (E.entry(S, t, id) || {}).done); };
+const ctNext = not => (ctList().find(x => x.id !== not && !ctDone(x.id)) || {}).id || '';
+const ctNew = tid => ({ tid, n: 0, at: 0, was: 0, wasAt: 0 });
+// The counter is on screen with nothing over it: the page on top, or the Train tab (beside a page on the open Duo).
+const ctHere = () => onTop('counter') || (ui.tab === 'train' && trainCounts() && (wide.matches || !ui.pages.some(p => !p.out)) && !(ui.sheet && !ui.sheet.out) && !ui.modal);
+function ctStage(p, tab) {
+  const list = ctList();
+  if (tl.count && tl.count.tid && !list.some(x => x.id === tl.count.tid)) tl.count = null;   // a new day took that exercise away
+  const c = tl.count || (tl.count = ctNew(p.tid && list.some(x => x.id === p.tid) ? p.tid : ctNext()));
   const o = ctOf(c), tk = o.tk, all = o.v + c.n, undo = c.was && Date.now() - c.wasAt < 4000;
-  return `${phead('Rep counter')}<div class="pbody stage counter" data-key="st-ct">${sceneBack('counter')}
-    ${list.length ? `<div class="pickn">${list.map(x => `<button class="${x.id === c.tid ? 'on' : ''}" data-act="ctPick:${x.id}">${esc(E.H(x).name)}</button>`).join('')}<button class="${c.tid ? '' : 'on'}" data-act="ctPick:">Free count</button></div>` : ''}
+  return `<div class="pbody stage counter${tab ? ' ctab' : ''}" data-key="st-ct">${sceneBack('counter')}
+    ${list.length ? `<div class="pickn">${list.map(x => `<button class="${x.id === c.tid ? 'on' : ''}${ctDone(x.id) ? ' did' : ''}" data-act="ctPick:${x.id}">${ctDone(x.id) ? ic('check') : ''}${esc(E.H(x).name)}</button>`).join('')}<button class="${c.tid ? '' : 'on'}" data-act="ctPick:">Free count</button></div>` : ''}
     <div class="st-inst"><div class="tinst gauge${tk ? '' : ' free'}${tk && all >= o.goal ? ' over' : ''}" id="ct" data-key="ct-${c.tid || 'free'}" style="--p:${tk ? clamp(all / o.goal, 0, 1).toFixed(4) : 0}">
       ${tk ? gauge(o.goal, all) : ''}
       <button class="pad" data-act="ctTap" aria-label="Count one rep"><i></i><b id="ct-n">${c.n}</b><small>${tk ? 'this set' : 'tap for each rep'}</small>${tk ? '' : `<span class="pips" id="ct-tens">${tens(c.n)}</span>`}</button>
@@ -923,7 +937,22 @@ PAGES.counter = p => {
     <p class="st-status" id="ct-say">${S.dismissed.padhint ? '' : 'Put the phone on the floor under your chest and tap it with your nose, or count as you go.'}</p>
     <div class="st-low"><div class="ctrow"><button class="key gh" data-act="ctAdj:-1">${ic('minus')}1</button><button class="key gh" data-act="ctAdj:5">${ic('plus')}5</button><button class="rkey sm" data-act="${undo ? 'ctBack' : 'ctAdj:0'}" data-key="ct-reset" aria-label="${undo ? 'Bring the count back' : 'Reset the count'}"><i>${ic(undo ? 'undo' : 'refresh')}</i>${undo ? 'Undo' : 'Reset'}</button></div>
       <button class="key or big" data-act="ctSave" data-key="ct-save"${c.n ? '' : ' disabled'}>${ic('check')}<span id="ct-key">${ctKey(c, tk)}</span></button></div></div>`;
+}
+PAGES.counter = p => `${phead('Rep counter')}${ctStage(p)}`;
+// The Train tab: the counter under its own head, with the way to the other tools at the top; on the open Duo the counter's
+// logbook in the other half.
+TABS.train = () => {
+  if (!trainCounts()) return TABS.tools();
+  return `<div class="train" data-key="train">${panes(`<div class="trn" data-key="trn"><header class="phead trh"><i class="sq"></i><h1 data-l10n-as="tab">Train</h1><button class="key trt" data-act="tab:tools" data-key="trt">${ic('grid')}<span>Tools</span></button></header>${ctStage({}, true)}</div>`,
+    `<section class="tlog wideonly" data-key="tlog-counter">${logbook('counter')}</section>`)}</div>`;
 };
+// Counting from a task's sheet or from the wheel goes to the Train tab when today has something to count. A set that is
+// being counted is kept: the counter does not start again under the player's thumb.
+function ctTo(tid) {
+  const c = tl.count;
+  if (!c || !c.n) tl.count = tid ? ctNew(tid) : null;
+  ui.pages = []; ui.tab = 'train'; ui.day = 0; sfx.tap(); render(); el.view.scrollTop = 0;
+}
 acts.ctPick = (t, id) => { if (tl.count) tl.count.tid = id || ''; sfx.tap(); render(); };
 // What one rep changes on the page: the count, the gauge and its marks, the caption, the key.
 function ctShow(c, was) {
@@ -938,7 +967,7 @@ function ctShow(c, was) {
   return false;
 }
 function ctCount() {
-  const c = tl.count, n = performance.now(); if (!c || !onTop('counter') || n - c.at < 50) return;
+  const c = tl.count, n = performance.now(); if (!c || !ctHere() || n - c.at < 50) return;
   const was = ctOf(c).v + c.n;
   c.at = n; c.n++; c.was = 0;
   const ten = c.n % 10 === 0, goal = ctShow(c, was), pad = $('.pad'), num = $('#ct-n');
@@ -961,16 +990,18 @@ function ctCount() {
 const ctBusy = c => performance.now() - c.at < 400;
 acts.ctAdj = (t, by) => {
   const c = tl.count; if (!c || ctBusy(c)) return;
-  if (Number(by)) { c.n = Math.max(0, c.n + Number(by)); c.was = 0; } else { if (!c.n) return; c.was = c.n; c.wasAt = Date.now(); c.n = 0; setTimeout(() => { if (tl.count === c && c.was && onTop('counter')) { c.was = 0; render(); } }, 4100); }
+  if (Number(by)) { c.n = Math.max(0, c.n + Number(by)); c.was = 0; } else { if (!c.n) return; c.was = c.n; c.wasAt = Date.now(); c.n = 0; setTimeout(() => { if (tl.count === c && c.was && ctHere()) { c.was = 0; render(); } }, 4100); }
   sfx.step(); buzz('select'); render();
 };
 acts.ctBack = () => { const c = tl.count; if (!c || !c.was) return; c.n = c.was; c.was = 0; sfx.undo(); buzz('select'); render(); };
 acts.ctSave = () => {
   const c = tl.count; if (!c || !c.n || ctBusy(c)) return;
-  const tk = c.tid ? E.task(S, c.tid) : null;
+  const tk = c.tid ? E.task(S, c.tid) : null, stay = !onTop('counter');   // on the Train tab the counter stays open
   tl.count = null;
-  if (!tk) { closePage(); return; }
-  const ev = E.logReps(S, tk.id, c.n, now()), done = ev.find(e => e.type === 'done'); commit(); closePage();
+  if (!tk) { if (stay) { tl.count = ctNew(''); sfx.tap(); render(); } else closePage(); return; }
+  const ev = E.logReps(S, tk.id, c.n, now()), done = ev.find(e => e.type === 'done');
+  if (stay) tl.count = ctNew(done ? ctNext(tk.id) || tk.id : tk.id);   // a finished exercise hands over to the next one not done
+  commit(); if (!stay) closePage();
   if (done) { sfx.done(); toastAfter(`${ic('check')} <b>${esc(E.title(tk, today()))}</b> done. +${done.xp} XP`, 'xp', 3000); } else toastAfter(`${ic('plus')} ${c.n} added to ${esc(E.H(tk).name)}.`, 'good');
   celebrate(ev, { quiet: true });
 };

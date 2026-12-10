@@ -548,3 +548,17 @@ button.plan.last { border-color: var(--ac); box-shadow: 0 0 0 1px rgba(var(--acg
 .tlog .aim b { color: var(--ink); font-weight: 600; }
 .wstage[inert] { visibility: hidden; transition: visibility 0s .42s; }
 @media (prefers-reduced-motion: reduce) { .tlog, .tlog > *, .tlweek i { animation: none; } }
+
+/* ---------- the Train tab (A-125, the owner's pick K-64 B): the rep counter as a tab ----------
+   One screen that does not scroll, laid out as the counter's page is, with room under it for the tab bar. The exercises
+   already done today carry a green check in their chip. */
+.tabview.t-train { margin: calc(-14px - var(--sat)) calc(0px - var(--edge-r)) calc(-38px - var(--navh) - var(--sab)) calc(0px - var(--edge-l)); overflow: clip; }
+.trn { position: relative; isolation: isolate; height: 100vh; height: 100dvh; min-height: 470px; display: grid; grid-template-rows: auto minmax(0, 1fr); overflow: hidden; background: var(--bg); }
+.trn .pscene { position: absolute; }
+.trn > .pbody.stage { padding-bottom: calc(var(--navh) + var(--sab) + 22px); }
+.trh { grid-template-columns: minmax(42px, 1fr) auto minmax(42px, 1fr); background: none; }
+.trh h1 { font-size: 19px; letter-spacing: .12em; }
+.trh .trt { justify-self: end; min-height: 38px; padding: 0 12px; border-radius: 12px; font: 700 11px/1 var(--label); letter-spacing: .08em; text-transform: uppercase; background: rgba(var(--bgr), .55); -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); }
+.trh .trt .ic { width: 16px; height: 16px; color: var(--or2); }
+.pickn button.did { --hue: var(--gr); }
+.pickn button.did:not(.on) { color: color-mix(in srgb, var(--gr) 70%, var(--ink)); }
