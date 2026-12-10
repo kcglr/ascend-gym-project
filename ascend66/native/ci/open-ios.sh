@@ -18,6 +18,12 @@ if ! plutil -lint "$APP/PrivacyInfo.xcprivacy"; then
   echo "::error::The built iPhone app does not carry its privacy file (ios/App/App/PrivacyInfo.xcprivacy)."; exit 1
 fi
 
+# iOS asks "Open in ...?" before a link from outside opens an app, and on a simulator nobody is there to tap Open.
+# The answer is written into the simulator's own settings before it starts, as if Open had been tapped once
+# (the link check at the end of this script needs it).
+APPROVE="$HOME/Library/Developer/CoreSimulator/Devices/$PHONE/data/Library/Preferences/com.apple.launchservices.schemeapproval"
+mkdir -p "$(dirname "$APPROVE")"
+defaults write "$APPROVE" "com.apple.CoreSimulator.CoreSimulatorBridge-->betterbyday" -string "$ID"
 xcrun simctl boot "$PHONE" 2>/dev/null || true
 xcrun simctl bootstatus "$PHONE" -b
 xcrun simctl install "$PHONE" "$APP"
