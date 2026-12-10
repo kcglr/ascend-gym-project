@@ -28,6 +28,12 @@ class SceneDelegate: UIResponder, UIWindowSceneDelegate {
         // Opened by a link or from the icon's menu: the route goes to the page as it starts.
         if let item = connectionOptions.shortcutItem { Launch.pending = Launch.route(of: item) }
         if let url = connectionOptions.urlContexts.first?.url, let route = Launch.route(of: url) { Launch.pending = route }
+        #if DEBUG
+        // Only in the test build: the simulator check starts the app with "--route count", the way a cold start from the
+        // icon's menu or Siri arrives, because a simulator stops a link at iOS's "Open in ...?" question.
+        let args = ProcessInfo.processInfo.arguments
+        if let at = args.firstIndex(of: "--route"), at + 1 < args.count, Launch.routes.contains(args[at + 1]) { Launch.pending = args[at + 1] }
+        #endif
 
         window = UIWindow(windowScene: windowScene)
         let bridge = BridgeVC()
