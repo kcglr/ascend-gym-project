@@ -48,12 +48,11 @@ function begin() {
     save(); render(); afterSettle(ev);
   } else { ui.ob = obNew(); render(); }
   root.classList.add('ready');
-  if (window.LaunchTo) { const r = window.LaunchTo; window.LaunchTo = ''; launchTo(r); }
 }
 // Asked from outside the app for a screen (A-125): the icon's long-press menu, a link betterbyday://count, Siri or the Action
 // Button, by way of the native shell (SceneDelegate.swift). "count" opens the rep counter: the Train tab on a day with
 // something to count, else the counter's page. The opening and a journey not begun stay where they are. The answer is 1
-// once the page is up, so the shell stops asking.
+// once the page is up, so the shell stops asking; before that it is 0 and the shell asks again.
 function launchTo(r) {
   if (!root.classList.contains('ready')) return 0;
   const go = r === 'count' && S && S.program && !ui.ob;

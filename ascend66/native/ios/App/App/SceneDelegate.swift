@@ -10,11 +10,6 @@ class BridgeVC: CAPBridgeViewController {
         let configuration = super.webViewConfiguration(for: instanceConfiguration)
         let list = (try? JSONSerialization.data(withJSONObject: Locale.preferredLanguages)).flatMap { String(data: $0, encoding: .utf8) } ?? "[]"
         configuration.userContentController.addUserScript(WKUserScript(source: "window.PhoneLanguages=\(list);", injectionTime: .atDocumentStart, forMainFrameOnly: true))
-        // A cold start that was asked for a screen from outside: the page reads it once its save is in (ui/main.js).
-        if let route = Launch.pending {
-            Launch.pending = nil
-            configuration.userContentController.addUserScript(WKUserScript(source: "window.LaunchTo='\(route)';", injectionTime: .atDocumentStart, forMainFrameOnly: true))
-        }
         return configuration
     }
 }
@@ -25,14 +20,15 @@ class SceneDelegate: UIResponder, UIWindowSceneDelegate {
     func scene(_ scene: UIScene, willConnectTo session: UISceneSession, options connectionOptions: UIScene.ConnectionOptions) {
         guard let windowScene = scene as? UIWindowScene else { return }
 
-        // Opened by a link or from the icon's menu: the route goes to the page as it starts.
-        if let item = connectionOptions.shortcutItem { Launch.pending = Launch.route(of: item) }
-        if let url = connectionOptions.urlContexts.first?.url, let route = Launch.route(of: url) { Launch.pending = route }
+        // Opened by a link or from the icon's menu: the page is asked as soon as it is up.
+        var asked: String?
+        if let item = connectionOptions.shortcutItem { asked = Launch.route(of: item) }
+        if let url = connectionOptions.urlContexts.first?.url, let route = Launch.route(of: url) { asked = route }
         #if DEBUG
         // Only in the test build: the simulator check starts the app with "--route count", the way a cold start from the
         // icon's menu or Siri arrives, because a simulator stops a link at iOS's "Open in ...?" question.
         let args = ProcessInfo.processInfo.arguments
-        if let at = args.firstIndex(of: "--route"), at + 1 < args.count, Launch.routes.contains(args[at + 1]) { Launch.pending = args[at + 1] }
+        if let at = args.firstIndex(of: "--route"), at + 1 < args.count, Launch.routes.contains(args[at + 1]) { asked = args[at + 1] }
         #endif
 
         window = UIWindow(windowScene: windowScene)
@@ -40,6 +36,7 @@ class SceneDelegate: UIResponder, UIWindowSceneDelegate {
         Launch.bridge = bridge
         window?.rootViewController = bridge
         window?.makeKeyAndVisible()
+        if let route = asked { Launch.go(route, tries: 60) }      // a cold start: the page may take a while to come up
 
         SceneDelegateProxy.shared.scene(scene, willConnectTo: session, options: connectionOptions)
     }
@@ -69,7 +66,6 @@ class SceneDelegate: UIResponder, UIWindowSceneDelegate {
 @MainActor
 enum Launch {
     static let routes: Set<String> = ["count"]
-    static var pending: String?
     static weak var bridge: BridgeVC?
 
     static func route(of url: URL) -> String? {
@@ -78,17 +74,21 @@ enum Launch {
     }
     static func route(of item: UIApplicationShortcutItem) -> String? { routes.contains(item.type) ? item.type : nil }
 
-    // A running page is told at once. A page still on its way is asked again a moment later, for a few seconds: the
-    // web view may not have drawn it yet when Siri or the Action Button opens the app.
+    // A running page is told at once. A page still on its way (a cold start, or Siri and the Action Button opening the
+    // app) answers 0 until its first screen is up, so it is asked again every 0.4 seconds, for as many tries as given.
     static func go(_ route: String, tries: Int = 20) {
         guard routes.contains(route) else { return }
+        print("Launch: asked for " + route)
+        ask(route, tries: tries)
+    }
+    private static func ask(_ route: String, tries: Int) {
         guard let web = bridge?.webView else {
-            if tries > 0 { later { go(route, tries: tries - 1) } } else { pending = route }
+            if tries > 0 { later { ask(route, tries: tries - 1) } } else { print("Launch: no page to ask for " + route) }
             return
         }
         web.evaluateJavaScript("window.launchTo ? window.launchTo('\(route)') : 0") { result, _ in
-            let told = (result as? NSNumber)?.intValue == 1
-            if !told && tries > 0 { Task { @MainActor in later { go(route, tries: tries - 1) } } }
+            if (result as? NSNumber)?.intValue == 1 { return }
+            if tries > 0 { Task { @MainActor in later { ask(route, tries: tries - 1) } } } else { print("Launch: the page did not answer for " + route) }
         }
     }
     private static func later(_ run: @escaping @MainActor () -> Void) {
