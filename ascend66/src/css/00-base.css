@@ -99,7 +99,7 @@ ul { list-style: none; padding: 0; }
 #nav { position: fixed; z-index: 5; left: 0; right: 0; bottom: calc(0px - var(--vv-gap, 0px)); padding: 0 max(10px, var(--sar)) calc(8px + var(--sab)) max(10px, var(--sal)); pointer-events: none; transition: transform .3s var(--out); }
 .typing #nav { transform: translateY(calc(100% + 34px)); }
 /* What scrolls under the floating bar fades into the ground instead of being cut at its edges. */
-#nav::before { content: ""; position: absolute; z-index: -1; left: 0; right: 0; bottom: 0; height: calc(var(--navh) + var(--sab) + 52px); pointer-events: none; background: linear-gradient(rgba(var(--bgr), 0), rgba(var(--bgr), .78) 55%, rgba(var(--bgr), .94)); }
+#nav::before { content: ""; position: absolute; z-index: -1; left: 0; right: 0; bottom: 0; height: calc(var(--navh) + var(--sab) + 30px); pointer-events: none; background: linear-gradient(rgba(var(--bgr), 0), rgba(var(--bgr), .9) 60%, var(--bg)); }
 /* The bar is one drawn shape (look.js NAV_BG): a strip of paper with an ink edge whose top rises over Today to hold the key,
    and the same shape in ink behind it as its hard shadow. It is not see-through: what scrolls under it fades into the paper
    above it (#nav::before). */
@@ -137,7 +137,9 @@ ul { list-style: none; padding: 0; }
 .vh { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; border: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 .dot { position: absolute; top: 10px; left: calc(50% + 9px); width: 8px; height: 8px; border-radius: 50%; background: var(--or); box-shadow: 0 0 0 1.5px var(--ink); }
 
-/* Folding or unfolding the iPhone Duo: the screen settles into its new layout instead of jumping (core.js).
+/* Folding or unfolding the iPhone Duo: the screen settles into its new layout instead of jumping (core.js). It starts half
+   seen, never from an empty screen. An open page or sheet keeps its own entrance in the list, so that it does not play again
+   when the class goes. */
 .refold #view, .refold #nav { animation: refold .48s var(--out) both; }
 .refold .page { animation: pagein .36s var(--out) both, refoldlayer .48s var(--out) both; }
 .refold .sheet { animation: sheetin .4s var(--out) both, refoldlayer .48s var(--out) both; }
@@ -199,11 +201,11 @@ ul { list-style: none; padding: 0; }
 .toast.bad .ic { color: var(--rd); }
 .toast.xp .ic, .toast.fire .ic, .toast.kill .ic { color: var(--or); }
 .toast .link { padding: 2px 0 2px 6px; color: var(--ink); }
-.float { position: fixed; z-index: 65; transform: translate(-50%, 0); font: 400 17px/1 var(--dela); color: var(--or2); white-space: nowrap; pointer-events: none; animation: floatup 1.05s var(--out) both; }
+.float { position: fixed; z-index: 65; transform: translate(-50%, 0); font: 400 17px/1 var(--dela); color: var(--ink); white-space: nowrap; pointer-events: none; animation: floatup 1.05s var(--out) both; }
 /* XP on its way to the chip (mote in core.js): a word that shrinks to a red dot as it flies. */
 .mote { position: fixed; z-index: 66; width: 0; height: 0; pointer-events: none; }
 .mote-in { position: absolute; left: 0; top: 0; display: grid; place-items: center; }
-.mote-in b { font: 400 17px/1 var(--dela); color: var(--or2); white-space: nowrap; }
+.mote-in b { font: 400 17px/1 var(--dela); color: var(--ink); white-space: nowrap; }
 .mote-in i { position: absolute; width: 10px; height: 10px; border-radius: 50%; background: var(--or); box-shadow: 0 0 0 1.5px var(--ink); }
 .xppill { position: fixed; z-index: 64; left: 50%; top: calc(var(--sat) + 10px); transform: translateX(-50%); display: flex; align-items: center; gap: 6px; padding: 8px 13px; border-radius: var(--r); background: var(--p1); border: var(--e2) solid var(--ink); box-shadow: var(--sh-key); font: 400 13px/1 var(--dela); color: var(--ink); pointer-events: none; }
 .xppill .ic { width: 15px; height: 15px; color: var(--or); }
@@ -355,7 +357,7 @@ button.rowbtn:active:not(:disabled), a.rowbtn:active { transform: scale(.985); b
 .pick2 button.on, .pickn button.on { background: var(--ink); color: var(--oncr); }
 .pickn button.on .ic { color: inherit; }
 .face { width: 26px; height: 26px; stroke-width: 1.7; }
-.face.m1 { color: var(--rd); } .face.m2 { color: var(--or2); } .face.m3 { color: var(--mut); } .face.m4 { color: #4f8f2a; } .face.m5 { color: var(--gr); }
+.face.m1 { color: var(--rd); } .face.m2 { color: var(--ink); } .face.m3 { color: var(--mut); } .face.m4 { color: #4f8f2a; } .face.m5 { color: var(--gr); }
 svg.foe { display: block; width: 120px; height: 120px; overflow: visible; }
 svg.foe ellipse { animation: eyes 3.4s ease-in-out infinite; transform-origin: center; transform-box: fill-box; }
 svg.foe.mini { width: 46px; height: 46px; }

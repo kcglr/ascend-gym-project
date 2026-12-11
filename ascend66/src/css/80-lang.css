@@ -16,9 +16,9 @@
    gets the room it needs, and German, Italian and Russian set it a little narrower. */
 :root:lang(fr) .stat { grid-template-columns: 34px 108px minmax(0, 1fr) 30px 38px; }
 :root:lang(de) .stat, :root:lang(it) .stat, :root:lang(ru) .stat { grid-template-columns: 34px 112px minmax(0, 1fr) 30px 38px; }
-:root:lang(de) .sn, :root:lang(it) .sn, :root:lang(ru) .sn { font-stretch: 84%; letter-spacing: 0; }
+:root:lang(de) .sn, :root:lang(it) .sn, :root:lang(ru) .sn { letter-spacing: 0; }
 /* German's word for a skipped task is long: the three tabs over Today's list are set a little narrower. */
-:root:lang(de) .seg { letter-spacing: .01em; font-stretch: 88%; }
+:root:lang(de) .seg { letter-spacing: .01em; }
 /* The row of a language in Settings and on the first screen: each in its own letters. */
 .lrow b { font-family: var(--body), "Hiragino Sans", "Apple SD Gothic Neo", "PingFang SC", system-ui, sans-serif; }
 .link.lang { display: inline-flex; align-items: center; gap: 6px; }

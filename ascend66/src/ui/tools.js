@@ -49,7 +49,7 @@ function tdial(o) {
   const ring = 'M150 19A131 131 0 1 1 149.9 19';
   return `<div class="tinst${o.scene ? ' scn' : ''}${o.moon ? ' moon' : ''}${o.cls ? ' ' + o.cls : ''}" id="${o.id}" style="--p:${p.toFixed(4)}">
     <div class="dwin">${o.scene ? scenePic(o.scene, o.art) : pic(o.art, '', 1, true)}<i class="dsc"></i></div>
-    <svg viewBox="0 0 300 300" aria-hidden="true"><circle class="dtr" cx="150" cy="150" r="131"/><g class="dtk">${ticks}</g><path class="dgl" d="${ring}" pathLength="1000"/><path class="darc" d="${ring}" pathLength="1000"/></svg>
+    <svg viewBox="0 0 300 300" aria-hidden="true"><circle class="dtr" cx="150" cy="150" r="131"/><g class="dtk">${ticks}</g><path class="darc" d="${ring}" pathLength="1000"/></svg>
     <i class="darm"><i class="dbead"></i></i>
     <div class="dread"><b id="${o.id}-t">${o.big}</b><small id="${o.id}-s">${o.small || ''}</small></div>
   </div>`;
@@ -907,7 +907,7 @@ const G_ARC = (() => { const pt = a => [(150 + 140 * Math.sin(a)).toFixed(2), (1
 function gauge(goal, v) {
   const step = goal <= 40 ? 1 : 5; let marks = '';
   for (let i = step; i < goal; i += step) { const a = (-.75 + 1.5 * i / goal) * Math.PI, long = step === 5 && i % 10 === 0, r = long ? 124 : 128; marks += `<line data-at="${i}" class="${long ? 'l' : ''}${i <= v ? ' on' : ''}" x1="${(150 + r * Math.sin(a)).toFixed(1)}" y1="${(150 - r * Math.cos(a)).toFixed(1)}" x2="${(150 + 133 * Math.sin(a)).toFixed(1)}" y2="${(150 - 133 * Math.cos(a)).toFixed(1)}"/>`; }
-  return `<svg viewBox="0 0 300 300" aria-hidden="true"><path class="gtr" d="${G_ARC}"/><g class="dtk">${marks}</g><path class="dgl" d="${G_ARC}" pathLength="1000"/><path class="darc" d="${G_ARC}" pathLength="1000"/></svg><i class="darm"><i class="dbead"></i></i>`;
+  return `<svg viewBox="0 0 300 300" aria-hidden="true"><path class="gtr" d="${G_ARC}"/><g class="dtk">${marks}</g><path class="darc" d="${G_ARC}" pathLength="1000"/></svg><i class="darm"><i class="dbead"></i></i>`;
 }
 const ctOf = c => { const t = liveDay(), tk = c.tid && t ? E.task(S, c.tid) : null, s = tk ? E.status(S, t, tk) : null; return { tk, v: s ? s.v : 0, goal: s ? s.goal : 0 }; };
 const ctKey = (c, tk) => (tk ? `Add ${c.n} to ${esc(E.H(tk).name)}` : 'Done');

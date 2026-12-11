@@ -1,32 +1,31 @@
 /* ---------- the road: the chapter as a strip on Today, the Road tab and the chapter's page ---------- */
-/* The strip: a tile across both columns under the day's foe and card. Seven places on a line that is lit as far as the
-   player has come (--lit, 0 to 1), the last of them the boss's. */
-.tile.rd { grid-column: 1 / -1; grid-template-columns: minmax(0, 1fr); gap: 10px; min-height: 0; padding: 12px 12px 13px; border-color: rgba(var(--or2g), .42); background: radial-gradient(70% 170% at 100% 50%, rgba(var(--emb), .16), transparent 62%), var(--p1); }
-.tile.rd.atboss { border-color: rgba(var(--emb), .6); }
+/* The strip: a tile across both columns under the day's foe and card. Seven places on a line that is drawn in red as far as
+   the player has come (--lit, 0 to 1), the last of them the boss's. */
+.tile.rd { grid-column: 1 / -1; grid-template-columns: minmax(0, 1fr); gap: 10px; min-height: 0; padding: 12px 12px 13px; }
 .tile.rd .rd-top { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
 .tile.rd .rd-top > span { display: grid; gap: 3px; min-width: 0; }
-.tile.rd .rd-top b { display: block; font: 800 14px/1.12 var(--disp); font-stretch: 92%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.tile.rd .rd-top em { display: inline-flex; align-items: center; gap: 2px; flex: none; overflow: visible; padding: 7px 8px 7px 11px; border-radius: var(--r); background: var(--cream); font: 800 11.5px/1 var(--body); font-style: normal; color: var(--oncr); }
+.tile.rd .rd-top b { display: block; font: 800 14px/1.12 var(--disp); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.tile.rd .rd-top em { display: inline-flex; align-items: center; gap: 2px; flex: none; overflow: visible; padding: 7px 8px 7px 11px; border-radius: 2px; background: var(--ink); font: 800 11.5px/1 var(--body); font-style: normal; color: var(--oncr); }
 .tile.rd .rd-top em .ic { width: 13px; height: 13px; stroke-width: 2.4; }
 .tile.rd .rline { position: relative; display: grid; grid-template-columns: repeat(7, 1fr); align-items: center; justify-items: center; min-height: 42px; }
-.tile.rd .rline::before, .tile.rd .rline::after { content: ""; position: absolute; left: 7.14%; top: 50%; height: 2.5px; margin-top: -1.25px; border-radius: 2px; }
-.tile.rd .rline::before { right: 7.14%; background: rgba(var(--inkr), .16); }
-.tile.rd .rline::after { width: calc(85.72% * var(--lit, 0)); background: linear-gradient(90deg, var(--sh1), var(--sh2)); box-shadow: none; }
+.tile.rd .rline::before, .tile.rd .rline::after { content: ""; position: absolute; left: 7.14%; top: 50%; height: 3px; margin-top: -1.5px; }
+.tile.rd .rline::before { right: 7.14%; background: rgba(var(--inkr), .3); }
+.tile.rd .rline::after { width: calc(85.72% * var(--lit, 0)); background: var(--or); }
 /* Scoped to the strip: `.sn` is also the stat name of the rating rows, and `.pk` a tile of the painting picker. */
-.rline .sn { position: relative; z-index: 1; display: grid; place-items: center; width: 30px; height: 30px; border-radius: 50%; background: var(--p2); border: 1.5px solid var(--line2); color: var(--dim); }
+.rline .sn { position: relative; z-index: 1; display: grid; place-items: center; width: 30px; height: 30px; border-radius: 50%; background: var(--p1); border: 1.5px solid var(--ink); color: var(--mut); }
 .rline .sn .ic { width: 15px; height: 15px; }
-.rline .sn.done { border-color: var(--or); color: var(--or2); background: color-mix(in srgb, var(--or) 16%, var(--p1)); }
-.rline .sn.now { width: 38px; height: 38px; border-color: var(--cream); color: var(--ink); background: color-mix(in srgb, var(--or) 28%, var(--p2)); box-shadow: 0 0 0 4px rgba(var(--org), .2); }
+.rline .sn.done { color: var(--p1); background: var(--ink); }
+.rline .sn.now { width: 38px; height: 38px; color: var(--ink); border-width: 2px; box-shadow: 0 0 0 2px var(--p1), 0 0 0 4.5px var(--or); }
 .rline .sn.now .ic { width: 19px; height: 19px; }
-.rline .sn.boss { width: 40px; height: 40px; overflow: hidden; border: 1.5px solid rgba(var(--emb), .8); box-shadow: none; }
+.rline .sn.boss { width: 40px; height: 40px; overflow: hidden; border: 2px solid var(--ink); }
 .rline .sn.boss .pic { position: absolute; inset: 0; width: 100%; height: 100%; }
-.rline .sn.boss.now { width: 46px; height: 46px; border-color: var(--cream); box-shadow: 0 0 0 4px rgba(var(--emb), .26); }
-.rline .sn.boss.done .pic { opacity: .4; filter: grayscale(1); }
-.rline .sn.end { width: 36px; height: 36px; border-color: rgba(var(--or2g), .6); color: var(--or2); }
+.rline .sn.boss.now { width: 46px; height: 46px; box-shadow: 0 0 0 2px var(--p1), 0 0 0 4.5px var(--or); }
+.rline .sn.boss.done .pic { opacity: .4; }
+.rline .sn.end { width: 36px; height: 36px; color: var(--ink); }
 
 /* The page. */
 .pbody.road { gap: 12px; }
-.pl-ico { display: grid; place-items: center; width: 46px; height: 46px; border-radius: var(--r); border: 1px solid rgba(var(--or2g), .5); background: radial-gradient(90% 90% at 50% 14%, rgba(var(--org), .34), rgba(var(--p3r), .7)); color: var(--or2); box-shadow: none; }
+.pl-ico { display: grid; place-items: center; width: 46px; height: 46px; border-radius: var(--r); border: var(--e2) solid var(--ink); background: var(--p3); color: var(--ink); }
 .pl-ico .ic { width: 25px; height: 25px; }
 .nowrow { display: grid; grid-template-columns: 46px minmax(0, 1fr); gap: 12px; align-items: center; }
 .nowrow b { display: block; font: 800 16px/1.1 var(--disp); }
@@ -34,20 +33,20 @@
 /* What a boss asks, line by line: a mark, the words, how far it is, and under them a bar where one fits. */
 .term { display: grid; grid-template-columns: 26px minmax(0, 1fr) auto; align-items: center; gap: 4px 10px; padding: 11px 0; border-top: var(--e1) solid var(--ink); }
 .lab + .term { border-top: 0; padding-top: 0; }
-.term > .ic { width: 22px; height: 22px; color: var(--dim); }
+.term > .ic { width: 22px; height: 22px; color: var(--mut); }
 .term.ok > .ic { color: var(--gr); }
-.term.tired > .ic { color: var(--or2); }
+.term.tired > .ic { color: var(--ink); }
 .term b { display: block; font: 700 14.5px/1.25 var(--body); }
 .term small { display: block; margin-top: 2px; font: 500 12px/1.3 var(--body); color: var(--mut); }
-.term > em { font: 900 17px/1 var(--disp); font-style: normal; font-variant-numeric: tabular-nums; color: var(--or2); white-space: nowrap; }
+.term > em { font: 400 15px/1 var(--dela); font-style: normal; font-variant-numeric: tabular-nums; color: var(--ink); white-space: nowrap; }
 .term.ok > em { color: var(--gr); }
-.term .bar { grid-column: 2 / -1; height: 6px; border-radius: var(--r); background: rgba(var(--inkr), .1); overflow: hidden; }
-.term .bar i { display: block; height: 100%; border-radius: inherit; background: var(--sheen); }
+.term .bar { grid-column: 2 / -1; height: 8px; background: var(--p1); border: 1px solid var(--ink); overflow: hidden; }
+.term .bar i { display: block; height: 100%; background: var(--or); }
 .stands { display: grid; grid-template-columns: 22px minmax(0, 1fr); gap: 10px; align-items: start; padding: 12px 0 14px; border-top: var(--e1) solid var(--ink); font-size: 13.5px; line-height: 1.45; color: var(--mut); }
-.stands .ic { width: 20px; height: 20px; margin-top: 1px; color: var(--or2); }
+.stands .ic { width: 20px; height: 20px; margin-top: 1px; color: var(--ink); }
 .stands b { color: var(--ink); }
 .pbody.road .facts div { background: var(--p2); }
-.pbody.road .facts b { font-size: 17px; }
+.pbody.road .facts b { font-size: 15px; }
 /* A goal and what it becomes when the chapter ends. */
 .uprow { display: grid; grid-template-columns: 20px minmax(0, 1fr) 14px minmax(0, 1fr); align-items: center; gap: 8px; padding: 10px 0; border-top: var(--e1) solid var(--ink); font-size: 13.5px; line-height: 1.25; }
 .lab + .uprow { border-top: 0; padding-top: 0; }
@@ -58,53 +57,48 @@
 .uprow + .fine, .panel > .fine + .fine { margin-top: 10px; }
 /* The ten chapters, one mark each. */
 .chs { display: grid; grid-template-columns: repeat(10, 1fr); gap: 5px; }
-.ch { display: grid; place-items: center; aspect-ratio: 1; border-radius: var(--r); background: var(--p2); border: var(--e2) solid var(--ink); font: 800 12px/1 var(--disp); font-style: normal; color: var(--dim); }
+.ch { display: grid; place-items: center; aspect-ratio: 1; border-radius: 3px; background: var(--p1); border: var(--e1) solid var(--ink); font: 800 12px/1 var(--disp); font-style: normal; color: var(--mut); }
 .ch .ic { width: 14px; height: 14px; stroke-width: 2.4; }
-.ch.won { border-color: rgba(var(--or2g), .5); color: var(--or2); background: color-mix(in srgb, var(--or) 14%, var(--p1)); }
-.ch.lost { color: var(--dim); border-style: dashed; }
-.ch.cur { border-color: var(--cream); color: var(--ink); box-shadow: none; }
+.ch.won { color: var(--p1); background: var(--ink); }
+.ch.lost { color: var(--mut); border-style: dashed; }
+.ch.cur { color: var(--ink); border-width: var(--e3); }
 
 /* ---------- the places of the road ---------- */
-/* Each kind of place has its colour (--kc): a Shadow violet, a Long Shadow red, a Cache gold, a Camp green, a Crossroads
-   cyan, a Page blue, a Mist pale. What is lit glows in it.
-   Each kind is shown by its icon (--tok, A-98): a bold game item on a glowing diamond plinth in that colour, in the look of
-   the achievement icons. The same icon stands on the map, in the Key, on the place's page and on Today. One file of 256 px
+/* Each kind of place has its ink (--kc): a Shadow violet, a Long Shadow crimson, a Cache ochre, a Camp green, a Crossroads
+   teal, a Page blue, a Mist grey.
+   Each kind is shown by its icon (--tok, A-98): a bold game item on a diamond plinth in that colour, in the look of the
+   achievement icons. The same icon stands on the map, in the Key, on the place's page and on Today. One file of 256 px
    each, under 9 KB (PERF-R7). */
 .k-shadow { --kc: var(--st-pu); } .k-long { --kc: var(--st-rd); } .k-cache { --kc: var(--go); }
-.k-camp { --kc: var(--gr); } .k-cross { --kc: var(--cy); } .k-page { --kc: color-mix(in srgb, var(--bl) 68%, #fff); }
-.k-mist { --kc: color-mix(in srgb, var(--st-pu) 35%, #e9e3f2); }
+.k-camp { --kc: var(--gr); } .k-cross { --kc: var(--cy); } .k-page { --kc: var(--bl); }
+.k-mist { --kc: var(--dim); }
 .k-shadow { --tok: url(assets/pl-shadow.webp); } .k-long { --tok: url(assets/pl-long.webp); } .k-cache { --tok: url(assets/pl-cache.webp); }
 .k-camp { --tok: url(assets/pl-camp.webp); } .k-cross { --tok: url(assets/pl-cross.webp); } .k-page { --tok: url(assets/pl-page.webp); }
 .k-mist { --tok: url(assets/pl-mist.webp); }
-.k-end { --kc: #ff9a4c; --tok: url(assets/pl-finish.webp); }   /* the chapter's finish, where the boss waits (A-118) */
+.k-end { --kc: var(--or2); --tok: url(assets/pl-finish.webp); }   /* the chapter's finish, where the boss waits (A-118) */
 .plc { display: block; flex: none; width: 44px; height: 44px; border-radius: 50%; background: var(--tok) center / contain no-repeat; box-shadow: none; }
 .plc.mini { width: 46px; height: 46px; }
 .plc.big { width: 112px; height: 112px; margin: 6px 0 2px; box-shadow: none; }
 
 /* Today's place on the strip, and tomorrow's once it is picked. */
 .rline .sn.kc { border: 0; background: var(--tok) center / contain no-repeat; }
-.rline .sn.kc.now { box-shadow: 0 0 0 3px color-mix(in srgb, var(--kc) 30%, transparent); }
+.rline .sn.kc.now { box-shadow: 0 0 0 2.5px var(--or); }
 .rline .sn.kc.sq.now { box-shadow: none; }
-.rline .sn.kc.sq.now::before { content: ""; position: absolute; inset: 16%; z-index: -1; border-radius: 3px; rotate: 45deg; box-shadow: 0 0 0 3px color-mix(in srgb, var(--kc) 30%, transparent); }
-.rline .sn.kc.next { opacity: .8; }
+.rline .sn.kc.sq.now::before { content: ""; position: absolute; inset: 16%; z-index: -1; border-radius: 3px; rotate: 45deg; box-shadow: 0 0 0 2.5px var(--or); }
+.rline .sn.kc.next { opacity: .8; filter: grayscale(1); }
 
-/* A quiet place on Today, in the foe's tile: its progress in its own colour. */
-.tile.foe.place { background: radial-gradient(120% 120% at 0% 50%, color-mix(in srgb, var(--kc) 16%, transparent), transparent 58%), var(--p1); border-color: color-mix(in srgb, var(--kc) 40%, transparent); }
+/* A quiet place on Today, in the foe's tile: its progress in its own ink. */
 .tile.foe.place .hp .meter { --hue: var(--kc); }
-.tile.foe.place .hp.dare > i { color: color-mix(in srgb, var(--kc) 72%, #fff); font-size: 11px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.tile.foe.place.won em { color: color-mix(in srgb, var(--kc) 72%, #fff); }
+.tile.foe.place .hp.dare > i { color: var(--kc); font-size: 11px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.tile.foe.place.won em { color: var(--kc); }
 .tile.foe.place.won .plc { opacity: .55; }
 .tile.foe.place em.no { color: var(--mut); }
-.tile.foe.long { border-color: color-mix(in srgb, var(--st-rd) 45%, transparent); background: radial-gradient(120% 120% at 0% 50%, color-mix(in srgb, var(--st-rd) 18%, transparent), transparent 58%), var(--p1); }
-.tile.foe.long .foe { filter: none; }
-.tile.foe.long.won { border-color: var(--line); background: var(--p1); }
 
 
 /* The road's page: a quiet place's panel in its colour, a dare's two answers, the pack, and the list of the kinds. */
-.panel[class*=" k-"] { border-color: color-mix(in srgb, var(--kc) 34%, transparent); }
 .pbody.road .nowrow + .term, .pbody.road .nowrow + .fine { margin-top: 12px; }
 .term.dare > .ic { color: var(--cy); }
-.term.own > .ic { color: var(--or2); }
+.term.own > .ic { color: var(--ink); }
 .term.own.ok > .ic { color: var(--gr); }
 .pbody.road .panel .row { display: flex; gap: 8px; margin-top: 4px; }
 .pbody.road .panel .row .key { flex: 1; }
@@ -115,12 +109,10 @@
 .kindrow .plc { width: 38px; height: 38px; }
 .kindrow b { display: block; font: 700 14px/1.2 var(--body); }
 .kindrow small { display: block; margin-top: 2px; font: 500 12px/1.3 var(--body); color: var(--mut); }
-.kindrow em { font: 600 12px/1.3 var(--body); font-style: normal; color: color-mix(in srgb, var(--kc) 72%, #fff); text-align: right; }
+.kindrow em { font: 700 12px/1.3 var(--body); font-style: normal; color: var(--kc); text-align: right; }
 
 /* The arena of Character Mode on a day with no fight. */
-.arena.place { background: radial-gradient(90% 70% at 50% 22%, color-mix(in srgb, var(--kc) 22%, var(--p1)), var(--p1) 72%); border-color: color-mix(in srgb, var(--kc) 40%, transparent); }
 .arena.place .mtext b { color: var(--ink); }
-.arena.long { border-color: color-mix(in srgb, var(--st-rd) 50%, transparent); background: radial-gradient(90% 70% at 50% 22%, color-mix(in srgb, var(--st-rd) 22%, #1d0f10), var(--p1) 72%); }
 
 /* ---------- the Road tab: the chapter as a map that climbs to its boss ---------- */
 /* The map is drawn 390 wide in its own points (RM in road.js) and centred; its sky reaches the edges of the screen. The
@@ -128,304 +120,257 @@
    do now at the bottom while the map scrolls between them. */
 .tabview.t-road { margin: calc(-14px - var(--sat)) calc(0px - var(--edge-r)) calc(-38px - var(--navh) - var(--sab)) calc(0px - var(--edge-l)); overflow-x: clip; }
 .road-tab { gap: 0 !important; background: var(--bg); }
-.rhead { position: sticky; top: 0; z-index: 6; display: flex; justify-content: space-between; align-items: flex-end; gap: 12px; padding: calc(var(--sat) + 14px) var(--edge-r) 22px var(--edge-l); background: linear-gradient(var(--bg) 78%, rgba(var(--bgr), 0)); }
+/* The header is paper, ruled off from the map by a heavy line. */
+.rhead { position: sticky; top: 0; z-index: 6; display: flex; justify-content: space-between; align-items: flex-end; gap: 12px; padding: calc(var(--sat) + 14px) var(--edge-r) 12px var(--edge-l); background: var(--bg); border-bottom: var(--e3) solid var(--ink); }
 .rhead > div { min-width: 0; }
 .rhead .eyebrow { margin-bottom: 5px; }
-.rhead h1 { font: 900 26px/1 var(--disp); font-stretch: 86%; text-transform: uppercase; letter-spacing: .01em; overflow-wrap: anywhere; }
+.rhead h1 { font: 400 23px/1.08 var(--dela); letter-spacing: -.01em; overflow-wrap: anywhere; }
 .rh-r { display: flex; flex: none; align-items: center; gap: 8px; }
 .rstep { display: grid; grid-template-columns: auto auto; align-items: baseline; justify-items: end; margin-right: 2px; line-height: 1; }
-.rstep b { font: 900 24px/1 var(--disp); } .rstep span { font: 700 14px/1 var(--disp); color: var(--mut); }
-.rstep small { grid-column: 1 / -1; font: 600 11px/1.3 var(--body); color: var(--mut); }
-.rbtn { position: relative; display: grid; justify-items: center; align-content: center; gap: 3px; width: 50px; height: 48px; border-radius: var(--r); background: rgba(var(--inkr), .06); border: var(--e2) solid var(--ink); color: var(--ink); transition: transform var(--t-press, .09s) var(--spring, ease); }
-.rbtn:active { transform: scale(.94); }
+.rstep b { font: 400 21px/1 var(--dela); } .rstep span { font: 400 12px/1 var(--dela); color: var(--mut); }
+.rstep small { grid-column: 1 / -1; font: 700 11px/1.3 var(--body); color: var(--mut); }
+.rbtn { position: relative; display: grid; justify-items: center; align-content: center; gap: 3px; width: 50px; height: 48px; border-radius: var(--r); background: var(--p1); border: var(--e2) solid var(--ink); box-shadow: var(--sh-key); color: var(--ink); transition: transform .09s var(--out), box-shadow .09s var(--out); }
+.rbtn:active { transform: translate(3px, 3px); box-shadow: 0 0 0 var(--ink); }
 .rbtn .ic { width: 18px; height: 18px; }
-.rbtn span { font: 700 8.5px/1 var(--label); letter-spacing: .06em; text-transform: uppercase; }
+.rbtn span { font: 800 8.5px/1 var(--label); letter-spacing: .06em; text-transform: uppercase; }
 .rbtn .dot { top: 6px; left: auto; right: 7px; }
 
-.rmap { position: relative; width: 390px; max-width: none; margin: -24px auto 0; }
-/* Folded, the dark band over the boss's painting lies under the header, so the name and its painting read as one (DES-5). */
+.rmap { position: relative; width: 390px; max-width: none; margin: 0 auto; }
+/* Folded, the paper band over the boss's painting lies under the header, so the painting starts at the header's rule. */
 .rmap:not(.plain):not(.across) { margin-top: -144px; }
-.rmap .msky { position: absolute; z-index: 0; top: 0; bottom: 0; left: calc(195px - 50vw); width: 100vw; overflow: hidden; background: #130d16; }
-/* The boss's painting lives (A-86), drawn here from the one painting and nothing else: it draws slowly nearer (.mart), the
-   light in it breathes (.mlight, the same painting lit, coming and going), embers rise from it and a low mist drifts across
-   its foot. Only transform and opacity move, on a few layers, and slowly: no flash, no jump (LEGAL-31). Embers are the
-   boss's alone. The day it falls the light and the embers go out and the painting stills. */
-.rmap .msky .mart { position: absolute; inset: 150px 0 auto; height: 600px; transform-origin: 50% 42%; animation: rnear 30s ease-in-out infinite alternate; }
+.rmap .msky { position: absolute; z-index: 0; top: 0; bottom: 0; left: calc(195px - 50vw); width: 100vw; overflow: hidden; background: var(--bg); }
+/* The boss's painting is the top panel of the page. While the boss stands it is printed: grey, under a dot screen, and it
+   draws slowly nearer (.mart; only its transform moves, slowly: no flash, no jump, LEGAL-31). The grey is a filter on this
+   one layer, which holds the painting and, on the iPhone, the boss's loop. The day the boss falls the print turns to
+   colour: the painting the player has won keeps its own colours, and stills. */
+.rmap .msky .mart { position: absolute; inset: 150px 0 auto; height: 600px; transform-origin: 50% 42%; filter: grayscale(1) contrast(1.15) brightness(1.3); animation: rnear 30s ease-in-out infinite alternate; }
+.rmap .msky .mart::after { content: ""; position: absolute; inset: 0; background: var(--tone-pic); pointer-events: none; }
+.rmap.fell .msky .mart { filter: none; }
+.rmap.fell .msky .mart::after { content: none; }
 .rmap .msky .mart .pic { background-size: auto 600px; background-position: 50% 0; }
-.rmap .msky .mlight { opacity: 0; filter: brightness(1.55) contrast(1.3) saturate(1.15); animation: rbreath 7s ease-in-out infinite; }
-.rmap .msky .embers { inset: 60px 0 40px; opacity: .8; --or: var(--bc); --or2: color-mix(in srgb, var(--bc) 65%, #fff); --orhi: color-mix(in srgb, var(--bc) 35%, #fff); }
-.rmap .msky .embers::before { animation-duration: 21s; }
-.rmap .msky .embers::after { animation-duration: 33s; }
-/* The boss's day: the light breathes deeper and faster and the embers rise sooner. */
-.rmap .msky.here { --bmax: .6; }
-.rmap .msky.here .mlight { animation-duration: 4.4s; }
-.rmap .msky.here .embers::before { animation-duration: 15s; }
-.rmap .msky.here .embers::after { animation-duration: 24s; }
-.rmap .mmist { position: absolute; left: 0; right: 0; top: 470px; height: 300px; overflow: hidden; pointer-events: none; opacity: .75;
-  --mc1: color-mix(in srgb, color-mix(in srgb, var(--bc, #ffe4d2) 25%, #ffe4d2) 13%, transparent); --mc2: color-mix(in srgb, color-mix(in srgb, var(--bc, #ffe4d2) 25%, #ffe4d2) 10%, transparent); }
-/* One sheet of mist, and stars that hold still: a second sheet and a twinkle over the whole map cost more to draw than they
-   showed (PERF-R1). */
-.rmap .mmist::before { content: ""; position: absolute; top: 0; bottom: 0; left: 0; width: 200%; background-repeat: repeat-x; background-size: 50% 100%;
-  background-image: radial-gradient(34% 22% at 18% 46%, var(--mc1), transparent 70%), radial-gradient(28% 18% at 52% 66%, var(--mc2), transparent 70%), radial-gradient(38% 20% at 84% 40%, var(--mc1), transparent 70%);
-  animation: rmist 64s linear infinite; }
 /* The boss's own loop, on the iPhone (road.js, roadLoop): the painting itself, moving, laid exactly over the still one.
-   It comes in softly once it plays, and then the light and embers drawn here make way for it. */
+   It comes in softly once it plays. */
 .rmap .msky .mloop { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 50% 0; opacity: 0; transition: opacity .9s ease; pointer-events: none; }
 .sky-live .rmap .msky .mloop { opacity: 1; }
-.sky-set .rmap .msky .mlight, .sky-set .rmap .msky .embers { display: none; }
 /* Nobody sees the sky (the painting scrolled away, something over the Road) or the phone saves power (it would not play the
    loop): the sky holds where it is, so nothing jumps when it comes back (PERF-R2). With something over the Road, or saving
    power, the open places and ways hold too. */
-:is(.sky-off, .covered, .sky-still) .rmap .mart, :is(.sky-off, .covered, .sky-still) .rmap .mlight, :is(.sky-off, .covered, .sky-still) .rmap .embers::before,
-:is(.sky-off, .covered, .sky-still) .rmap .embers::after, :is(.sky-off, .covered, .sky-still) .rmap .mmist::before,
+:is(.sky-off, .covered, .sky-still) .rmap .mart,
 :is(.covered, .sky-still) .rmap .ml.open, :is(.covered, .sky-still) .rmap .mn.open, :is(.covered, .sky-still) .rmap .mn.open::after { animation-play-state: paused; }
 .rmap.fell .mart { animation: none; }
-.rmap.fell .mmist { opacity: .4; }
 @keyframes rnear { to { transform: scale(1.065) translateY(-6px); } }
-@keyframes rbreath { 50% { opacity: var(--bmax, .42); } }
-@keyframes rmist { to { transform: translateX(-50%); } }
-.rmap .mshade { position: absolute; inset: 0; background: linear-gradient(#130d16 150px, rgba(var(--bgr), .15) 240px, rgba(var(--bgr), .1) 430px, rgba(var(--bgr), .82) 590px, var(--bg) 730px),
-  radial-gradient(120% 40% at 50% 100%, rgba(var(--vio), .1), transparent 70%); }
-.rmap.plain .msky { background: radial-gradient(70% 520px at 50% 470px, rgba(255, 170, 110, .3), rgba(255, 120, 90, .1) 45%, transparent 75%), linear-gradient(#0f0b16, var(--bg) 60%); }
+.rmap .mshade { position: absolute; inset: 0; background: linear-gradient(var(--bg) 150px, var(--ink) 150px, var(--ink) 153px, rgba(var(--bgr), 0) 153px, rgba(var(--bgr), 0) 430px, rgba(var(--bgr), .9) 600px, var(--bg) 720px); }
+.rmap.plain .msky { background: var(--tone), var(--bg); }
 .rmap.plain .mshade { display: none; }
-.mstars { position: absolute; z-index: 0; inset: 0; opacity: .25; pointer-events: none; background-image: radial-gradient(1.2px 1.2px at 12% 8%, #fff, transparent), radial-gradient(1px 1px at 78% 14%, #ffe, transparent), radial-gradient(1.4px 1.4px at 40% 22%, #fff, transparent), radial-gradient(1px 1px at 88% 36%, #fff, transparent), radial-gradient(1px 1px at 22% 44%, #fde, transparent), radial-gradient(1.3px 1.3px at 64% 58%, #fff, transparent), radial-gradient(1px 1px at 8% 70%, #fff, transparent), radial-gradient(1px 1px at 92% 80%, #fff, transparent); background-size: 390px 700px; }
-/* The day its boss falls: the painting dims. */
-.rmap.fell .msky .pic { opacity: .5; filter: saturate(.55); }
 
-/* The ways: dotted ahead, faint where not taken, lit where walked; the ways open today run toward the player. A walked way
-   glows with a second, wider stroke under it, not a filter (UI-47). */
+/* The ways: dotted ahead in ink, faint where not taken, a red line where walked; the ways open today run toward the player. */
 .mlines { position: absolute; z-index: 1; left: 0; top: 0; overflow: visible; pointer-events: none; }
 .ml { fill: none; stroke-linecap: round; }
-.ml.ahead { stroke: rgba(255, 200, 170, .3); stroke-width: 2.2; stroke-dasharray: .001 .023; }
-.ml.near { stroke: rgba(255, 220, 200, .5); stroke-width: 2.4; stroke-dasharray: .001 .02; }
-.ml.passed { stroke: rgba(var(--inkr), .12); stroke-width: 2; stroke-dasharray: .001 .023; }
-.ml.taken, .ml.lit { stroke: #ff9a5c; stroke-width: 4; }
+.ml.ahead { stroke: rgba(var(--inkr), .6); stroke-width: 2.2; stroke-dasharray: .001 .023; }
+.ml.near { stroke: var(--ink); stroke-width: 2.4; stroke-dasharray: .001 .02; }
+.ml.passed { stroke: rgba(var(--inkr), .3); stroke-width: 2; stroke-dasharray: .001 .023; }
+.ml.taken, .ml.lit { stroke: var(--or); stroke-width: 4.5; }
 .ml.open { stroke: var(--ink); stroke-width: 3; stroke-dasharray: .006 .022; animation: rflow 1.2s steps(6) infinite; }   /* in small steps: a smooth flow redraws the map every frame (PERF-R4) */
-.ml.faded { stroke: rgba(var(--inkr), .16); stroke-width: 2.4; stroke-dasharray: .006 .022; }
+.ml.faded { stroke: rgba(var(--inkr), .3); stroke-width: 2.4; stroke-dasharray: .006 .022; }
 .ml.lit { animation: rlit .38s var(--out, ease-out) both; stroke-dasharray: 1 1; }
 @keyframes rflow { to { stroke-dashoffset: -.056; } }
-/* A character's ways are cut in stone like the tokens (A-87): a pale rim (.me), a bed of obsidian (.mb), and in it a vein
-   (.ml) lit in the colour of the place it leads to. The walked way glows warm; a way passed by is barely there. */
+/* A character's ways are drawn as roads on a map: a paper rim (.me) that keeps the way clear of the painting, a bed of ink
+   (.mb), and along it a centre line (.ml), paper where the way is still ahead and red where it has been walked. A way
+   passed by is barely there. */
 .stone .me, .stone .mb { fill: none; stroke-linecap: round; }
-.stone .me { stroke: rgba(205, 200, 222, .15); stroke-width: 8.5; }
-.stone .mb { stroke: #0c080f; stroke-width: 6.5; }
-.stone .me.passed, .stone .me.faded { stroke: rgba(205, 200, 222, .07); }
-.stone .me.near, .stone .me.open { stroke: rgba(205, 200, 222, .24); }
-.stone .mb.passed, .stone .mb.faded { stroke: rgba(12, 8, 15, .6); }
-.stone .me.taken, .stone .me.lit { stroke: rgba(255, 190, 140, .55); }
-.stone .mb.taken, .stone .mb.lit { stroke: #2a130c; }
-.stone .ml { stroke: color-mix(in srgb, var(--kc, #ffd2b4) 85%, #fff); }
-.stone .ml.ahead { stroke-width: 1.5; stroke-dasharray: none; opacity: .6; }
-.stone .ml.near { stroke-width: 1.8; stroke-dasharray: none; opacity: .9; }
-.stone .ml.passed { stroke-width: 1; stroke-dasharray: none; opacity: .2; }
-.stone .ml.faded { stroke-width: 1.3; stroke-dasharray: none; opacity: .35; }
+.stone .me { stroke: var(--p1); stroke-width: 9.5; }
+.stone .mb { stroke: var(--ink); stroke-width: 6.5; }
+.stone .me.passed, .stone .me.faded { stroke: rgba(var(--p1r), .5); }
+.stone .mb.passed, .stone .mb.faded { stroke: rgba(var(--inkr), .28); }
+.stone .ml { stroke: var(--p1); }
+.stone .ml.ahead { stroke-width: 1.4; stroke-dasharray: .012 .012; opacity: .8; }
+.stone .ml.near { stroke-width: 1.6; stroke-dasharray: .012 .012; }
+.stone .ml.passed { stroke-width: 1; stroke-dasharray: none; opacity: 0; }
+.stone .ml.faded { stroke-width: 1.3; stroke-dasharray: none; opacity: 0; }
 .stone .ml.open { stroke-width: 2.2; stroke-dasharray: .02 .008; }
-.stone .ml.taken, .stone .ml.lit { stroke: #ffc79a; stroke-width: 2.4; }
+.stone .ml.taken, .stone .ml.lit { stroke: var(--or); stroke-width: 3.2; }
 @keyframes rlit { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
 
 /* A place. A fight is round; a quiet place is a rounded square stood on its corner (DES-67). */
-.mn { position: absolute; z-index: 3; display: grid; place-items: center; width: 46px; height: 46px; margin: -23px 0 0 -23px; padding: 0; border-radius: 50%; color: color-mix(in srgb, var(--kc, #fff) 80%, #fff);
-  background: radial-gradient(80% 80% at 50% 25%, color-mix(in srgb, var(--kc, #fff) 22%, #2c211f), #17100f); border: 1.5px solid color-mix(in srgb, var(--kc, #fff) 62%, #000);
-  box-shadow: none; transition: transform var(--t-press, .09s) var(--spring, ease), opacity .2s; }
+.mn { position: absolute; z-index: 3; display: grid; place-items: center; width: 46px; height: 46px; margin: -23px 0 0 -23px; padding: 0; border-radius: 50%; color: var(--ink);
+  background: var(--p1); border: var(--e2) solid var(--ink);
+  transition: transform var(--t-press, .09s) var(--spring, ease), opacity .2s; }
 .mn::before { content: none; }
 .mn > .ic { position: relative; width: 22px; height: 22px; }
 .mn > b { font: 800 14px/1 var(--disp); }
 .mn:active { transform: scale(.92); }
 .mn.sq { background: none; border: 0; box-shadow: none; }
-.mn.sq::before { content: ""; position: absolute; inset: 5px; transform: rotate(45deg); border-radius: var(--r); background: radial-gradient(80% 80% at 30% 30%, color-mix(in srgb, var(--kc) 26%, #2c211f), #17100f); border: 1.5px solid color-mix(in srgb, var(--kc) 62%, #000); box-shadow: none; }
+.mn.sq::before { content: ""; position: absolute; inset: 5px; transform: rotate(45deg); border-radius: 3px; background: var(--p1); border: var(--e2) solid var(--ink); }
 .mn.k-mist::before, .mn.k-mist { border-style: dashed; }
-/* The ring of light that spreads once from a place just picked (road.js, roadGlint). */
-.mring { position: absolute; z-index: 2; width: 46px; height: 46px; margin: -23px 0 0 -23px; border-radius: 50%; border: 2px solid color-mix(in srgb, var(--kc, #fff) 55%, #fff); pointer-events: none; opacity: 0; }
+/* The ring that spreads once from a place just picked (road.js, roadGlint). */
+.mring { position: absolute; z-index: 2; width: 46px; height: 46px; margin: -23px 0 0 -23px; border-radius: 50%; border: 2.5px solid var(--ink); pointer-events: none; opacity: 0; }
 .mn.ahead { opacity: .7; }
 .mn.near { opacity: .95; }
-.mn.passed { opacity: .3; filter: grayscale(.8); }
-.mn.done, .mn.now { color: var(--onor); background: radial-gradient(80% 80% at 50% 25%, #ffd7b0, #ff8a4c); border-color: #ffe3c8; }
+.mn.passed { opacity: .35; }
+.mn.done, .mn.now { color: var(--p1); background: var(--ink); }
 .mn.sq.done, .mn.sq.now { background: none; }
-.mn.sq.done::before, .mn.sq.now::before { background: radial-gradient(80% 80% at 30% 30%, #ffd7b0, #ff8a4c); border-color: #ffe3c8; }
-.mn.open, .mn.chosen { width: 56px; height: 56px; margin: -28px 0 0 -28px; color: #fff; }
+.mn.sq.done::before, .mn.sq.now::before { background: var(--ink); }
+.mn.open, .mn.chosen { width: 56px; height: 56px; margin: -28px 0 0 -28px; color: var(--ink); }
 .mn.open > .ic, .mn.chosen > .ic, .mn.now > .ic { width: 26px; height: 26px; }
-.mn.open:not(.sq) { border: 2px solid color-mix(in srgb, var(--kc) 75%, #fff); background: radial-gradient(80% 80% at 50% 25%, color-mix(in srgb, var(--kc) 50%, #2c211f), color-mix(in srgb, var(--kc) 14%, #17100f)); box-shadow: 0 0 0 5px color-mix(in srgb, var(--kc) 20%, transparent); }
-.mn.open.sq::before { background: radial-gradient(80% 80% at 30% 30%, color-mix(in srgb, var(--kc) 55%, #2c211f), color-mix(in srgb, var(--kc) 16%, #17100f)); border: 2px solid color-mix(in srgb, var(--kc) 75%, #fff); box-shadow: none; }
+.mn.open:not(.sq) { border-width: var(--e3); box-shadow: var(--sh-key); }
+.mn.open.sq::before { border-width: var(--e3); }
 .mn.open { animation: rbob 2.4s ease-in-out infinite; }
-.mn.open::after { content: ""; position: absolute; inset: -10px; border-radius: 50%; border: 2px solid color-mix(in srgb, var(--kc) 70%, #fff); opacity: 0; animation: rping 2.4s ease-out infinite; }
+.mn.open::after { content: ""; position: absolute; inset: -10px; border-radius: 50%; border: 2px solid var(--ink); opacity: 0; animation: rping 2.4s ease-out infinite; }
 .mn.open + .mn.open, .mn.open + .mn.open::after { animation-delay: -.6s; }
-.mn.chosen { color: var(--onor); transform: scale(1.06); animation: rpick .16s var(--out, ease-out); }
-.mn.chosen:not(.sq) { background: radial-gradient(80% 80% at 50% 25%, #fff4ec, color-mix(in srgb, var(--kc) 55%, #ff8a4c)); border: 2px solid #fff; box-shadow: 0 0 0 5px color-mix(in srgb, var(--kc) 28%, transparent); }
-.mn.chosen.sq::before { background: radial-gradient(80% 80% at 30% 30%, #ffe8d0, color-mix(in srgb, var(--kc) 55%, #ff8a4c)); border: 2px solid #fff; box-shadow: none; }
-.mn.now { width: 60px; height: 60px; margin: -30px 0 0 -30px; box-shadow: 0 0 0 6px rgba(var(--org), .25); }
+.mn.chosen { color: var(--p1); transform: scale(1.06); animation: rpick .16s var(--out, ease-out); }
+.mn.chosen:not(.sq) { background: var(--ink); }
+.mn.chosen.sq::before { background: var(--ink); }
+.mn.now { width: 60px; height: 60px; margin: -30px 0 0 -30px; box-shadow: 0 0 0 3px var(--p1), 0 0 0 6px var(--or); }
 .mn.sq.now { box-shadow: none; }
-.mn.sq.now::before { box-shadow: 0 0 0 6px rgba(var(--org), .25); }
+.mn.sq.now::before { box-shadow: 0 0 0 3px var(--p1), 0 0 0 6px var(--or); }
 @keyframes rbob { 50% { transform: translateY(-4px); } }
 @keyframes rping { 0% { opacity: .7; transform: scale(.8); } 70%, 100% { opacity: 0; transform: scale(1.35); } }
 @keyframes rpick { from { transform: scale(.9); } }
-.mn .nm { position: absolute; top: 100%; left: 50%; margin-top: 8px; transform: translateX(-50%); white-space: nowrap; padding: 3px 8px; border-radius: var(--r); background: rgba(var(--bgr), .86); font: 800 11px/1.2 var(--disp); font-style: normal; letter-spacing: .06em; text-transform: uppercase; color: color-mix(in srgb, var(--kc) 70%, #fff); }
-.rmap .you { position: absolute; top: 100%; left: 50%; z-index: 1; margin-top: 7px; transform: translateX(-50%); padding: 3px 9px; border-radius: var(--r); background: var(--cream); color: var(--oncr); font: 800 10px/1.3 var(--label); font-style: normal; letter-spacing: .1em; text-transform: uppercase; box-shadow: none; }
+.mn .nm { position: absolute; top: 100%; left: 50%; margin-top: 8px; transform: translateX(-50%); white-space: nowrap; padding: 3px 7px; background: var(--p1); border: var(--e1) solid var(--ink); font: 800 11px/1.2 var(--disp); font-style: normal; letter-spacing: .06em; text-transform: uppercase; color: var(--ink); }
+.rmap .you { position: absolute; top: 100%; left: 50%; z-index: 1; margin-top: 7px; transform: translateX(-50%); padding: 3px 8px; background: var(--or); color: #fff; border: var(--e1) solid var(--ink); font: 800 10px/1.3 var(--label); font-style: normal; letter-spacing: .1em; text-transform: uppercase; }
 .rmap .you b { font: inherit; }
-.mn.foot { width: 40px; height: 40px; margin: -20px 0 0 -20px; color: var(--dim); background: var(--p1); border: 1.5px dashed var(--line2); box-shadow: none; }
-.mn.foot small { position: absolute; top: 100%; margin-top: 6px; font: 700 10px/1 var(--label); letter-spacing: .1em; text-transform: uppercase; white-space: nowrap; }
-.mn.foot.here { color: var(--onor); border: 2px solid #fff; background: radial-gradient(80% 80% at 50% 25%, #ffd7b0, #ff8a4c); box-shadow: none; }
-.mn.foot.here small { padding: 3px 8px; border-radius: var(--r); background: var(--cream); color: var(--oncr); }
-.mn.foot.bend { width: 46px; height: 46px; margin: -23px 0 0 -23px; color: #ffd9a8; border: 1.5px solid rgba(255, 210, 150, .55); background: radial-gradient(circle, rgba(255, 170, 80, .25), rgba(var(--bgr), .92) 70%); box-shadow: none; }
+.mn.foot { width: 40px; height: 40px; margin: -20px 0 0 -20px; color: var(--mut); background: var(--p1); border: 1.5px dashed var(--ink); }
+.mn.foot small { position: absolute; top: 100%; margin-top: 6px; font: 800 10px/1 var(--label); letter-spacing: .1em; text-transform: uppercase; white-space: nowrap; }
+.mn.foot.here { color: var(--p1); border: var(--e2) solid var(--ink); background: var(--ink); }
+.mn.foot.here small { padding: 3px 8px; background: var(--or); color: #fff; border: var(--e1) solid var(--ink); }
+.mn.foot.bend { width: 46px; height: 46px; margin: -23px 0 0 -23px; color: var(--ink); border: var(--e2) solid var(--ink); background: var(--p1); }
 .mn.foot.bend .ic { width: 22px; height: 22px; }
-.mn.foot.bend.here { color: var(--onor); border: 2px solid #fff; background: radial-gradient(80% 80% at 50% 25%, #ffd7b0, #ff8a4c); box-shadow: none; }
+.mn.foot.bend.here { color: var(--p1); background: var(--ink); }
 .mn.foot.bend.won { opacity: .7; }
 /* With Character Mode the chapter's start and finish are painted like the places (A-118; the owner, 5 Dec 2026: "the flag
    and crown on the finish line should also get updated with better design", his pick K-63 "Paint them"): a stone waymarker
    with a lit lantern where the chapter begins, and a sword set in cracked stone where the ways meet at the boss's feet. No
    crown: crowns are kept off the map's places (art/place-prompts.md). Each stands on its plinth with the way's end under
-   the plinth, and its label under it. Where the player stands, it glows. */
+   the plinth, and its label under it. */
 .rmap:not(.plain) .mn.foot { width: 60px; height: 60px; margin: -44px 0 0 -30px; border: 0; border-radius: 0; background: url(assets/pl-start.webp) center bottom / contain no-repeat; box-shadow: none; filter: none; }
 .rmap:not(.plain) .mn.foot.bend { width: 76px; height: 76px; margin: -58px 0 0 -38px; background-image: url(assets/pl-finish.webp); }
 .rmap:not(.plain) .mn.foot small { margin-top: 4px; }
-/* The chapter's name under the start wears the places' own dark pill, so a way that runs under it never cuts it (DES-6). */
-.rmap:not(.plain) .mn.foot:not(.here) small { padding: 3px 8px; border-radius: var(--r); background: rgba(var(--bgr), .86); color: #f1e4d6; }
-.rmap:not(.plain) .mn.foot.here { filter: none; }
-/* On the boss's day, and the day it falls, the finish is lit like the place the player stands on any other day: a cream ring
-   on the ground round its plinth and a warm glow (DES-6). */
-.rmap:not(.plain) .mn.foot.bend.here { background-image: url(assets/pl-finish.webp), radial-gradient(closest-side, rgba(255, 227, 200, 0) 64%, #ffe3c8 72%, rgba(255, 150, 90, .6) 80%, rgba(255, 150, 90, 0));
-  background-size: contain, 100% 30%; background-position: center bottom, center 102%; background-repeat: no-repeat;
-  filter: none; }
+/* The chapter's name under the start wears the places' own box of paper, so a way that runs under it never cuts it (DES-6). */
+.rmap:not(.plain) .mn.foot:not(.here) small { padding: 3px 7px; background: var(--p1); border: var(--e1) solid var(--ink); color: var(--ink); }
+/* On the boss's day, and the day it falls, the finish is ringed in red on the ground round its plinth, like the place the
+   player stands on any other day (DES-6). */
+.rmap:not(.plain) .mn.foot.bend.here { background-image: url(assets/pl-finish.webp), radial-gradient(closest-side, transparent 62%, var(--or) 64%, var(--or) 78%, transparent 80%);
+  background-size: contain, 100% 30%; background-position: center bottom, center 102%; background-repeat: no-repeat; }
 .rmap.plain .mn { --kc: var(--or); }
 /* On a character's map each place is its token (.tk, A-85): the picture lies on .tok, and under it a layer in the token's
-   own shape (::before: round for a fight, a diamond for a quiet place) carries what is lit, so a ring, a glow or a ping
-   always follows the token's outline (A-89: "the selected road has squares but blinks are circle"). */
+   own shape (::before: round for a fight, a diamond for a quiet place) carries its ring, so a ring or a ping always follows
+   the token's outline (A-89). A place the player has reached, stands on or may choose today keeps its colours; one still
+   ahead, or passed by, is printed grey: colour belongs to what the player holds. */
+.rmap .mn.tk.ahead > .tok, .rmap .mn.tk.near > .tok, .rmap .mn.tk.passed > .tok { filter: grayscale(1) contrast(1.1); }
 .rmap .mn.tk { background: none; border: 0; box-shadow: none; }
 .rmap .mn.tk > .tok { position: absolute; inset: -4%; background: var(--tok) center / contain no-repeat; pointer-events: none; }
 .rmap .mn.tk::before { content: ""; position: absolute; inset: 1px; border-radius: 50%; background: none; border: 0; transform: none; box-shadow: none; }
 .rmap .mn.tk.sq::before { inset: 16%; border-radius: 3px; rotate: 45deg; }
-.rmap .mn.tk.open::before { box-shadow: 0 0 0 3px color-mix(in srgb, var(--kc) 30%, transparent); }
-.rmap .mn.tk.chosen::before { box-shadow: 0 0 0 3px rgba(255, 244, 236, .9); }
-.rmap .mn.tk.done::before { box-shadow: 0 0 0 2px rgba(255, 178, 122, .75); }
-.rmap .mn.tk.now::before { box-shadow: 0 0 0 3px #ffe3c8, 0 0 0 8px rgba(var(--org), .25); }
+.rmap .mn.tk.open::before { box-shadow: 0 0 0 2.5px var(--ink); }
+.rmap .mn.tk.chosen::before { box-shadow: 0 0 0 3.5px var(--ink); }
+.rmap .mn.tk.done::before { box-shadow: none; }
+.rmap .mn.tk.now::before { box-shadow: 0 0 0 2.5px var(--p1), 0 0 0 6px var(--or); }
 .rmap .mn.tk.sq.open::after { inset: 4%; border-radius: 4px; rotate: 45deg; }
 .mring.sq { width: 42px; height: 42px; margin: -21px 0 0 -21px; border-radius: 4px; rotate: 45deg; }
 
 /* The boss: its plate over its painting, a tap away from the chapter's page. */
 .mboss { position: absolute; z-index: 3; width: 390px; height: 200px; margin: -40px 0 0 -195px; padding: 0; background: none; border: 0; color: var(--ink); }
-.bplate { position: absolute; bottom: 30px; left: 50%; transform: translateX(-50%); display: grid; justify-items: center; gap: 2px; white-space: nowrap; padding: 8px 16px 10px; border-radius: var(--r); background: rgba(24, 14, 18, .88); border: 1px solid rgba(255, 120, 70, .6); box-shadow: none; transition: transform var(--t-press, .09s) var(--spring, ease); }
+.bplate { position: absolute; bottom: 30px; left: 50%; transform: translateX(-50%); display: grid; justify-items: center; gap: 2px; white-space: nowrap; padding: 8px 16px 10px; border-radius: var(--r); background: var(--p1); border: var(--e2) solid var(--ink); box-shadow: var(--sh-key); transition: transform var(--t-press, .09s) var(--spring, ease); }
 .mboss:active .bplate { transform: translateX(-50%) scale(.96); }
-.bplate small { display: flex; align-items: center; gap: 4px; font: 800 10px/1 var(--label); letter-spacing: .1em; text-transform: uppercase; color: var(--or); }
+.bplate small { display: flex; align-items: center; gap: 4px; font: 800 10px/1 var(--label); letter-spacing: .1em; text-transform: uppercase; color: var(--mut); }
 .bplate small .ic { width: 12px; height: 12px; }
-.bplate b { font: 900 17px/1.1 var(--disp); text-transform: uppercase; }
+.bplate b { font: 900 17px/1.1 var(--disp); }
 .bplate em { display: flex; align-items: center; gap: 4px; font: 600 11.5px/1.2 var(--body); font-style: normal; color: var(--mut); }
 .bplate em .ic { width: 13px; height: 13px; color: var(--gr); }
-.bbar { display: block; width: 150px; height: 5px; margin-top: 5px; border-radius: 3px; background: rgba(var(--inkr), .14); overflow: hidden; }
-.bbar i { display: block; height: 100%; border-radius: inherit; background: linear-gradient(90deg, #ff8a4c, #ffb08a); }
-.mboss.won .bplate { border-color: color-mix(in srgb, var(--gr) 60%, transparent); }
-.mboss.end .bplate { gap: 3px; } .mboss.end .bplate > .ic { width: 22px; height: 22px; color: var(--or); }
+.bbar { display: block; width: 150px; height: 8px; margin-top: 5px; background: var(--p1); border: 1px solid var(--ink); overflow: hidden; }
+.bbar i { display: block; height: 100%; background: var(--or); }
+.mboss.end .bplate { gap: 3px; } .mboss.end .bplate > .ic { width: 22px; height: 22px; color: var(--ink); }
 /* With Character Mode the Road's title is the boss's name, in its header, and nothing lies on the painting (A-115; the
    owner, 5 Dec 2026: "the title covers the art we dont want that", his pick K-61 "A Name in the header"). Its rank stands
-   over it, the name is gold leaf with a dark edge and a soft glow (A-95, K-45 "A Gold title"), and the chapter's work is a
-   thin lit line under it. A tap on the name opens the chapter's page. The gold is laid once per line (its height is the
-   line's), so a name that wraps is gold on both lines, and the box reaches past the line so an accent above (Ö, Ê, İ) and
-   a tail below (Q, Ç) are gold too. A long name (German, Portuguese, French) is balanced over two lines. */
+   over it, the name is set in the display face in ink, and the chapter's work is a red line in a ruled box under it. A tap
+   on the name opens the chapter's page. A long name (German, Portuguese, French) is balanced over two lines. */
 .rhead.boss { display: grid; grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "ey r" "nm nm" "ln ln"; align-items: center; row-gap: 6px; }
 .rhead.boss .eyebrow { grid-area: ey; margin: 0; }
 .rhead.boss .rh-r { grid-area: r; }
 .rhead.boss h1 { grid-area: nm; min-width: 0; font: inherit; text-transform: none; }
 .rtitle { display: grid; justify-items: start; width: 100%; padding: 0; background: none; border: 0; text-align: left; color: var(--ink); transform-origin: 0 50%; transition: transform .12s; }
 .rtitle:active { transform: scale(.98); }
-.rtitle b { max-width: 100%; padding: .16em 4px .18em 0; margin: -.16em 0 -.18em; font: 900 40px/.9 var(--disp); font-stretch: 70%; letter-spacing: .015em; text-transform: uppercase; text-wrap: balance;
-  background: linear-gradient(180deg, #fffaf0 8%, #ffe2a6 38%, #f4a64e 62%, #c76a22 80%, #ffe7b8 100%) 0 .16em / 100% 1lh repeat-y; -webkit-background-clip: text; background-clip: text; color: #ffe2a6; -webkit-text-fill-color: transparent;
-  -webkit-text-stroke: .6px rgba(70, 25, 0, .7); filter: drop-shadow(2px 2px 0 #2a0d04);
+.rtitle b { max-width: 100%; font: 400 25px/1.1 var(--dela); letter-spacing: -.01em; text-wrap: balance; color: var(--ink);
   overflow-wrap: break-word; hyphens: auto; }   /* a long word is broken where the language breaks it, not at any letter */
 .rhead .rbar { grid-area: ln; display: grid; grid-template-columns: minmax(0, 190px) auto; align-items: center; gap: 10px; max-width: 100%; margin-top: 4px; }
-.rhead .rbar .bbar { width: auto; height: 3px; margin: 0; background: rgba(255, 255, 255, .16); }
-.rhead .rbar .bbar i { background: linear-gradient(90deg, #c76a22, #ffd48a); box-shadow: none; }
-.rhead .rbar em { display: flex; align-items: center; gap: 4px; font: 700 12px/1.2 var(--body); font-style: normal; color: #f6e2cc; white-space: nowrap; }
+.rhead .rbar .bbar { width: auto; height: 9px; margin: 0; }
+.rhead .rbar em { display: flex; align-items: center; gap: 4px; font: 700 12px/1.2 var(--body); font-style: normal; color: var(--ink); white-space: nowrap; }
 .rhead .rbar em .ic { width: 13px; height: 13px; color: var(--gr); }
-/* The player stands before the boss: the name burns brighter (DES-1). */
-.rhead.here .rtitle b { filter: drop-shadow(2px 2px 0 #2a0d04); }
-/* The boss has fallen: the gold stays, it is the prize, but its glow goes out with the painting's light, and the full bar,
-   which would say "Fallen" a second time, goes. */
-.rhead.won .rtitle b { filter: drop-shadow(2px 2px 0 #2a0d04); }
+/* The boss has fallen: the full bar, which would say "Fallen" a second time, goes. */
 .rhead.won .rbar { grid-template-columns: auto; }
 .rhead.won .rbar .bbar { display: none; }
-/* Increase Contrast and Smart Invert: one solid gold, no gradient, no glow (A11Y review of A-95). Under Invert a gradient
-   turns into a mid-blue band, a solid fill into dark navy that reads. */
-@media (prefers-contrast: more), (inverted-colors: inverted) {
-  .rtitle b, .rhead.here .rtitle b, .rhead.won .rtitle b { background: none; color: #ffe2a6; -webkit-text-fill-color: #ffe2a6; -webkit-text-stroke: 0; filter: none; }
-}
 
 /* A tapped place's note: what it asks and gives, and what it is to the player (UI-45: at most 260 wide, on its place). */
-.mcall { position: absolute; z-index: 8; width: 236px; margin-left: -118px; transform: translateY(-100%); padding: 12px 14px; border-radius: var(--r); background: rgba(var(--p1r), .97); border: 1.5px solid color-mix(in srgb, var(--kc) 60%, transparent); box-shadow: none; transform-origin: 50% 100%; animation: rcin .28s var(--spring-soft, ease-out); }
+.mcall { position: absolute; z-index: 8; width: 236px; margin-left: -118px; transform: translateY(-100%); padding: 12px 14px; border-radius: var(--r); background: var(--p1); border: var(--e2) solid var(--ink); box-shadow: var(--sh-key); transform-origin: 50% 100%; animation: rcin .28s var(--spring-soft, ease-out); }
 .mcall.dn { transform: none; transform-origin: 50% 0; animation-name: rcdn; }
 @keyframes rcin { from { opacity: 0; transform: translateY(-100%) scale(.9); } }
 @keyframes rcdn { from { opacity: 0; transform: scale(.9); } }
-.mcall .arr { position: absolute; bottom: -7px; width: 12px; height: 12px; margin-left: -6px; transform: rotate(45deg); background: rgba(var(--p1r), .97); border-right: 1.5px solid color-mix(in srgb, var(--kc) 60%, transparent); border-bottom: 1.5px solid color-mix(in srgb, var(--kc) 60%, transparent); }
-.mcall.dn .arr { bottom: auto; top: -7px; transform: rotate(225deg); }
+.mcall .arr { position: absolute; bottom: -8px; width: 12px; height: 12px; margin-left: -6px; transform: rotate(45deg); background: var(--p1); border-right: var(--e2) solid var(--ink); border-bottom: var(--e2) solid var(--ink); }
+.mcall.dn .arr { bottom: auto; top: -8px; transform: rotate(225deg); }
 .mc-h { display: flex; align-items: center; gap: 10px; margin-bottom: 8px; }
 .mc-h > .plc { width: 34px; height: 34px; box-shadow: none; }
-.mc-h small { display: block; font: 700 9.5px/1.2 var(--label); letter-spacing: .1em; text-transform: uppercase; color: var(--mut); }
-.mc-h b { display: block; font: 900 18px/1.1 var(--disp); text-transform: uppercase; }
+.mc-h small { display: block; font: 800 9.5px/1.2 var(--label); letter-spacing: .1em; text-transform: uppercase; color: var(--mut); }
+.mc-h b { display: block; font: 900 18px/1.1 var(--disp); }
 .mc-l { display: grid; grid-template-columns: 50px minmax(0, 1fr); gap: 6px; padding: 5px 0; border-top: var(--e1) solid var(--ink); font: 600 13px/1.3 var(--body); }
-.mc-l span:first-child { font: 700 9.5px/1.6 var(--label); letter-spacing: .1em; text-transform: uppercase; color: var(--dim); }
-.mc-l.g { color: color-mix(in srgb, var(--kc) 70%, #fff); }
-.mc-f { margin-top: 6px; font: 600 11.5px/1.3 var(--body); color: var(--or); }
+.mc-l span:first-child { font: 800 9.5px/1.6 var(--label); letter-spacing: .1em; text-transform: uppercase; color: var(--mut); }
+.mc-l.g { color: var(--kc); }
+.mc-f { margin-top: 6px; font: 700 11.5px/1.3 var(--body); color: var(--ink); }
 .mcall > .key { width: 100%; min-height: 40px; margin-top: 10px; font-size: 13px; }
 .mcall > .key .ic { width: 16px; height: 16px; }
 
-/* What to do now, above the tab bar while the map scrolls: a quest line, not a box (A-107, the owner's pick of 5 Dec 2026,
-   "A Quest line"). The place's token stands on the map; its name is in the gold leaf of the boss's title, what it asks
-   under it, the day's two pips, a gold diamond to Today. A haze behind it, fading to nothing at its edges, keeps the
-   words readable over whatever part of the map is under them. It rests clear of the Today key that rises over the bar. */
-.rnext { position: sticky; z-index: 7; bottom: calc(var(--navh) + var(--sab) + 30px); display: flex; align-items: center; gap: 12px; margin: -190px max(12px, var(--sar)) 120px max(10px, var(--sal)); padding: 10px 4px 8px 2px; }
-.rnext::before { content: ""; position: absolute; z-index: -1; inset: -34px -14px -24px -14px; pointer-events: none;   /* a haze feathered on all four sides, under every word (UI-4) */
-  background: linear-gradient(90deg, rgba(var(--bgr), 0), rgba(var(--bgr), .86) 44px, rgba(var(--bgr), .86) calc(100% - 44px), rgba(var(--bgr), 0));
-  -webkit-mask: linear-gradient(180deg, transparent, #000 34px, #000 calc(100% - 26px), transparent); mask: linear-gradient(180deg, transparent, #000 34px, #000 calc(100% - 26px), transparent); }
+/* What to do now, above the tab bar while the map scrolls (A-107, the owner's pick of 5 Dec 2026, "A Quest line"). It is the
+   lead panel of the Road: paper with the heavy edge on the hard shadow, so its words are readable over whatever part of the
+   map is under them. The place's token stands in it, its name in the display face, what it asks under it, the day's two
+   pips, and a red diamond to Today: the thing to press here. It rests clear of the Today key that rises over the bar. */
+.rnext { position: sticky; z-index: 7; bottom: calc(var(--navh) + var(--sab) + 32px); display: flex; align-items: center; gap: 10px; margin: -190px max(14px, var(--sar)) 120px max(12px, var(--sal)); padding: 10px 6px 10px 8px; border-radius: var(--r); background: var(--p1); border: var(--e3) solid var(--ink); box-shadow: var(--sh-hero); }
 .rnext { transition: opacity .2s var(--out, ease-out), translate .28s var(--out, ease-out); }
 .rnext.away, .rnext.shy { opacity: 0; translate: 0 18px; pointer-events: none; }   /* a place's card is open (A-84), or the boss's plate is under it (DES-83) */
 .rnext > span { flex: 1; min-width: 0; }
-.rnext > .plc { width: 68px; height: 68px; margin: -14px 0 -10px; border-radius: 0; box-shadow: none; filter: none; }
-.rnext small { display: block; font: 700 11px/1.2 var(--label); letter-spacing: .14em; text-transform: uppercase; color: var(--or); }
-.rnext[class*=" k-"] small { color: color-mix(in srgb, var(--kc) 75%, #fff); }
-.rnext b { display: block; margin: 1px 0 0 -3px; padding: .1em 3px .12em; font: 900 31px/.92 var(--disp); font-stretch: 74%; letter-spacing: .01em; text-transform: uppercase; overflow-wrap: anywhere;
-  background: linear-gradient(180deg, #fffaf0 8%, #ffe2a6 38%, #f4a64e 62%, #c76a22 80%, #ffe7b8 100%) 0 .1em / 100% 1lh repeat-y; -webkit-background-clip: text; background-clip: text; color: #ffe2a6; -webkit-text-fill-color: transparent;
-  filter: drop-shadow(0 1px 0 #3a1606); }
-.rnext.ask b, .rnext.won b, .rnext.boss b { font-size: 25px; }
+.rnext > .plc { width: 58px; height: 58px; margin: -6px 0; border-radius: 0; }
+.rnext small { display: block; font: 800 11px/1.2 var(--label); letter-spacing: .14em; text-transform: uppercase; color: var(--mut); }
+.rnext[class*=" k-"] small { color: var(--kc); }
+.rnext b { display: block; margin: 2px 0 0; font: 400 21px/1.1 var(--dela); letter-spacing: -.01em; overflow-wrap: anywhere; color: var(--ink); }
+.rnext.ask b, .rnext.won b, .rnext.boss b { font-size: 18px; }
 .rnext em { display: block; margin-top: 2px; font: 500 13px/1.3 var(--body); font-style: normal; color: var(--ink); }
 .rpips { display: flex; align-items: center; gap: 5px; margin-top: 6px; }
-.rpips i { width: 9px; height: 9px; transform: rotate(45deg); border: 1.5px solid color-mix(in srgb, var(--kc, var(--or)) 80%, #fff); border-radius: 2px; }
-.rpips i.on { background: color-mix(in srgb, var(--kc, var(--or)) 85%, #fff); box-shadow: none; }
-.rpips u { margin-left: 5px; text-decoration: none; font: 700 11px/1 var(--label); letter-spacing: .1em; text-transform: uppercase; color: var(--mut); }
-/* The way to Today: a gold diamond with a hard lower edge, like every key in the app, that sinks when pressed. The button
-   itself stands upright, 48 square, so a tap anywhere near the diamond's middle lands on it; the diamond is its ::before. */
-.rgo { position: relative; flex: none; display: grid; place-items: center; width: 48px; height: 48px; margin: 0 7px 0 5px; padding: 0; border: 0; background: none; color: #3a1606; }
-.rgo::before { content: ""; position: absolute; inset: 1px; z-index: -1; border-radius: var(--r); rotate: 45deg;
-  background: linear-gradient(135deg, #ffe7b8, #f4a64e 55%, #c76a22); box-shadow: 0 0 0 2px rgba(255, 226, 166, .35), 4px 4px 0 #6a2a10; transition: translate .09s var(--out), box-shadow .09s var(--out); }
+.rpips i { width: 9px; height: 9px; transform: rotate(45deg); border: 1.5px solid var(--ink); border-radius: 1px; }
+.rpips i.on { background: var(--ink); }
+.rpips u { margin-left: 5px; text-decoration: none; font: 800 11px/1 var(--label); letter-spacing: .1em; text-transform: uppercase; color: var(--mut); }
+/* The way to Today: a red diamond on a hard shadow, like every key in the app, that sinks when pressed. The button itself
+   stands upright, 48 square, so a tap anywhere near the diamond's middle lands on it; the diamond is its ::before. */
+.rgo { position: relative; flex: none; display: grid; place-items: center; width: 48px; height: 48px; margin: 0 9px 0 5px; padding: 0; border: 0; background: none; color: #fff; }
+.rgo::before { content: ""; position: absolute; inset: 4px; z-index: -1; border-radius: 3px; rotate: 45deg;
+  background: var(--or); border: var(--e2) solid var(--ink); box-shadow: 3px 0 0 var(--ink), 0 3px 0 var(--ink), 3px 3px 0 var(--ink); transition: translate .09s var(--out), box-shadow .09s var(--out); }
 .rgo .ic { width: 22px; height: 22px; stroke-width: 2.8; transition: translate .09s var(--out); }
-.rgo:active::before { translate: 0 4px; box-shadow: 0 0 0 2px rgba(255, 226, 166, .35), 1px 1px 0 #6a2a10; }
-.rgo:active .ic { translate: 0 4px; }
-/* A card with no place: its mark in a lit gold ring. */
-.rn-i { flex: none; display: grid; place-items: center; width: 52px; height: 52px; border-radius: 50%; color: #ffe2a6; background: radial-gradient(circle, rgba(255, 170, 80, .22), rgba(var(--bgr), .9) 70%); box-shadow: 0 0 0 1.5px #e9a957; }
+.rgo:active::before { translate: 0 3px; box-shadow: 0 0 0 var(--ink); }
+.rgo:active .ic { translate: 0 3px; }
+/* A card with no place: its mark in an ink ring. */
+.rn-i { flex: none; display: grid; place-items: center; width: 52px; height: 52px; border-radius: 50%; color: var(--ink); background: var(--p1); border: var(--e2) solid var(--ink); }
 .rn-i .ic { width: 24px; height: 24px; }
-.rnext.boss .rn-i { color: #ffd0b8; box-shadow: 0 0 0 1.5px #ff8a5a; }
-@media (prefers-contrast: more), (prefers-reduced-transparency: reduce), (inverted-colors: inverted) { .rnext b { background: none; -webkit-text-fill-color: currentColor; color: #ffe2a6; filter: none; } .rnext::before { background: rgba(var(--bgr), .94); } }
 
 /* The first visit: the screen dims around what each note is about. */
 .rcoach { position: fixed; inset: 0; z-index: 40; }
-.rcoach .spot { position: absolute; border-radius: var(--r); box-shadow: 0 0 0 3000px rgba(var(--bgr), .78), 0 0 0 3px rgba(255, 244, 236, .9); transition: all .45s var(--out, ease-out); }
+.rcoach .spot { position: absolute; border-radius: var(--r); box-shadow: 0 0 0 3000px rgba(var(--bgr), .82), 0 0 0 3px var(--ink); transition: all .45s var(--out, ease-out); }
 .rcoach .tip { position: absolute; left: max(20px, var(--sal)); right: max(20px, var(--sar)); max-width: 420px; margin: 0 auto; padding: 16px 18px; border-radius: var(--r); background: var(--cream); color: var(--oncr); box-shadow: none; transition: top .45s var(--out, ease-out); }
-.rcoach .tip small { display: block; font: 800 10px/1.2 var(--label); letter-spacing: .12em; text-transform: uppercase; color: var(--ord); }
-.rcoach .tip b { display: block; margin-top: 4px; font: 900 20px/1.1 var(--disp); text-transform: uppercase; }
-.rcoach .tip p { margin: 6px 0 12px; font: 500 14.5px/1.35 var(--body); color: #4a3640; }
+.rcoach .tip small { display: block; font: 800 10px/1.2 var(--label); letter-spacing: .12em; text-transform: uppercase; color: var(--p3); }
+.rcoach .tip b { display: block; margin-top: 4px; font: 900 20px/1.1 var(--disp); }
+.rcoach .tip p { margin: 6px 0 12px; font: 500 14.5px/1.35 var(--body); color: var(--p3); }
 .rcoach .row { display: flex; justify-content: space-between; align-items: center; }
-.rcoach .dots i { display: inline-block; width: 6px; height: 6px; margin-right: 5px; border-radius: 50%; background: rgba(var(--bgr), .25); }
+.rcoach .dots i { display: inline-block; width: 6px; height: 6px; margin-right: 5px; border-radius: 50%; background: rgba(var(--p1r), .35); }
 .rcoach .dots i.on { width: 16px; border-radius: 3px; background: var(--oncr); }
-.rcoach .key { min-height: 40px; background: var(--oncr); color: var(--cream); border: 0; }
+.rcoach .key { min-height: 40px; background: var(--p1); color: var(--ink); border: 0; box-shadow: none; }
 
 /* The places in a sheet. */
 .keyl { display: grid; gap: 4px; margin: 4px 0 10px; }
 .keyl > div { display: grid; grid-template-columns: 44px minmax(0, 1fr); align-items: center; gap: 12px; padding: 6px 0; }
 .keyl .plc { width: 42px; height: 42px; }
-.keyl b { display: block; font: 800 15px/1.2 var(--disp); text-transform: uppercase; }
+.keyl b { display: block; font: 900 15px/1.2 var(--disp); }
 .keyl small { display: block; font: 500 13px/1.3 var(--body); color: var(--mut); }
-.tile.rd .rd-top em.ask { background: linear-gradient(100deg, #ffd48a, #ffad8c 45%, #f7a3c4); color: var(--onac); box-shadow: none; }
+.tile.rd .rd-top em.ask { background: var(--or); color: #fff; }
 
 /* Without motion: nothing bobs, pings or flows. */
 @media (prefers-reduced-motion: reduce) {
-  .mn.open, .mn.open::after, .ml.open, .ml.lit, .mcall, .mn.chosen, .rmap .mart, .rmap .mlight, .rmap .mmist::before { animation: none !important; }
-  .rmap .msky .embers, .rmap .msky .mloop { display: none; }
-  .rmap .msky .mlight { opacity: .22; }   /* held, so the still painting keeps its light */
+  .mn.open, .mn.open::after, .ml.open, .ml.lit, .mcall, .mn.chosen, .rmap .mart { animation: none !important; }
+  .rmap .msky .mloop { display: none; }
   .rcoach .spot, .rcoach .tip { transition: none; }
 }

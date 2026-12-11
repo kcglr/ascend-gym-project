@@ -115,7 +115,7 @@
    is set heavier and in ink; a new best carries a star. */
 .tst { display: inline-flex; align-items: center; gap: 3px; color: var(--mut); font: 800 11px/1 var(--body); }
 .tst .ic { width: 13px; height: 13px; fill: none; }
-.tst.lit { color: var(--or2); }
+.tst.lit { color: var(--ink); }
 .tst.lit .ic { fill: currentColor; }
 .tst.r7 b, .tst.r33 b { font-weight: 900; color: var(--ink); }
 .tst:not(.lit).r7 b, .tst:not(.lit).r33 b { opacity: .7; }

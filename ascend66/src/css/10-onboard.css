@@ -11,7 +11,7 @@
     radial-gradient(1.8px 1.8px at 8% 79%, var(--or) 50%, transparent 54%), radial-gradient(1.4px 1.4px at 36% 88%, var(--or2) 50%, transparent 54%), radial-gradient(2.4px 2.4px at 71% 92%, var(--or) 50%, transparent 54%);
   animation: rise 16s linear infinite; opacity: .85; }
 .embers::after { left: -12%; right: -8%; animation-duration: 27s; opacity: .5; filter: blur(1px); }
-.ob-brand { position: absolute; top: calc(var(--sat) + 20px); left: max(22px, var(--sal)); display: flex; align-items: center; gap: 10px; font: 900 14px/1 var(--disp); font-stretch: 100%; letter-spacing: .18em; text-transform: uppercase; }
+.ob-brand { position: absolute; top: calc(var(--sat) + 20px); left: max(22px, var(--sal)); display: flex; align-items: center; gap: 10px; font: 900 14px/1 var(--disp); letter-spacing: .18em; text-transform: uppercase; }
 .ob-brand .logo { width: 30px; height: 30px; filter: none; }
 .ob-brand b { color: var(--or); font-weight: 900; }
 /* The words stand on their own dark ground, however short the screen is and whatever the picture does behind them. */
@@ -71,8 +71,8 @@
 .scan-list li.now .ic { color: var(--or); animation: blink .9s infinite; }
 
 .overall { display: flex; align-items: center; gap: 16px; padding: 6px 2px 2px; }
-.overall > b { font: 900 86px/.82 var(--disp); font-stretch: 100%; letter-spacing: -.03em; font-variant-numeric: tabular-nums; transition: color .4s, text-shadow .4s; }
-.overall span { display: block; font: 800 15px/1.2 var(--disp); font-stretch: 100%; text-transform: uppercase; letter-spacing: .08em; }
+.overall > b { font: 900 86px/.82 var(--disp); letter-spacing: -.03em; font-variant-numeric: tabular-nums; transition: color .4s, text-shadow .4s; }
+.overall span { display: block; font: 800 15px/1.2 var(--disp); text-transform: uppercase; letter-spacing: .08em; }
 .overall em { display: inline-flex; align-items: center; gap: 4px; margin-top: 4px; font: 600 11.5px/1.2 var(--mono); color: var(--mut); }
 .overall em .ic { width: 10px; height: 10px; }
 .overall.hot em { color: var(--gr); }
@@ -80,8 +80,8 @@
 .stat { display: grid; grid-template-columns: 34px 96px minmax(0, 1fr) 30px 38px; align-items: center; gap: 9px; }
 .sic { display: grid; place-items: center; width: 34px; height: 34px; border-radius: var(--r); background: color-mix(in srgb, var(--hue) 17%, transparent); color: var(--hue); }
 .sic .ic { width: 18px; height: 18px; }
-.sn { font: 700 12.5px/1 var(--disp); font-stretch: 96%; text-transform: uppercase; letter-spacing: .03em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.sv { font: 900 20px/1 var(--disp); font-stretch: 100%; text-align: right; font-variant-numeric: tabular-nums; }
+.sn { font: 700 12.5px/1 var(--disp); text-transform: uppercase; letter-spacing: .03em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.sv { font: 900 20px/1 var(--disp); text-align: right; font-variant-numeric: tabular-nums; }
 .sd { display: inline-flex; align-items: center; gap: 2px; font: 700 11px/1 var(--mono); color: var(--dim); }
 .sd.up { color: var(--gr); }
 .sd .ic { width: 8px; height: 8px; }
@@ -90,7 +90,7 @@
 .herocard:active { transform: scale(.985); }
 .herocard .pic { z-index: -2; left: 30%; }
 .herocard .shade { z-index: -1; background: linear-gradient(90deg, var(--p1) 26%, rgba(var(--p1r), .78) 52%, rgba(var(--p1r), .1)); }
-.herocard b { font: 900 25px/1 var(--disp); font-stretch: 72%; text-transform: uppercase; }
+.herocard b { font: 900 25px/1 var(--disp); text-transform: uppercase; }
 .herocard small { max-width: 27ch; font-size: 13px; line-height: 1.35; color: var(--mut); }
 .herocard .tag { position: static; justify-self: start; margin-bottom: 4px; }
 .herocard.on { border-color: var(--ac); box-shadow: 0 0 0 1px var(--ac); }
@@ -112,7 +112,7 @@
 .mode { position: relative; display: grid; gap: 7px; width: 100%; padding: 16px; border-radius: var(--r); overflow: hidden; isolation: isolate; background: var(--p1); border: var(--e2) solid var(--ink); text-align: left; transition: border-color .2s, box-shadow .2s; }
 .mode .pic { z-index: -2; opacity: .9; }
 .mode .shade { z-index: -1; background: linear-gradient(90deg, rgba(var(--p1r), .96) 36%, rgba(var(--p1r), .7) 72%, rgba(var(--p1r), .42)); }
-.mode > b { display: flex; align-items: center; gap: 8px; padding-right: 60px; font: 900 24px/1 var(--disp); font-stretch: 72%; text-transform: uppercase; }
+.mode > b { display: flex; align-items: center; gap: 8px; padding-right: 60px; font: 900 24px/1 var(--disp); text-transform: uppercase; }
 .mode p, .mode li { font-size: 13.5px; line-height: 1.45; color: var(--mut); }
 .mode ul { display: grid; gap: 4px; }
 .mode li { position: relative; padding-left: 14px; }

@@ -11,9 +11,9 @@
 .say .mend b { color: var(--ink); }
 
 /* ----- the choice: Hold or Climb ----- */
-.arccard { display: grid; gap: 12px; padding: 14px; border-radius: var(--r); background: linear-gradient(160deg, rgba(240, 192, 83, .09), rgba(var(--p1r), .6) 46%); border: 1px solid rgba(240, 192, 83, .3); animation: cardin .5s var(--out) both; }
+.arccard { display: grid; gap: 12px; padding: 14px; border-radius: var(--r); background: linear-gradient(160deg, rgba(240, 192, 83, .09), rgba(var(--p1r), .6) 46%); border: var(--e1) solid var(--ink); animation: cardin .5s var(--out) both; }
 .arccard .sub, .look-next .sub { margin-top: -6px; color: var(--mut); font-size: 13.5px; line-height: 1.45; }
-.arch { font: 900 26px/1.02 var(--disp); font-stretch: 80%; text-transform: uppercase; text-wrap: balance; }
+.arch { font: 900 26px/1.02 var(--disp); text-transform: uppercase; text-wrap: balance; }
 .arcmodes { display: grid; gap: 8px; }
 .mode.arcm { gap: 5px; padding: 13px 14px; }
 .mode.arcm > b { font-size: 21px; }
@@ -45,7 +45,7 @@
 .pausebox { position: relative; display: grid; justify-items: start; gap: 8px; padding: 22px 18px 18px; min-height: 230px; align-content: end; border-radius: var(--r); overflow: hidden; isolation: isolate; border: var(--e2) solid var(--ink); }
 .pausebox .pic { z-index: -2; opacity: .75; }
 .pausebox .shade { z-index: -1; background: linear-gradient(180deg, rgba(var(--bgr), .15), rgba(var(--bgr), .93) 70%); }
-.pausebox h3 { font: 900 38px/1 var(--disp); font-stretch: 66%; text-transform: uppercase; }
+.pausebox h3 { font: 900 38px/1 var(--disp); text-transform: uppercase; }
 .pausebox p:not(.pill) { color: #ead8d3; }
 .pausebox .pill { justify-self: start; }
 
@@ -53,16 +53,16 @@
 .kcard { --clear: 26%; }
 .kcard .qveil { background: linear-gradient(180deg, rgba(var(--bgr), .45), rgba(var(--bgr), 0) 14%, rgba(var(--bgr), 0) 26%, rgba(var(--bgr), .82) 50%, rgba(var(--bgr), .97)); }
 .ktext { align-self: end; display: grid; gap: 1.2cqw; padding: 0 6cqw 5.4cqw; }
-.kn { font: 900 17cqw/.86 var(--disp); font-stretch: 66%; text-transform: uppercase; }
+.kn { font: 900 17cqw/.86 var(--disp); text-transform: uppercase; }
 .kn em { background: var(--sheen); -webkit-background-clip: text; background-clip: text; color: transparent; }
-.kname { font: 800 8.4cqw/1 var(--disp); font-stretch: 80%; text-transform: uppercase; overflow-wrap: anywhere; }
+.kname { font: 800 8.4cqw/1 var(--disp); text-transform: uppercase; overflow-wrap: anywhere; }
 .kdate { font: 600 3.3cqw/1.2 var(--mono); letter-spacing: .06em; text-transform: uppercase; color: var(--mut); }
 .krows { display: grid; gap: .8cqw; margin-top: 2.4cqw; }
 .krows p { display: flex; justify-content: space-between; gap: 3cqw; font-size: 4.2cqw; line-height: 1.25; }
 .krows span { color: var(--hue); font-weight: 700; }
-.krows b { font: 800 4.6cqw/1.2 var(--disp); font-stretch: 100%; color: var(--mut); }
+.krows b { font: 800 4.6cqw/1.2 var(--disp); color: var(--mut); }
 .krows em { color: var(--ink); }
-.kfoot { display: flex; justify-content: space-between; gap: 3cqw; margin-top: 1.8cqw; padding-top: 2.4cqw; border-top: 1px solid color-mix(in srgb, var(--rc) 40%, transparent); font: 700 3.3cqw/1 var(--mono); letter-spacing: .08em; text-transform: uppercase; color: var(--rc); }
+.kfoot { display: flex; justify-content: space-between; gap: 3cqw; margin-top: 1.8cqw; padding-top: 2.4cqw; border-top: var(--e1) solid var(--rc); font: 700 3.3cqw/1 var(--mono); letter-spacing: .08em; text-transform: uppercase; color: var(--rc); }
 .kflip { width: min(100%, 330px, 52dvh); }
 .lkcard { justify-self: center; width: min(100%, 360px); perspective: 1100px; }
 .dcard.kd b { position: absolute; left: 8px; right: 8px; bottom: 8px; }
@@ -71,7 +71,7 @@
 .ob-top.clear { position: absolute; left: 0; right: 0; background: none; }
 .look-poster .ob-art { background-position: 50% 24%; }
 .poster.lk { display: flex; align-items: baseline; gap: .2em; }
-.poster.lk small { font: 800 .36em/1 var(--disp); font-stretch: 100%; color: var(--mut); }
+.poster.lk small { font: 800 .36em/1 var(--disp); color: var(--mut); }
 .lcal { animation: obin .6s .1s var(--out) both; }
 .lcal i { animation: lit .35s var(--out) both; }
 .lcal i:nth-child(11n+2) { animation-delay: .04s; } .lcal i:nth-child(11n+3) { animation-delay: .08s; } .lcal i:nth-child(11n+4) { animation-delay: .12s; } .lcal i:nth-child(11n+5) { animation-delay: .16s; } .lcal i:nth-child(11n+6) { animation-delay: .2s; }
@@ -80,15 +80,15 @@
 .lktot { position: relative; display: grid; align-content: end; gap: 4px; min-height: 220px; padding: 18px; border-radius: var(--r); overflow: hidden; isolation: isolate; border: var(--e2) solid var(--ink); }
 .lktot .pic { z-index: -2; }
 .lktot .shade { z-index: -1; background: linear-gradient(180deg, rgba(var(--bgr), 0) 20%, rgba(var(--bgr), .92) 86%); }
-.lktot b { font: 900 clamp(44px, 14vw, 64px)/.9 var(--disp); font-stretch: 66%; text-transform: uppercase; }
-.lktot span { font: 700 11px/1 var(--mono); letter-spacing: .1em; text-transform: uppercase; color: var(--or2); }
+.lktot b { font: 900 clamp(44px, 14vw, 64px)/.9 var(--disp); text-transform: uppercase; }
+.lktot span { font: 700 11px/1 var(--mono); letter-spacing: .1em; text-transform: uppercase; color: var(--ink); }
 .lkrows { display: grid; gap: 6px; }
 .lkrows p { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 10px; padding: 10px 12px; border-radius: var(--r); background: var(--p1); border: var(--e2) solid var(--ink); }
 .lkrows .ic { color: var(--mut); }
 .lkrows b { font: 800 16px/1 var(--disp); }
 .strip.big7 { gap: 8px; height: 64px; cursor: default; }
 .strip.big7 i { height: 40px; border-radius: var(--r); }
-.lkq { display: grid; gap: 10px; padding: 18px; border-radius: var(--r); background: var(--p1); border: var(--e2) solid var(--ink); font: 700 22px/1.25 var(--disp); font-stretch: 92%; text-wrap: balance; }
+.lkq { display: grid; gap: 10px; padding: 18px; border-radius: var(--r); background: var(--p1); border: var(--e2) solid var(--ink); font: 700 22px/1.25 var(--disp); text-wrap: balance; }
 .lkq small { font: 600 11px/1 var(--mono); letter-spacing: .08em; text-transform: uppercase; color: var(--mut); }
 .lkph { display: grid; gap: 8px; }
 .lkph.two { grid-template-columns: 1fr 1fr; }

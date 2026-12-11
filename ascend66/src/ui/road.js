@@ -264,9 +264,9 @@ function rmTop(m) {
   const w = m.w, a = w.boss.art && m.across ? w.boss.art + '-w' : w.boss.art;   // across the open Duo, the boss widened to the whole screen (A-109)
   const pic = m.char && w.boss.art ? `url(${art(a)})` : '';
   const loop = pic && !m.fell && LOOPS.includes(a) ? `<video class="mloop" data-key="loop-${a}" src="motion/${a}.mp4" muted playsinline loop preload="none" disablepictureinpicture disableremoteplayback tabindex="-1"></video>` : '';
-  const sky = pic ? `<i class="mart" aria-hidden="true"><i class="pic cover own" style="background-image:${pic}"></i>${m.fell ? '' : `<i class="pic cover own mlight" style="background-image:${pic}"></i><i class="embers"></i>${loop}`}</i>` : '';
+  const sky = pic ? `<i class="mart" aria-hidden="true"><i class="pic cover own" style="background-image:${pic}"></i>${m.fell ? '' : loop}</i>` : '';
   const tone = pic ? ` style="--bc:${w.boss.hue || '#ffb08a'}"` : '';
-  return `<i class="msky${pic && w.atBoss && !m.fell ? ' here' : ''}"${tone}>${sky}<i class="mmist" aria-hidden="true"></i><i class="mshade"></i></i><i class="mstars"></i>`;
+  return `<i class="msky${pic && w.atBoss && !m.fell ? ' here' : ''}"${tone}>${sky}<i class="mshade"></i></i>`;
 }
 
 // What to do now, under the map: pick today's place, what today's place asks, or the boss. Once today is kept the card
