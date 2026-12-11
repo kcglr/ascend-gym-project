@@ -1,11 +1,11 @@
 {
   "appId": "com.kcglr.betterbyday",
-  "appName": "Better by Day",
+  "appName": "Logged In",
   "webDir": "../../dist/native66",
-  "backgroundColor": "#1b1422",
+  "backgroundColor": "#f3ebda",
   "plugins": {
     "SystemBars": {
-      "style": "DARK",
+      "style": "LIGHT",
       "initialViewportFitValueHint": "cover"
     }
   }

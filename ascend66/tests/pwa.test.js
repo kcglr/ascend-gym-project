@@ -121,8 +121,8 @@ async function test(name, fn) {
     assert.match(head.viewport, /viewport-fit=cover/);
     assert.equal(head.capable, 'yes');
     assert.equal(head.bar, 'black-translucent');
-    assert.equal(head.title, 'Better by Day');
-    assert.equal(head.name, 'Better by Day');
+    assert.equal(head.title, 'Logged In');
+    assert.equal(head.name, 'Logged In');
     assert.equal(head.robots, 'noindex');
     assert.ok(head.manifest.endsWith(BASE66 + 'manifest.webmanifest') && head.touch.endsWith(BASE66 + 'icons/apple-touch-icon.png'));
     const size = src => page.evaluate(async src => { const b = await createImageBitmap(await (await fetch(src)).blob()); return b.width + 'x' + b.height; }, src);
@@ -139,7 +139,7 @@ async function test(name, fn) {
     const man = await cdp.send('Page.getAppManifest');
     assert.deepEqual(man.errors, []);
     const m = JSON.parse(man.data), at = p => new URL(p, man.url).pathname;
-    assert.equal(m.name, 'Better by Day');
+    assert.equal(m.name, 'Logged In');
     assert.equal(at(m.start_url), BASE66, 'it opens on its own page, not on the top of the site');
     assert.equal(at(m.scope), BASE66);
     assert.equal(at(m.id), BASE66);
@@ -157,7 +157,7 @@ async function test(name, fn) {
     await ours(page);
     assert.deepEqual(await copies(page), ['ascend66:' + BASE66 + ':' + V1]);
     const kept = await page.evaluate(async () => (await (await caches.open((await caches.keys())[0])).keys()).map(r => new URL(r.url).pathname));
-    assert.ok(kept.includes(BASE66) && kept.includes(BASE66 + 'assets/hero.webp') && kept.includes(BASE66 + 'fonts/saira-latin.woff2'));
+    assert.ok(kept.includes(BASE66) && kept.includes(BASE66 + 'assets/hero.webp') && kept.includes(BASE66 + 'fonts/dela-gothic-one-latin.woff2'));
     assert.ok(kept.every(p => p.startsWith(BASE66)), 'the copy holds nothing from outside its folder');
     site.setDown(true);
     await page.reload();
@@ -165,10 +165,10 @@ async function test(name, fn) {
     await page.waitForSelector('.ob-welcome');
     assert.equal(await page.evaluate(async () => { const b = await createImageBitmap(await (await fetch('assets/hero.webp')).blob()); return b.width > 100; }), true, 'the pictures come from the copy');
     await page.evaluate(() => document.fonts.ready);
-    assert.equal(await page.evaluate(() => document.fonts.check('900 20px Saira')), true, 'and so do the fonts');
+    assert.equal(await page.evaluate(() => document.fonts.check('400 20px "Dela Gothic One"')), true, 'and so do the fonts');
     await page.click('[data-act="obSample"]');
     await page.waitForSelector('h1.day');
-    assert.equal(await day(page), 14);
+    assert.equal(await day(page), 13, 'day 14 of the sample is step 13 of the road: it missed a day');
     await page.click('[data-act="page:settings"]');
     assert.match(await page.textContent('.page.p-settings'), /Works offline/);
     assert.deepEqual(errors, []);

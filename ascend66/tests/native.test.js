@@ -66,6 +66,7 @@ function bridge(opt) {
     open.push(ctx);
     if (opt.platform) await ctx.addInitScript(bridge, { platform: opt.platform, plugins: opt.plugins, fail: opt.fail || null, hang: opt.hang || null, files: opt.files || null });
     // The save is put into web storage once, when the tab opens: a test may clear web storage and load the page again.
+    if (opt.init) await ctx.addInitScript(opt.init[0], opt.init[1]);   // a stand-in for something the phone does, before the page runs
     if (opt.seed) await ctx.addInitScript(([key, json]) => { if (!sessionStorage.getItem('__seeded')) { sessionStorage.setItem('__seeded', '1'); localStorage.setItem(key, json); } }, [KEY, JSON.stringify(opt.seed)]);
     await ctx.addInitScript(() => { window.__buzz = []; navigator.vibrate = p => { window.__buzz.push(p); return true; }; });
     // A phone that clears the storage of a web view does it while the app is shut. Here the page is loaded again
@@ -85,6 +86,15 @@ function bridge(opt) {
   const forget = page => page.evaluate(() => { (window.__calls || []).length = 0; window.__buzz.length = 0; });
   const toasts = page => page.textContent('#toasts');
   async function settings(page) { await page.click('[data-act="page:settings"]'); await page.waitForSelector('.page.p-settings'); return page.textContent('.page.p-settings'); }
+  // Settings, Backup: its own page.
+  async function backupPage(page) { await page.click('.page.p-settings [data-act="page:backup"]'); await page.waitForSelector('.page.p-backup'); await page.waitForTimeout(350); return page.textContent('.page.p-backup'); }
+  // Erase everything, from Settings: the Start over page, its last card, and the red key held.
+  async function erase(page) {
+    await page.click('.page.p-settings [data-act="page:startover"]');
+    await page.click('.page.p-startover [data-act="wipe"]');
+    const k = page.locator('.sheet.s-sure:not(.out) [data-act="sureYes"]'); await k.waitFor(); await page.waitForTimeout(650);
+    const b = await k.boundingBox(); await page.mouse.move(b.x + b.width / 2, b.y + b.height / 2); await page.mouse.down(); await page.waitForTimeout(1350); await page.mouse.up();
+  }
 
   await test('the page runs from the app’s own folder: no worker, no manifest, nothing fetched from outside', async () => {
     const outside = [], { ctx, page, errors } = await start({ seed: null });
@@ -97,7 +107,7 @@ function bridge(opt) {
     assert.equal(await page.locator('link[rel="manifest"]').count(), 0);
     assert.equal(await page.evaluate(async () => { const i = new Image(); i.src = 'assets/hero.webp'; await i.decode(); return i.naturalWidth > 100; }), true, 'the pictures are in the folder');
     await page.evaluate(() => document.fonts.ready);
-    assert.equal(await page.evaluate(() => document.fonts.check('900 20px Saira')), true, 'and so are the fonts');
+    assert.equal(await page.evaluate(() => document.fonts.check('400 20px "Dela Gothic One"')), true, 'and so are the fonts');
     await page.click('[data-act="obSample"]');
     await page.waitForSelector('h1.day');
     await page.waitForTimeout(300);
@@ -116,7 +126,7 @@ function bridge(opt) {
     // What the app itself uses: its pictures and fonts, and a photo the player adds, which becomes a blob: and then a data: picture.
     await page.waitForSelector('.ob-welcome');
     await page.evaluate(() => document.fonts.ready);
-    assert.equal(await page.evaluate(() => document.fonts.check('900 20px Saira') && document.fonts.check('400 16px Figtree')), true, 'the fonts');
+    assert.equal(await page.evaluate(() => document.fonts.check('400 20px "Dela Gothic One"') && document.fonts.check('400 16px Figtree')), true, 'the fonts');
     assert.equal(await page.evaluate(async () => {
       const shown = async src => { const i = new Image(); i.src = src; await i.decode(); return i.naturalWidth; };
       const c = document.createElement('canvas'); c.width = c.height = 8; c.getContext('2d').fillRect(0, 0, 8, 8);
@@ -125,7 +135,7 @@ function bridge(opt) {
     }), 'true 8 8', 'a picture of the app, a blob: photo and a data: photo');
     await page.click('[data-act="obSample"]');
     await page.waitForSelector('h1.day');
-    for (const tab of ['insight', 'journal', 'league', 'tools', 'home']) { await page.click(`[data-act="tab:${tab}"]`); await page.waitForTimeout(150); }
+    for (const tab of ['road', 'train', 'more', 'league', 'home']) { await page.click(`[data-act="tab:${tab}"]`); await page.waitForTimeout(150); }
     assert.deepEqual(errors, [], 'nothing the app uses is refused');
     // What it keeps out: a script that got into the page, code in an attribute, and any fetch.
     const kept = await page.evaluate(async () => {
@@ -201,16 +211,17 @@ function bridge(opt) {
     await page.waitForSelector('h1.day');
     const text = await settings(page);
     assert.match(text, /Installed app/);
-    assert.match(text, /lives in this app on this device/);
     assert.doesNotMatch(text, /Check for a new version|home screen|Works offline|this browser on this device/);
     assert.equal(await page.locator('.page.p-settings [data-act="appCheck"], .page.p-settings [data-act="appInstall"], .page.p-settings [data-act="appUpdate"]').count(), 0);
     assert.match(text, new RegExp('version ' + await page.evaluate(() => window.AppShell.version)));
+    // The Backup page: no word of a browser, and one key that makes a file.
+    assert.doesNotMatch(await backupPage(page), /browser/);
     await forget(page);
-    await page.click('.page.p-settings [data-act="backupSave"]');
+    await page.click('.page.p-backup [data-act="backupSave"]');
     await page.waitForFunction(() => (window.__calls || []).some(c => c.plugin === 'Share'));
     const [write] = (await calls(page, 'Filesystem')).filter(c => c.options.directory === 'CACHE'), [share] = await calls(page, 'Share');
     assert.equal(write.method, 'writeFile');
-    assert.match(write.options.path, /^better-by-day-\d{4}-\d{2}-\d{2}\.json$/);
+    assert.match(write.options.path, /^Logged-In-Day\d+-\d{1,2}[A-Z][a-z]{2}\d{4}\.json$/, 'the file is named for the day of the journey and the date');
     assert.equal(write.options.directory, 'CACHE');
     assert.equal(write.options.encoding, 'utf8');
     const kept = JSON.parse(write.options.data);
@@ -219,7 +230,8 @@ function bridge(opt) {
     assert.ok(E.load(JSON.stringify(kept.state)), 'and the save in it can be read back');
     assert.equal(share.method, 'share');
     assert.deepEqual(share.options.files, ['file:///cache/' + write.options.path]);
-    await page.waitForFunction(() => /handed over/.test(document.querySelector('#toasts').textContent));
+    // The page itself says so: the card tells the day a file was made (no note on top of the page that says it).
+    await page.waitForFunction(() => /Backup file made today/.test(document.querySelector('.page.p-backup .bkcard').textContent));
     assert.deepEqual(errors, []);
     await done();
   });
@@ -227,18 +239,20 @@ function bridge(opt) {
   await test('closing the share sheet is not an error, and a file that cannot be written says so', async () => {
     let { page, errors } = await start({ fail: { 'Share.share': 'Share canceled' } });
     await page.waitForSelector('h1.day');
-    await settings(page);
-    await page.click('.page.p-settings [data-act="backupSave"]');
+    await settings(page); await backupPage(page);
+    await page.click('.page.p-backup [data-act="backupSave"]');
     await page.waitForFunction(() => (window.__calls || []).some(c => c.plugin === 'Share'));
     await page.waitForTimeout(300);
-    assert.doesNotMatch(await toasts(page), /could not be saved|handed over/);
+    assert.doesNotMatch(await toasts(page), /could not|handed over/);
+    assert.equal(await page.locator('.page.p-backup .aim.bad').count(), 0, 'a closed share sheet is not an error');
+    assert.match(await page.textContent('.page.p-backup .bkcard'), /No backup file yet/, 'and no file is counted as made');
     assert.deepEqual(errors, []);
     await done();
     ({ page, errors } = await start({ fail: { 'Filesystem.writeFile': 'No space left' } }));
     await page.waitForSelector('h1.day');
-    await settings(page);
-    await page.click('.page.p-settings [data-act="backupSave"]');
-    await page.waitForFunction(() => /could not be saved/.test(document.querySelector('#toasts').textContent));
+    await settings(page); await backupPage(page);
+    await page.click('.page.p-backup [data-act="backupSave"]');
+    await page.waitForFunction(() => /could not be made/.test((document.querySelector('.page.p-backup .aim.bad') || {}).textContent));
     assert.deepEqual(await calls(page, 'Share'), [], 'nothing is shared when the file was not written');
     assert.deepEqual(errors, []);
     await done();
@@ -249,10 +263,12 @@ function bridge(opt) {
     await page.waitForSelector('h1.day');
     // The backup comes first: the first tick of a day opens a reward window a moment later, and that window
     // would lie over Settings just as the button is pressed.
-    await settings(page);
-    await page.click('.page.p-settings [data-act="backupSave"]');
-    await page.waitForFunction(() => /could not be saved/.test(document.querySelector('#toasts').textContent));
-    assert.equal(await page.locator('.page.p-settings [data-act="backupCopy"]').count(), 1, 'the backup as text is still offered');
+    await settings(page); await backupPage(page);
+    await page.click('.page.p-backup [data-act="backupSave"]');
+    await page.waitForFunction(() => /could not be made/.test((document.querySelector('.page.p-backup .aim.bad') || {}).textContent));
+    assert.equal(await page.locator('.page.p-backup [data-act="backupCopy"]').count(), 1, 'the backup as text is still offered');
+    await page.click('.page.p-backup [data-act="back"]');
+    await page.waitForSelector('.page.p-backup', { state: 'detached' });
     await page.click('.page.p-settings [data-act="back"]');
     await page.waitForSelector('.page.p-settings', { state: 'detached' });
     await page.click('.list .task .check');
@@ -385,9 +401,7 @@ function bridge(opt) {
     ({ page, errors } = await start({ hang: ['Filesystem.readdir'] }));
     await page.waitForSelector('h1.day');
     await settings(page);
-    await page.click('.page.p-settings [data-act="wipe"]');
-    await page.waitForTimeout(600);                                         // the second tap counts only after half a second
-    await page.click('.page.p-settings [data-act="wipe"]');
+    await erase(page);
     await page.waitForSelector('.ob-welcome', { timeout: 6000 });
     assert.equal(await page.evaluate(k => localStorage.getItem(k), KEY), null);
     assert.deepEqual(errors, []);
@@ -400,8 +414,10 @@ function bridge(opt) {
     await page.waitForFunction(k => window.__files[k], A);
     // the Lab moves the clock ahead in a sandbox: the copy stays the save as it really is
     await settings(page);
+    await page.click('.page.p-settings [data-act="fold:lab"]');
     await page.click('.page.p-settings [data-act="lab:1"]');
-    await page.click('.page.p-settings [data-act="lab:1"]');               // it asks to be tapped twice
+    await page.waitForSelector('.sheet.s-sure [data-act="sureYes"]'); await page.waitForTimeout(650);   // it asks first
+    await page.click('.sheet.s-sure [data-act="sureYes"]');
     await page.waitForFunction(k => JSON.parse(localStorage.getItem(k)).settings.shift > 0, KEY);
     await page.waitForTimeout(1900);
     const c = await copies(page);
@@ -412,9 +428,7 @@ function bridge(opt) {
     await page.waitForSelector('h1.day');
     await page.waitForFunction(k => window.__files[k], A);
     await settings(page);
-    await page.click('.page.p-settings [data-act="wipe"]');
-    await page.waitForTimeout(600);                                         // the second tap counts only after half a second
-    await page.click('.page.p-settings [data-act="wipe"]');
+    await erase(page);
     await page.waitForSelector('.ob-welcome');
     await page.waitForFunction(() => !Object.keys(window.__files).some(k => /ascend66-save/.test(k)));
     await page.waitForTimeout(1900);                                        // and nothing that was still waiting writes it back
@@ -469,8 +483,8 @@ function bridge(opt) {
     await page.click('.page.p-settings [data-act="back"]');
     await page.waitForFunction(() => !document.querySelector('.page'));
     // A session: the first line a moment after the bell, in the chosen voice.
-    await page.click('[data-act="tab:tools"]');
-    await page.click('[data-act="page:calm"]');
+    await page.click('[data-act="tab:train"]'); if (await page.locator('[data-act="tab:tools"]:visible').count()) await page.click('[data-act="tab:tools"]');
+    await page.click('[data-act="sheet:tlist"]'); await page.click('.sheet [data-act="wpick:calm"]');
     await page.click('.page.p-calm [data-act="caStart:box"]');
     await page.waitForSelector('.calmrun');
     for (let i = 0; i < 50 && heard.filter(h => h === 'm-box-0').length < 2; i++) await page.waitForTimeout(100);   // fetched in the tap, then played
@@ -488,14 +502,103 @@ function bridge(opt) {
     await ctx.route('**/voice/*.mp3', r => r.abort());
     await page.waitForSelector('h1.day');
     await page.evaluate(() => { window.__said = []; speechSynthesis.speak = u => { window.__said.push(u.text); }; speechSynthesis.cancel = () => {}; });
-    await page.click('[data-act="tab:tools"]');
-    await page.click('[data-act="page:calm"]');
+    await page.click('[data-act="tab:train"]'); if (await page.locator('[data-act="tab:tools"]:visible').count()) await page.click('[data-act="tab:tools"]');
+    await page.click('[data-act="sheet:tlist"]'); await page.click('.sheet [data-act="wpick:calm"]');
     await page.click('.page.p-calm [data-act="caStart:box"]');
     await page.waitForSelector('.calmrun');
     await page.waitForFunction(() => window.__said.length > 0, null, { timeout: 8000 });
     assert.deepEqual(await page.evaluate(() => window.__said), [require('../src/data.js').CALM[0].say[0][1]], 'the first line, once');
     await page.click('.page.p-calm [data-act="caStop"]');
     assert.deepEqual(errors.filter(t => !/Failed to load resource/.test(t)), []);
+    await done();
+  });
+
+  // A phone's video, as far as the page can tell: an iPhone plays HEVC (this Chromium may not), and play() either starts the
+  // loop at once or is refused, as Low Power Mode refuses a video that no tap started.
+  function video(o) {
+    const M = HTMLMediaElement.prototype;
+    window.__loop = { plays: 0, pauses: 0 };
+    M.canPlayType = t => (/hvc1/.test(t) ? 'probably' : '');
+    Object.defineProperty(M, 'paused', { configurable: true, get() { return !this.__on; } });
+    M.play = function () {
+      window.__loop.plays++;
+      if (o.refuse) return Promise.reject(new DOMException('The request is not allowed by the user agent', 'NotAllowedError'));
+      this.__on = true; this.dispatchEvent(new Event('playing')); return Promise.resolve();
+    };
+    M.pause = function () { if (this.__on) window.__loop.pauses++; this.__on = false; this.dispatchEvent(new Event('pause')); };
+  }
+  const D66 = require('../src/data.js');
+
+  await test('the boss’s own loop plays over its painting on the Road: muted, never a play button, only while it can be seen, and still under Reduce Motion', async () => {
+    const book = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'motion', 'motion.json'), 'utf8'));
+    assert.deepEqual(Object.keys(book.loops).sort(), D66.BOSSES.flatMap(b => [b.art, b.art + '-w']).sort(), 'every boss has its loop, and its wide one for the open Duo');
+    for (const [id, l] of Object.entries(book.loops)) assert.equal(fs.statSync(path.join(APP, 'motion', id + '.mp4')).size, l.bytes, id + ' is in the folder');
+    const seed = save(); seed.seen.walk = 1;
+    const { page, errors } = await start({ seed, init: [video, { refuse: false }] });
+    await page.waitForSelector('h1.day');
+    assert.deepEqual(await page.evaluate(() => window.AppShell.loops), Object.keys(book.loops).sort(), 'the shell lists every loop');
+    await page.click('[data-act="tab:road"]');
+    const v = '.tabview.t-road .rmap .msky video.mloop';
+    await page.waitForSelector(v);
+    assert.deepEqual(await page.$eval(v, e => [e.getAttribute('src'), e.muted, e.hasAttribute('playsinline'), e.loop, e.autoplay, e.controls]),
+      ['motion/boss-king.mp4', true, true, true, false, false], 'the Comfort King’s loop, muted, inline and looping, started by the page and never by autoplay');
+    const sky = () => page.evaluate(() => ({ cls: ['sky-live', 'sky-set', 'sky-off', 'sky-still'].filter(c => document.documentElement.classList.contains(c)), on: !document.querySelector('.mloop').paused,
+      shown: getComputedStyle(document.querySelector('.mloop')).opacity, push: document.querySelector('.rmap .mart').getAnimations()[0].playState }));
+    await page.evaluate(() => { document.getElementById('view').scrollTop = 0; });
+    await page.waitForFunction(() => document.documentElement.classList.contains('sky-set'));
+    assert.deepEqual((await sky()).cls, ['sky-live', 'sky-set']);
+    await page.waitForFunction(() => getComputedStyle(document.querySelector('.mloop')).opacity === '1');   // its fade in is over
+    assert.equal(await page.$$eval('.rmap .msky .mlight', l => l.length), 0, 'and the page draws no light of its own over the loop');
+    // Scrolled away from the painting (all but a strip of it under the Road's header), the loop and the sky hold; back, they go on.
+    await page.evaluate(() => { const w = document.getElementById('view'); w.scrollTop = w.scrollHeight; });
+    await page.waitForFunction(() => document.documentElement.classList.contains('sky-off'));
+    assert.deepEqual(await sky(), { cls: ['sky-live', 'sky-set', 'sky-off'], on: false, shown: '1', push: 'paused' });
+    await page.evaluate(() => { document.getElementById('view').scrollTop = 0; });
+    await page.waitForFunction(() => !document.documentElement.classList.contains('sky-off') && !document.querySelector('.mloop').paused);
+    // Under the Key, the same.
+    await page.click('[data-act="sheet:roadKey"]'); await page.waitForSelector('.sheet .roadkey');
+    await page.waitForFunction(() => document.querySelector('.mloop').paused);
+    assert.equal((await sky()).push, 'paused');
+    await page.keyboard.press('Escape');
+    await page.waitForFunction(() => !document.documentElement.classList.contains('covered'));
+    await page.waitForFunction(() => !document.querySelector('.mloop').paused);
+    // Across the open Duo the boss's wide painting fills the screen, and its wide loop plays over it (A-109); folded again,
+    // its own painting and loop come back.
+    await page.setViewportSize({ width: 890, height: 626 });
+    await page.waitForSelector('.tabview.t-road .rmap.across');
+    await page.waitForFunction(() => { const e = document.querySelector('.rmap .mloop'); return e && e.getAttribute('src') === 'motion/boss-king-w.mp4' && !e.paused; });
+    assert.match(await page.$eval('.rmap .mart .pic', e => getComputedStyle(e).backgroundImage), /assets\/boss-king-w\.webp/);
+    const wideLoop = await page.$('.rmap .mloop');
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.waitForSelector('.tabview.t-road .rmap:not(.across)');
+    await page.evaluate(() => { document.getElementById('view').scrollTop = 0; });      // folded, the map opens where the player stands, below the painting
+    await page.waitForFunction(() => { const e = document.querySelector('.rmap .mloop'); return e && e.getAttribute('src') === 'motion/boss-king.mp4' && !e.paused; });
+    // The wide loop, now off the page, has let go of its file (PERF-26).
+    assert.deepEqual(await wideLoop.evaluate(e => [e.isConnected, e.getAttribute('src')]), [false, null]);
+    // Under Reduce Motion the still painting shows, and nothing plays.
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await page.waitForFunction(() => document.querySelector('.mloop').paused);
+    assert.equal(await page.$eval(v, e => getComputedStyle(e).display), 'none');
+    // Another tab: the Road's marks go with it.
+    await page.emulateMedia({ reducedMotion: 'no-preference' });
+    await page.click('[data-act="tab:home"]'); await page.waitForSelector('.tabview.t-home');
+    assert.deepEqual(await page.evaluate(() => ['sky-live', 'sky-set', 'sky-off', 'sky-still'].filter(c => document.documentElement.classList.contains(c))), []);
+    assert.deepEqual(errors, []);
+    await done();
+  });
+
+  await test('a phone that will not play the boss’s loop (Low Power Mode) shows the still painting, and its whole sky holds still', async () => {
+    const seed = save(); seed.seen.walk = 1;
+    const { page, errors } = await start({ seed, init: [video, { refuse: true }] });
+    await page.waitForSelector('h1.day');
+    await page.click('[data-act="tab:road"]');
+    await page.waitForFunction(() => document.documentElement.classList.contains('sky-still'));
+    assert.deepEqual(await page.evaluate(() => [getComputedStyle(document.querySelector('.mloop')).opacity, document.querySelector('.rmap .mart').getAnimations()[0].playState, window.__loop.plays]),
+      ['0', 'paused', 1], 'the loop stays out of sight, the painting holds, and the page asks only once');
+    await page.click('[data-act="sheet:roadKey"]'); await page.waitForSelector('.sheet .roadkey');
+    await page.keyboard.press('Escape'); await page.waitForFunction(() => !document.documentElement.classList.contains('covered'));
+    assert.equal(await page.evaluate(() => window.__loop.plays), 1, 'and does not ask again on every draw');
+    assert.deepEqual(errors, []);
     await done();
   });
 

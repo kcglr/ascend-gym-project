@@ -39,6 +39,6 @@ journey and the day it bites.
 
 ## Not yours
 
-What the app offers after day 66 (its own piece of work: say only what the first 66 days must
+What the app offers after week ten (its own piece of work: say only what the first ten weeks must
 hand over), the tuning of numbers (`game-balance-designer`), what to measure
 (`analytics-planner`), prices (`monetization-mentor`).

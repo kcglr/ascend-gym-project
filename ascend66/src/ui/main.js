@@ -4,7 +4,15 @@ function afterSettle(ev) {
   if (!ev || !ev.length) return;
   // The window opens only for a real loss or news. A shadow that got away on a kept day is one quiet line.
   if (ev.some(e => ['missed', 'reset', 'pass', 'seasonEnd', 'hardExit', 'back'].includes(e.type))) showModal('away', { ev, enter: () => { if (ev.some(e => e.type === 'reset')) { sfx.bad(); buzz('fail'); } } });
-  else { const gone = ev.filter(e => e.type === 'escaped'); if (gone.length) toast(`${ic('eye')} ${gone.length === 1 ? `<b>${esc(gone[0].foe.name)}</b> got away yesterday.` : `${gone.length} shadows got away.`}`, '', 2200); }
+  else {
+    const gone = ev.filter(e => e.type === 'escaped'), st = ev.filter(e => e.type === 'stands').pop();
+    if (gone.length) toast(`${ic('eye')} ${gone.length === 1 ? `<b>${esc(gone[0].foe.name)}</b> got away yesterday.` : `${gone.length} shadows got away.`}`, '', 2200);
+    // A boss of the road that was tried and not beaten: it is still there, and it asks less.
+    if (st) toast(`${ic('crown')} <b>${esc(st.foe.name)}</b> still stands. It asks ${Math.round(st.mark * 100)}% now.`, '', 3600);
+    // A rest day from the pack covered a missed day: the streak stands.
+    const rest = ev.filter(e => e.type === 'rested');
+    if (rest.length) toast(`${ic('bed')} ${rest.length === 1 ? `A rest day from your pack covered Day ${dayNo(S.program, rest[0].day)}` : `${rest.length} rest days from your pack were used`}. Your streak stands.`, 'good', 3600);
+  }
   // An arc that ended while the app was closed: the next one has begun. Its look back opens if it was not seen on the
   // last day, unless the last week went unplayed; then the keepsake waits on the Today page.
   const arcs = ev.filter(e => e.type === 'arc');
@@ -27,7 +35,7 @@ function tick() {
   const ev = E.settle(S, now());
   ui.seen = mark(); ui.day = 0; ui.filter = 'todo';
   commit();
-  if (!E.paused(S, now())) toast(`${ic('sun')} A new day. <b>Day ${dayNo(S.program, today())}</b>`, '', 3000);
+  if (!E.paused(S, now())) toast(`${ic('sun')} A new day. <b>${hereOf(today())}</b>`, '', 3000);
   afterSettle(ev);
 }
 
@@ -41,6 +49,21 @@ function begin() {
   } else { ui.ob = obNew(); render(); }
   root.classList.add('ready');
 }
+// Asked from outside the app for a screen (A-125): the icon's long-press menu, a link betterbyday://count, Siri or the Action
+// Button, by way of the native shell (SceneDelegate.swift). "count" opens the rep counter: the Train tab on a day with
+// something to count, else the counter's page. The opening and a journey not begun stay where they are. The answer is 1
+// once the page is up, so the shell stops asking; before that it is 0 and the shell asks again.
+function launchTo(r) {
+  if (!root.classList.contains('ready')) return 0;
+  const go = r === 'count' && S && S.program && !ui.ob;
+  console.log('Asked from outside: ' + r + (go ? '' : ' (nothing to open yet)'));
+  if (!go) return 1;
+  if (ui.sheet) { ui.sheet = null; }
+  if (trainCounts()) ctTo('');
+  else if (!onTop('counter')) { ui.pages = []; ui.tab = 'tools'; ui.wsel = TOOLS.findIndex(x => x.id === 'counter'); acts.tool(null, 'counter'); }
+  return 1;
+}
+window.launchTo = launchTo;
 // A phone may clear the storage of the web view inside the native app, and then the save would be gone. The app
 // keeps a second copy in its own files (native.js). When web storage comes up empty there, that copy is asked for
 // first and put back, and the first screen waits the moment that takes.

@@ -1,0 +1,5 @@
+/* What iOS says when it asks for the camera and the photos. Made by ci/languages.js from lang/ios.json. */
+"NSCameraUsageDescription" = "アプリは、日記の写真を撮るときだけカメラを使います。";
+"NSPhotoLibraryUsageDescription" = "アプリは、日記に使う写真を選ぶときだけ写真を開きます。";
+/* The rep counter in the icon's long-press menu (A-125). */
+"Count reps" = "回数を数える";
