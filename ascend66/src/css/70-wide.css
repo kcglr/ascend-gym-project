@@ -148,14 +148,17 @@
      left half keeps the chapter's line and the quest line readable, and a lighter one keeps the left half's ways clear. */
   .t-road .rmap.across .msky .mart { inset: 0; height: auto; }
   .t-road .rmap.across .msky .mart .pic { background-size: cover; background-position: 50% 0; }
-  .t-road .rmap.across .mshade { background: radial-gradient(460px 300px at 150px 0, rgba(var(--bgr), .85), rgba(var(--bgr), .5) 55%, rgba(var(--bgr), 0)), linear-gradient(90deg, rgba(var(--bgr), .42), rgba(var(--bgr), .22) 300px, rgba(var(--bgr), 0) 440px), linear-gradient(180deg, rgba(var(--bgr), 0) 50%, rgba(var(--bgr), .5) 78%, rgba(var(--bgr), .85)); }
+  .t-road .rmap.across .mshade { background: radial-gradient(540px 330px at 150px 0, rgba(var(--nightr), .92), rgba(var(--nightr), .8) 55%, rgba(var(--nightr), 0)), linear-gradient(180deg, rgba(var(--nightr), 0) 62%, rgba(var(--nightr), .55)); }
   /* Over the wide painting the left half's ways, places and labels stay clear of its lit windows (A11Y review of A-109):
      the ways ahead and the places ahead are dimmed less than on the dark climb, and a step's label is the muted ink. */
   .t-road .rmap.across .stone .ml.ahead { opacity: .9; stroke-width: 1.8; }
   .t-road .rmap.across .stone .ml.near { opacity: 1; stroke-width: 2.1; }
   .t-road .rmap.across .mn.ahead { opacity: .92; }
   .t-road .rmap.across .mn.near { opacity: 1; }
-  .t-road .rmap.across .mn.foot:not(.here) small { color: var(--mut); }
+  .t-road .rmap.across .mn.foot:not(.here) small { color: var(--p1); }
+  .t-road .across .pa { background: var(--night); }
+  :root:has(.t-road .road-tab.night.across) #backdrop { background: var(--night); }
+  :root:has(.t-road .road-tab.night.across) #backdrop::before, :root:has(.t-road .road-tab.night.across) #backdrop::after { content: none; }
   .t-road .across .rnext { position: absolute; left: 6px; top: calc(var(--rhh, 170px) + 22px); bottom: auto; width: 306px; margin: 0; }   /* under the boss's title, its diamond clear of the fold */
   .t-road .across .rhead { position: absolute; z-index: 8; left: 0; top: 0; width: 339px; background: none; padding-bottom: 0; }
   .t-road .across .rnext { pointer-events: none; }   /* nothing scrolls, so taps reach a place under its haze */
@@ -164,8 +167,8 @@
   .t-road .across .rpips u { white-space: nowrap; }
   .t-road .across .rnext em { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
 }
-/* Increase Contrast or Reduce Transparency: the left half of the road across keeps solid paper under its words, as before
+/* Increase Contrast or Reduce Transparency: the left half of the road across keeps solid night under its words, as before
    the wide paintings (A11Y review of A-109). */
 @media (min-width: 700px) and (min-height: 460px) and (prefers-contrast: more), (min-width: 700px) and (min-height: 460px) and (prefers-reduced-transparency: reduce) {
-  .t-road .rmap.across .mshade { background: linear-gradient(90deg, var(--bg) 280px, rgba(var(--bgr), .55) 330px, rgba(var(--bgr), 0) 420px), linear-gradient(180deg, rgba(var(--bgr), 0) 50%, rgba(var(--bgr), .5) 78%, rgba(var(--bgr), .85)); }
+  .t-road .rmap.across .mshade { background: linear-gradient(90deg, var(--night) 300px, rgba(var(--nightr), .55) 350px, rgba(var(--nightr), 0) 440px), linear-gradient(180deg, rgba(var(--nightr), 0) 50%, rgba(var(--nightr), .5) 78%, rgba(var(--nightr), .85)); }
 }

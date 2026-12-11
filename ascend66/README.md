@@ -282,21 +282,33 @@ npx cap open ios                       # or: npx cap open android
 - **Drawing.** Every screen is described as HTML from the save and patched into the page by key
   and position, so what stays on screen stays the same element and keeps its scroll, focus and
   running transition. Buttons carry `data-act="name:argument"`, and one listener runs them.
-- **The look** is "Ink" (A-126, the owner's pick of 10 Dec 2026): warm paper for the ground and near-black ink for
+- **The look** is "Ink" (A-126, the owner's pick of 10 Dec 2026), with the colour back in its paintings (A-127): warm paper for the ground and near-black ink for
   every word and edge. Figtree sets the text, and Dela Gothic One, one heavy weight, sets the figures and the
   short titles the app writes itself. One red (`--or`) has three jobs and no other: a fill is the one thing to
   press, a line is progress still moving, a dot is something not yet seen. What is chosen or done is filled with
   ink; states are told by marks as well as colour (an empty box, a dashed edge for skipped or off, a crossed
   box in crimson for a miss). Edges are solid lines of 1.5, 2 or 3 points and shadows are hard offsets, never
   blurred: one lead panel a screen has the 3-point edge and the large shadow, keys have the small one, rows
-  have none. Where a print would shade, a dot screen does (`--tone`, `--tone-pic`), never under words; a word
-  on a painting stands in a paper box. Each stat has an ink of its own, and each league (Rookie, Adept,
+  have none. Where a print would shade the ground, a dot screen does (`--tone`), never under words and never
+  on a painting; a word on a painting stands in a paper box. Each stat has an ink of its own, and each league (Rookie, Adept,
   Veteran, Elite, Master, Legend) the ink of its badge. The tokens are at the top of `src/css/00-base.css`.
-- **The paintings are printed.** `art/process.py` keeps the scenes, the task paintings and the welcome
-  picture as light alone, in grey with a print's curve, and the app lays a dot screen over them (`.pic::after`).
-  Colour belongs to what the player holds: the cards, the level-up plate, earned achievements, the keepsake
-  and a boss that has fallen (`.pic.own`). A boss still standing is printed grey by the page (a filter on its
-  painting and its loop) and comes into colour when it falls. The originals in `art/src/` keep their colour.
+- **The paintings keep their colour** (A-127, the owner on 11 Dec 2026 about the first Ink build, which printed them
+  grey: "the road looks really bad since the colors are gone"). `art/process.py` stores the scenes, the task paintings
+  and the welcome picture as light alone, in grey, and the page lays colour over each one (`.pic::after`,
+  `mix-blend-mode: color`): `--tint`, a sunrise, for a scene; the stat's own colour for a task's painting; on the rep
+  counter a cool tint that warms to sunrise as the day's amount fills. A painting with its own colours (`.pic.own`
+  and the hero: the bosses, the cards, the level-up plate, the keepsake) is shown as it is. No filter and no dot
+  screen lies on a painting.
+- **The black page.** A page is black (`--night`) only where a full-colour painting is its ground: the Road of a
+  character (`.road-tab.night`). There the line of progress is gold (the walked way, the chapter's bar, the ring
+  round the player's place), the boss's name is gold leaf in the header, never on its painting, and the one thing
+  to press stays red. What lies on the page (the quest card, the keys, the bar of tabs) stays paper, with its hard
+  shadow cast in dark gold. A road without a character has no painting and stays a paper page.
+- **The rep counter is one panel** (`.cpan`, `src/ui/tools.js` `ctStage`): the painting from edge to edge, cut on a
+  slant, and the whole of it is the pad. The count of this set is a giant paper figure edged in ink; a column of
+  bars is the gauge (paper for what was logged earlier today, red for this set; one bar a rep up to twenty, then
+  one every five; ten bars of ten in a free count). A rep moves the figure and lights one bar; the painting never
+  flashes.
 - **The iPhone Duo.** Closed (466 x 678 points) it is a phone. Open (890 x 626) the screen is two halves with
   the fold between them: on the left a rail with the five tabs and the main pane of the tab (the day, your
   class, today's entry, your league, the tools), on the right the rest of the tab (the board, the charts, the

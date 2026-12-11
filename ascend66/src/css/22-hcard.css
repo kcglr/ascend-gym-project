@@ -16,7 +16,8 @@
 /* The panel's edge, drawn over everything in it. */
 .hc-face::after { content: ""; position: absolute; inset: 0; z-index: 6; border-radius: inherit; border: var(--e3) solid var(--ink); pointer-events: none; }
 .hc-back { transform: rotateY(180deg); gap: 12px; }
-.hc-art { z-index: -3; background-position: 50% 16%; filter: grayscale(1) contrast(1.12) brightness(1.16); }
+.hc-art { z-index: -3; background-position: 50% 16%; }
+.hc-art::after { content: none; }   /* the hero keeps its own colours */
 /* The painting fills the right of the card from a slanted gutter: a ruled ink line, paper to its left. */
 .hc-front .hc-art { left: 44%; background-position: 46% 14%; -webkit-clip-path: polygon(46px 0, 100% 0, 100% 100%, 0 100%); clip-path: polygon(46px 0, 100% 0, 100% 100%, 0 100%); }
 .hc-back .hc-art { display: none; }

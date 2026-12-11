@@ -911,7 +911,16 @@ function gauge(goal, v) {
 }
 const ctOf = c => { const t = liveDay(), tk = c.tid && t ? E.task(S, c.tid) : null, s = tk ? E.status(S, t, tk) : null; return { tk, v: s ? s.v : 0, goal: s ? s.goal : 0 }; };
 const ctKey = (c, tk) => (tk ? `Add ${c.n} to ${esc(E.H(tk).name)}` : 'Done');
-const tens = n => { const k = Math.min(10, Math.floor(n / 10)); return k ? Array.from({ length: k }, () => '<i class="on"></i>').join('') : ''; };
+const tens = n => { const k = Math.min(10, Math.floor(n / 10)); return Array.from({ length: 10 }, (_, i) => `<i${i < k ? ' class="on"' : ''}></i>`).join(''); };
+// The counter's gauge is a column of bars beside the count: one a rep up to a goal of twenty, above that one every five.
+// What was logged earlier today is paper (.had), this set is red (.on), the rest is still dark.
+function ctBars(goal, had, all) {
+  const step = goal <= 20 ? 1 : 5, n = Math.ceil(goal / step); let h = '';
+  for (let i = 1; i <= n; i++) { const at = Math.min(goal, i * step); h += `<i data-at="${at}"${at <= had ? ' class="had"' : at <= all ? ' class="on"' : ''}></i>`; }
+  return `<span class="cbars" aria-hidden="true">${h}</span>`;
+}
+// What a screen reader hears after a rep: the count of this set, and at the goal the caption as it stands ("16 of 16 reps").
+const ctSays = (c, o) => { const cap = o.tk && o.v + c.n >= o.goal ? $('#ct .gcap span') : null; return cap ? cap.textContent : String(c.n); };
 // Since A-125 the counter is also a tab, Train, which opens on it whenever today has something to count (push-ups, sit-ups,
 // squats): one tap from every screen. There it stays after a set is added and moves on to the next exercise not yet done,
 // and the exercises already done carry a check. Opened from the wheel on a day with nothing to count, it is a page, as before.
@@ -927,12 +936,14 @@ function ctStage(p, tab) {
   if (tl.count && tl.count.tid && !list.some(x => x.id === tl.count.tid)) tl.count = null;   // a new day took that exercise away
   const c = tl.count || (tl.count = ctNew(p.tid && list.some(x => x.id === p.tid) ? p.tid : ctNext()));
   const o = ctOf(c), tk = o.tk, all = o.v + c.n, undo = c.was && Date.now() - c.wasAt < 4000;
-  return `<div class="pbody stage counter${tab ? ' ctab' : ''}" data-key="st-ct">${sceneBack('counter')}
+  return `<div class="pbody stage counter${tab ? ' ctab' : ''}" data-key="st-ct">
     ${list.length ? `<div class="pickn">${list.map(x => `<button class="${x.id === c.tid ? 'on' : ''}${ctDone(x.id) ? ' did' : ''}" data-act="ctPick:${x.id}">${ctDone(x.id) ? ic('check') : ''}${esc(E.H(x).name)}</button>`).join('')}<button class="${c.tid ? '' : 'on'}" data-act="ctPick:">Free count</button></div>` : ''}
-    <div class="st-inst"><div class="tinst gauge${tk ? '' : ' free'}${tk && all >= o.goal ? ' over' : ''}" id="ct" data-key="ct-${c.tid || 'free'}" style="--p:${tk ? clamp(all / o.goal, 0, 1).toFixed(4) : 0}">
-      ${tk ? gauge(o.goal, all) : ''}
-      <button class="pad" data-act="ctTap" aria-label="Count one rep"><i></i><b id="ct-n">${c.n}</b><small>${tk ? 'this set' : 'tap for each rep'}</small>${tk ? '' : `<span class="pips" id="ct-tens">${tens(c.n)}</span>`}</button>
-      ${tk ? `<p class="gcap"><b id="ct-of">${E.num(all)}</b> of ${E.num(o.goal)} ${esc(E.H(tk).unit)}</p>` : ''}
+    <div class="st-inst"><div class="cpan${tk ? '' : ' free'}${tk && all >= o.goal ? ' over' : ''}" id="ct" data-key="ct-${c.tid || 'free'}" data-d="${String(c.n).length}" style="--p:${tk ? clamp(all / o.goal, 0, 1).toFixed(4) : 1}">
+      ${scenePic('counter')}<i class="clines" aria-hidden="true"></i>
+      <button class="pad" data-act="ctTap" aria-label="Count one rep" aria-describedby="ct-say"><b id="ct-n">${c.n}</b><small>${tk ? 'this set' : 'tap for each rep'}</small></button>
+      ${tk ? ctBars(o.goal, o.v, all) : `<span class="cbars tens" id="ct-tens" aria-hidden="true">${tens(c.n)}</span>`}
+      ${tk ? `<p class="gcap">${ic('check')}<span><b id="ct-of">${E.num(all)}</b> of ${E.num(o.goal)} ${esc(E.H(tk).unit)}</span></p>` : ''}
+      <span class="vh" id="ct-live" aria-live="polite"></span>
     </div></div>
     <p class="st-status" id="ct-say">${S.dismissed.padhint ? '' : 'Put the phone on the floor under your chest and tap it with your nose, or count as you go.'}</p>
     <div class="st-low"><div class="ctrow"><button class="key gh" data-act="ctAdj:-1">${ic('minus')}1</button><button class="key gh" data-act="ctAdj:5">${ic('plus')}5</button><button class="rkey sm" data-act="${undo ? 'ctBack' : 'ctAdj:0'}" data-key="ct-reset" aria-label="${undo ? 'Bring the count back' : 'Reset the count'}"><i>${ic(undo ? 'undo' : 'refresh')}</i>${undo ? 'Undo' : 'Reset'}</button></div>
@@ -958,12 +969,14 @@ acts.ctPick = (t, id) => { if (tl.count) tl.count.tid = id || ''; sfx.tap(); ren
 function ctShow(c, was) {
   const o = ctOf(c), all = o.v + c.n, g = $('#ct');
   setText('#ct-n', String(c.n)); setText('#ct-key', ctKey(c, o.tk).replace(/&amp;/g, '&'));
+  if (g) g.dataset.d = String(c.n).length;
   const key = $('[data-act="ctSave"]'); if (key) key.disabled = !c.n;
   if (o.tk) {
     setText('#ct-of', E.num(all));
-    if (g) { g.style.setProperty('--p', clamp(all / o.goal, 0, 1).toFixed(4)); g.classList.toggle('over', all >= o.goal); for (const l of g.querySelectorAll('.dtk line')) l.classList.toggle('on', Number(l.dataset.at) <= all); }
+    if (g) { g.style.setProperty('--p', clamp(all / o.goal, 0, 1).toFixed(4)); g.classList.toggle('over', all >= o.goal); for (const l of g.querySelectorAll('.cbars i')) { const at = Number(l.dataset.at); l.className = at <= o.v ? 'had' : at <= all ? 'on' : ''; } }
+    const lv = $('#ct-live'); if (lv) lv.textContent = ctSays(c, o);
     if (was < o.goal && all >= o.goal) return true;
-  } else { const n = $('#ct-tens'); if (n && n.children.length !== Math.min(10, Math.floor(c.n / 10))) n.innerHTML = tens(c.n); }
+  } else { const lv = $('#ct-live'); if (lv) lv.textContent = String(c.n); const n = $('#ct-tens'); if (n && n.querySelectorAll('.on').length !== Math.min(10, Math.floor(c.n / 10))) n.innerHTML = tens(c.n); }
   return false;
 }
 function ctCount() {
@@ -974,9 +987,7 @@ function ctCount() {
   if (goal) { sfx.done(); buzz('success'); } else if (ten) { sfx.done(); buzz('tick'); } else { sfx.count(); buzz('step'); }
   if (!S.dismissed.padhint) { S.dismissed.padhint = 1; save(); setText('#ct-say', ''); }
   if (pad && pad.animate && !calm.matches) {
-    pad.animate([{ transform: 'translateY(6px)' }, { transform: 'none' }], { duration: 200, easing: 'cubic-bezier(.34, 1.56, .64, 1)' });
-    if (num) num.animate([{ transform: 'scale(1.12)' }, { transform: 'none' }], { duration: 160, easing: 'ease-out' });
-    pad.classList.remove('hit'); void pad.offsetWidth; pad.classList.add('hit');
+    if (num) num.animate([{ transform: 'scale(1.14) translateY(5px)' }, { transform: 'none' }], { duration: 190, easing: 'cubic-bezier(.34, 1.56, .64, 1)' });
     if (goal || ten) { const q = fx.at(pad); fx.burst(q[0], q[1], goal ? 34 : 18); }
   }
 }

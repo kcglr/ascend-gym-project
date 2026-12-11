@@ -138,16 +138,13 @@
 .rmap { position: relative; width: 390px; max-width: none; margin: 0 auto; }
 /* Folded, the paper band over the boss's painting lies under the header, so the painting starts at the header's rule. */
 .rmap:not(.plain):not(.across) { margin-top: -144px; }
-.rmap .msky { position: absolute; z-index: 0; top: 0; bottom: 0; left: calc(195px - 50vw); width: 100vw; overflow: hidden; background: var(--bg); }
-/* The boss's painting is the top panel of the page. While the boss stands it is printed: grey, under a dot screen, and it
-   draws slowly nearer (.mart; only its transform moves, slowly: no flash, no jump, LEGAL-31). The grey is a filter on this
-   one layer, which holds the painting and, on the iPhone, the boss's loop. The day the boss falls the print turns to
-   colour: the painting the player has won keeps its own colours, and stills. */
-.rmap .msky .mart { position: absolute; inset: 150px 0 auto; height: 600px; transform-origin: 50% 42%; filter: grayscale(1) contrast(1.15) brightness(1.3); animation: rnear 30s ease-in-out infinite alternate; }
-.rmap .msky .mart::after { content: ""; position: absolute; inset: 0; background: var(--tone-pic); pointer-events: none; }
-.rmap.fell .msky .mart { filter: none; }
-.rmap.fell .msky .mart::after { content: none; }
-.rmap.fell .msky .pic { opacity: .5; }   /* fallen: its own colour, washed into the paper, so the road over it reads (road.js dims it from full) */
+.rmap .msky { position: absolute; z-index: 0; top: 0; bottom: 0; left: calc(195px - 50vw); width: 100vw; overflow: hidden; background: var(--night); }
+/* The boss's painting is the ground of the page, in its own colours, and it draws slowly nearer (.mart; only its
+   transform moves, slowly: no flash, no jump, LEGAL-31). It begins under the header: the boss's name never lies on its
+   painting (K-61). The layer holds the painting and, on the iPhone, the boss's loop. The day the boss falls the painting
+   stills and dims, so the road over it reads. */
+.rmap .msky .mart { position: absolute; inset: 150px 0 auto; height: 600px; transform-origin: 50% 42%; animation: rnear 30s ease-in-out infinite alternate; }
+.rmap.fell .msky .pic { opacity: .5; }   /* fallen: dimmed into the night (road.js dims it from full) */
 .rmap .msky .mart .pic { background-size: auto 600px; background-position: 50% 0; }
 /* The boss's own loop, on the iPhone (road.js, roadLoop): the painting itself, moving, laid exactly over the still one.
    It comes in softly once it plays. */
@@ -160,7 +157,7 @@
 :is(.covered, .sky-still) .rmap .ml.open, :is(.covered, .sky-still) .rmap .mn.open, :is(.covered, .sky-still) .rmap .mn.open::after { animation-play-state: paused; }
 .rmap.fell .mart { animation: none; }
 @keyframes rnear { to { transform: scale(1.065) translateY(-6px); } }
-.rmap .mshade { position: absolute; inset: 0; background: linear-gradient(var(--bg) 150px, var(--ink) 150px, var(--ink) 153px, rgba(var(--bgr), 0) 153px, rgba(var(--bgr), 0) 430px, rgba(var(--bgr), .9) 600px, var(--bg) 720px); }
+.rmap .mshade { position: absolute; inset: 0; background: linear-gradient(var(--night) 148px, rgba(var(--nightr), 0) 178px, rgba(var(--nightr), 0) 440px, rgba(var(--nightr), .85) 620px, var(--night) 740px); }
 .rmap.plain .msky { background: var(--tone), var(--bg); }
 .rmap.plain .mshade { display: none; }
 
@@ -257,7 +254,6 @@
    own shape (::before: round for a fight, a diamond for a quiet place) carries its ring, so a ring or a ping always follows
    the token's outline (A-89). A place the player has reached, stands on or may choose today keeps its colours; one still
    ahead, or passed by, is printed grey: colour belongs to what the player holds. */
-.rmap .mn.tk.ahead > .tok, .rmap .mn.tk.near > .tok, .rmap .mn.tk.passed > .tok { filter: grayscale(1) contrast(1.1); }
 .rmap .mn.tk { background: none; border: 0; box-shadow: none; }
 .rmap .mn.tk > .tok { position: absolute; inset: -4%; background: var(--tok) center / contain no-repeat; pointer-events: none; }
 .rmap .mn.tk::before { content: ""; position: absolute; inset: 1px; border-radius: 50%; background: none; border: 0; transform: none; box-shadow: none; }
@@ -374,4 +370,51 @@
   .mn.open, .mn.open::after, .ml.open, .ml.lit, .mcall, .mn.chosen, .rmap .mart { animation: none !important; }
   .rmap .msky .mloop { display: none; }
   .rcoach .spot, .rcoach .tip { transition: none; }
+}
+
+/* ----- The black page (A-127; the owner, 11 Dec 2026: "the road looks really bad since the colors are gone") -----
+   A page is black only where a full-colour painting is its ground: the Road of a character. Its line of progress is gold
+   (the walked way, the chapter's bar, the ring round the player's place), the boss's name is gold leaf (his pick K-45), and
+   the one thing to press stays red. What lies on the page (the quest card, the keys, the bar of tabs) stays paper, and
+   its hard shadow is cast in dark gold so it still reads on black. A road without a character has no painting and stays
+   a paper page. */
+.road-tab.night { background: var(--night); }
+.night .rhead { background: var(--night); border-bottom: 0; color: var(--p1); }
+.night .rhead .eyebrow { color: rgba(var(--p1r), .84); text-shadow: 0 1px 3px rgba(0, 0, 0, .9); }
+.night .rtitle b { font-size: 28px; padding-bottom: 3px; color: var(--gold2); background: linear-gradient(180deg, var(--gold1) 8%, var(--gold2) 52%, var(--gold3) 96%); -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent;
+  filter: drop-shadow(0 2px 0 rgba(0, 0, 0, .9)) drop-shadow(0 0 12px rgba(246, 185, 59, .32)); }
+.night .rhead .rbar .bbar { height: 10px; background: #2b2622; border: 1.5px solid rgba(var(--p1r), .9); }
+.night .rhead .rbar .bbar i { background: linear-gradient(90deg, var(--gold2), var(--gold1)); }
+.night .rhead .rbar em { color: var(--p1); text-shadow: 0 1px 3px rgba(0, 0, 0, .9), 0 0 8px rgba(0, 0, 0, .8); }
+.night .rhead .rbar em .ic { color: var(--gold2); }
+.night .rstep b { color: var(--p1); } .night .rstep span, .night .rstep small { color: rgba(var(--p1r), .78); }
+.night .rstep { text-shadow: 0 1px 3px rgba(0, 0, 0, .9); }
+.night .rbtn { box-shadow: 3px 3px 0 var(--gold3); }
+.night .rbtn:active { box-shadow: 0 0 0 var(--gold3); }
+.night .rnext { box-shadow: 5px 5px 0 var(--gold3); }
+/* The ways: a dark bed, paper dots ahead, gold where walked. */
+.night .stone .me { stroke: rgba(0, 0, 0, .55); stroke-width: 10.5; }
+.night .stone .mb { stroke: #2b2622; }
+.night .stone .me.passed, .night .stone .me.faded { stroke: rgba(0, 0, 0, .3); }
+.night .stone .mb.passed, .night .stone .mb.faded { stroke: rgba(60, 54, 48, .55); }
+.night .stone .ml.taken, .night .stone .ml.lit { stroke: var(--gold2); stroke-width: 3.6; }
+.night .stone .me.taken, .night .stone .me.lit { stroke: rgba(246, 185, 59, .3); stroke-width: 12; }   /* the way's glow is a wider line under it: no filter on the map (PERF-R4) */
+.night .mn.passed { opacity: .6; }
+.night .mn.ahead { opacity: .92; }
+.night .rmap .mn.tk.open::before { box-shadow: 0 0 0 2.5px var(--p1); }
+.night .rmap .mn.tk.chosen::before { box-shadow: 0 0 0 3.5px var(--p1); }
+.night .mn.open::after { border-color: var(--p1); }
+.night .rmap .mn.tk.now::before { box-shadow: 0 0 0 2.5px var(--night), 0 0 0 6px var(--gold2), 0 0 0 7.5px var(--night), 0 0 20px 7px rgba(246, 185, 59, .6); }
+.night .rmap .you { background: var(--gold2); color: var(--ink); }
+.night .rmap:not(.plain) .mn.foot.bend.here { background-image: url(assets/pl-finish.webp), radial-gradient(closest-side, transparent 62%, var(--gold2) 64%, var(--gold2) 78%, transparent 80%); }
+.night .mn.foot.here small { background: var(--gold2); color: var(--ink); }
+.night .rmap:not(.plain) .mn.foot:not(.here) small { background: var(--night); color: var(--p1); border-color: rgba(var(--p1r), .7); }
+.road-tab.night :focus-visible { outline-color: var(--p1); }
+/* Increase Contrast or Reduce Transparency: solid night under the header's words, a flat gold name, no glow. */
+@media (prefers-contrast: more), (prefers-reduced-transparency: reduce) {
+  .night .rtitle b { background: none; -webkit-text-fill-color: currentColor; filter: none; }
+  .night .rhead .eyebrow, .night .rstep span, .night .rstep small { color: var(--p1); }
+  .night .stone .me.taken, .night .stone .me.lit { stroke: rgba(0, 0, 0, .55); stroke-width: 10.5; }
+  .night .rmap .mn.tk.now::before { box-shadow: 0 0 0 2.5px var(--night), 0 0 0 6px var(--gold2), 0 0 0 7.5px var(--night); }
+  .night .mn.passed { opacity: .75; }
 }

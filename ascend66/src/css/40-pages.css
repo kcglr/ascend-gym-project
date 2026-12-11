@@ -127,7 +127,7 @@ button.classcard:active { transform: scale(.985); }
 .arena { position: relative; display: grid; justify-items: center; gap: 9px; padding: 20px 18px 18px; border-radius: var(--r); overflow: hidden; isolation: isolate; text-align: center; background: var(--p1); border: var(--e3) solid var(--ink); box-shadow: var(--sh-hero); }
 .arena .foe.big { width: 196px; height: 196px; margin: -4px 0 -12px; animation: hover 4.4s ease-in-out infinite; filter: none; }
 .arena.boss { align-content: end; min-height: 440px; }
-.arena.boss .pic { z-index: -2; bottom: 44%; background-position: 50% 10%; filter: grayscale(1) contrast(1.12) brightness(1.16); }
+.arena.boss .pic { z-index: -2; bottom: 44%; background-position: 50% 10%; }
 .arena.boss.won .pic { filter: none; }
 .arena.boss .shade { z-index: -1; background: linear-gradient(180deg, transparent calc(56% - 3px), var(--ink) calc(56% - 3px) 56%, var(--p1) 56%); }
 .arena.off { min-height: 360px; }
@@ -351,18 +351,18 @@ button.pcard:active { transform: scale(.985); }
 
 /* Your hero: the chosen hero large, in the scene of the player's level, over a row of faces to pick from. The faces are
    cut from the pull-up scene, where every hero faces the viewer. All of them are printed grey, as on Today's card. */
-.stile.lg.face-dot { background-size: 480% auto; background-position: 50% 15%; filter: grayscale(1) contrast(1.12) brightness(1.16); }
+.stile.lg.face-dot { background-size: 480% auto; background-position: 50% 15%; }
 .face-page { gap: 18px; }
 .face-show { position: relative; width: min(64vw, 260px); aspect-ratio: 3 / 4; margin: 4px auto 0; border-radius: var(--r); overflow: hidden;
   background: var(--p2); border: var(--e3) solid var(--ink); box-shadow: var(--sh-hero); }
-.face-art { position: absolute; inset: 0 0 40px; background-size: cover; background-position: 72% 16%; filter: grayscale(1) contrast(1.12) brightness(1.16); animation: facein var(--t-slow, .42s) var(--out) both; }
+.face-art { position: absolute; inset: 0 0 40px; background-size: cover; background-position: 72% 16%; animation: facein var(--t-slow, .42s) var(--out) both; }
 .face-sh { position: absolute; inset: 0; background: linear-gradient(to top, var(--p1) 40px, var(--ink) 40px 43px, transparent 43px); }
 .face-lv { position: absolute; left: 0; right: 0; bottom: 0; z-index: 1; display: grid; place-items: center; height: 40px; background: var(--p1); text-align: center; font: 800 15px/1 var(--disp); letter-spacing: .08em; text-transform: uppercase; color: var(--ink); }
 @keyframes facein { from { opacity: 0; transform: scale(1.04); } }
 .faceg { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; }
 .facet { position: relative; aspect-ratio: 3 / 4; padding: 0; border-radius: var(--r); overflow: hidden; background: var(--p2); border: var(--e2) solid var(--ink);
   transition: border-color var(--t-fast) var(--exit), box-shadow var(--t-fast) var(--exit), transform var(--t-press) var(--out); }
-.face-img { position: absolute; inset: 0; background-size: 250% auto; background-position: 50% 13%; filter: grayscale(1) contrast(1.12) brightness(1.16); }
+.face-img { position: absolute; inset: 0; background-size: 250% auto; background-position: 50% 13%; }
 .facet:active { transform: scale(.97); }
 .facet .ic { position: absolute; right: 5px; bottom: 5px; width: 20px; height: 20px; padding: 3px; border-radius: 2px; color: var(--oncr); background: var(--ink);
   opacity: 0; transform: scale(.5); transition: opacity var(--t-fast) var(--exit), transform var(--t-base) var(--spring); }

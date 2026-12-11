@@ -89,6 +89,8 @@
 .task-in:active:not(.drag) { scale: .985; }
 .task-in:active:not(.drag)::after { opacity: 1; }
 .task-in .pic { z-index: -3; left: 66%; background-position: 60% 30%; -webkit-clip-path: polygon(28px 0, 100% 0, 100% 100%, 0 100%); clip-path: polygon(28px 0, 100% 0, 100% 100%, 0 100%); }
+/* A task's painting takes its stat's colour: lighter where the light falls, deeper in the shade. */
+.task-in .pic::after { background: linear-gradient(160deg, color-mix(in srgb, var(--sc) 62%, #ffdc9c), var(--sc) 62%, color-mix(in srgb, var(--sc) 64%, #24104e)); opacity: .92; }
 .task-in .shade { z-index: -2; inset: 0 auto 0 66%; width: 28px; background: linear-gradient(to bottom right, transparent calc(50% - 1.2px), var(--ink) calc(50% - 1.2px), var(--ink) calc(50% + 1.2px), transparent calc(50% + 1.2px)); }
 .task-txt { display: grid; gap: 7px; min-width: 0; }
 .task h3 { font: 900 20px/1.1 var(--disp); letter-spacing: -.015em; }

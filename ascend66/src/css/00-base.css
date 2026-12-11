@@ -1,14 +1,17 @@
 /* ---------- Logged In: the Ink look (kadir's pick of 10 Dec 2026, A-126, after he found Dawn's colours "not appealing" and
    asked for something more unique). The app is a printed page: warm paper for the ground, black ink for every line and
    word, one red for what is pressed first and for the player's own progress, dot screens where a print would shade.
-   Nothing glows; rank is told by the weight of an edge and by a hard shadow. Colour belongs to what the player holds:
-   a drawn card, an earned icon, a league badge, a fallen boss are the colour pages of the volume.
+   On paper nothing glows; rank is told by the weight of an edge and by a hard shadow. The paintings keep their colour
+   (A-127: the first Ink build printed them grey, and the owner found the Road "really bad since the colors are gone"):
+   a scene takes a tint, a task's painting its stat's colour, and the hero, the bosses and the cards their own. A page
+   whose ground is a full-colour painting, the Road of a character, is a black page (--night) with gold for its line of
+   progress (45-road.css).
    The rules, kept as tokens so that every screen follows them and a night edition is one block of values:
      edges    --e3 a panel that leads its screen, --e2 a control, --e1 a rule inside a panel
      shadows  --sh-hero once on a screen, --sh-key on what is pressed, none on rows and tiles
      corners  --r 4px, square, or a circle
      red      a fill is the one thing to press (--or under white), a line is the player's live progress, a dot is unseen news
-     dots     --tone on the ground and --tone-pic on pictures, never under words
+     dots     --tone on the paper ground, never under words and never on a painting
      type     --dela (Dela Gothic One) for figures and short titles the app writes; everything else is Figtree
    The tokens --or, --or2, --cream keep their short names from the first looks: --or is the red, --cream the fill of what is picked.
    Dawn's values are in the history of this file (commit before the Ink look). ---------- */
@@ -22,9 +25,13 @@
   --sh1: #e02a0d; --sh2: #e02a0d; --sh3: #e02a0d; --sheen: linear-gradient(var(--or), var(--or));
   --cream: var(--ink); --creamd: var(--ink); --oncr: #fcf7ec; --emb: 224, 42, 13;
   /* Waiting and rest (Phone Down, the rest between sets) are ink alone. */
-  --moon1: #16120e; --moon2: #51493e; --moonr: 22, 18, 14; --tintm: none;
-  /* The paintings are stored as the grey of a print (art/process.py); the page lays its dot screen over them. */
-  --tint: none;
+  --moon1: #16120e; --moon2: #51493e; --moonr: 22, 18, 14; --tintm: linear-gradient(165deg, rgba(170, 190, 255, .76), rgba(128, 118, 236, .76) 52%, rgba(76, 64, 170, .76));
+  /* The paintings are stored in grey (art/process.py) and take their colour on the page: --tint is laid over each one
+     (.pic::after, mix-blend-mode: color), a task's painting takes its stat's colour, and a painting with its own colours
+     (.own: the hero, the bosses, the cards) is shown as it is. No painting is ever printed grey. */
+  --tint: linear-gradient(165deg, rgba(255, 200, 124, .78), rgba(255, 124, 108, .78) 52%, rgba(150, 110, 235, .78));
+  /* The black page (the Road with a character): its ground, and the gold that is its line of progress. */
+  --night: #0c0a0b; --nightr: 12, 10, 11; --gold1: #fff0bd; --gold2: #f6b93b; --gold3: #b56a14;
   --tone: radial-gradient(circle at center, rgba(var(--inkr), .16) 0 .9px, transparent 1.15px) 0 0 / 6px 6px;
   --tone-pic: radial-gradient(circle at center, rgba(var(--inkr), .5) 0 .9px, transparent 1.2px) 0 0 / 4px 4px;
   --e1: 1.5px; --e2: 2px; --e3: 3px; --r: 4px;
@@ -100,6 +107,9 @@ ul { list-style: none; padding: 0; }
 .typing #nav { transform: translateY(calc(100% + 34px)); }
 /* What scrolls under the floating bar fades into the ground instead of being cut at its edges. */
 #nav::before { content: ""; position: absolute; z-index: -1; left: 0; right: 0; bottom: 0; height: calc(var(--navh) + var(--sab) + 30px); pointer-events: none; background: linear-gradient(rgba(var(--bgr), 0), rgba(var(--bgr), .9) 60%, var(--bg)); }
+/* On the black page the fade over the bar, the strip under the clock and the ground are night. */
+:root:has(.t-road .road-tab.night) #nav::before { background: linear-gradient(rgba(var(--nightr), 0), rgba(var(--nightr), .9) 60%, var(--night)); }
+:root:has(.t-road .road-tab.night) #statusbar { background: var(--night); }
 /* The bar is one drawn shape (look.js NAV_BG): a strip of paper with an ink edge whose top rises over Today to hold the key,
    and the same shape in ink behind it as its hard shadow. It is not see-through: what scrolls under it fades into the paper
    above it (#nav::before). */
@@ -304,7 +314,7 @@ button.chip:active { transform: scale(.94); }
 /* A painting that is a scene is printed: stored grey (art/process.py) and laid over with a dot screen. The dots are a plain
    layer of ink, never a blend, so a painting that scrolls costs no more than a picture. A painting the player holds (.own:
    a drawn card, a fallen boss) keeps its colours and carries no screen. */
-.pic::after, .ob-art::after, .ban-pic::after { content: ""; position: absolute; inset: 0; background: var(--tone-pic); pointer-events: none; }
+.pic::after, .ob-art::after, .ban-pic::after { content: ""; position: absolute; inset: 0; background: var(--tint); mix-blend-mode: color; pointer-events: none; }
 .pic.cover { background-size: cover; }
 .pic.own::after { content: none; }
 .shade { position: absolute; inset: 0; pointer-events: none; }
@@ -362,7 +372,7 @@ svg.foe { display: block; width: 120px; height: 120px; overflow: visible; }
 svg.foe ellipse { animation: eyes 3.4s ease-in-out infinite; transform-origin: center; transform-box: fill-box; }
 svg.foe.mini { width: 46px; height: 46px; }
 svg.foe.big { width: 170px; height: 170px; }
-.foe-pic { display: block; background-size: cover; background-position: 50% 16%; border: var(--e2) solid var(--ink); filter: grayscale(1) contrast(1.12) brightness(1.16); }   /* a boss is printed grey until it has fallen */
+.foe-pic { display: block; background-size: cover; background-position: 50% 16%; border: var(--e2) solid var(--ink); }
 .won .foe-pic, .slain .foe-pic { filter: none; }
 .foe-pic.mini { width: 46px; height: 46px; border-radius: var(--r); }
 .foe-pic.big { width: 170px; height: 170px; border-radius: var(--r); }

@@ -104,8 +104,6 @@
 
 .mode { position: relative; display: grid; gap: 7px; width: 100%; padding: 16px; border-radius: var(--r); overflow: hidden; isolation: isolate; background: var(--p1); border: var(--e2) solid var(--ink); text-align: left; transition: border-color .2s, box-shadow .2s; }
 .mode .pic { z-index: -2; left: 62%; }
-.mode .pic.own { filter: grayscale(1) contrast(1.12) brightness(1.16); }   /* a boss still standing is printed grey, here as on the Road */
-.mode .pic.own::after { content: ""; }
 .mode .shade { z-index: -1; inset: 0 auto 0 62%; width: 3px; background: var(--ink); }
 .mode > b { display: flex; align-items: center; gap: 8px; padding-right: 60px; font: 400 19px/1.1 var(--dela); }
 .mode p, .mode li { max-width: 58%; font-size: 13.5px; line-height: 1.45; color: var(--mut); }

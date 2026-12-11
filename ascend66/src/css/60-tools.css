@@ -146,6 +146,7 @@
 .stage.fin .st-status { font-size: 16px; color: var(--ink); }
 /* the night dial of Phone Down: the same instrument, its line in ink */
 .tinst.moon .darc { stroke: var(--ink); }
+.tinst.moon .pic::after { background: var(--tintm); }
 .tinst.moon .dbead { background: var(--ink); box-shadow: 0 0 0 2px var(--p1); }
 .stage.resting .tinst svg, .stage.resting .darm, .stage.resting .dread { opacity: .4; }
 /* the keys under a running session */
@@ -247,29 +248,57 @@ button.plan.last { border-width: var(--e3); }
 .restdock.go .rring b { animation: pop .4s var(--spring); }
 .st-low > .row.one { grid-template-columns: 1fr; }
 
-/* rep counter: an open gauge is an amount toward a goal; the pad inside it counts on touch-down (DES-52, UI-37). The pad is
-   the biggest key of the app: a disc of paper with the heavy edge on the deepest shadow, its figure in the display face. */
-.counter .pickn { align-self: stretch; margin-bottom: 6px; }
-.counter .st-inst { max-height: 330px; }
+/* ----- rep counter (A-127; the owner, 11 Dec 2026: "the rep counter page make it more unique and creative") -----
+   The counter is one panel, and the whole panel counts: a painting in colour from edge to edge, cut on a slant, with the
+   count of this set as a giant figure of paper edged in ink, set at a tilt over it. A finger, two thumbs or a nose landing
+   anywhere on the panel counts (the pad is the panel; DES-52, UI-37). Beside the figure a column of bars is the gauge:
+   paper for what was logged earlier today, red for this set, one bar a rep up to twenty. The painting is cool at the
+   start of the day's amount and warms to sunrise as the goal nears (--p). A rep moves the figure and lights one bar;
+   the painting and the lines never flash (A11Y-3). An open gauge (.tinst.gauge) is still what the Fuel log draws. */
 .gtr { fill: none; stroke: rgba(var(--inkr), .22); stroke-width: 2.5; stroke-linecap: butt; }
 .tinst.gauge .darc { stroke-dasharray: 1000 2000; transition: stroke-dashoffset .16s var(--out); }
 .tinst.gauge .darm { transform: rotate(calc((var(--p) * 270 - 135) * 1deg)); transition: transform .16s var(--out); }
 .tinst.gauge .dbead { top: 3.33%; }
 .tinst.gauge .dtk line { stroke-width: 1.6; }
-.pad { position: absolute; inset: 14.5%; display: grid; place-content: center; justify-items: center; gap: 2.4cqw; border-radius: 50%; text-align: center; touch-action: none; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none;
-  background: var(--p1); border: var(--e3) solid var(--ink); box-shadow: 6px 6px 0 var(--ink); }
-.tinst.gauge.free .pad { inset: 6%; }
-.pad b { font: 400 27cqw/.95 var(--dela); font-variant-numeric: tabular-nums; }
-.pad small { font: 800 11px/1.2 var(--body); letter-spacing: .1em; text-transform: uppercase; color: var(--mut); }
-.pad > i { position: absolute; inset: -3px; border-radius: 50%; border: 3px solid var(--ink); opacity: 0; pointer-events: none; }
-.pad.hit > i { animation: padring .5s var(--out); }
-.pad .pips { min-height: 9px; }
-.tinst.gauge.over .pad { outline: 3px solid var(--or); outline-offset: 3px; }
-/* Words that stand on a painting stand in a box of paper. */
+.counter .pickn { align-self: stretch; margin-bottom: 8px; }
+.counter .st-inst { position: relative; flex: 1 1 300px; align-self: stretch; min-height: 170px; max-height: 430px; display: block; margin: 0 calc(0px - var(--edge-r)) 0 calc(0px - var(--edge-l)); }
+/* the panel's ink edge: its own shape in ink, 4 pt lower, under it */
+.counter .st-inst::before { content: ""; position: absolute; inset: 0 0 -4px; background: var(--ink); -webkit-clip-path: polygon(0 0, 100% 0, 100% calc(100% - 38px), 0 100%); clip-path: polygon(0 0, 100% 0, 100% calc(100% - 38px), 0 100%); }
+.cpan { --p: 0; position: absolute; inset: 0; overflow: hidden; isolation: isolate; background: var(--ink); -webkit-clip-path: polygon(0 0, 100% 0, 100% calc(100% - 34px), 0 100%); clip-path: polygon(0 0, 100% 0, 100% calc(100% - 34px), 0 100%); }
+.cpan .pic { z-index: -2; filter: saturate(1.15) contrast(1.05); }
+.cpan .pic::before { content: ""; position: absolute; inset: 0; background: linear-gradient(170deg, rgba(126, 150, 255, .8), rgba(150, 92, 226, .82) 55%, rgba(64, 44, 150, .84)); mix-blend-mode: color; pointer-events: none; }
+.cpan .pic::after { background: linear-gradient(170deg, rgba(255, 214, 130, .82), rgba(255, 128, 84, .84) 55%, rgba(196, 62, 112, .84)); opacity: min(1, calc(var(--p) * 1.2)); transition: opacity .3s; }
+.clines { position: absolute; inset: 0; z-index: -1; pointer-events: none;
+  background: repeating-conic-gradient(from 3deg at 30% 66%, rgba(255, 250, 235, 0) 0 4deg, rgba(255, 250, 235, .62) 4deg 4.7deg, rgba(255, 250, 235, 0) 4.7deg 9deg, rgba(255, 250, 235, .42) 9deg 9.4deg, rgba(255, 250, 235, 0) 9.4deg 15deg);
+  -webkit-mask: radial-gradient(circle at 30% 66%, transparent 42%, #000 82%); mask: radial-gradient(circle at 30% 66%, transparent 42%, #000 82%); }
+.pad { position: absolute; inset: 0; display: block; width: 100%; padding: 0; border: 0; border-radius: 0; background: none; text-align: left; touch-action: none; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent; }
+.pad:focus-visible { outline: 3px solid var(--p1); outline-offset: -8px; }
+.pad b { position: absolute; left: 20px; bottom: 62px; font: 400 min(164px, 50cqh)/.8 var(--dela); letter-spacing: -.04em; font-variant-numeric: tabular-nums; color: var(--p1); -webkit-text-stroke: 5px var(--ink); paint-order: stroke fill; text-shadow: 8px 8px 0 var(--ink); rotate: -7deg; transform-origin: 0 100%; }
+.cpan[data-d="2"] .pad b { font-size: min(124px, 40cqh); text-shadow: 6px 6px 0 var(--ink); }
+.cpan[data-d="3"] .pad b, .cpan[data-d="4"] .pad b { font-size: min(84px, 30cqh, 20cqw); -webkit-text-stroke-width: 4px; text-shadow: 5px 5px 0 var(--ink); }
+.pad small { position: absolute; left: 26px; bottom: 30px; padding: 5px 10px; background: var(--ink); color: var(--p1); font: 800 11px/1 var(--body); letter-spacing: .14em; text-transform: uppercase; rotate: -7deg; transform-origin: 0 100%; }
+/* the gauge */
+.cbars { position: absolute; right: calc(var(--edge-r) + 2px); top: 54px; bottom: 62px; width: 34px; display: flex; flex-direction: column-reverse; gap: 4px; pointer-events: none; }
+.cbars i { flex: 1; min-height: 3px; max-height: 22px; transform: skewY(-14deg); background: rgba(var(--inkr), .9); border: 1.5px solid rgba(var(--p1r), .9); transition: background-color .12s; }
+.cbars i.had { background: var(--p1); border-color: var(--ink); }
+.cbars i.on { background: var(--or); border-color: var(--p1); box-shadow: 2px 2px 0 var(--ink); }
+.cbars.tens i.on { background: var(--p1); border-color: var(--ink); box-shadow: 2px 2px 0 var(--ink); }
+/* Words that stand on a painting stand in a box of paper. At the goal the box turns to ink and carries a check. */
 .gcap { position: absolute; left: 50%; bottom: 0; translate: -50% 0; padding: 3px 10px; background: var(--p1); border: var(--e1) solid var(--ink); font-size: 14px; line-height: 1.2; color: var(--ink); white-space: nowrap; text-align: center; pointer-events: none; }
 .gcap b { color: var(--ink); font-weight: 800; font-variant-numeric: tabular-nums; }
-.counter .st-status { min-height: 2.7em; }
-#ct-say:not(:empty) { min-height: 0; padding: 8px 12px; border-radius: 2px; background: var(--p1); border: var(--e1) solid var(--ink); color: var(--ink); }   /* a word on the painting stands in a paper box */
+.cpan .gcap { left: auto; right: calc(var(--edge-r) - 2px); top: 12px; bottom: auto; translate: none; display: flex; align-items: center; gap: 6px; padding: 5px 10px; border-width: var(--e2); box-shadow: 3px 3px 0 var(--ink); font-size: 13px; }
+.cpan .gcap b { font: 400 15px/1 var(--dela); }
+.cpan .gcap .ic { display: none; width: 14px; height: 14px; }
+.cpan.over .gcap { background: var(--ink); color: var(--p1); border-color: var(--p1); }
+.cpan.over .gcap b { color: var(--p1); }
+.cpan.over .gcap .ic { display: block; }
+.counter .st-status { min-height: 0; margin-top: 10px; }
+#ct-say:not(:empty) { padding: 8px 12px; border-radius: 2px; background: var(--p1); border: var(--e1) solid var(--ink); color: var(--ink); font-size: 14px; }
+#ct-say:empty { margin: 0; }
+.counter .st-low { min-height: 0; padding-top: 14px; gap: 12px; }
+/* a low panel (a small phone): the bars stand closer */
+@container (max-height: 250px) { .cbars { top: 46px; bottom: 46px; gap: 2px; width: 30px; } .cbars i { border-width: 1px; } .cbars i.on { box-shadow: 1px 1px 0 var(--ink); } .pad b { bottom: 52px; } .pad small { bottom: 22px; } }
+@media (prefers-contrast: more), (prefers-reduced-transparency: reduce) { .clines { display: none; } .cbars i { background: var(--ink); } }
 .ctrow { display: grid; grid-template-columns: auto auto 1fr; align-items: center; gap: 8px; }
 .ctrow .key { min-width: 72px; padding: 0 12px; background: var(--p1); border-color: var(--ink); box-shadow: var(--sh-key); }
 .ctrow .key:active:not(:disabled) { transform: translate(3px, 3px); background: var(--p1); box-shadow: 0 0 0 var(--ink); }
@@ -279,7 +308,6 @@ button.plan.last { border-width: var(--e3); }
 .ctrow .rkey:active i { transform: none; box-shadow: none; }
 .rkey.sm i { width: 44px; height: 44px; margin-top: 0; }
 .rkey.sm i .ic { width: 18px; height: 18px; }
-@keyframes padring { from { opacity: .95; transform: scale(.95); } to { opacity: 0; transform: scale(1.15); } }
 
 /* book summaries: which book is next comes first; a thin bar fills while a summary is read (DES-52) */
 .bkcount { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 0 2px; }
@@ -426,15 +454,9 @@ button.plan.last { border-width: var(--e3); }
 .ltally { grid-column: 1 / -1; display: flex; gap: 4px; margin: 12px 12px 0; }
 .ltally i { flex: 1; height: 6px; background: var(--p1); box-shadow: inset 0 0 0 1px var(--ink); }
 .ltally i.on { background: var(--ink); }
-/* the counter's page: paper above with speed lines running to the pad, a ruled line, and under it the painting, printed.
-   The lines are one still layer of their own, so a tap redraws the pad and never the lines (PERF-1). */
-.counter > .pscene::before { content: ""; position: absolute; z-index: 1; left: 0; right: 0; top: 0; height: 34%; background: repeating-conic-gradient(from 0deg at 50% 86%, transparent 0 2.2deg, rgba(var(--inkr), .42) 2.2deg 2.7deg, transparent 2.7deg 5deg, rgba(var(--inkr), .26) 5deg 5.3deg, transparent 5.3deg 8deg); -webkit-mask: radial-gradient(70% 120% at 50% 86%, transparent 60%, #000 100%); mask: radial-gradient(70% 120% at 50% 86%, transparent 60%, #000 100%); }
-.counter > .pscene .psc { background: linear-gradient(180deg, var(--bg) 0, var(--bg) 34%, var(--ink) 34%, var(--ink) calc(34% + 3px), rgba(var(--bgr), 0) calc(34% + 3px), rgba(var(--bgr), 0) 80%, rgba(var(--bgr), .9) 94%); }
 /* a finished session keeps more of its painting: the light reaches down to the line under the figure (A-94, DES review) */
 .stage.fin:not(.bad) .tinst.scn .dsc { background: linear-gradient(180deg, rgba(var(--bgr), .5) 0, rgba(var(--bgr), 0) 15%, rgba(var(--bgr), 0) 48%, rgba(var(--bgr), .9) 62%, var(--bg) 70%); }
 /* the Fuel log is a list page like the workout: a band of painting, then a card of paper */
-/* the counter's painting sits lower, so the face is in the free band under the pad, not behind it */
-.counter > .pscene .pic { top: 34%; }
 @media (max-height: 620px) {
   .stage .tinst.scn:not(.breath) .dread b, .stage.fin .tinst.scn .dread b { font-size: 68px; }
 }

@@ -334,7 +334,7 @@ TABS.road = () => {
   const next = call ? rmNext(m, t).replace('<div class="rnext', '<div aria-hidden="true" inert class="rnext away') : rmNext(m, t);
   // Across, the right half is the boss's: the chapter's page opens there from the gold title, as on the phone. The quest line
   // stands over the map there, so VoiceOver reads it before the map, in the order it is seen.
-  return `<div class="road-tab${m.across ? ' across' : ''}" data-key="road">${panes(m.across ? `${head}${next}${map}${rmWalk(m)}` : `${head}${map}${next}${rmWalk(m)}`, m.across ? '' : `<div class="wideonly rpanels">${roadPanels(t)}</div>`)}</div>`;
+  return `<div class="road-tab${m.char ? ' night' : ''}${m.across ? ' across' : ''}" data-key="road">${panes(m.across ? `${head}${next}${map}${rmWalk(m)}` : `${head}${map}${next}${rmWalk(m)}`, m.across ? '' : `<div class="wideonly rpanels">${roadPanels(t)}</div>`)}</div>`;
 };
 
 // A tap on a place: one that glows is picked at once (no confirm: it can be changed until its day's first task); any
