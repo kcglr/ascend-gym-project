@@ -57,12 +57,12 @@
   .pa .rail { grid-template-columns: minmax(0, 1fr); }                /* the shadow and the card of the day, one above the other */
 
   /* ----- the right half: pages open here ----- */
-  .page { left: 50%; right: 0; max-width: none; margin: 0; border-left: 1px solid var(--line); box-shadow: -24px 0 60px rgba(0, 0, 0, .5); --edge-l: var(--fold); }
+  .page { left: 50%; right: 0; max-width: none; margin: 0; border-left: var(--e1) solid var(--ink); box-shadow: none; --edge-l: var(--fold); }
   #pages::before { display: none; }                                   /* the left half stays lit beside an open page */
   /* A sheet is a pop-up: it stands in the middle of the whole screen, a card lifted off the bottom edge with all its corners
      round (the owner, 5 Dec 2026: "on the unfodled duo app should always centerize the pop up"). */
   .sheet { left: 0; right: 0; max-width: 560px; margin: 0 auto; bottom: calc(max(14px, var(--sab)) - var(--vv-gap, 0px)); max-height: calc(100% - var(--sat) - max(14px, var(--sab)) - 18px);
-    border-bottom: 1px solid var(--line2); border-radius: 26px; padding-bottom: calc(10px + var(--kb, 0px)); box-shadow: 0 24px 70px rgba(0, 0, 0, .65); }
+    border-bottom: var(--e1) solid var(--ink); border-radius: var(--r); padding-bottom: calc(10px + var(--kb, 0px)); box-shadow: none; }
   .sheet .sh-art, .sheet .sh-body { padding-left: 18px; padding-right: 18px; }   /* the card stands clear of both edges and their islands */
   /* It rises from below the screen and goes back there: the slide is its height and the gap under it, so no strip of it is
      left at the foot of the screen on the first or last frame. */
@@ -150,7 +150,7 @@
      left half keeps the chapter's line and the quest line readable, and a lighter one keeps the left half's ways clear. */
   .t-road .rmap.across .msky .mart { inset: 0; height: auto; }
   .t-road .rmap.across .msky .mart .pic { background-size: cover; background-position: 50% 0; }
-  .t-road .rmap.across .mshade { background: radial-gradient(460px 300px at 150px 0, rgba(19, 13, 22, .85), rgba(19, 13, 22, .5) 55%, rgba(19, 13, 22, 0)), linear-gradient(90deg, rgba(19, 13, 22, .42), rgba(19, 13, 22, .22) 300px, rgba(19, 13, 22, 0) 440px), linear-gradient(180deg, rgba(19, 13, 22, 0) 50%, rgba(19, 13, 22, .5) 78%, rgba(19, 13, 22, .85)); }
+  .t-road .rmap.across .mshade { background: radial-gradient(460px 300px at 150px 0, rgba(var(--bgr), .85), rgba(var(--bgr), .5) 55%, rgba(var(--bgr), 0)), linear-gradient(90deg, rgba(var(--bgr), .42), rgba(var(--bgr), .22) 300px, rgba(var(--bgr), 0) 440px), linear-gradient(180deg, rgba(var(--bgr), 0) 50%, rgba(var(--bgr), .5) 78%, rgba(var(--bgr), .85)); }
   .t-road .rmap.across .mmist { top: 380px; height: 246px; }
   /* Over the wide painting the left half's ways, places and labels stay clear of its lit windows (A11Y review of A-109):
      the ways ahead and the places ahead are dimmed less than on the dark climb, and a step's label is the muted ink. */
@@ -170,5 +170,5 @@
 /* Increase Contrast or Reduce Transparency: the left half of the road across keeps a solid night under its words, as before
    the wide paintings (A11Y review of A-109). */
 @media (min-width: 700px) and (min-height: 460px) and (prefers-contrast: more), (min-width: 700px) and (min-height: 460px) and (prefers-reduced-transparency: reduce) {
-  .t-road .rmap.across .mshade { background: linear-gradient(90deg, #130d16 280px, rgba(19, 13, 22, .55) 330px, rgba(19, 13, 22, 0) 420px), linear-gradient(180deg, rgba(19, 13, 22, 0) 50%, rgba(19, 13, 22, .5) 78%, rgba(19, 13, 22, .85)); }
+  .t-road .rmap.across .mshade { background: linear-gradient(90deg, #130d16 280px, rgba(var(--bgr), .55) 330px, rgba(var(--bgr), 0) 420px), linear-gradient(180deg, rgba(var(--bgr), 0) 50%, rgba(var(--bgr), .5) 78%, rgba(var(--bgr), .85)); }
 }

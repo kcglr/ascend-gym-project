@@ -1,14 +1,11 @@
-The font files in this folder are subsets (Latin and Latin Extended; for JetBrains Mono and Literata also Cyrillic) of four typefaces, as packaged by
+The font files in this folder are subsets (Latin and Latin Extended; for Dela Gothic One and Literata also Cyrillic) of three typefaces, as packaged by
 Fontsource (fontsource.org). They are redistributed unchanged under the licence below.
-
-Saira (variable: width 50 to 125, weight 100 to 900)
-Copyright 2020 The Saira Project Authors (https://github.com/Omnibus-Type/Saira)
 
 Figtree (variable, weights 300 to 900)
 Copyright 2022 The Figtree Project Authors (https://github.com/erikdkennedy/figtree)
 
-JetBrains Mono (variable; Latin in weights 400 to 700, Latin Extended and Cyrillic in weights 100 to 800)
-Copyright 2020 The JetBrains Mono Project Authors (https://github.com/JetBrains/JetBrainsMono)
+Dela Gothic One (one weight, 400; Latin, Latin Extended and Cyrillic)
+Copyright 2020 The Dela Gothic Project Authors (https://github.com/syakuzen/DelaGothic)
 
 Literata (variable, weights 200 to 900, upright and italic; Latin, Latin Extended and Cyrillic)
 Copyright 2017 The Literata Project Authors (https://github.com/googlefonts/literata)

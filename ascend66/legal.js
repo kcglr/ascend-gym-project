@@ -16,28 +16,28 @@ const shell = (title, lead, body) => `<!doctype html>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>${esc(title)} · Logged In app</title>
 <meta name="description" content="${esc(lead)}">
-<meta name="color-scheme" content="dark">
-<meta name="theme-color" content="#1b1422">
+<meta name="color-scheme" content="light">
+<meta name="theme-color" content="#f3ebda">
 <link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png">
 <style>
-@font-face { font-family: "Saira"; font-weight: 100 900; font-stretch: 50% 125%; font-display: swap; src: url(${font('saira-latin.woff2')}) format("woff2"); }
+@font-face { font-family: "Dela Gothic One"; font-weight: 400; font-display: swap; src: url(${font('dela-gothic-one-latin.woff2')}) format("woff2"); }
 * { box-sizing: border-box; margin: 0; }
-html { background: #1b1422; color: #fff4ec; font: 16px/1.6 "Figtree", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; -webkit-text-size-adjust: 100%; }
-body { min-height: 100vh; padding: 0 max(20px, env(safe-area-inset-right)) 64px max(20px, env(safe-area-inset-left)); background: radial-gradient(120% 420px at 50% -120px, rgba(255, 168, 130, .16), transparent 70%) no-repeat; }
+html { background: #f3ebda; color: #16120e; font: 16px/1.6 "Figtree", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; -webkit-text-size-adjust: 100%; }
+body { min-height: 100vh; padding: 0 max(20px, env(safe-area-inset-right)) 64px max(20px, env(safe-area-inset-left)); }
 main { max-width: 680px; margin: 0 auto; }
 header { display: flex; align-items: center; gap: 10px; padding: 26px 0 34px; }
-header a { display: flex; align-items: center; gap: 10px; color: inherit; text-decoration: none; font: 800 15px/1 "Saira", sans-serif; font-stretch: 100%; letter-spacing: .14em; text-transform: uppercase; }
-header a b { background: linear-gradient(100deg, #ffd27a, #ff9a8b 46%, #d39bff); -webkit-background-clip: text; background-clip: text; color: transparent; }
-header img { width: 30px; height: 30px; border-radius: 8px; box-shadow: 0 0 24px rgba(255, 168, 130, .45); }
-h1 { font: 900 clamp(34px, 9vw, 52px)/.95 "Saira", sans-serif; font-stretch: 62%; text-transform: uppercase; letter-spacing: .01em; }
-.lead { margin: 14px 0 6px; font-size: 18px; color: #fff4ec; }
-.date { font: 12px/1 ui-monospace, "SF Mono", Menlo, monospace; letter-spacing: .12em; text-transform: uppercase; color: #a8949c; margin-bottom: 30px; }
-section { padding: 18px 0; border-top: 1px solid rgba(255, 240, 230, .12); }
-h2 { font: 800 17px/1.25 "Saira", sans-serif; font-stretch: 100%; margin-bottom: 8px; color: #ffd0b0; }
-p { color: #ead8d3; }
+header a { display: flex; align-items: center; gap: 10px; color: inherit; text-decoration: none; font: 800 15px/1 "Figtree", system-ui, sans-serif; letter-spacing: .14em; text-transform: uppercase; }
+header a b { color: #c9280c; }
+header img { width: 30px; height: 30px; border-radius: 4px; border: 2px solid #16120e; }
+h1 { font: 400 clamp(26px, 7vw, 40px)/1.1 "Dela Gothic One", "Figtree", system-ui, sans-serif; }
+.lead { margin: 14px 0 6px; font-size: 18px; color: #16120e; }
+.date { font: 700 12px/1 "Figtree", system-ui, sans-serif; letter-spacing: .12em; text-transform: uppercase; color: #6f6557; margin-bottom: 30px; }
+section { padding: 18px 0; border-top: 2px solid #16120e; }
+h2 { font: 800 17px/1.25 "Figtree", system-ui, sans-serif; margin-bottom: 8px; color: #16120e; }
+p { color: #51493e; }
 p + p { margin-top: 10px; }
-a { color: #ffc4a3; text-underline-offset: 3px; }
-footer { margin-top: 30px; padding-top: 18px; border-top: 1px solid rgba(255, 240, 230, .12); font-size: 13.5px; color: #a8949c; }
+a { color: #c9280c; text-underline-offset: 3px; }
+footer { margin-top: 30px; padding-top: 18px; border-top: 2px solid #16120e; font-size: 13.5px; color: #6f6557; }
 footer a { color: inherit; }
 </style>
 </head>

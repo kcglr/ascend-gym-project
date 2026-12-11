@@ -33,4 +33,4 @@
 :root:lang(ja) { --serif: "Literata", "Hiragino Mincho ProN", serif; }
 :root:lang(ko), :root:lang(zh) { --serif: var(--body); }
 :root:is(:lang(ja), :lang(ko), :lang(zh)) :is(.jtop h1, .jq, .jfelt .mood.on, .jday, .jsum, .jhas, .jpic, .jrunb b, .bkit, .bkrn, .bktoc b, .bktry p, .jarea) { font-style: normal; }
-:root:is(:lang(ja), :lang(ko), :lang(zh)) .idea .drop::first-letter { -webkit-initial-letter: normal; initial-letter: normal; margin: 0; font-weight: inherit; color: inherit; text-shadow: none; }
+:root:is(:lang(ja), :lang(ko), :lang(zh)) .idea .drop::first-letter { -webkit-initial-letter: normal; initial-letter: normal; margin: 0; font-weight: inherit; color: inherit; }

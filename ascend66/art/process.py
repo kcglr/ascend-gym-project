@@ -5,7 +5,7 @@
 # for each line) and the keepsake are 5:7, the shape of a card. The app crops them with CSS, so each one is stored once; the
 # bosses and the cards get a small copy too.
 # The fifty achievement icons are cut out of sheets of nine (the last part of this file).
-import os, json, subprocess
+import os, sys, json, subprocess
 import numpy as np
 from PIL import Image
 
@@ -35,19 +35,26 @@ SIZES['card-back'] = (800, 1120)          # the back every card shares (art/card
 SIZES.update({'lv-' + k: (750, 1000) for k in ('roof', 'stairs', 'hill', 'bag', 'rain', 'track', 'bar', 'bridge', 'path', 'edge')})
 
 # Colour-free (kadir, 2 Dec 2026: "make images color free so that they would fit to most of the color themes"): the scenes,
-# the task paintings and the welcome picture are kept as light alone, in grey. The app lays its theme's own light over them
-# (--tint in src/css/00-base.css), so a change of colours never needs the paintings made again. The cards and the keepsake
-# are collected for their colours and keep them, and so do the bosses: they are smoke and ash with ember eyes, and under a
-# tint the embers go out. The originals in art/src keep their colour.
+# the task paintings and the welcome picture are kept as light alone, in grey. Since the Ink look (his pick of 10 Dec 2026,
+# A-126) the app prints them: the grey is stored on a print curve (the darks lifted, the middle opened, so a painting sits on
+# paper as a drawing and not as a dark window) and the app lays a dot screen over it (--tone-pic in src/css/00-base.css). The
+# curve is here and not a filter in the app, so a painting in a list that scrolls costs no more than a picture. The cards and
+# the keepsake are collected for their colours and keep them, and so do the bosses and the level-up paintings. The originals
+# in art/src keep their colour.
 def mono(im):
     a = np.asarray(im, dtype=np.float32) / 255
     y = a @ np.array([.2126, .7152, .0722], dtype=np.float32)    # the light of each point, as the eye weighs red, green and blue
     y = np.clip((y - .02) / .96, 0, 1) ** .94                    # a touch of lift, so the grey is not flat
+    y = np.clip(.5 + (y ** .5 - .5) * 1.35, 0, 1)                # the print curve: darks lifted, then the middle opened
+    y = .05 + .95 * y                                            # the deepest dark is ink on paper, not black
     return Image.fromarray((y * 255 + .5).astype(np.uint8)).convert('RGB')
 MONO = set(SCENES) | {'hero'}
 
+# python3 ascend66/art/process.py mono   makes the grey paintings again and leaves every other file as it is.
+ONLY_MONO = sys.argv[1:] == ['mono']
 total = 0
 for name in SCENES + list(SIZES):
+    if ONLY_MONO and name not in MONO: continue
     im = Image.open(os.path.join(src, name + '.jpg')).convert('RGB')
     size = SIZES.get(name, (1280, 720))
     im = im.resize(size, Image.LANCZOS)
@@ -61,6 +68,7 @@ for name in SCENES + list(SIZES):
         im.resize((180, 240) if name in BOSSES else (360, 504), Image.LANCZOS).save(to, 'WEBP', quality=80, method=6)
         total += os.path.getsize(to)
 print('paintings', total)
+if ONLY_MONO: sys.exit(0)
 
 # ---------- the achievement icons ----------
 # Each achievement has an icon of its own: one bold game item over a ring of light in its family's colour, plainer or richer

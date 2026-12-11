@@ -101,13 +101,12 @@ function toTop() { const how = { top: 0, behavior: calm.matches ? 'auto' : 'smoo
 const NAV = [['road', 'route', 'Road'], ['train', 'hand', 'Train'], ['home', 'logo', 'Today'], ['league', 'trophy', 'League'], ['more', 'dots', 'More']];
 const NAV_OF = { tools: 'train', journal: 'more' };
 const navOn = () => NAV_OF[ui.tab] || ui.tab;
-// The ground of the tab bar is drawn as one shape: the pill and, over Today, a rise that holds the sun key. The rise is an arc
-// of 33 around the key's centre (0, 6), joined to the top edge by two fillets of 14, so the edge flows over it without a corner.
-// On Today the key's warmth lies on the bar around it (.w): the bar's outline under the rise, filled with a round glow that
-// fades out inside it, so nothing has to cut it. The rise's lit rim (.r) is a second line over the plain one. The light is
-// the same on both sides of the key: the rim's gradient (#nvr) mirrors itself.
+// The ground of the tab bar is drawn as one shape: a strip of paper with an ink edge and, over Today, a rise that holds the
+// Today key. The rise is an arc of 33 around the key's centre (0, 6), joined to the top edge by two fillets of 14, so the edge
+// flows over it without a corner. The same shape, one step down and to the right in ink, is the bar's hard shadow (.s): a
+// second drawn shape costs nothing, a filter on a fixed bar is paid for on every frame of a scroll.
 const NAV_RISE = 'M-42.53 0A14 14 0 0 0-29.86-8.04A33 33 0 0 1 29.86-8.04A14 14 0 0 0 42.53 0';
-const NAV_BG = `<svg class="nav-bg" aria-hidden="true"><defs><linearGradient id="nvf" gradientUnits="userSpaceOnUse" x1="0" y1="-27" x2="0" y2="62"><stop offset="0" class="a"/><stop offset="1" class="b"/></linearGradient><linearGradient id="nve" gradientUnits="userSpaceOnUse" x1="0" y1="-27" x2="0" y2="62"><stop offset="0" class="a"/><stop offset=".32" class="b"/><stop offset="1" class="c"/></linearGradient><linearGradient id="nvr" gradientUnits="userSpaceOnUse" x1="-43" y1="0" x2="43" y2="0"><stop offset="0" class="a"/><stop offset=".24" class="b"/><stop offset=".5" class="c"/><stop offset=".76" class="b"/><stop offset="1" class="a"/></linearGradient><linearGradient id="nvm" gradientUnits="userSpaceOnUse" x1="9" y1="4" x2="15" y2="20.500"><stop offset="0" class="a"/><stop offset=".5" class="b"/><stop offset="1" class="c"/></linearGradient><radialGradient id="nvw" gradientUnits="userSpaceOnUse" cx="0" cy="6" r="46"><stop offset=".5" class="a"/><stop offset=".74" class="m"/><stop offset="1" class="b"/></radialGradient></defs><rect class="g" width="100%" height="100%" rx="24"/><svg class="rise" x="50%" overflow="visible"><path class="g f" d="${NAV_RISE}V3H-42.53Z"/><path class="w" d="M-60 0H-42.53${NAV_RISE.slice(NAV_RISE.indexOf('A'))}H60V62H-60Z"/><path class="g e" d="${NAV_RISE}"/><path class="r" d="${NAV_RISE}"/></svg></svg>`;
+const NAV_BG = `<svg class="nav-bg" aria-hidden="true"><g class="s" transform="translate(3 3)"><rect width="100%" height="100%" rx="4"/><svg class="rise" x="50%" overflow="visible"><path d="${NAV_RISE}V3H-42.53Z"/></svg></g><rect class="g" width="100%" height="100%" rx="4"/><svg class="rise" x="50%" overflow="visible"><path class="g f" d="${NAV_RISE}V3H-42.53Z"/><path class="g e" d="${NAV_RISE}"/></svg></svg>`;
 // The Today key carries today's step on the Road (A-104; the owner's pick of 5 Dec 2026, "A Step number", in place of the
 // painted eye he found did not look good), so the key itself says where the player stands. A Hold, which has no road, shows
 // its day. Before a program starts the key keeps the mark. The number is a picture; VoiceOver hears it after the tab's word.

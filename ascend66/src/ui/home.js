@@ -62,7 +62,7 @@ function taskCard(x, day, t) {
   return `<article class="task ${s.st}${live ? '' : ' ro'}${day < t && s.st === 'todo' ? ' miss' : ''}${live && ui.settling.has(id) && s.st === 'done' ? ' hit' : ''}" data-key="task-${id}" data-id="${id}" style="--sc:${STAT_HUE[sk.hue]}">
     ${live && s.st === 'todo' ? `<div class="task-acts"><button class="ta d" data-act="tick:${id}" tabindex="-1">${ic('check')}Done</button><button class="ta s" data-act="skip:${id}" tabindex="-1">${ic('ban')}Skip</button></div>` : ''}
     <div class="task-in" data-act="task:${id}"${live && s.st === 'todo' ? ' data-swipe' : ''} role="button" tabindex="0">
-      ${pic(taskArt(tk))}<i class="shade"></i><i class="scan" aria-hidden="true"></i><i class="sheen" aria-hidden="true"></i><i class="qc a" aria-hidden="true"></i><i class="qc b" aria-hidden="true"></i>
+      ${pic(taskArt(tk))}<i class="shade"></i>
       <div class="task-txt">
         <p class="qh"><span class="qs">${ic(sk.icon)}<span>${sk.name}</span>${tk.freq < 7 ? `<span class="qq">${E.freqText(tk)}</span>` : ''}</span>${live && dareOn(t) === id ? `<span class="qd">${ic('fork')}<span>Dare</span></span>` : ''}${right}</p>
         <h3>${title}</h3>
@@ -118,7 +118,7 @@ function hcard(day, t, still) {
   return `<div class="hcard${turned ? ' turned' : ''}${still ? ' still' : ''}${first ? ' enter' : ''}" data-key="hcard">
     <div class="hc-in">
       <div class="hc-face hc-front"${still ? '' : ' data-act="hcTurn"'}${off}>
-        <i class="pic cover own hc-art" style="background-image:url(${lvArt(lvScene(L.n))})"></i><i class="hc-sh" aria-hidden="true"></i><i class="hc-foil" aria-hidden="true"></i>
+        <i class="pic cover hc-art" style="background-image:url(${lvArt(lvScene(L.n))})"></i><i class="hc-sh" aria-hidden="true"></i>
         <div class="hc-top">${where}${still ? '' : `<button class="hc-chip" data-act="hcTurn" aria-label="Turn the card over to Insight">${ic('chart')}<span>Insight</span>${pct != null ? `<b>${pct}%</b>` : ''}${ideas && !S.program.hard ? '<i class="dot"></i>' : ''}</button>`}</div>
         <div class="hc-id">
           <button class="hc-rate" data-act="page:rating" aria-label="Rating ${ov}${up > 0 ? ', up ' + up + ' since Day 1' : ''}"><b data-roll="${ov}" data-keep>${ov}</b><span><small>Rating</small>${up > 0 ? `<em>${ic('tri')}${up}</em>` : ''}</span></button>
@@ -134,7 +134,7 @@ function hcard(day, t, still) {
         </div>
       </div>
       ${still ? '' : `<div class="hc-face hc-back" data-act="hcTurn"${boff}>
-        <i class="pic cover own hc-art" style="background-image:url(${lvArt(lvScene(L.n))})"></i><i class="hc-bsh" aria-hidden="true"></i><i class="hc-foil" aria-hidden="true"></i>
+        <i class="pic cover hc-art" style="background-image:url(${lvArt(lvScene(L.n))})"></i><i class="hc-bsh" aria-hidden="true"></i>
         <div class="hc-top"><p class="hc-bh">${ic('chart')}<span>Insight</span></p><button class="hc-chip" data-act="hcTurn" aria-label="Turn the card back">${ic('undo')}<span>Card</span></button></div>
         <div class="hc-big">${speaks ? `<p><b>${pct}<i>%</i></b><small>of your tasks kept, up to yesterday</small></p>` : `<p class="wait"><small>Your first read comes after day ${KEEP_FROM}.</small></p>`}<div class="hc-sp"><span class="hc-spark" aria-hidden="true">${spark}</span><small>last two weeks</small></div></div>
         <div class="hc-stats">${stats}</div>
@@ -175,8 +175,6 @@ function hcSet(turned, e) {
   clearTimeout(hcLand);
   if (!calm.matches && inn && inn.animate) {
     inn.animate([{ scale: 1 }, { scale: 1.035, offset: .32 }, { scale: 1 }], { duration: 380, easing: 'cubic-bezier(.2,.8,.2,1)' });
-    const foil = to && $('.hc-foil', to);
-    if (foil) foil.animate([{ opacity: .7, transform: `translateX(${turned ? -45 : 45}%)` }, { opacity: 0, transform: `translateX(${turned ? 45 : -45}%)` }], { duration: 700, delay: 110, easing: 'cubic-bezier(.4,0,.2,1)' });
     hcLand = setTimeout(() => buzz('land'), 300);
   }
   // Without a finger (VoiceOver, a keyboard) the focus goes to the key of the face that arrived.

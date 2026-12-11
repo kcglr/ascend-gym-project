@@ -12,16 +12,16 @@
 
 /* ----- today ----- */
 .jtop { display: grid; gap: 8px; padding-top: 6px; }
-.jtop h1 { font: italic 500 32px/1.12 var(--serif); color: var(--ink); text-shadow: 0 0 24px rgba(var(--org), .25); }
+.jtop h1 { font: italic 500 32px/1.12 var(--serif); color: var(--ink); }
 .jtoday { display: grid; gap: 12px; }
 .jq { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; margin-top: 6px; font: italic 400 19px/1.3 var(--serif); color: var(--mut); }
-.jq b { font: normal 700 11px/1 var(--body); letter-spacing: .1em; text-transform: uppercase; color: var(--or); text-shadow: 0 0 10px rgba(var(--org), .5); }
+.jq b { font: normal 700 11px/1 var(--body); letter-spacing: .1em; text-transform: uppercase; color: var(--or); }
 .jfelt { display: flex; flex-wrap: wrap; align-items: baseline; row-gap: 4px; margin: -8px 0 0 -9px; }
 .jfelt .mood { --mc: var(--ink); position: relative; min-width: 44px; min-height: 44px; padding: 0 9px; font: 400 20px/44px var(--serif); color: var(--inkdim); transition: color .2s, transform .25s var(--spring); }
 :root:lang(en) .jfelt .mood { text-transform: lowercase; }
 .jfelt .mood:not(:last-child)::after { content: "·" / ""; position: absolute; right: -3px; font-style: normal; font-weight: 400; color: var(--inkdim); pointer-events: none; }
 .jfelt .mood:active { transform: scale(.94); }
-.jfelt .mood.on { color: var(--ink); font-style: italic; font-weight: 600; text-decoration: underline 2px var(--mc); text-underline-offset: 7px; text-shadow: 0 0 14px var(--mc); }
+.jfelt .mood.on { color: var(--ink); font-style: italic; font-weight: 600; text-decoration: underline 2px var(--mc); text-underline-offset: 7px; }
 .mood.m1, .jm.m1 { --mc: var(--st-rd); } .mood.m2, .jm.m2 { --mc: var(--or2); } .mood.m3, .jm.m3 { --mc: #e2d3da; } .mood.m4, .jm.m4 { --mc: #a8d98a; } .mood.m5, .jm.m5 { --mc: #ffd27a; }
 .jarea { --lh: 1.68em; display: block; width: 100%; min-height: calc(var(--lh) * 4); padding: 0; border: 0; border-radius: 0; resize: none; outline: none;
   background: repeating-linear-gradient(rgba(var(--org), 0) 0 calc(var(--lh) - 1px), rgba(var(--org), .3) calc(var(--lh) - 1px) var(--lh)); background-attachment: local;
@@ -33,17 +33,17 @@
 .jpic .ic { flex: none; width: 18px; height: 18px; }
 .jpic:active { opacity: .7; }
 /* A photo is a print laid in the diary. */
-.jphoto { position: relative; justify-self: start; max-width: 88%; min-height: 80px; padding: 6px 6px 20px; border-radius: 3px; background: #f3e6dc; rotate: -1.2deg; box-shadow: 0 12px 30px rgba(0, 0, 0, .45); }
+.jphoto { position: relative; justify-self: start; max-width: 88%; min-height: 80px; padding: 6px 6px 20px; border-radius: 3px; background: #f3e6dc; rotate: -1.2deg; box-shadow: none; }
 .jphoto img { display: block; width: 100%; max-height: 300px; object-fit: cover; border-radius: 1px; }
 .jphoto .key { position: absolute; top: 12px; right: 12px; background: rgba(var(--bgr), .72); }
 
 /* ----- the days behind: entries, the number in the margin, a star of ink between two ----- */
 .diary { display: grid; }
 .diary .jrow { position: relative; display: grid; grid-template-columns: minmax(46px, auto) minmax(0, 1fr); gap: 14px; padding: 18px 0; }
-.diary .jrow + .jrow::before { content: "✦" / ""; position: absolute; top: -7px; left: 0; right: 0; text-align: center; font-size: 10px; line-height: 14px; color: var(--or); opacity: .7; text-shadow: 0 0 8px var(--or); }
-.jday { font: italic 500 34px/1 var(--serif); font-variant-numeric: lining-nums; text-align: right; color: var(--or2); text-shadow: 0 0 16px rgba(var(--org), .35); }
-.jrow.clear .jday { color: var(--go); text-shadow: 0 0 16px rgba(240, 192, 83, .6); }
-.jrow.miss .jday { color: var(--inkdim); text-shadow: none; }
+.diary .jrow + .jrow::before { content: "✦" / ""; position: absolute; top: -7px; left: 0; right: 0; text-align: center; font-size: 10px; line-height: 14px; color: var(--or); opacity: .7; }
+.jday { font: italic 500 34px/1 var(--serif); font-variant-numeric: lining-nums; text-align: right; color: var(--or2); }
+.jrow.clear .jday { color: var(--go); }
+.jrow.miss .jday { color: var(--inkdim); }
 .jbody { display: grid; gap: 6px; min-width: 0; }
 .jhead { display: flex; flex-wrap: wrap; gap: 0 8px; padding-top: 6px; text-align: left; font: 600 11.5px/1.3 var(--body); letter-spacing: .12em; text-transform: uppercase; color: var(--mut); }
 button.jhead::after { content: ""; position: absolute; inset: 0; }        /* the whole entry folds open to its tasks */
@@ -51,7 +51,7 @@ button.jhead::after { content: ""; position: absolute; inset: 0; }        /* the
 .jhead .jm::before { content: "·" / ""; margin-right: 8px; color: var(--inkdim); }
 .jnote { font: 400 18px/1.5 var(--serif); color: var(--ink); white-space: pre-wrap; overflow-wrap: anywhere; }
 .jsum { font: italic 400 14.5px/1.35 var(--serif); color: var(--inkdim); }
-.jimg { display: block; width: 100%; max-height: 260px; min-height: 60px; margin: 6px 0; object-fit: cover; border: 5px solid #f3e6dc; border-radius: 3px; rotate: .8deg; box-shadow: 0 10px 24px rgba(0, 0, 0, .4); background: var(--p2); }
+.jimg { display: block; width: 100%; max-height: 260px; min-height: 60px; margin: 6px 0; object-fit: cover; border: 5px solid #f3e6dc; border-radius: 3px; rotate: .8deg; box-shadow: none; background: var(--p2); }
 .jhas { display: flex; align-items: center; gap: 7px; font: italic 400 14.5px/1.3 var(--serif); color: var(--inkdim); }
 .jhas .ic { width: 15px; height: 15px; }
 .diary .jtasks { position: relative; z-index: 1; margin-top: 6px; }
@@ -68,17 +68,17 @@ button.jhead::after { content: ""; position: absolute; inset: 0; }        /* the
 .bkfront .shade { z-index: -1; background: linear-gradient(rgba(var(--bgr), .2), rgba(var(--bgr), 0) 25%, rgba(var(--bgr), .75) 62%, var(--bg)); }
 .bktp { display: grid; gap: 10px; }
 .bktp .mono { font: 600 11.5px/1.3 var(--body); letter-spacing: .16em; text-transform: uppercase; color: var(--or); }
-.bkt { font: 600 44px/1.04 var(--serif); color: var(--ink); text-shadow: 0 2px 24px rgba(0, 0, 0, .6); overflow-wrap: anywhere; }
+.bkt { font: 600 44px/1.04 var(--serif); color: var(--ink); overflow-wrap: anywhere; }
 .bkit { font: italic 400 17px/1.3 var(--serif); color: var(--mut); }
 .bktoc { display: none; }
 .p-book .phead h1 { opacity: 0; transition: opacity .25s; }               /* the title stands on the painting; the header takes it once that has gone by */
 .p-book.past .phead h1 { opacity: 1; }
 .pbody.book.ink { gap: 0; padding-top: 22px; }
-.book.ink .idea + .idea::before, .book.ink .bktry::before { content: "✦" / ""; display: block; margin: 18px 0 20px; text-align: center; font-size: 10px; color: var(--or); opacity: .7; text-shadow: 0 0 8px var(--or); }
+.book.ink .idea + .idea::before, .book.ink .bktry::before { content: "✦" / ""; display: block; margin: 18px 0 20px; text-align: center; font-size: 10px; color: var(--or); opacity: .7; }
 .bkrn { font: italic 500 15px/1 var(--serif); letter-spacing: .1em; color: var(--or); }
 .book.ink h3 { margin: 8px 0 10px; font: 600 24px/1.2 var(--serif); color: var(--ink); }
 .idea > p:last-child { font: 400 18px/1.62 var(--serif); color: var(--mut); }
-.idea .drop::first-letter { -webkit-initial-letter: 3; initial-letter: 3; margin-right: 8px; font-weight: 600; color: var(--or); text-shadow: 0 0 18px rgba(var(--org), .5); }
+.idea .drop::first-letter { -webkit-initial-letter: 3; initial-letter: 3; margin-right: 8px; font-weight: 600; color: var(--or); }
 .bktry { margin: 0 0 26px; padding: 20px 6px; text-align: center; border-top: 1px solid rgba(var(--org), .35); border-bottom: 1px solid rgba(var(--org), .35); background: radial-gradient(ellipse at 50% 50%, rgba(var(--org), .1), rgba(var(--org), 0) 70%); }
 .bktry::before { content: none !important; }
 .bktry .jsc { justify-content: center; }
@@ -102,5 +102,5 @@ button.jhead::after { content: ""; position: absolute; inset: 0; }        /* the
   .bktoc li.on { color: var(--ink); font-weight: 600; }
   .pa .jfelt .mood { padding: 0 7px; font-size: 19px; }
   .pa .jfelt { margin-left: -7px; }
-  .bktoc li.on b { color: var(--or); text-shadow: 0 0 10px var(--or); }
+  .bktoc li.on b { color: var(--or); }
 }

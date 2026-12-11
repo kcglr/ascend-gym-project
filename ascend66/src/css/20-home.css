@@ -8,175 +8,165 @@
 .arrows .key, .hd .chips .key.sq { width: 44px; min-height: 44px; }
 /* ----- the top of Today: the player card (22-hcard.css) ----- */
 /* The week and the weekday of the day in view, small, at the start of the row of keys. */
-.hd .when { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: 700 11px/1.2 var(--body); letter-spacing: .14em; text-transform: uppercase; color: var(--mut); }
-.hd .when b { font-weight: 700; color: var(--or2); }
+.hd .when { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: 800 11px/1.2 var(--body); letter-spacing: .14em; text-transform: uppercase; color: var(--mut); }
+.hd .when b { font-weight: 800; color: var(--ink); }
 .hd .when .sm { display: none; }
 @media (max-width: 429px) { .hd .when .lg { display: none; } .hd .when .sm { display: inline; } }
 @media (max-width: 359px) { .hd .when { letter-spacing: .1em; } }
 .hd .chips .arrows { gap: 6px; }
 /* A week of an arc as seven blocks, in the look back (the states of the dial's ticks). */
 .strip { display: flex; align-items: flex-end; gap: 1.5px; height: 30px; padding: 8px 0; }
-.strip i { flex: 1 1 0; min-width: 0; height: 9px; border-radius: 1.5px; background: var(--p3); transition: height .3s var(--out), background .3s; }
-.strip i.c { background: var(--or); box-shadow: 0 0 6px rgba(var(--org), .55); }
-.strip i.k { background: var(--cream); }
+.strip i { flex: 1 1 0; min-width: 0; height: 9px; background: var(--p3); transition: height .3s var(--out), background .3s; }
+.strip i.c { background: var(--or); }
+.strip i.k { background: var(--ink); }
 .strip i.m { background: var(--rd); }
 .strip i.r { background: var(--dim); }
-.strip i.n { height: 14px; background: #fff; box-shadow: 0 0 10px rgba(255, 255, 255, .7); }
+.strip i.n { height: 14px; background: var(--p1); box-shadow: inset 0 0 0 1.5px var(--ink); }
 .say { display: flex; align-items: center; gap: 8px; min-height: 24px; font-size: 14px; line-height: 1.35; color: var(--mut); }
 /* The sentence itself is read out when it changes (another day, a task done); the Today key beside it is not. */
 .say .sayl { display: flex; align-items: center; gap: 8px; min-width: 0; }
-.backnow { position: relative; display: inline-flex; align-items: center; flex: none; gap: 4px; padding: 5px 9px; border-radius: 8px; background: var(--ac); color: var(--onac); font: 800 11px/1 var(--disp); text-transform: uppercase; letter-spacing: .04em; }
+.backnow { position: relative; display: inline-flex; align-items: center; flex: none; gap: 4px; padding: 5px 9px; border-radius: 2px; background: var(--ink); color: var(--oncr); font: 800 11px/1 var(--disp); text-transform: uppercase; letter-spacing: .04em; }
 .backnow .ic { width: 13px; height: 13px; }
 /* The key is small on purpose; its touch area is not: 44 px high, inside the gaps above and below the sentence. */
 .backnow::after { content: ''; position: absolute; inset: -11px -4px; }
 
 .rail { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
 .rail.one { grid-template-columns: 1fr; }
-.tile { position: relative; display: grid; grid-template-columns: 46px 1fr; align-items: center; gap: 10px; min-width: 0; min-height: 70px; padding: 10px; border-radius: 16px; overflow: hidden; background: var(--p1); border: 1px solid var(--line); text-align: left; transition: transform .12s; }
+.tile { position: relative; display: grid; grid-template-columns: 46px 1fr; align-items: center; gap: 10px; min-width: 0; min-height: 70px; padding: 10px; border-radius: var(--r); overflow: hidden; background: var(--p1); border: var(--e2) solid var(--ink); text-align: left; transition: transform .12s; }
 .tile:active { transform: scale(.97); }
 .tile > span { display: grid; gap: 3px; min-width: 0; }
-.tile small { font: 700 9.5px/1.2 var(--label); letter-spacing: .08em; text-transform: uppercase; color: var(--dim); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.tile b { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow: hidden; font: 800 14px/1.12 var(--disp); font-stretch: 92%; }
+.tile small { font: 800 9.5px/1.2 var(--label); letter-spacing: .08em; text-transform: uppercase; color: var(--mut); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.tile b { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow: hidden; font: 800 14px/1.12 var(--disp); }
 .tile em { display: flex; align-items: center; gap: 4px; font-size: 11.5px; line-height: 1.2; color: var(--mut); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .tile em .ic { width: 12px; height: 12px; }
 .tile em > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
-.tile.foe { background: radial-gradient(120% 120% at 0% 50%, rgba(var(--emb), .13), transparent 55%), var(--p1); }
-.tile.foe.boss { border-color: rgba(var(--emb), .5); }
-.tile.foe.won { border-color: var(--line); background: var(--p1); }   /* the ember only while the boss stands */
 .tile.foe .hp { display: flex; align-items: center; gap: 6px; }
-.tile.foe .hp .meter { --hue: var(--rd); height: 6px; }
-.tile.foe .hp > i { flex: none; font: 700 10px/1 var(--label); font-variant-numeric: tabular-nums; color: var(--mut); }
+.tile.foe .hp .meter { --hue: var(--rd); height: 7px; }
+.tile.foe .hp > i { flex: none; font: 800 10px/1 var(--label); font-variant-numeric: tabular-nums; color: var(--mut); }
 .tile.foe.won em { color: var(--gr); }
-.tile.foe.won .foe, .tile.foe.won .foe-pic { opacity: .32; filter: grayscale(1); }
-.cardback { display: grid; place-items: center; width: 38px; height: 50px; margin: 0 auto; border-radius: 8px; background: repeating-linear-gradient(45deg, #3a2d44 0 4px, #271d30 4px 8px); border: 1px solid var(--or); color: var(--or); transform: rotate(-6deg); box-shadow: 0 4px 10px rgba(0, 0, 0, .5); }
+.tile.foe.won .foe, .tile.foe.won .foe-pic { opacity: .32; }
+/* The card of the day lies face down in ink until it is drawn; drawn, it shows the ink of its rarity. */
+.cardback { display: grid; place-items: center; width: 38px; height: 50px; margin: 0 auto; border-radius: 3px; background: repeating-linear-gradient(45deg, var(--ink) 0 4px, #3b332b 4px 8px); border: 1.5px solid var(--ink); color: var(--p1); transform: rotate(-6deg); }
 .cardback .ic { width: 18px; height: 18px; }
-.tile.card:not(.drawn) { border-color: rgba(var(--or2g), .4); }
 .tile.card:not(.drawn) .cardback { animation: wiggle 3.4s ease-in-out infinite; }
-.tile.card.drawn .cardback { background: linear-gradient(160deg, color-mix(in srgb, var(--rc) 30%, #221a29), #17111d); border-color: var(--rc); color: var(--rc); box-shadow: 0 0 14px color-mix(in srgb, var(--rc) 40%, transparent); }
+.tile.card.drawn .cardback { background: color-mix(in srgb, var(--rc) 14%, var(--p1)); border-color: var(--rc); color: var(--rc); }
 .tile.card.drawn b { color: var(--rc); }
 
 .segs { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 10px; }
-.seg-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; padding: 4px; border-radius: 14px; background: var(--p1); border: 1px solid var(--line); }
-.seg { display: flex; align-items: center; justify-content: center; gap: 6px; min-width: 0; height: 38px; white-space: nowrap; border-radius: 10px; font: 700 11.5px/1 var(--disp); font-stretch: 100%; letter-spacing: .04em; text-transform: uppercase; color: var(--mut); transition: background .2s, color .2s; }
-.seg b { min-width: 20px; padding: 3px 5px; border-radius: 6px; background: var(--p3); font: 700 10.5px/1 var(--mono); color: var(--mut); text-align: center; transition: background .2s, color .2s; }
-.seg.on { background: var(--cream); color: var(--oncr); box-shadow: 0 2px 0 var(--creamd); }
-.seg.on b { background: var(--oncr); color: var(--cream); }
+.seg-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 3px; padding: 3px; border-radius: var(--r); background: var(--p1); border: var(--e2) solid var(--ink); }
+.seg { display: flex; align-items: center; justify-content: center; gap: 6px; min-width: 0; height: 38px; white-space: nowrap; border-radius: 2px; font: 800 11.5px/1 var(--disp); letter-spacing: .04em; text-transform: uppercase; color: var(--mut); transition: background .2s, color .2s; }
+.seg b { min-width: 20px; padding: 3px 5px; border-radius: 2px; background: var(--p3); font: 800 10.5px/1 var(--body); color: var(--ink); text-align: center; transition: background .2s, color .2s; }
+.seg.on { background: var(--ink); color: var(--oncr); }
+.seg.on b { background: var(--p1); color: var(--ink); }
 
 .list { display: grid; gap: 10px; }
-/* Cards come in one after another only when the list is new (home.js listEnter). A ticked card glows through a layer whose
-   opacity changes, which the phone can draw without painting the card again. */
-.task { position: relative; border-radius: 16px; }
-.task::after { content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; box-shadow: 0 0 0 1px var(--or), 0 0 32px rgba(var(--org), .35); opacity: 0; transition: opacity var(--t-base) var(--out); }
+/* Cards come in one after another only when the list is new (home.js listEnter). A ticked card is ringed in ink for a moment
+   through a layer whose opacity changes, which the phone can draw without painting the card again. */
+.task { position: relative; border-radius: var(--r); }
+.task::after { content: ""; position: absolute; inset: -3px; border-radius: 6px; pointer-events: none; border: 2px solid var(--ink); opacity: 0; transition: opacity var(--t-base) var(--out); }
 .task.hit::after { opacity: 1; }
 .list.enter .task { animation: cardin .42s var(--out) both; }
 .list.enter .task:nth-child(2) { animation-delay: .04s; } .list.enter .task:nth-child(3) { animation-delay: .08s; } .list.enter .task:nth-child(4) { animation-delay: .12s; } .list.enter .task:nth-child(5) { animation-delay: .16s; } .list.enter .task:nth-child(n+6) { animation-delay: .2s; }
 .task-acts { position: absolute; top: 0; bottom: 0; right: 0; width: 148px; display: grid; grid-template-columns: 1fr 1fr; gap: 6px; padding-left: 8px; }
-.ta { display: grid; justify-items: center; align-content: center; gap: 5px; border-radius: 14px; font: 800 10.5px/1 var(--disp); text-transform: uppercase; letter-spacing: .06em; }
+.ta { display: grid; justify-items: center; align-content: center; gap: 5px; border-radius: var(--r); font: 800 10.5px/1 var(--disp); text-transform: uppercase; letter-spacing: .06em; }
 .ta .ic { width: 22px; height: 22px; }
 /* The buttons behind a card grow in as it is pulled. Pulled past 60% the Done button takes the whole row: let go to tick. */
 .ta { transform: scale(calc(.85 + .15 * var(--sw, 0))); opacity: calc(.35 + .65 * var(--sw, 0)); transition: transform var(--t-fast) var(--out), opacity var(--t-fast); }
 .task.full .task-acts { left: 0; width: auto; grid-template-columns: 1fr; }
 .task.full .ta.s { display: none; }
 .task.full .ta.d { justify-items: end; padding-right: 22px; }
-.ta.d { background: var(--ac); color: var(--onac); }
-.ta.s { background: var(--p3); color: var(--mut); border: 1px solid var(--line2); }
-/* The quest window: dark glass, a quiet border, and two lit corners in the colour of the stat the task builds; the painting
-   shows on the right under a shade from the left, with faint scan lines over it. */
-.task-in { position: relative; display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 14px; min-height: 104px; padding: 14px 14px 14px 17px; border-radius: 10px; overflow: hidden; isolation: isolate; background: rgba(var(--scr), .92); border: 1px solid var(--line);
-  box-shadow: 0 10px 24px rgba(0, 0, 0, .35), inset 0 0 26px color-mix(in srgb, var(--sc) 12%, transparent);
-  cursor: pointer; touch-action: pan-y; transition: transform .34s var(--out), border-color .25s, box-shadow .25s, opacity .25s, scale var(--t-press) var(--out); }
+.ta.d { background: var(--ink); color: var(--oncr); }
+.ta.s { background: var(--p3); color: var(--ink); border: var(--e2) solid var(--ink); }
+/* The task is a panel of the page: paper with an ink edge, its words on the left, and on the right of a slanted gutter its
+   painting, printed. The words keep to their two thirds, so none of them ever lies on the painting; the key stands on it as
+   a square of paper. */
+.task-in { position: relative; display: grid; grid-template-columns: minmax(0, 2fr) minmax(58px, 1fr); align-items: center; gap: 14px; min-height: 104px; padding: 14px 14px 14px 16px; border-radius: var(--r); overflow: hidden; isolation: isolate; background: var(--p1); border: var(--e2) solid var(--ink);
+  cursor: pointer; touch-action: pan-y; transition: transform .34s var(--out), opacity .25s, scale var(--t-press) var(--out); }
 .task-in.drag { transition: none; }
-/* The card answers a touch: it gives a little and brightens (scale, so it never fights the swipe's transform). */
-/* (A light layer fades in for the brightening: a filter would redraw the whole card on every frame of the press.) */
+/* The card answers a touch: it gives a little and darkens (scale, so it never fights the swipe's transform). */
+/* (A layer fades in for the darkening: a filter would redraw the whole card on every frame of the press.) */
 .task-in::after { content: ""; position: absolute; inset: 0; z-index: 1; pointer-events: none; background: rgba(var(--inkr), .07); opacity: 0; transition: opacity var(--t-press); }
 .task-in:active:not(.drag) { scale: .985; }
 .task-in:active:not(.drag)::after { opacity: 1; }
-.task-in .pic { z-index: -3; left: 42%; background-position: 60% 30%; }
-.task-in .shade { z-index: -2; background: linear-gradient(90deg, rgba(var(--scr), 1) 42%, rgba(var(--scr), .6) 66%, rgba(var(--scr), .22)); }
-.task-in .scan { position: absolute; inset: 0; z-index: -1; pointer-events: none; background: repeating-linear-gradient(180deg, rgba(255, 255, 255, .03) 0 1px, transparent 1px 3px); }
-/* A band of mother-of-pearl light crosses the card once when it is ticked. */
-.task-in .sheen { position: absolute; inset: 0; z-index: -1; pointer-events: none; background: linear-gradient(100deg, transparent 32%, color-mix(in srgb, var(--sh1) 30%, transparent) 44%, color-mix(in srgb, var(--sh2) 30%, transparent) 50%, color-mix(in srgb, var(--sh3) 30%, transparent) 56%, transparent 68%); transform: translateX(-120%); }
-.task.hit .sheen { animation: sweep .6s cubic-bezier(.3, 0, .2, 1) both; }
-.qc { position: absolute; width: 14px; height: 14px; border: 2px solid var(--sc); filter: drop-shadow(0 0 4px var(--sc)); pointer-events: none; }
-.qc.a { left: 4px; top: 4px; border-right: 0; border-bottom: 0; border-top-left-radius: 5px; }
-.qc.b { right: 4px; bottom: 4px; border-left: 0; border-top: 0; border-bottom-right-radius: 5px; }
+.task-in .pic { z-index: -3; left: 66%; background-position: 60% 30%; -webkit-clip-path: polygon(28px 0, 100% 0, 100% 100%, 0 100%); clip-path: polygon(28px 0, 100% 0, 100% 100%, 0 100%); }
+.task-in .shade { z-index: -2; inset: 0 auto 0 66%; width: 28px; background: linear-gradient(to bottom right, transparent calc(50% - 1.2px), var(--ink) calc(50% - 1.2px), var(--ink) calc(50% + 1.2px), transparent calc(50% + 1.2px)); }
 .task-txt { display: grid; gap: 7px; min-width: 0; }
-.task h3 { font: 800 21px/1.05 var(--disp); font-stretch: 88%; letter-spacing: -.005em; text-shadow: 0 2px 12px rgba(0, 0, 0, .7); }
-/* The first row: the stat and how often the task comes on the left, what it pays on the right (in the stat's tint until it is
-   earned, then gold), or how a day that is over ended. */
-.qh { display: flex; align-items: center; gap: 10px; min-width: 0; font: 600 10.5px/1 var(--mono); letter-spacing: .12em; text-transform: uppercase; color: color-mix(in srgb, var(--sc) 62%, #fff); white-space: nowrap; }
+.task h3 { font: 900 20px/1.1 var(--disp); letter-spacing: -.015em; }
+/* The first row: the stat and how often the task comes on the left, what it pays on the right (ink once it is earned), or
+   how a day that is over ended. */
+.qh { display: flex; align-items: center; gap: 10px; min-width: 0; font: 800 10.5px/1 var(--label); letter-spacing: .12em; text-transform: uppercase; color: var(--sc); white-space: nowrap; }
 .qh .ic { width: 12px; height: 12px; color: var(--sc); }
 .qs { display: inline-flex; align-items: center; gap: 6px; min-width: 0; overflow: hidden; }
 .qs > span { overflow: hidden; text-overflow: ellipsis; }
 .qq { color: var(--mut); } .qq::before { content: "·"; margin-right: 6px; }
 /* A dare on the habit it is about. */
-.qd { display: inline-flex; align-items: center; gap: 4px; padding: 3px 6px; border-radius: 4px; color: var(--cy); background: color-mix(in srgb, var(--cy) 14%, transparent); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--cy) 50%, transparent); } .qd .ic { color: var(--cy); }
-.qx { margin-left: auto; font-weight: 700; color: color-mix(in srgb, var(--sc) 62%, #fff); }
-.task.done .qx { color: var(--sh1); text-shadow: 0 0 8px rgba(255, 210, 122, .45); }
-.qx.st { color: var(--mut); font-weight: 600; }
-/* The third row: ten segments in the stat's colour, the amount so far, and the task's own run at the end. */
+.qd { display: inline-flex; align-items: center; gap: 4px; padding: 3px 6px; border-radius: 2px; color: var(--cy); box-shadow: inset 0 0 0 1.5px var(--cy); } .qd .ic { color: var(--cy); }
+.qx { margin-left: auto; font-weight: 800; color: var(--mut); }
+.task.done .qx { color: var(--ink); }
+.qx.st { color: var(--mut); font-weight: 700; }
+/* The third row: ten slanted boxes that fill with the stat's ink, the amount so far, and the task's own run at the end. */
 .qg { display: flex; align-items: center; gap: 10px; min-height: 13px; }
 .qseg { flex: 1; display: flex; gap: 3px; max-width: 220px; }
-.qseg i { flex: 1; height: 7px; transform: skewX(-20deg); background: rgba(var(--inkr), .13); transition: background .3s, box-shadow .3s; }
-.qseg i.on { background: var(--sc); box-shadow: 0 0 6px var(--sc); }
-.qg small { font: 600 11px/1 var(--mono); color: var(--mut); white-space: nowrap; }
+.qseg i { flex: 1; height: 8px; transform: skewX(-20deg); background: var(--p1); box-shadow: inset 0 0 0 1px var(--ink); transition: background .3s; }
+.qseg i.on { background: var(--sc); }
+.qg small { font: 700 11px/1 var(--body); color: var(--mut); white-space: nowrap; }
 .qg .tst { margin-left: auto; }
-/* The streak of one task: waiting (outline, muted) until today's is done, then lit. From 7 the number takes the sheen, from
-   33 it glows too; a new best carries a star. */
-.tst { display: inline-flex; align-items: center; gap: 3px; color: var(--mut); font: 700 11px/1 var(--mono); }
+/* The streak of one task: waiting (outline, muted) until today's is done, then its flame is filled red. From 7 the number
+   is set heavier and in ink; a new best carries a star. */
+.tst { display: inline-flex; align-items: center; gap: 3px; color: var(--mut); font: 800 11px/1 var(--body); }
 .tst .ic { width: 13px; height: 13px; fill: none; }
 .tst.lit { color: var(--or2); }
 .tst.lit .ic { fill: currentColor; }
-.tst.r7 b, .tst.r33 b { background: var(--sheen); -webkit-background-clip: text; background-clip: text; color: transparent; }
+.tst.r7 b, .tst.r33 b { font-weight: 900; color: var(--ink); }
 .tst:not(.lit).r7 b, .tst:not(.lit).r33 b { opacity: .7; }
-.tst.lit.r33 { filter: drop-shadow(0 0 6px rgba(var(--or2g), .55)); }
-.tst .ic + b + .ic { width: 11px; height: 11px; fill: var(--sh3); stroke: none; }
+.tst .ic + b + .ic { width: 11px; height: 11px; fill: var(--ink); stroke: none; }
 .tst.ign { animation: ignite .56s var(--spring); }
 .tst.ign .ic:first-child { animation: flare .56s var(--spring); }
-/* The key: a lit square that fills from the bottom with first light as an amount is logged (--p, 0 to 1), and turns to the
-   full sheen with a dark tick when the task is cleared. A thin dark ring outside it keeps it clear on a bright painting. */
-.check { position: relative; display: grid; place-items: center; flex: none; width: 58px; height: 58px; border-radius: 10px; overflow: hidden; border: 1.5px solid color-mix(in srgb, var(--sc) 55%, var(--cream)); background: color-mix(in srgb, var(--sc) 10%, rgba(var(--scr), .82)); color: rgba(var(--inkr), .22);
-  box-shadow: 0 0 0 1px rgba(var(--scr), .6), 0 0 16px color-mix(in srgb, var(--sc) 30%, transparent), inset 0 0 12px color-mix(in srgb, var(--sc) 22%, transparent); transition: transform .18s var(--spring), background .2s, color .2s, border-color .2s; }
-.check .fill { position: absolute; left: 0; right: 0; bottom: 0; height: calc(var(--p, 0) * 100%); background: linear-gradient(0deg, rgba(var(--org), .78), rgba(var(--or2g), .38)); box-shadow: 0 -2px 8px rgba(var(--org), .6); transition: height .7s var(--out); }
+/* The key: an empty box of paper on a hard shadow. It fills from the bottom with red hatching as an amount is logged (--p,
+   0 to 1), and is filled with ink, with a paper tick, when the task is cleared. An empty box holds no tick: what is done
+   and what is not are told by the mark, never by a tint alone. */
+.check { position: relative; display: grid; place-items: center; flex: none; justify-self: end; width: 58px; height: 58px; border-radius: var(--r); overflow: hidden; border: var(--e2) solid var(--ink); background: var(--p1); color: var(--ink);
+  box-shadow: var(--sh-key); transition: transform .18s var(--spring), background .2s, color .2s; }
+.task.todo button.check:not(.back) .ic { opacity: 0; }
+.check .fill { position: absolute; left: 0; right: 0; bottom: 0; height: calc(var(--p, 0) * 100%); background: repeating-linear-gradient(-45deg, var(--or) 0 2px, transparent 2px 5px); transition: height .7s var(--out); }
 .check .ic { position: relative; width: 26px; height: 26px; stroke-width: 3; }
 button.check:active { transform: scale(.86); }
-.task.done .check { background: var(--sheen); border-color: var(--orhi); color: var(--onor); box-shadow: 0 0 0 1px rgba(var(--scr), .6), 0 0 18px rgba(var(--org), .5), 0 3px 0 var(--creamd); }
+.task.done .check { background: var(--ink); color: var(--p1); box-shadow: 3px 3px 0 var(--dim); }
 .task.done .check .fill { display: none; }
 .task.hit { pointer-events: none; }
-.task.hit .check { background: var(--sheen); border-color: var(--orhi); color: var(--onor); box-shadow: 0 0 0 1px rgba(var(--scr), .6), 0 0 24px rgba(var(--org), .8); animation: keypop .32s var(--spring); }
+.task.hit .check { background: var(--ink); color: var(--p1); animation: keypop .32s var(--spring); }
+.task.hit button.check .ic { opacity: 1 !important; }
 .task.hit .check .ic path { stroke-dasharray: 20; animation: draw .24s .06s cubic-bezier(.65, 0, .35, 1) both; }
-.task.hit .task-in { border-color: var(--or); }
-.check.back { border-color: var(--line2); background: rgba(var(--scr), .82); color: var(--mut); box-shadow: 0 0 0 1px rgba(var(--scr), .6); }
-.check.ro { width: 46px; height: 46px; border-color: var(--line2); background: rgba(var(--scr), .7); color: var(--dim); box-shadow: none; }
+.check.back { background: var(--p1); color: var(--ink); }
+.check.ro { width: 46px; height: 46px; border-width: var(--e1); background: var(--p1); color: var(--mut); box-shadow: none; }
 .check.ro .ic { width: 22px; height: 22px; }
-.task.done .check.ro { background: transparent; box-shadow: none; border-color: var(--cream); color: var(--cream); }
+.task.done .check.ro { background: var(--p1); box-shadow: none; color: var(--ink); border-width: var(--e2); }
 .task.done h3 { color: var(--mut); }
-.task.done .pic { filter: saturate(.45) brightness(.75); }
-.task.skip .task-in { opacity: .72; }
-.task.skip .pic { filter: grayscale(1) brightness(.55); }
-.task.skip .qc { border-color: var(--line2); filter: none; }
-.task.miss .qc { border-color: rgba(240, 70, 58, .5); filter: none; }
-.task.miss .check.ro { color: var(--rd); border-color: rgba(240, 70, 58, .5); }
+.task.done .pic { opacity: .45; }
+.task.skip .task-in { border-style: dashed; }
+.task.skip .pic { opacity: .3; }
+.task.skip .check.ro { border-style: dashed; }
+.task.miss .check.ro { color: var(--rd); border-color: var(--rd); }
 /* Pressing the key presses the key only, not the whole card. On the tick the gauge lights left to right, one segment after another. */
 .task-in:has(.check:active) { scale: 1; }
 .task-in:has(.check:active)::after { opacity: 0; }
 .task.hit .qseg i { animation: seglit .32s var(--out) both; }
 .task.hit .qseg i:nth-child(2) { animation-delay: .04s; } .task.hit .qseg i:nth-child(3) { animation-delay: .08s; } .task.hit .qseg i:nth-child(4) { animation-delay: .12s; } .task.hit .qseg i:nth-child(5) { animation-delay: .16s; }
 .task.hit .qseg i:nth-child(6) { animation-delay: .2s; } .task.hit .qseg i:nth-child(7) { animation-delay: .24s; } .task.hit .qseg i:nth-child(8) { animation-delay: .28s; } .task.hit .qseg i:nth-child(9) { animation-delay: .32s; } .task.hit .qseg i:nth-child(10) { animation-delay: .36s; }
-.cleared { position: relative; display: grid; justify-items: center; gap: 8px; padding: 44px 20px; border-radius: 18px; overflow: hidden; isolation: isolate; border: 1px solid rgba(var(--or2g), .42); text-align: center; animation: cardin .5s var(--out) both; }
-.cleared .pic { z-index: -2; opacity: .6; }
-.cleared .shade { z-index: -1; background: radial-gradient(80% 80% at 50% 40%, rgba(var(--bgr), .25), rgba(var(--bgr), .93)); }
-.cleared h3 { font: 900 40px/1 var(--disp); font-stretch: 62%; text-transform: uppercase; }
+.cleared { position: relative; display: grid; justify-items: center; gap: 8px; padding: 40px 20px; border-radius: var(--r); overflow: hidden; isolation: isolate; border: var(--e2) solid var(--ink); background: var(--p1); text-align: center; animation: cardin .5s var(--out) both; }
+.cleared .pic { z-index: -2; opacity: .5; }
+.cleared .shade { z-index: -1; background: radial-gradient(70% 70% at 50% 46%, var(--p1) 62%, rgba(var(--p1r), .6)); }
+.cleared h3 { font: 400 28px/1.1 var(--dela); }
 .cleared p:not(.pill) { color: var(--mut); }
 .later { display: grid; gap: 6px; margin-top: 4px; }
 .later .lab { margin-bottom: 4px; }
-.later > p:not(.lab) { display: flex; align-items: center; gap: 9px; padding: 10px 12px; border-radius: 12px; border: 1px dashed var(--line2); font-size: 13.5px; color: var(--mut); }
+.later > p:not(.lab) { display: flex; align-items: center; gap: 9px; padding: 10px 12px; border-radius: var(--r); border: var(--e1) dashed var(--ink); font-size: 13.5px; color: var(--mut); }
 .later .ic { width: 15px; height: 15px; color: var(--dim); }
 .later p b { margin-right: 5px; color: var(--ink); }
 
 @keyframes cardin { from { opacity: 0; transform: translateY(12px) scale(.985); } }
 @keyframes keypop { 45% { transform: scale(1.1); } }
-@keyframes seglit { from { background: rgba(var(--inkr), .13); box-shadow: none; } 50% { background: #fff; box-shadow: 0 0 10px var(--sc); transform: skewX(-20deg) scaleY(1.8); } }
+@keyframes seglit { 50% { background: var(--ink); transform: skewX(-20deg) scaleY(1.8); } }
 @keyframes draw { from { stroke-dashoffset: 20; } to { stroke-dashoffset: 0; } }
 @keyframes sweep { from { transform: translateX(-120%); } to { transform: translateX(120%); } }
 @keyframes ignite { 0% { transform: none; } 45% { transform: scale(1.22); } 100% { transform: none; } }
@@ -185,7 +175,7 @@ button.check:active { transform: scale(.86); }
 
 /* ----- the smallest phones ----- */
 @media (max-width: 359px) {
-  .seg { gap: 4px; font-size: 10.5px; letter-spacing: .01em; font-stretch: 96%; }
+  .seg { gap: 4px; font-size: 10.5px; letter-spacing: .01em; }
   .seg b { min-width: 17px; padding: 3px 3px; }
   .phead h1 { font-size: 15px; letter-spacing: .03em; }
   .tile { grid-template-columns: 40px minmax(0, 1fr); gap: 8px; padding: 8px; }

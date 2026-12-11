@@ -1,38 +1,43 @@
-/* ---------- Logged In: the Dawn look. A warm plum dusk for the ground, warm white ink, and the colours of first light
-   (apricot, peach and a touch of lilac) for everything earned, lit or pressed. Dark, so the paintings and glows carry, but
-   warm and hopeful rather than cold night (kadir's pick on 2 Dec 2026, after he found the night and pearl look "really depressing").
-   The tokens --or, --or2, --ord and --cream keep their short names from the first look: --or is the colour of what is earned,
-   --cream the light ink of the pale buttons. ---------- */
+/* ---------- Logged In: the Ink look (kadir's pick of 10 Dec 2026, A-126, after he found Dawn's colours "not appealing" and
+   asked for something more unique). The app is a printed page: warm paper for the ground, black ink for every line and
+   word, one red for what is pressed first and for the player's own progress, dot screens where a print would shade.
+   Nothing glows; rank is told by the weight of an edge and by a hard shadow. Colour belongs to what the player holds:
+   a drawn card, an earned icon, a league badge, a fallen boss are the colour pages of the volume.
+   The rules, kept as tokens so that every screen follows them and a night edition is one block of values:
+     edges    --e3 a panel that leads its screen, --e2 a control, --e1 a rule inside a panel
+     shadows  --sh-hero once on a screen, --sh-key on what is pressed, none on rows and tiles
+     corners  --r 4px, square, or a circle
+     red      a fill is the one thing to press (--or under white), a line is the player's live progress, a dot is unseen news
+     dots     --tone on the ground and --tone-pic on pictures, never under words
+     type     --dela (Dela Gothic One) for figures and short titles the app writes; everything else is Figtree
+   The tokens --or, --or2, --cream keep their short names from the first looks: --or is the red, --cream the fill of what is picked.
+   Dawn's values are in the history of this file (commit before the Ink look). ---------- */
 :root {
-  /* --bgr, --inkr, --vio, --p1r, --p3r and --scr are the background, the ink, the rose glow, two panels and the scrim as r, g, b,
-     for the shades laid over paintings and lines. */
-  --bgr: 27, 20, 34; --inkr: 255, 240, 230; --vio: 255, 120, 160; --p1r: 37, 28, 46; --p3r: 61, 48, 73; --scr: 14, 9, 18;
-  --bg: #1b1422; --p1: #251c2e; --p2: #2f2539; --p3: #3d3049;
-  --ink: #fff4ec; --mut: #c8b5bd; --dim: #8f7c89; --line: rgba(var(--inkr), .12); --line2: rgba(var(--inkr), .26);
-  /* What is earned or lit (XP, the streak, levels, a cleared day) is first light: the big moments shimmer through --sh1, --sh2
-     and --sh3 (--sheen, sunrise gold to coral to lilac), the small marks are apricot (--or). The night look these replace was
-     --bg #0a0a12, panels #13131e, #1a1a29, #252638, ink #eef0fa, --or #b3bcff and a sheen of #9fe0ff, #b5b9ff, #eab6ee.
-     Gold stays only where it is the name of the thing: mythic cards and tier-four achievements, the top three ranks (--go).
-     The leagues take the colours of their badges (.lg-*). */
-  --or: #ffb08a; --or2: #ffd0b0; --orhi: #fff1e6; --ord: #a85a3c; --onor: #2a1208; --org: 255, 168, 130; --or2g: 255, 208, 176;
-  --sh1: #ffd27a; --sh2: #ff9a8b; --sh3: #d39bff; --sheen: linear-gradient(100deg, var(--sh1), var(--sh2) 46%, var(--sh3));
-  --cream: #fff4ec; --creamd: #a8908f; --oncr: #22131a; --emb: 255, 150, 60;
-  /* The cool end of first light is waiting and rest (Phone Down, the rest between sets): cream to lilac, and a night tint for
-     the painting behind it. Effort stays warm (--sh1 to --sh2). */
-  --moon1: #fff4ec; --moon2: #b9a4ff; --moonr: 190, 170, 255;
-  --tintm: linear-gradient(165deg, rgba(210, 196, 255, .72), rgba(168, 150, 240, .72) 52%, rgba(120, 130, 220, .72));
-  /* The paintings are stored in grey (art/process.py) and take their colour from the theme: --tint is laid over each one
-     in the "color" blend, so it keeps the painting's light and gives it this hue. Its alpha is how strongly. */
-  --tint: linear-gradient(165deg, rgba(255, 207, 143, .72), rgba(255, 159, 140, .72) 52%, rgba(184, 140, 240, .72));
-  /* Controls (what is pressed or picked) are warm white; the main button is a sunrise (.key.or). */
-  --ac: #fff4ec; --ac2: #fff; --acd: #b8664a; --onac: #2a1208; --achi: #fff; --acg: 255, 196, 170; --ack: #22131a;
-  --bl: #3d8bff; --rd: #f0463a; --gr: #5fd38a; --go: #f0c053; --pu: #a98bff; --cy: #56d3e6;
-  /* Strength's red and Wisdom's violet, lifted for small text and points on the plum ground. */
-  --st-rd: #ff6a5c; --st-pu: #b89bff;
-  --disp: "Saira", "Arial Narrow", system-ui, sans-serif;
+  /* --bgr, --inkr, --p1r, --p3r and --scr are the ground, the ink, two panels and the paper laid over a painting, as r, g, b. */
+  --bgr: 243, 235, 218; --inkr: 22, 18, 14; --vio: 22, 18, 14; --p1r: 252, 247, 236; --p3r: 233, 223, 200; --scr: 252, 247, 236;
+  --bg: #f3ebda; --p1: #fcf7ec; --p2: #f6efdf; --p3: #e9dfc8;
+  --ink: #16120e; --mut: #51493e; --dim: #6f6557; --line: rgba(var(--inkr), .2); --line2: var(--ink);
+  /* The red. Under white words it is --or (4.7 to 1); as small words on paper it is --or2 (5.2 to 1). */
+  --or: #e02a0d; --or2: #c9280c; --orhi: #fff; --ord: #8f1a08; --onor: #fff; --org: 224, 42, 13; --or2g: 224, 42, 13;
+  --sh1: #e02a0d; --sh2: #e02a0d; --sh3: #e02a0d; --sheen: linear-gradient(var(--or), var(--or));
+  --cream: var(--ink); --creamd: var(--ink); --oncr: #fcf7ec; --emb: 224, 42, 13;
+  /* Waiting and rest (Phone Down, the rest between sets) are ink alone. */
+  --moon1: #16120e; --moon2: #51493e; --moonr: 22, 18, 14; --tintm: none;
+  /* The paintings are stored as the grey of a print (art/process.py); the page lays its dot screen over them. */
+  --tint: none;
+  --tone: radial-gradient(circle at center, rgba(var(--inkr), .16) 0 .9px, transparent 1.15px) 0 0 / 6px 6px;
+  --tone-pic: radial-gradient(circle at center, rgba(var(--inkr), .5) 0 .9px, transparent 1.2px) 0 0 / 4px 4px;
+  --e1: 1.5px; --e2: 2px; --e3: 3px; --r: 4px;
+  --sh-key: 3px 3px 0 var(--ink); --sh-hero: 5px 5px 0 var(--ink);
+  /* Controls: what is picked is ink, the main key is red. */
+  --ac: var(--ink); --ac2: var(--ink); --acd: var(--ink); --onac: #fff; --achi: #fff; --acg: 22, 18, 14; --ack: #fcf7ec;
+  /* The five stats and the marks of the game, set dark enough to be read as small words on paper (4.6 to 1 or more). */
+  --bl: #1f5fe0; --rd: #b0173a; --gr: #10773f; --go: #8f5f00; --pu: #6a3fd6; --cy: #077382;
+  --st-rd: #b0173a; --rdr: 176, 23, 58; --st-pu: #6a3fd6;
   --body: "Figtree", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
-  --mono: "JetBrains Mono", ui-monospace, "SF Mono", Menlo, Consolas, monospace;
-  --label: var(--body); /* small capitals, chips and the tab bar: the text face, not the code face (DES-15); the code face stays for eyebrows and section labels */
+  --disp: var(--body);                                              /* headings and keys: the text face at its heaviest */
+  --dela: "Dela Gothic One", "Figtree", system-ui, sans-serif;      /* figures and short titles: one weight, wide, never stretched */
+  --mono: var(--body); --label: var(--body);
   --col: 480px; --navh: 62px; --sat: env(safe-area-inset-top, 0px); --sab: env(safe-area-inset-bottom, 0px);
   --sal: env(safe-area-inset-left, 0px); --sar: env(safe-area-inset-right, 0px); --edge-l: max(16px, var(--sal)); --edge-r: max(16px, var(--sar)); /* the side gutter also clears a system bar at the phone's side */
   --out: cubic-bezier(.2, .8, .2, 1); --spring: cubic-bezier(.34, 1.56, .64, 1); --io: cubic-bezier(.4, 0, .2, 1);
@@ -46,8 +51,8 @@
   --sp-page: linear(0, 0.048, 0.153, 0.278, 0.403, 0.518, 0.616, 0.699, 0.766, 0.82, 0.863, 0.896, 0.922, 0.941, 0.956, 0.968, 0.976, 0.982, 0.987, 0.99, 0.993, 0.995, 0.996, 0.997, 1); --sp-page-t: 456ms;
   --sp-win: linear(0, 0.044, 0.149, 0.285, 0.429, 0.566, 0.688, 0.79, 0.871, 0.933, 0.977, 1.007, 1.025, 1.035, 1.038, 1.037, 1.033, 1.028, 1.022, 1.017, 1.013, 1.009, 1.005, 1.003, 1); --sp-win-t: 444ms;
   --sp-sheet: linear(0, 0.045, 0.148, 0.276, 0.408, 0.531, 0.639, 0.729, 0.803, 0.86, 0.904, 0.937, 0.961, 0.977, 0.989, 0.996, 1, 1.003, 1.004, 1.004, 1.004, 1.004, 1.003, 1.003, 1); --sp-sheet-t: 456ms;
-  --hue: var(--or); --tc: #c8b5bd; --rc: #c8b5bd;
-  color-scheme: dark;
+  --hue: var(--or); --tc: var(--mut); --rc: var(--mut);
+  color-scheme: light;
 }
 /* A web view without linear() (iOS before 17.2) gets the nearest plain curves. */
 @supports not (transition-timing-function: linear(0, 1)) {
@@ -75,11 +80,11 @@ ul { list-style: none; padding: 0; }
 .nojs { position: fixed; inset: 0; z-index: 99; display: grid; place-items: center; padding: 30px; text-align: center; background: var(--bg); }
 
 /* ----- the frame: one fixed scrolling view, a tab bar under it, pages and sheets over it ----- */
-#backdrop { position: fixed; inset: 0; z-index: 0; pointer-events: none;
-  background: radial-gradient(120% 46% at 50% -8%, rgba(var(--org), .17), transparent 62%), radial-gradient(90% 44% at 100% 108%, rgba(var(--vio), .11), transparent 60%), var(--bg); }
-#backdrop::after { content: ""; position: absolute; inset: 0; opacity: .5; mix-blend-mode: overlay;
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1  0 0 0 0 1  0 0 0 0 1  0 0 0 .5 0'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)' opacity='.35'/%3E%3C/svg%3E"); }
-#statusbar { position: fixed; z-index: 9; left: 0; right: 0; top: 0; height: var(--sat); background: rgba(var(--bgr), .9); pointer-events: none; }
+/* The ground is paper: one flat colour and a fine grain, drawn once. Nothing glows behind the page. */
+#backdrop { position: fixed; inset: 0; z-index: 0; pointer-events: none; background: var(--bg); }
+#backdrop::after { content: ""; position: absolute; inset: 0; opacity: .5;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .09  0 0 0 0 .07  0 0 0 0 .05  0 0 0 .5 0'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)' opacity='.3'/%3E%3C/svg%3E"); }
+#statusbar { position: fixed; z-index: 9; left: 0; right: 0; top: 0; height: var(--sat); background: var(--bg); pointer-events: none; }
 .flow #statusbar { display: none; }
 #view { position: fixed; z-index: 1; left: 0; right: 0; top: var(--vv-top, 0px); bottom: calc(0px - var(--vv-gap, 0px)); display: flex; flex-direction: column;
   overflow: hidden auto; overscroll-behavior-y: contain; -webkit-overflow-scrolling: touch; scrollbar-width: none; }
@@ -95,100 +100,76 @@ ul { list-style: none; padding: 0; }
 .typing #nav { transform: translateY(calc(100% + 34px)); }
 /* What scrolls under the floating bar fades into the ground instead of being cut at its edges. */
 #nav::before { content: ""; position: absolute; z-index: -1; left: 0; right: 0; bottom: 0; height: calc(var(--navh) + var(--sab) + 52px); pointer-events: none; background: linear-gradient(rgba(var(--bgr), 0), rgba(var(--bgr), .78) 55%, rgba(var(--bgr), .94)); }
-/* The bar is one drawn shape (look.js NAV_BG): a pill whose top edge rises over Today to hold the sun key. Nothing is laid on
-   top of the bar and nothing is cut out of it, so the edge and the light run through as one line. It is not see-through: what
-   scrolls under it fades out above it (#nav::before), and a blur under a fixed bar is paid for on every frame of a scroll. */
+/* The bar is one drawn shape (look.js NAV_BG): a strip of paper with an ink edge whose top rises over Today to hold the key,
+   and the same shape in ink behind it as its hard shadow. It is not see-through: what scrolls under it fades into the paper
+   above it (#nav::before). */
 .nav-in { position: relative; pointer-events: auto; max-width: calc(var(--col) - 20px); margin: 0 auto; height: var(--navh); display: grid; grid-template-columns: repeat(5, 1fr); align-items: stretch; }
-.nav-bg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none; filter: drop-shadow(0 12px 16px rgba(0, 0, 0, .5)) drop-shadow(0 -2px 10px rgba(0, 0, 0, .3)); }
-.nav-bg .g { fill: url(#nvf); stroke: url(#nve); stroke-width: 1; }
+.nav-bg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none; }
+.nav-bg .s { fill: var(--ink); stroke: var(--ink); stroke-width: 2; }
+.nav-bg .g { fill: var(--p1); stroke: var(--ink); stroke-width: 2; }
 .nav-bg .f { stroke: none; }
 .nav-bg .e { fill: none; }
-/* The warmth of the lit key on the bar around it: the bar's own outline under the rise, filled with a round glow that has
-   faded out before it reaches the outline's edges. (It was a circle cut to that outline, and before that a circle cut by a
-   CSS path(), which is measured from the circle's own box: that left the glow as a square at the key's top left.) The lit
-   rim of the rise is a second line over the plain one, so rim, glow and key light up and go out together. */
-.nav-bg .w { fill: url(#nvw); stroke: none; opacity: 0; transition: opacity .3s; }
-.nav-bg .r { fill: none; stroke: url(#nvr); stroke-width: 1.500; opacity: 0; transition: opacity .3s; }
-.nav-in.home .nav-bg .w, .nav-in.home .nav-bg .r { opacity: 1; }
-.nav-in.home:has(.nv.mid:active) .nav-bg .w { opacity: .6; }
-#nvf .a { stop-color: color-mix(in srgb, var(--p3) 94%, var(--ink)); } #nvf .b { stop-color: color-mix(in srgb, var(--p1) 80%, var(--bg)); }
-#nve .a { stop-color: rgba(var(--inkr), .5); } #nve .b { stop-color: rgba(var(--inkr), .26); } #nve .c { stop-color: rgba(var(--inkr), .1); }
-#nvr .a { stop-color: rgba(var(--inkr), .3); } #nvr .b { stop-color: var(--sh2); } #nvr .c { stop-color: var(--sh1); }
-#nvm .a { stop-color: var(--sh1); } #nvm .b { stop-color: var(--sh2); } #nvm .c { stop-color: var(--sh3); }
-#nvw .a { stop-color: rgba(var(--org), .3); } #nvw .m { stop-color: rgba(var(--org), .11); } #nvw .b { stop-color: rgba(var(--org), 0); }
-.nv { position: relative; display: grid; justify-items: center; align-content: center; gap: 5px; color: var(--dim); font: 700 10px/1 var(--label); letter-spacing: .08em; text-transform: uppercase; transition: color .2s; }
+.nv { position: relative; display: grid; justify-items: center; align-content: center; gap: 5px; color: var(--dim); font: 800 10px/1 var(--label); letter-spacing: .08em; text-transform: uppercase; transition: color .2s; }
 .nv .ic { width: 22px; height: 22px; transition: transform .35s var(--spring), color .2s; }
 .nv.on { color: var(--ink); }
-.nv.on .ic { transform: translateY(-1px) scale(1.1); color: var(--ac); filter: drop-shadow(0 0 8px rgba(var(--acg), .7)); }
+.nv.on .ic { transform: translateY(-1px) scale(1.1); color: var(--ink); }
+/* The tab that is open is said by a mark as well as by its ink: a short bar under its word. */
+.nv.on:not(.mid)::after { content: ""; position: absolute; left: 50%; bottom: 6px; width: 18px; height: 3px; margin-left: -9px; background: var(--ink); }
 .nv:active .ic { transform: scale(.88); }
 /* Today: its word sits on the line of the other four, the key above it in the rise. A touch anywhere on the rise is Today's. */
 .nv.mid { align-content: end; padding-bottom: 12.500px; }
 .nv.mid::before { content: ""; position: absolute; left: 50%; top: -29px; width: 88px; height: 34px; transform: translateX(-50%); }
-/* The sun key is a key like every other in the app (a face on a hard lower edge that sinks when pressed), made round. At rest it
-   is plum with a fine sunrise rim and the mark in the colours of the icon. On Today it is lit: the sunrise of the main button,
-   the mark dark and engraved in it, light from above, its warmth caught by the rise around it. */
-.sun { --ks: #0c070f; position: absolute; left: 50%; top: -20px; width: 52px; height: 52px; margin-left: -26px; border-radius: 50%; display: grid; place-items: center; border: 1px solid transparent;
-  background: radial-gradient(100% 64% at 50% 0, rgba(255, 255, 255, .17), rgba(255, 255, 255, 0) 64%) padding-box, linear-gradient(color-mix(in srgb, var(--p3) 88%, var(--ink)), var(--p2)) padding-box, linear-gradient(180deg, rgba(255, 210, 122, .85), rgba(255, 154, 139, .45) 52%, rgba(211, 155, 255, .36)) border-box;
-  box-shadow: 0 3px 0 var(--ks), 0 9px 12px -5px rgba(var(--scr), .85);
-  transition: transform .09s var(--out), box-shadow .09s var(--out); }
-.sun::before { content: ""; position: absolute; inset: -1px; border-radius: 50%; border: 1px solid transparent; opacity: 0; transition: opacity .3s;
-  background: radial-gradient(70% 48% at 50% 3%, rgba(255, 255, 255, .78), rgba(255, 255, 255, 0)) padding-box, linear-gradient(180deg, #ffd48a 6%, #ffad8c 50%, #f7a3c4 94%) padding-box, linear-gradient(rgba(255, 255, 255, .95), rgba(255, 236, 214, .5) 40%, rgba(184, 102, 74, .6)) border-box;
-  box-shadow: inset 0 -6px 9px -5px rgba(184, 102, 74, .55); }
-.sun svg { position: relative; width: 33px; height: 33px; margin-top: -2px; fill: none; stroke: url(#nvm); stroke-width: 3.100; stroke-linecap: round; stroke-linejoin: round; overflow: visible; transition: stroke .2s; }
-.nv.mid.on .sun { --ks: var(--acd); box-shadow: 0 3px 0 var(--ks), 0 9px 14px -5px rgba(var(--scr), .7), 0 8px 26px rgba(var(--acg), .34); }
-.nv.mid.on .sun::before { opacity: 1; }
-.nv.mid.on .sun svg { stroke: var(--onac); filter: drop-shadow(0 1px 0 rgba(255, 255, 255, .42)); }
-.nv.mid:active .sun { transform: translateY(3px); box-shadow: 0 0 0 var(--ks), 0 3px 6px -2px rgba(var(--scr), .7); }
-.nv.mid.on:active .sun { box-shadow: 0 0 0 var(--ks), 0 3px 6px -2px rgba(var(--scr), .7), 0 3px 12px rgba(var(--acg), .3); }
-/* The Today key carries today's step (A-104): the number in gold leaf on the plum key at rest, engraved dark in the lit key on
-   Today, like the mark it took the place of. Three figures (a long Hold) are set a size down so they stay inside the ring. */
-.sun.num b { position: relative; margin-top: -1px; font: 900 27px/1 var(--disp); font-stretch: 78%; font-variant-numeric: lining-nums;
-  background: linear-gradient(180deg, #fffaf0 8%, #ffe2a6 38%, #f4a64e 62%, #c76a22 80%, #ffe7b8 100%); -webkit-background-clip: text; background-clip: text;
-  color: #ffe2a6; -webkit-text-fill-color: transparent; filter: drop-shadow(0 1px 0 #3a1606); transition: color .3s, -webkit-text-fill-color .3s, filter .3s; }
-.sun.num.long b { font-size: 21px; }
-.nv.mid.on .sun.num b { color: var(--onac); -webkit-text-fill-color: var(--onac); filter: drop-shadow(0 1px 0 rgba(255, 255, 255, .42)); }
-@media (prefers-contrast: more), (prefers-reduced-transparency: reduce), (inverted-colors: inverted) { .sun.num b { background: none; -webkit-text-fill-color: currentColor; filter: none; } }
+/* The Today key is a key like every other in the app (a face on a hard shadow that sinks when pressed), made round. At rest it
+   is paper with an ink edge; on Today it is filled with ink and its figure is paper, as every chosen thing in the app is. */
+.sun { position: absolute; left: 50%; top: -20px; width: 52px; height: 52px; margin-left: -26px; border-radius: 50%; display: grid; place-items: center; border: var(--e2) solid var(--ink);
+  background: var(--p1); color: var(--ink); box-shadow: var(--sh-key);
+  transition: transform .09s var(--out), box-shadow .09s var(--out), background-color .2s, color .2s; }
+.sun svg { position: relative; width: 33px; height: 33px; margin-top: -2px; fill: none; stroke: currentColor; stroke-width: 3.100; stroke-linecap: round; stroke-linejoin: round; overflow: visible; }
+.nv.mid.on .sun { background: var(--ink); color: var(--p1); }
+.nv.mid:active .sun { transform: translate(3px, 3px); box-shadow: 0 0 0 var(--ink); }
+/* The Today key carries today's step (A-104) in the figures of the app. Three figures (a long Hold) are set a size down so
+   they stay inside the ring. */
+.sun.num b { position: relative; margin-top: -1px; font: 400 21px/1 var(--dela); font-variant-numeric: lining-nums; }
+.sun.num.long b { font-size: 15px; }
 .sun.swell { animation: sunswell .42s var(--spring); }
 @keyframes sunswell { 35% { transform: scale(1.09); } }
 /* Words for VoiceOver only: kept in the page, taking no room and drawing nothing. */
 .vh { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; border: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
-.dot { position: absolute; top: 11px; left: calc(50% + 9px); width: 7px; height: 7px; border-radius: 50%; background: var(--or); box-shadow: 0 0 0 2px var(--p2), 0 0 8px var(--or); }
+.dot { position: absolute; top: 10px; left: calc(50% + 9px); width: 8px; height: 8px; border-radius: 50%; background: var(--or); box-shadow: 0 0 0 1.5px var(--ink); }
 
-/* Folding or unfolding the iPhone Duo: the screen clears into its new layout like frosted glass instead of jumping (core.js).
-   It starts half seen, never from an empty screen. An open page or sheet keeps its own entrance in the list, so that it does
-   not play again when the class goes, and only clears, so the tab beneath never shows through it. */
+/* Folding or unfolding the iPhone Duo: the screen settles into its new layout instead of jumping (core.js).
 .refold #view, .refold #nav { animation: refold .48s var(--out) both; }
 .refold .page { animation: pagein .36s var(--out) both, refoldlayer .48s var(--out) both; }
 .refold .sheet { animation: sheetin .4s var(--out) both, refoldlayer .48s var(--out) both; }
-.page { position: fixed; top: 0; bottom: 0; left: 0; right: 0; margin: 0 auto; max-width: var(--col); background: var(--bg); overflow: hidden auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; scrollbar-width: none; box-shadow: -12px 0 30px rgba(0, 0, 0, .5); animation: pagein var(--t-enter) var(--push) both; }
+.page { position: fixed; top: 0; bottom: 0; left: 0; right: 0; margin: 0 auto; max-width: var(--col); background: var(--bg); overflow: hidden auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; scrollbar-width: none; box-shadow: none; animation: pagein var(--t-enter) var(--push) both; }
 #pages > .page:last-child { translate: var(--px, 0px) 0; transition: translate var(--pt, 0ms) cubic-bezier(.25, .9, .3, 1); }
-.page::before { content: ""; position: absolute; left: 0; right: 0; top: 0; height: 300px; pointer-events: none; background: radial-gradient(110% 100% at 50% -30%, rgba(var(--org), .13), transparent 70%); }
 .page.out { animation: pageout .3s var(--io) both; }
-#pages::before { content: ""; position: fixed; inset: 0; z-index: 9; background: #000; opacity: 0; pointer-events: none; transition: opacity var(--t-enter) var(--push); }
+#pages::before { content: ""; position: fixed; inset: 0; z-index: 9; background: var(--ink); opacity: 0; pointer-events: none; transition: opacity var(--t-enter) var(--push); }
 .swiping #pages::before { transition: none; }
 .covered #pages.has::before { opacity: var(--pdim, .35); }
 .phead { position: sticky; top: 0; z-index: 4; display: grid; grid-template-columns: 42px 1fr minmax(42px, auto); align-items: center; gap: 10px; padding: calc(var(--sat) + 10px) var(--edge-r) 12px var(--edge-l); background: linear-gradient(var(--bg) 72%, rgba(var(--bgr), 0)); }
-.phead h1 { font: 800 17px/1 var(--disp); font-stretch: 100%; text-transform: uppercase; letter-spacing: .05em; text-align: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.phead h1 { font: 900 16px/1 var(--disp); text-transform: uppercase; letter-spacing: .08em; text-align: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .phead > i.sq { width: 42px; }
 .pbody { position: relative; display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; align-content: start; padding: 4px var(--edge-r) calc(var(--sab) + 36px) var(--edge-l); }
 .pbody > section, .settings section { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; }
 
-.scrim { position: fixed; inset: 0; z-index: 40; background: rgba(var(--scr), .66); -webkit-backdrop-filter: blur(3px); backdrop-filter: blur(3px); animation: fade .25s backwards; }
+/* What lies behind a sheet is printed over with a dot screen: paper and ink, never a dark glass. */
+.scrim { position: fixed; inset: 0; z-index: 40; background: var(--tone-pic), rgba(var(--bgr), .72); animation: fade .25s backwards; }
 .scrim.out { animation: fadeout .24s both; }
 .sheet { position: fixed; z-index: 41; left: 0; right: 0; bottom: calc(0px - var(--vv-gap, 0px)); margin: 0 auto; max-width: var(--col); max-height: calc(100% - var(--sat) - 26px); overflow: hidden auto; overscroll-behavior: contain; scrollbar-width: none;
-  background: var(--p1); border: 1px solid var(--line2); border-bottom: 0; border-radius: 26px 26px 0 0; box-shadow: 0 -20px 60px rgba(0, 0, 0, .6); padding-bottom: calc(var(--sab) + var(--kb, 0px)); translate: 0 var(--sy, 0px); animation: sheetin .4s var(--out) both; }
+  background: var(--p1); border: 0; border-top: var(--e3) solid var(--ink); border-radius: 0; box-shadow: none; padding-bottom: calc(var(--sab) + var(--kb, 0px)); translate: 0 var(--sy, 0px); animation: sheetin .4s var(--out) both; }
 .sheet.drag { transition: none; }
 .sheet.back { transition: translate .28s var(--out); }
 .scrim { opacity: var(--so, 1); }
 .sheet.out { animation: sheetout .24s var(--io) both; }
 .grab { position: absolute; z-index: 5; top: 0; left: 22%; right: 22%; height: 44px; cursor: pointer; touch-action: none; }
-.grab::after { content: ""; position: absolute; top: 9px; left: 50%; margin-left: -20px; width: 40px; height: 4px; border-radius: 9px; background: rgba(var(--inkr), .45); }
+.grab::after { content: ""; position: absolute; top: 9px; left: 50%; margin-left: -20px; width: 40px; height: 4px; background: var(--ink); }
 
 /* One dim behind all the windows of a moment (.mdim, drawn by render() in core.js): it comes once and goes once, however
    many windows follow each other. The window itself carries no dark and no fade of its own, only its box moves. The level
    plate has things moving over it, so its dim is deeper and does not blur what is behind (PERF-10). */
-.mdim { position: fixed; inset: 0; z-index: 49; background: rgba(var(--scr), .86); -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); animation: fade .25s both; transition: background-color .3s; }
-.mdim.deep { background: rgba(var(--scr), .95); -webkit-backdrop-filter: none; backdrop-filter: none; animation-duration: .16s; }
+.mdim { position: fixed; inset: 0; z-index: 49; background: var(--tone-pic), rgba(var(--bgr), .9); animation: fade .25s both; transition: background-color .3s; }
+.mdim.deep { background: rgba(var(--bgr), .97); animation-duration: .16s; }
 .mdim.out { animation: fadeout .22s both; }
 .modal { position: fixed; inset: 0; z-index: 50; display: grid; place-items: center; overflow: auto; padding: calc(var(--sat) + 20px) max(20px, var(--sar)) calc(var(--sab) + 20px) max(20px, var(--sal)); }
 /* A layer that is leaving takes no taps: a second tap of a double tap must not reach a key that is already going (QA-17). */
@@ -202,34 +183,32 @@ ul { list-style: none; padding: 0; }
   #view, #nav { transition: translate var(--sp-page-t) var(--sp-page), scale var(--sp-win-t) var(--sp-win), border-radius .3s var(--out); }
   .over-page #view, .over-page #nav { translate: calc(-24% * var(--pk, 1)) 0; }
   .swiping #view, .swiping #nav { transition: none; }
-  .over-sheet #view { scale: .93; border-radius: 22px; }
+  .over-sheet #view { scale: .93; border-radius: var(--r); }
   .over-win #view, .over-win #nav { scale: .94; }
-  .over-win #view { border-radius: 22px; }
+  .over-win #view { border-radius: var(--r); }
   .page:not(.out) { animation-duration: var(--sp-page-t); animation-timing-function: var(--sp-page); }
   .sheet:not(.out) { animation-duration: var(--sp-sheet-t); animation-timing-function: var(--sp-sheet); }
-  .mdim, .scrim { -webkit-backdrop-filter: none; backdrop-filter: none; }
 } }
 
 #toasts { position: fixed; z-index: 60; left: 0; right: 0; top: calc(var(--sat) + 10px); display: grid; justify-items: center; gap: 8px; padding: 0 max(14px, var(--sar)) 0 max(14px, var(--sal)); pointer-events: none; }
-.toast { pointer-events: auto; display: flex; align-items: center; gap: 9px; max-width: min(100%, 440px); padding: 11px 15px; border-radius: 14px; background: rgba(var(--p3r), .97); border: 1px solid var(--line2); box-shadow: 0 12px 30px rgba(0, 0, 0, .55); font-size: 14px; line-height: 1.35; animation: toastin .42s var(--spring) both; }
+.toast { pointer-events: auto; display: flex; align-items: center; gap: 9px; max-width: min(100%, 440px); padding: 10px 14px; border-radius: var(--r); background: var(--p1); border: var(--e2) solid var(--ink); box-shadow: var(--sh-key); font-size: 14px; font-weight: 600; line-height: 1.35; animation: toastin .42s var(--spring) both; }
 .toast.out { animation: toastout .3s var(--io) both; }
-.toast .ic { flex: none; width: 18px; height: 18px; color: var(--mut); }
+.toast .ic { flex: none; width: 18px; height: 18px; color: var(--ink); }
 .toast.good .ic { color: var(--gr); }
-.toast.bad { border-color: rgba(240, 70, 58, .55); }
+.toast.bad { border-color: var(--rd); box-shadow: 3px 3px 0 var(--rd); }
 .toast.bad .ic { color: var(--rd); }
-.toast.xp, .toast.fire, .toast.kill { border-color: rgba(var(--org), .55); }
 .toast.xp .ic, .toast.fire .ic, .toast.kill .ic { color: var(--or); }
-.toast .link { padding: 2px 0 2px 6px; color: var(--ac2); }
-.float { position: fixed; z-index: 65; transform: translate(-50%, 0); font: 900 19px/1 var(--disp); color: var(--or2); white-space: nowrap; text-shadow: 0 2px 10px rgba(0, 0, 0, .9), 0 0 14px rgba(var(--org), .7); pointer-events: none; animation: floatup 1.05s var(--out) both; }
-/* XP on its way to the chip (mote in core.js): a word that shrinks to a glowing dot as it flies. */
+.toast .link { padding: 2px 0 2px 6px; color: var(--ink); }
+.float { position: fixed; z-index: 65; transform: translate(-50%, 0); font: 400 17px/1 var(--dela); color: var(--or2); white-space: nowrap; pointer-events: none; animation: floatup 1.05s var(--out) both; }
+/* XP on its way to the chip (mote in core.js): a word that shrinks to a red dot as it flies. */
 .mote { position: fixed; z-index: 66; width: 0; height: 0; pointer-events: none; }
 .mote-in { position: absolute; left: 0; top: 0; display: grid; place-items: center; }
-.mote-in b { font: 900 19px/1 var(--disp); color: var(--or2); white-space: nowrap; text-shadow: 0 2px 10px rgba(0, 0, 0, .9), 0 0 14px rgba(var(--org), .7); }
-.mote-in i { position: absolute; width: 10px; height: 10px; border-radius: 50%; background: var(--orhi); box-shadow: 0 0 12px 4px rgba(var(--org), .8); }
-.xppill { position: fixed; z-index: 64; left: 50%; top: calc(var(--sat) + 10px); transform: translateX(-50%); display: flex; align-items: center; gap: 6px; padding: 8px 13px; border-radius: 99px; background: rgba(var(--p3r), .97); border: 1px solid rgba(var(--org), .55); box-shadow: 0 10px 26px rgba(0, 0, 0, .5); font: 800 14px/1 var(--disp); color: var(--or2); pointer-events: none; }
+.mote-in b { font: 400 17px/1 var(--dela); color: var(--or2); white-space: nowrap; }
+.mote-in i { position: absolute; width: 10px; height: 10px; border-radius: 50%; background: var(--or); box-shadow: 0 0 0 1.5px var(--ink); }
+.xppill { position: fixed; z-index: 64; left: 50%; top: calc(var(--sat) + 10px); transform: translateX(-50%); display: flex; align-items: center; gap: 6px; padding: 8px 13px; border-radius: var(--r); background: var(--p1); border: var(--e2) solid var(--ink); box-shadow: var(--sh-key); font: 400 13px/1 var(--dela); color: var(--ink); pointer-events: none; }
 .xppill .ic { width: 15px; height: 15px; color: var(--or); }
-.xppill span { font: 600 10.5px/1 var(--mono); color: var(--mut); }
-.float.mark { font-size: 15px; color: var(--ink); text-shadow: 0 2px 10px rgba(0, 0, 0, .9), 0 0 12px rgba(var(--or2g), .6); }
+.xppill span { font: 700 10.5px/1 var(--body); color: var(--mut); }
+.float.mark { font-size: 15px; color: var(--ink); }
 #fx { position: fixed; inset: 0; z-index: 70; width: 100%; height: 100%; pointer-events: none; }
 .defs { position: absolute; width: 0; height: 0; overflow: hidden; }
 
@@ -238,57 +217,59 @@ ul { list-style: none; padding: 0; }
 .ic .f { fill: currentColor; stroke: none; }
 .logo { display: block; flex: none; width: 32px; height: 32px; border-radius: 23%; background: url(assets/mark.webp) center / cover no-repeat; }
 
-.key { --ks: #000; display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px; padding: 0 16px; border-radius: 12px; background: var(--p3); color: var(--ink); border: 1px solid var(--line2);
-  box-shadow: 0 3px 0 var(--ks); font: 800 13.5px/1 var(--disp); font-stretch: 100%; letter-spacing: .05em; text-transform: uppercase; white-space: nowrap; text-decoration: none;
+/* A key is a face with an ink edge on a hard shadow, and it sinks into the shadow when pressed. One key on a screen is the
+   thing to do: it alone is filled with the red (.or). What is chosen is filled with ink (.cr). */
+.key { --ks: var(--ink); display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px; padding: 0 16px; border-radius: var(--r); background: var(--p1); color: var(--ink); border: var(--e2) solid var(--ink);
+  box-shadow: 3px 3px 0 var(--ks); font: 800 13.5px/1 var(--disp); letter-spacing: .05em; text-transform: uppercase; white-space: nowrap; text-decoration: none;
   transition: transform .09s var(--out), box-shadow .09s var(--out), background .2s, opacity .2s; }
-.key:active:not(:disabled) { transform: translateY(3px); box-shadow: 0 0 0 var(--ks); }
+.key:active:not(:disabled) { transform: translate(3px, 3px); box-shadow: 0 0 0 var(--ks); }
 .key:disabled { opacity: .36; }
 .key .ic { width: 18px; height: 18px; }
-.key.or { --ks: var(--acd); color: var(--onac); border-color: transparent; background: linear-gradient(rgba(255, 255, 255, .5), rgba(255, 255, 255, 0) 60%), linear-gradient(100deg, #ffd48a, #ffad8c 45%, #f7a3c4); box-shadow: 0 4px 0 var(--ks), 0 10px 30px rgba(var(--acg), .3); }
-.key.or:active:not(:disabled) { transform: translateY(4px); box-shadow: 0 0 0 var(--ks), 0 4px 14px rgba(var(--acg), .3); }
-.key.cr { --ks: var(--creamd); background: var(--cream); color: var(--oncr); border-color: #fff; }
-.key.gh { background: transparent; box-shadow: none; }
+.key.or { color: var(--onor); background: var(--or); box-shadow: 4px 4px 0 var(--ks); }
+.key.or:active:not(:disabled) { transform: translate(4px, 4px); box-shadow: 0 0 0 var(--ks); }
+.key.cr { --ks: var(--dim); background: var(--ink); color: var(--oncr); }
+.key.gh { background: transparent; border-color: transparent; box-shadow: none; }
 .key.gh:active:not(:disabled) { transform: scale(.97); background: rgba(var(--inkr), .07); box-shadow: none; }
 .key.sq { width: 42px; min-height: 42px; padding: 0; }
-.key.big { width: 100%; min-height: 54px; padding: 8px 14px; font-size: 15.5px; line-height: 1.15; border-radius: 15px; white-space: normal; text-align: center; }
-.key.danger { color: #ff8a80; border-color: rgba(240, 70, 58, .45); }
-.key.sure { background: var(--rd); color: #fff; border-color: #ff9a92; box-shadow: 0 3px 0 #7c1d16; }
+.key.big { width: 100%; min-height: 54px; padding: 8px 14px; font-size: 15.5px; line-height: 1.15; border-radius: var(--r); white-space: normal; text-align: center; }
+.key.danger { --ks: var(--rd); color: var(--rd); border-color: var(--rd); }
+.key.sure { background: var(--rd); color: #fff; }
 
 .chips { display: flex; align-items: center; gap: 8px; }
 .chips.wrap { flex-wrap: wrap; }
-.chip { display: inline-flex; align-items: center; gap: 6px; height: 36px; padding: 0 11px; border-radius: 11px; background: var(--p2); border: 1px solid var(--line); font: 700 15px/1 var(--label); font-variant-numeric: tabular-nums; color: var(--ink); white-space: nowrap; transition: transform .12s; }
+.chip { display: inline-flex; align-items: center; gap: 6px; height: 36px; padding: 0 10px; border-radius: var(--r); background: var(--p1); border: var(--e2) solid var(--ink); font: 800 15px/1 var(--label); font-variant-numeric: tabular-nums; color: var(--ink); white-space: nowrap; transition: transform .12s; }
 button.chip:active { transform: scale(.94); }
-.chip .ic { width: 17px; height: 17px; color: var(--mut); }
+.chip .ic { width: 17px; height: 17px; color: var(--ink); }
 .chip[class*="h-"] .ic { color: var(--hue); }
-.chip.fire.lit .ic { color: var(--or); filter: drop-shadow(0 0 6px rgba(var(--org), .85)); }
-.chip.hard { color: #ff8a80; border-color: rgba(240, 70, 58, .45); font-size: 10.5px; text-transform: uppercase; letter-spacing: .08em; }
+.chip.fire.lit .ic { color: var(--or); }
+.chip.hard { color: var(--rd); border-color: var(--rd); font-size: 10.5px; text-transform: uppercase; letter-spacing: .08em; }
 .chip.hard .ic { color: var(--rd); }
 .chip.pop { animation: pop .5s var(--spring); }
 .chips.wrap .chip { height: auto; min-height: 36px; padding: 8px 11px; font: 600 13px/1.2 var(--body); white-space: normal; text-align: left; }
 .sp { flex: 1; }
 .h-bl { --hue: var(--bl); } .h-cy { --hue: var(--cy); } .h-rd { --hue: var(--rd); } .h-gr { --hue: var(--gr); } .h-pu { --hue: var(--pu); }
-.t1 { --tc: #a9acc4; } .t2 { --tc: #4f9bff; } .t3 { --tc: #b592ff; } .t4 { --tc: #ffc64d; }
-.r-c { --rc: #a9acc4; } .r-r { --rc: #4f9bff; } .r-e { --rc: #b592ff; } .r-m { --rc: #ffc64d; }
+/* The four rarities and tiers, in inks that hold on paper: grey, blue, violet, ochre. */
+.t1 { --tc: #6f6557; } .t2 { --tc: #1f5fe0; } .t3 { --tc: #6a3fd6; } .t4 { --tc: #8f5f00; }
+.r-c { --rc: #6f6557; } .r-r { --rc: #1f5fe0; } .r-e { --rc: #6a3fd6; } .r-m { --rc: #8f5f00; }
 
-.mono { font: 700 11px/1.3 var(--label); letter-spacing: .08em; text-transform: uppercase; color: var(--mut); }
-.eyebrow { font: 700 11px/1.2 var(--mono); letter-spacing: .14em; text-transform: uppercase; color: var(--or2); }
-.poster { font: 900 clamp(46px, 14.5vw, 66px)/.9 var(--disp); font-stretch: 62%; text-transform: uppercase; letter-spacing: -.005em; }
-/* The words and numbers of a big moment carry the shimmer: the gradient is the colour of the letters, and the glow is a shadow around them. */
-.poster em, .stamp em, .overall.hot > b { background: var(--sheen); -webkit-background-clip: text; background-clip: text; -webkit-box-decoration-break: clone; box-decoration-break: clone;
-  color: transparent; -webkit-text-fill-color: transparent; text-shadow: none; filter: drop-shadow(0 0 20px rgba(var(--org), .5)); }
+.mono { font: 800 11px/1.3 var(--label); letter-spacing: .08em; text-transform: uppercase; color: var(--mut); }
+.eyebrow { font: 800 11px/1.2 var(--label); letter-spacing: .14em; text-transform: uppercase; color: var(--mut); }
+.poster { font: 400 clamp(27px, 8.4vw, 34px)/1.08 var(--dela); letter-spacing: -.01em; }
+/* The word a big moment turns on is printed in reverse: paper letters on a block of ink. */
+.poster em, .stamp em { padding: 0 .16em; background: var(--ink); color: var(--p1); -webkit-box-decoration-break: clone; box-decoration-break: clone; }
 .lead { color: var(--mut); font-size: 16px; line-height: 1.5; }
-.h-q { font: 800 30px/1.06 var(--disp); font-stretch: 88%; letter-spacing: -.01em; }
+.h-q { font: 900 28px/1.08 var(--disp); letter-spacing: -.015em; }
 .sub { color: var(--mut); font-size: 14.5px; }
 .center { text-align: center; justify-self: center; }
 .fine { font-size: 12.5px; line-height: 1.45; color: var(--dim); }
 .fine .ic { width: 13px; height: 13px; }
-.note { padding: 12px 14px; border-left: 2px solid var(--or); border-radius: 0 12px 12px 0; background: rgba(var(--org), .07); font-size: 14px; color: var(--mut); }
+.note { padding: 12px 14px; border-left: var(--e3) solid var(--ink); background: var(--p2); font-size: 14px; color: var(--mut); }
 .note b, .why b, .aim b { color: var(--ink); }
-.why, .aim { display: flex; gap: 10px; padding: 12px 14px; border-radius: 14px; background: var(--p1); border: 1px solid var(--line); font-size: 13.5px; line-height: 1.45; color: var(--mut); text-align: left; }
-.why .ic, .aim .ic { color: var(--or2); margin-top: 1px; }
-.aim.bad { border-color: rgba(240, 70, 58, .5); }
+.why, .aim { display: flex; gap: 10px; padding: 12px 14px; border-radius: var(--r); background: var(--p1); border: var(--e1) solid var(--ink); font-size: 13.5px; line-height: 1.45; color: var(--mut); text-align: left; }
+.why .ic, .aim .ic { color: var(--ink); margin-top: 1px; }
+.aim.bad { border-color: var(--rd); }
 .aim.bad .ic { color: var(--rd); }
-.pill { display: inline-flex; align-items: center; gap: 6px; justify-self: center; padding: 6px 11px; border-radius: 99px; background: rgba(var(--org), .14); color: var(--or2); border: 1px solid rgba(var(--org), .38); font: 700 11px/1 var(--label); letter-spacing: .09em; text-transform: uppercase; }
+.pill { display: inline-flex; align-items: center; gap: 6px; justify-self: center; padding: 6px 10px; background: var(--ink); color: var(--p1); font: 800 11px/1 var(--label); letter-spacing: .09em; text-transform: uppercase; }
 .pill .ic { width: 13px; height: 13px; }
 .row { display: flex; gap: 10px; align-items: center; }
 .row > .key { flex: 1; }
@@ -297,19 +278,19 @@ button.chip:active { transform: scale(.94); }
   .row > .key { flex: 1 1 auto; gap: 6px; padding: 0 9px; font-size: 12.5px; letter-spacing: .02em; }
   .row > .key .ic { width: 16px; height: 16px; }
 }
-.panel { display: block; padding: 14px; border-radius: 18px; background: var(--p1); border: 1px solid var(--line); }
-.lab { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; margin: 0 2px 10px; font: 700 11px/1.2 var(--mono); letter-spacing: .1em; text-transform: uppercase; color: var(--mut); }
-.lab b { font-weight: 600; letter-spacing: .04em; color: var(--dim); text-align: right; }
+.panel { display: block; padding: 14px; border-radius: var(--r); background: var(--p1); border: var(--e2) solid var(--ink); }
+.lab { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; margin: 0 2px 10px; font: 800 11px/1.2 var(--label); letter-spacing: .1em; text-transform: uppercase; color: var(--ink); }
+.lab b { font-weight: 700; letter-spacing: .04em; color: var(--mut); text-align: right; }
 .lab .ic { width: 14px; height: 14px; vertical-align: -3px; color: var(--hue); }
-.empty { display: grid; justify-items: center; gap: 6px; padding: 34px 20px; text-align: center; color: var(--mut); border: 1px dashed var(--line2); border-radius: 18px; }
+.empty { display: grid; justify-items: center; gap: 6px; padding: 34px 20px; text-align: center; color: var(--mut); border: var(--e1) dashed var(--ink); border-radius: var(--r); }
 .empty .ic { width: 28px; height: 28px; color: var(--dim); }
-.empty b { color: var(--ink); font: 800 17px var(--disp); }
+.empty b { color: var(--ink); font: 900 17px var(--disp); }
 .empty p { font-size: 14px; }
-.link { display: inline-flex; align-items: center; justify-content: center; gap: 6px; padding: 8px 4px; color: var(--ink); font-weight: 600; font-size: 14.5px; text-decoration: underline; text-underline-offset: 3px; text-decoration-color: var(--line2); }
-.link.dim { color: var(--dim); }
-.field { display: block; width: 100%; height: 48px; padding: 0 14px; border-radius: 12px; background: var(--p2); border: 1px solid var(--line2); color: var(--ink); font: 500 16px var(--body); letter-spacing: 0; text-transform: none; transition: border-color .2s, box-shadow .2s; -webkit-appearance: none; appearance: none; }
-.field:focus { outline: none; border-color: var(--ac); box-shadow: 0 0 0 3px rgba(var(--acg), .22); }
-.field.big { height: 60px; font: 700 21px var(--disp); }
+.link { display: inline-flex; align-items: center; justify-content: center; gap: 6px; padding: 8px 4px; color: var(--ink); font-weight: 700; font-size: 14.5px; text-decoration: underline; text-decoration-thickness: 1.5px; text-underline-offset: 3px; }
+.link.dim { color: var(--mut); }
+.field { display: block; width: 100%; height: 48px; padding: 0 14px; border-radius: var(--r); background: #fffdf6; border: var(--e2) solid var(--ink); color: var(--ink); font: 500 16px var(--body); letter-spacing: 0; text-transform: none; transition: box-shadow .12s; -webkit-appearance: none; appearance: none; }
+.field:focus { outline: none; box-shadow: var(--sh-key); }
+.field.big { height: 60px; font: 800 21px var(--disp); }
 .field.area { height: auto; min-height: 112px; padding: 12px 14px; resize: none; line-height: 1.5; }
 .field.raw { min-height: 104px; font-family: var(--mono); font-size: 16px; line-height: 1.35; color: var(--mut); word-break: break-all; }   /* 16px: an iPhone zooms into anything smaller */
 .fl { display: grid; gap: 8px; font: 700 11px/1.2 var(--label); letter-spacing: .08em; text-transform: uppercase; color: var(--mut); }
@@ -318,104 +299,108 @@ button.chip:active { transform: scale(.94); }
 .fl.three { grid-template-columns: minmax(0, 1.5fr) minmax(0, .9fr) minmax(0, 1.2fr) auto; gap: 6px; }
 .fl.three .field { padding: 0 9px; }
 .pic { position: absolute; inset: 0; background-repeat: no-repeat; isolation: isolate; }
-.pic::after, .ob-art::after, .ban-pic::after { content: ""; position: absolute; inset: 0; background: var(--tint); mix-blend-mode: color; pointer-events: none; }
+/* A painting that is a scene is printed: stored grey (art/process.py) and laid over with a dot screen. The dots are a plain
+   layer of ink, never a blend, so a painting that scrolls costs no more than a picture. A painting the player holds (.own:
+   a drawn card, a fallen boss) keeps its colours and carries no screen. */
+.pic::after, .ob-art::after, .ban-pic::after { content: ""; position: absolute; inset: 0; background: var(--tone-pic); pointer-events: none; }
 .pic.cover { background-size: cover; }
-.pic.own::after { content: none; }   /* a painting that keeps its own colours: the bosses */
+.pic.own::after { content: none; }
 .shade { position: absolute; inset: 0; pointer-events: none; }
 .bars { display: inline-flex; align-items: flex-end; gap: 2px; height: 11px; }
 .bars i { width: 3px; border-radius: 1px; background: var(--dim); opacity: .4; }
 .bars i:nth-child(1) { height: 5px; } .bars i:nth-child(2) { height: 8px; } .bars i:nth-child(3) { height: 11px; }
 .bars.b1 i:nth-child(1), .bars.b2 i:nth-child(-n+2), .bars.b3 i { background: var(--ink); opacity: 1; }
-.meter { display: block; flex: 1; min-width: 0; height: 8px; border-radius: 99px; background: rgba(var(--inkr), .1); overflow: hidden; }
-.meter i { display: block; height: 100%; width: 100%; border-radius: inherit; background: var(--hue); box-shadow: 0 0 12px color-mix(in srgb, var(--hue) 60%, transparent); transform: translateX(calc((var(--p) - 1) * 100%)); transition: transform .8s var(--out); }
-.meter.thin { height: 4px; }
+.meter { display: block; flex: 1; min-width: 0; height: 9px; background: var(--p1); border: var(--e1) solid var(--ink); overflow: hidden; }
+.meter i { display: block; height: 100%; width: 100%; background: var(--hue); transform: translateX(calc((var(--p) - 1) * 100%)); transition: transform .8s var(--out); }
+.meter.thin { height: 6px; }
 .meter.fat { height: 12px; }
 .facts { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
 .facts.two { grid-template-columns: 1fr 1fr; }
-.facts div { display: grid; gap: 4px; align-content: center; padding: 12px 6px; border-radius: 14px; background: var(--p1); border: 1px solid var(--line); text-align: center; }
-.facts b { font: 900 22px/1 var(--disp); font-stretch: 100%; }
-.facts span { font: 700 10px/1.2 var(--label); letter-spacing: .06em; text-transform: uppercase; color: var(--mut); }
-.rowbtn { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 12px; width: 100%; min-height: 60px; padding: 10px 14px; border-radius: 14px; background: var(--p1); border: 1px solid var(--line); color: var(--ink); text-align: left; text-decoration: none; transition: transform .1s, background .2s, border-color .2s; }
-button.rowbtn:active:not(:disabled), a.rowbtn:active { transform: scale(.985); background: var(--p2); }
-.rowbtn > .ic:first-child { width: 20px; height: 20px; color: var(--or2); }
-.rowbtn > .ic:last-child:not(:first-child) { width: 16px; height: 16px; color: var(--dim); }
+.facts div { display: grid; gap: 4px; align-content: center; padding: 12px 6px; border-radius: var(--r); background: var(--p1); border: var(--e1) solid var(--ink); text-align: center; }
+.facts b { font: 400 19px/1 var(--dela); }
+.facts span { font: 800 10px/1.2 var(--label); letter-spacing: .06em; text-transform: uppercase; color: var(--mut); }
+.rowbtn { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 12px; width: 100%; min-height: 60px; padding: 10px 14px; border-radius: var(--r); background: var(--p1); border: var(--e1) solid var(--ink); color: var(--ink); text-align: left; text-decoration: none; transition: transform .1s, background .2s, border-color .2s; }
+button.rowbtn:active:not(:disabled), a.rowbtn:active { transform: scale(.985); background: var(--p3); }
+.rowbtn > .ic:first-child { width: 20px; height: 20px; color: var(--ink); }
+.rowbtn > .ic:last-child:not(:first-child) { width: 16px; height: 16px; color: var(--mut); }
 .rowbtn > span { display: grid; gap: 2px; min-width: 0; }
-.rowbtn b { font-weight: 700; font-size: 15px; line-height: 1.25; }
+.rowbtn b { font-weight: 800; font-size: 15px; line-height: 1.25; }
 .rowbtn b i { margin-left: 4px; font: 700 11px var(--label); color: var(--mut); }
 .rowbtn small { font-size: 12.5px; line-height: 1.35; color: var(--mut); }
 .rowbtn.static { background: transparent; }
-.rowbtn.hot { border-color: var(--ac); background: rgba(var(--acg), .1); }
-.rowbtn.sure { border-color: var(--rd); background: rgba(240, 70, 58, .14); }
+.rowbtn.hot { border-width: var(--e2); background: var(--p3); }
+.rowbtn.sure { border-color: var(--rd); border-width: var(--e2); background: rgba(var(--rdr), .08); }
 .rowbtn.busy { opacity: .5; }
 .rowbtn:disabled { opacity: .75; }
 .rowbtn.tog { grid-template-columns: 1fr auto; }
 .hardrow > .ic:first-child { color: var(--rd); }
-/* The switch, at the size of the phone's own: a dim track with a cream knob, and when on, a track of first light with a white knob. */
-.sw { position: absolute; top: 14px; right: 14px; flex: none; width: 51px; height: 31px; border-radius: 99px; background: rgba(var(--inkr), .16); box-shadow: inset 0 1px 2px rgba(0, 0, 0, .35); transition: background-color var(--t-fast) var(--out), box-shadow var(--t-fast) var(--out); }
-.sw i { position: absolute; top: 2px; left: 2px; width: 27px; height: 27px; border-radius: 50%; background: var(--cream); box-shadow: 0 2px 5px rgba(0, 0, 0, .4), 0 0 0 .5px rgba(0, 0, 0, .12); transition: transform var(--t-base) var(--spring), background-color var(--t-fast); }
+/* The switch, at the size of the phone's own: a paper track with an ink edge and an ink knob; when on, the track is ink and
+   the knob is paper, at the other end. */
+.sw { position: absolute; top: 14px; right: 14px; flex: none; width: 51px; height: 31px; border-radius: 99px; background: var(--p1); border: var(--e2) solid var(--ink); transition: background-color var(--t-fast) var(--out); }
+.sw i { position: absolute; top: 3px; left: 3px; width: 21px; height: 21px; border-radius: 50%; background: var(--ink); transition: transform var(--t-base) var(--spring), background-color var(--t-fast); }
 .rowbtn .sw { position: relative; top: auto; right: auto; }
-.on > .sw { background: var(--or); box-shadow: inset 0 1px 2px rgba(168, 90, 60, .5), 0 0 14px rgba(var(--org), .28); }
-.on > .sw i { transform: translateX(20px); background: #fff; }
-.seg2 { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; padding: 4px; border-radius: 14px; background: var(--p1); border: 1px solid var(--line); }
+.on > .sw { background: var(--ink); }
+.on > .sw i { transform: translateX(20px); background: var(--p1); }
+.seg2 { display: grid; grid-template-columns: 1fr 1fr; gap: 3px; padding: 3px; border-radius: var(--r); background: var(--p1); border: var(--e2) solid var(--ink); }
 .seg2.three { grid-template-columns: repeat(3, 1fr); }
-.seg2 button { height: 40px; border-radius: 10px; font: 700 12px/1 var(--disp); font-stretch: 100%; text-transform: uppercase; letter-spacing: .05em; text-align: center; color: var(--mut); transition: background .2s, color .2s; }
-.seg2 button.on { background: var(--cream); color: var(--oncr); box-shadow: 0 2px 0 var(--creamd); }
+.seg2 button { height: 40px; border-radius: 2px; font: 800 12px/1 var(--disp); text-transform: uppercase; letter-spacing: .05em; text-align: center; color: var(--mut); transition: background .2s, color .2s; }
+.seg2 button.on { background: var(--ink); color: var(--oncr); }
 .pick2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
 .pick2.three { grid-template-columns: repeat(3, 1fr); }
 .pickn { display: flex; flex-wrap: wrap; gap: 6px; }
-.pick2 button, .pickn button { display: inline-flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 2px 6px; min-height: 42px; padding: 4px 10px; border-radius: 11px; background: var(--p2); border: 1px solid var(--line2); font: 700 13px/1.1 var(--body); letter-spacing: 0; text-transform: none; color: var(--mut); transition: background .15s, color .15s, border-color .15s; }
+.pick2 button, .pickn button { display: inline-flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 2px 6px; min-height: 42px; padding: 4px 10px; border-radius: var(--r); background: var(--p1); border: var(--e2) solid var(--ink); font: 800 13px/1.1 var(--body); letter-spacing: 0; text-transform: none; color: var(--ink); transition: background .15s, color .15s, border-color .15s; }
 .pickn button { flex: 1 0 auto; }
 .pick2 button small { font: 700 10px var(--label); opacity: .75; }
 .pickn button .ic { width: 15px; height: 15px; color: var(--hue); }
-.pick2 button.on, .pickn button.on { background: var(--cream); color: var(--oncr); border-color: #fff; box-shadow: 0 2px 0 var(--creamd); }
+.pick2 button.on, .pickn button.on { background: var(--ink); color: var(--oncr); }
 .pickn button.on .ic { color: inherit; }
 .face { width: 26px; height: 26px; stroke-width: 1.7; }
-.face.m1 { color: var(--rd); } .face.m2 { color: var(--or2); } .face.m3 { color: var(--mut); } .face.m4 { color: #a8d98a; } .face.m5 { color: var(--gr); }
+.face.m1 { color: var(--rd); } .face.m2 { color: var(--or2); } .face.m3 { color: var(--mut); } .face.m4 { color: #4f8f2a; } .face.m5 { color: var(--gr); }
 svg.foe { display: block; width: 120px; height: 120px; overflow: visible; }
 svg.foe ellipse { animation: eyes 3.4s ease-in-out infinite; transform-origin: center; transform-box: fill-box; }
 svg.foe.mini { width: 46px; height: 46px; }
 svg.foe.big { width: 170px; height: 170px; }
-.foe-pic { display: block; background-size: cover; background-position: 50% 16%; border: 1px solid rgba(var(--emb), .45); }
-.foe-pic.mini { width: 46px; height: 46px; border-radius: 12px; }
-.foe-pic.big { width: 170px; height: 170px; border-radius: 26px; }
-.foe-pic.row { width: 44px; height: 56px; border-radius: 10px; }
-.ava { display: grid; place-items: center; flex: none; width: 38px; height: 38px; border-radius: 11px; background: hsl(var(--h) 36% 26%); color: hsl(var(--h) 70% 86%); font: 900 16px/1 var(--disp); box-shadow: 0 0 0 2px var(--fr, var(--line2)); }
-.ava.big { width: 64px; height: 64px; border-radius: 18px; font-size: 28px; }
-/* The six leagues take the light of their badges (art/badges.md): ice, jade, ultraviolet, sun, rose and a prism white. */
-.fr-rookie { --fr: #7fcfff; } .fr-adept { --fr: #3fe58f; } .fr-veteran { --fr: #b47aff; } .fr-elite { --fr: #ffa43a; } .fr-master { --fr: #ff5c9e; } .fr-legend { --fr: #e6dcff; }
-.lg-rookie { --c1: #7fcfff; --c2: #0e1c29; } .lg-adept { --c1: #3fe58f; --c2: #0c2418; } .lg-veteran { --c1: #b47aff; --c2: #1d1230; }
-.lg-elite { --c1: #ffa43a; --c2: #2a1a08; } .lg-master { --c1: #ff5c9e; --c2: #2a0d1a; } .lg-legend { --c1: #e6dcff; --c2: #1c1830; }
+.foe-pic { display: block; background-size: cover; background-position: 50% 16%; border: var(--e2) solid var(--ink); }
+.foe-pic.mini { width: 46px; height: 46px; border-radius: var(--r); }
+.foe-pic.big { width: 170px; height: 170px; border-radius: var(--r); }
+.foe-pic.row { width: 44px; height: 56px; border-radius: var(--r); }
+.ava { display: grid; place-items: center; flex: none; width: 38px; height: 38px; border-radius: var(--r); background: hsl(var(--h) 52% 86%); color: var(--ink); font: 900 16px/1 var(--disp); border: var(--e2) solid var(--fr, var(--ink)); }
+.ava.big { width: 64px; height: 64px; font-size: 28px; }
+/* The six leagues take the inks of their badges (art/badges.md), darkened to hold on paper: ice, jade, violet, sun, rose, ink.
+   --c1 is the league's ink, --c2 its pale wash. */
+.fr-rookie { --fr: #1877b8; } .fr-adept { --fr: #10773f; } .fr-veteran { --fr: #6a3fd6; } .fr-elite { --fr: #a85a00; } .fr-master { --fr: #c2185b; } .fr-legend { --fr: #16120e; }
+.lg-rookie { --c1: #1877b8; --c2: #dcebf5; } .lg-adept { --c1: #10773f; --c2: #dbeedd; } .lg-veteran { --c1: #6a3fd6; --c2: #e6defa; }
+.lg-elite { --c1: #a85a00; --c2: #f6e3c6; } .lg-master { --c1: #c2185b; --c2: #f7d9e3; } .lg-legend { --c1: #16120e; --c2: #e9dfc8; }
 .crest { position: relative; display: block; flex: none; width: 44px; height: 44px; }
 .crest img { position: absolute; inset: -8%; width: 116%; height: 116%; object-fit: contain; pointer-events: none; }
 /* The division sits in the badge's hexagon, which every badge keeps at the centre of its square at the same size. */
 .crest { container-type: size; }
-.crest .dv { position: absolute; inset: 0; display: grid; place-items: center; font: 800 25cqw/1 var(--disp); letter-spacing: -.02em; color: #fff;
-  text-shadow: 0 0 .1em var(--c1), 0 0 .32em var(--c1), 0 0 .6em color-mix(in srgb, var(--c1) 60%, transparent); pointer-events: none; }
+.crest .dv { position: absolute; inset: 0; display: grid; place-items: center; font: 800 25cqw/1 var(--disp); letter-spacing: -.02em; color: #fff; pointer-events: none; }
 .crest.sm { width: 30px; height: 30px; }
 .crest.big { width: 84px; height: 84px; }
 .crest.huge { width: 148px; height: 148px; }
-.legend { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 10px; font: 700 10.5px/1 var(--label); letter-spacing: .04em; text-transform: uppercase; color: var(--mut); }
-.legend i { width: 10px; height: 10px; border-radius: 3px; margin-left: 8px; }
+.legend { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 10px; font: 800 10.5px/1 var(--label); letter-spacing: .04em; text-transform: uppercase; color: var(--mut); }
+.legend i { width: 10px; height: 10px; margin-left: 8px; }
 .legend i:first-child { margin-left: 0; }
 .legend i.c, .legend i.you { background: var(--or); } .legend i.k { background: var(--cream); } .legend i.m { background: var(--rd); }
 .legend i.plan { width: 14px; height: 0; border-radius: 0; border-top: 2px dashed var(--mut); }
 .legend b { margin-left: auto; font-size: 13px; color: var(--ink); }
 .thead { display: flex; align-items: flex-end; justify-content: space-between; gap: 10px; padding-top: 4px; }
-.thead h1 { font: 900 clamp(34px, 11vw, 44px)/.86 var(--disp); font-stretch: 100%; text-transform: uppercase; letter-spacing: -.02em; }
-.thead p { font: 700 10.5px/1.3 var(--label); letter-spacing: .08em; text-transform: uppercase; color: var(--mut); text-align: right; padding-bottom: 2px; }
-.banner { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 10px; width: 100%; padding: 10px 12px; border-radius: 14px; background: rgba(61, 139, 255, .12); border: 1px solid rgba(61, 139, 255, .42); font-size: 13px; line-height: 1.3; text-align: left; }
-.banner > .ic { color: var(--bl); }
+.thead h1 { font: 400 clamp(25px, 7.6vw, 31px)/1 var(--dela); letter-spacing: -.01em; }
+.thead p { font: 800 10.5px/1.3 var(--label); letter-spacing: .08em; text-transform: uppercase; color: var(--mut); text-align: right; padding-bottom: 2px; }
+.banner { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 10px; width: 100%; padding: 10px 12px; border-radius: var(--r); background: var(--p1); border: var(--e2) solid var(--ink); box-shadow: var(--sh-key); font-size: 13px; line-height: 1.3; text-align: left; }
+.banner > .ic { color: var(--ink); }
 .banner span { color: var(--mut); }
 .banner b { color: var(--ink); }
-.banner em { display: inline-flex; align-items: center; gap: 2px; font: 800 11px/1 var(--disp); text-transform: uppercase; letter-spacing: .05em; white-space: nowrap; }
+.banner em { display: inline-flex; align-items: center; gap: 2px; font: 800 11px/1 var(--disp); text-transform: uppercase; letter-spacing: .05em; white-space: nowrap; text-decoration: underline; text-underline-offset: 3px; }
 .banner em .ic { width: 13px; height: 13px; }
 
 /* ----- motion ----- */
 @keyframes fade { from { opacity: 0; } }
 @keyframes fadeout { to { opacity: 0; } }
 @keyframes tabin { from { opacity: 0; transform: translateY(10px); } }
-@keyframes refold { from { opacity: .45; transform: scale(.985); filter: blur(6px); } }
-@keyframes refoldlayer { from { transform: scale(.985); filter: blur(6px); } }
+@keyframes refold { from { opacity: .45; transform: scale(.985); } }
+@keyframes refoldlayer { from { transform: scale(.985); } }
 @keyframes pagein { from { transform: translateX(100%); } }
 @keyframes pageout { to { transform: translateX(100%); } }
 @keyframes sheetin { from { transform: translateY(100%); } }
@@ -430,13 +415,12 @@ svg.foe.big { width: 170px; height: 170px; }
 @keyframes blink { 50% { opacity: .35; } }
 @keyframes hover { 50% { transform: translateY(-7px); } }
 @keyframes eyes { 0%, 44%, 52%, 100% { transform: scaleY(1); opacity: 1; } 48% { transform: scaleY(.1); opacity: .6; } }
-@keyframes ringpulse { 50% { box-shadow: 0 0 60px rgba(var(--org), .75), inset 0 0 40px rgba(var(--org), .4); } }
 
 /* ----- a wide but short window (a phone on its side, a small browser window): the phone column, centred, with the hero behind it.
    Taller wide screens, the open iPhone Duo among them, have two halves instead (70-wide.css). ----- */
 @media (min-width: 720px) and (max-height: 459px) {
   #backdrop { background: linear-gradient(rgba(var(--bgr), .86), rgba(var(--bgr), .93)), url(assets/hero.webp) 50% 30% / cover no-repeat, var(--bg); }
-  #backdrop::before { content: ""; position: absolute; top: 0; bottom: 0; left: 50%; width: calc(var(--col) + 2px); margin-left: calc(var(--col) / -2 - 1px); background: var(--bg); border: solid var(--line2); border-width: 0 1px; box-shadow: 0 0 120px rgba(0, 0, 0, .8); }
+  #backdrop::before { content: ""; position: absolute; top: 0; bottom: 0; left: 50%; width: calc(var(--col) + 2px); margin-left: calc(var(--col) / -2 - 1px); background: var(--bg); border: solid var(--line2); border-width: 0 1px; box-shadow: none; }
   #backdrop::after { display: none; }
   #toasts { top: 16px; }
 }
