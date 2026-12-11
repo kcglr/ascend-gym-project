@@ -91,39 +91,36 @@ function keepFace(k, big) {
       <div class="krows">${D.STATS.map(x => `<p class="h-${x.hue}"><span>${x.name}</span><b>${k.r0[x.id] != null ? k.r0[x.id] : '–'} → <em>${k.r1[x.id] != null ? k.r1[x.id] : '–'}</em></b></p>`).join('')}</div>
       <p class="kfoot"><span>Overall ${o0} → ${o1}</span><span>${k.hold ? 'Hold · ' : ''}Arc ${k.arc}</span></p></div></div>`;
 }
-// The keepsake as a picture to keep: 1080 x 1512, the painting, the fade, the frame and the words. Foil and glare stay on screen.
+// The keepsake as a picture to keep: 1080 x 1512, printed as the card is: the painting above an ink rule, the words on paper.
 async function keepPicture(k) {
   const W = 1080, H = 1512, c = document.createElement('canvas'); c.width = W; c.height = H;
   const g = c.getContext('2d');
-  try { await Promise.all(['900 120px Saira', '700 40px Figtree', '600 30px "JetBrains Mono"'].map(f => document.fonts.load(f))); } catch (e) {}
+  try { await Promise.all(['400 120px "Dela Gothic One"', '700 40px Figtree', '900 40px Figtree'].map(f => document.fonts.load(f))); } catch (e) {}
   const img = await new Promise(res => { const i = new Image(); i.onload = () => res(i); i.onerror = () => res(null); i.src = art('keepsake'); });
-  g.fillStyle = '#17111d'; g.fillRect(0, 0, W, H);
-  if (img) { const s = Math.max(W / img.width, H / img.height); g.drawImage(img, (W - img.width * s) / 2, (H - img.height * s) / 2, img.width * s, img.height * s); }
-  const fade = g.createLinearGradient(0, 0, 0, H);
-  fade.addColorStop(0, 'rgba(27,20,34,.45)'); fade.addColorStop(.14, 'rgba(27,20,34,0)'); fade.addColorStop(.3, 'rgba(27,20,34,0)'); fade.addColorStop(.52, 'rgba(27,20,34,.82)'); fade.addColorStop(1, 'rgba(27,20,34,.97)');
-  g.fillStyle = fade; g.fillRect(0, 0, W, H);
-  const gold = tok('--go') || '#f0c053', pearl = tok('--or2') || '#ffd0b0', ink = tok('--ink') || '#fff4ec', mut = tok('--mut') || '#c8b5bd';
-  const rr = (x, y, w, h, r) => { g.beginPath(); g.moveTo(x + r, y); g.arcTo(x + w, y, x + w, y + h, r); g.arcTo(x + w, y + h, x, y + h, r); g.arcTo(x, y + h, x, y, r); g.arcTo(x, y, x + w, y, r); g.closePath(); };
-  const edge = g.createLinearGradient(0, 0, W, H); edge.addColorStop(0, '#fff3c4'); edge.addColorStop(.3, gold); edge.addColorStop(.55, '#7a5a1c'); edge.addColorStop(.8, gold); edge.addColorStop(1, '#fff3c4');
-  g.lineWidth = 14; g.strokeStyle = edge; rr(7, 7, W - 14, H - 14, 54); g.stroke();
-  g.lineWidth = 2; g.strokeStyle = 'rgba(240,192,83,.5)'; rr(30, 30, W - 60, H - 60, 38); g.stroke();
+  const paper = tok('--p1') || '#fcf7ec', ink = tok('--ink') || '#16120e', mut = tok('--mut') || '#51493e', top = Math.round(H * .44);
+  const dela = '"Dela Gothic One", Figtree, sans-serif';
+  g.fillStyle = paper; g.fillRect(0, 0, W, H);
+  if (img) { g.save(); g.beginPath(); g.rect(0, 0, W, top); g.clip(); const s = Math.max(W / img.width, top / img.height); g.drawImage(img, (W - img.width * s) / 2, (top - img.height * s) * .24, img.width * s, img.height * s); g.restore(); }
+  g.fillStyle = ink; g.fillRect(0, top - 5, W, 10);
+  g.lineWidth = 16; g.strokeStyle = ink; g.strokeRect(8, 8, W - 16, H - 16);
   g.textBaseline = 'alphabetic';
-  g.font = '600 30px "JetBrains Mono", monospace'; g.fillStyle = gold; g.textAlign = 'right'; g.fillText('◆◆◆◆ ' + L10N.up(L10N.s('Mythic')), W - 70, 100);
-  g.textAlign = 'left'; g.fillStyle = pearl; g.fillText(L10N.up(L10N.s(clsName(k.cls))), 70, 100);
-  let y = 760;
-  g.font = '900 190px Saira, "Arial Narrow", sans-serif'; g.fillStyle = ink; const n = String(kWeeks(k));
-  const sheen = g.createLinearGradient(70, 0, 70 + g.measureText(n).width, 0); sheen.addColorStop(0, tok('--sh1') || '#ffd27a'); sheen.addColorStop(.5, tok('--sh2') || '#ff9a8b'); sheen.addColorStop(1, tok('--sh3') || '#d39bff');
-  g.fillStyle = sheen; g.fillText(n, 70, y); const w = g.measureText(n + ' ').width; g.fillStyle = ink; g.fillText(L10N.up(L10N.s('weeks')), 70 + w, y);
-  y += 92; g.font = '800 84px Saira, sans-serif'; g.fillStyle = ink; g.fillText(L10N.up(k.name || L10N.s('Player')), 70, y);
-  y += 52; g.font = '500 28px "JetBrains Mono", monospace'; g.fillStyle = mut; g.fillText(L10N.up((k.start ? L10N.s(longDate(k.start)) + ' – ' : '') + (k.date ? L10N.s(longDate(k.date)) : '')), 70, y);
-  y += 40;
+  // a word on the painting stands in a paper box
+  const label = (t, x, right) => { g.font = '800 30px Figtree, sans-serif'; const w = g.measureText(t).width + 36, x0 = right ? x - w : x; g.fillStyle = paper; g.fillRect(x0, 58, w, 58); g.lineWidth = 4; g.strokeStyle = ink; g.strokeRect(x0, 58, w, 58); g.fillStyle = ink; g.textAlign = 'left'; g.fillText(t, x0 + 18, 98); };
+  label('◆◆◆◆ ' + L10N.up(L10N.s('Mythic')), W - 56, true); label(L10N.up(L10N.s(clsName(k.cls))), 56);
+  let y = top + 182;
+  g.textAlign = 'left'; g.font = '400 168px ' + dela; g.fillStyle = ink; const n = String(kWeeks(k));
+  g.fillText(n, 70, y); const w = g.measureText(n).width + 30; g.font = '900 76px Figtree, sans-serif'; g.fillText(L10N.up(L10N.s('weeks')), 70 + w, y);
+  const name = k.name || L10N.s('Player'); let fs = 76; do { g.font = '400 ' + fs + 'px ' + dela; fs -= 4; } while (g.measureText(name).width > W - 140 && fs > 36);
+  y += 96; g.fillText(name, 70, y);
+  y += 52; g.font = '600 28px Figtree, sans-serif'; g.fillStyle = mut; g.fillText(L10N.up((k.start ? L10N.s(longDate(k.start)) + ' – ' : '') + (k.date ? L10N.s(longDate(k.date)) : '')), 70, y);
+  y += 36;
   for (const s of D.STATS) {
-    y += 64; g.font = '700 40px Figtree, sans-serif'; g.fillStyle = tok('--' + s.hue) || ink; g.textAlign = 'left'; g.fillText(L10N.s(s.name), 70, y);
-    g.textAlign = 'right'; g.font = '800 44px Saira, sans-serif'; const a = (k.r0[s.id] != null ? k.r0[s.id] : '–') + ' → ', b = String(k.r1[s.id] != null ? k.r1[s.id] : '–');
+    y += 62; g.font = '700 40px Figtree, sans-serif'; g.fillStyle = tok('--' + s.hue) || ink; g.textAlign = 'left'; g.fillText(L10N.s(s.name), 70, y);
+    g.textAlign = 'right'; g.font = '900 44px Figtree, sans-serif'; const a = (k.r0[s.id] != null ? k.r0[s.id] : '–') + ' → ', b = String(k.r1[s.id] != null ? k.r1[s.id] : '–');
     g.fillStyle = ink; g.fillText(b, W - 70, y); g.fillStyle = mut; g.fillText(a, W - 70 - g.measureText(b).width, y);
   }
-  y += 70; g.strokeStyle = 'rgba(240,192,83,.4)'; g.lineWidth = 2; g.beginPath(); g.moveTo(70, y - 44); g.lineTo(W - 70, y - 44); g.stroke();
-  g.font = '600 30px "JetBrains Mono", monospace'; g.textAlign = 'left'; g.fillStyle = gold; g.fillText(L10N.up(L10N.s(`Overall ${overallOf(k.r0)} → ${overallOf(k.r1)}`)), 70, y);
+  y += 72; g.fillStyle = ink; g.fillRect(70, y - 48, W - 140, 3);
+  g.font = '800 30px Figtree, sans-serif'; g.textAlign = 'left'; g.fillStyle = ink; g.fillText(L10N.up(L10N.s(`Overall ${overallOf(k.r0)} → ${overallOf(k.r1)}`)), 70, y);
   g.textAlign = 'right'; g.fillText(L10N.up(L10N.s(`${k.hold ? 'Hold · ' : ''}Arc ${k.arc}`)) + (appName() ? ' · ' + appName().toUpperCase() : ''), W - 70, y);
   return new Promise(res => c.toBlob(b => res(b), 'image/png'));
 }
@@ -177,7 +174,7 @@ OB.look = o => {
   let body = '', btn = 'Next';
   if (step === 'poster') {
     return `<section class="ob ob-welcome ob-look look-poster" data-key="look-${k.id}-0">
-      <i class="ob-art" style="background-image:url(${art('keepsake')})"></i><i class="ob-shade"></i><i class="embers"></i>
+      <i class="ob-art" style="background-image:url(${art('keepsake')})"></i><i class="ob-shade"></i>
       <header class="ob-top clear"><button class="key sq" data-act="lookBack" aria-label="Close">${ic('x')}</button>${meter(1 / steps.length, 'thin')}</header>
       <div class="ob-copy">
         <p class="eyebrow">${k.hold ? kSpan(k).replace(/^./, c => c.toUpperCase()) + ' held' : k.arc === 1 ? 'Program complete' : 'Arc ' + k.arc + ' complete'}</p>

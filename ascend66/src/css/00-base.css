@@ -225,7 +225,7 @@ ul { list-style: none; padding: 0; }
   box-shadow: 3px 3px 0 var(--ks); font: 800 13.5px/1 var(--disp); letter-spacing: .05em; text-transform: uppercase; white-space: nowrap; text-decoration: none;
   transition: transform .09s var(--out), box-shadow .09s var(--out), background .2s, opacity .2s; }
 .key:active:not(:disabled) { transform: translate(3px, 3px); box-shadow: 0 0 0 var(--ks); }
-.key:disabled { opacity: .36; }
+.key:disabled, .key.or:disabled, .key.cr:disabled { background: var(--p2); color: var(--dim); border: var(--e2) dashed var(--dim); box-shadow: none; }   /* off is a dashed edge on paper, never a see-through key */
 .key .ic { width: 18px; height: 18px; }
 .key.or { color: var(--onor); background: var(--or); box-shadow: 4px 4px 0 var(--ks); }
 .key.or:active:not(:disabled) { transform: translate(4px, 4px); box-shadow: 0 0 0 var(--ks); }
@@ -362,7 +362,8 @@ svg.foe { display: block; width: 120px; height: 120px; overflow: visible; }
 svg.foe ellipse { animation: eyes 3.4s ease-in-out infinite; transform-origin: center; transform-box: fill-box; }
 svg.foe.mini { width: 46px; height: 46px; }
 svg.foe.big { width: 170px; height: 170px; }
-.foe-pic { display: block; background-size: cover; background-position: 50% 16%; border: var(--e2) solid var(--ink); }
+.foe-pic { display: block; background-size: cover; background-position: 50% 16%; border: var(--e2) solid var(--ink); filter: grayscale(1) contrast(1.12) brightness(1.16); }   /* a boss is printed grey until it has fallen */
+.won .foe-pic, .slain .foe-pic { filter: none; }
 .foe-pic.mini { width: 46px; height: 46px; border-radius: var(--r); }
 .foe-pic.big { width: 170px; height: 170px; border-radius: var(--r); }
 .foe-pic.row { width: 44px; height: 56px; border-radius: var(--r); }
@@ -384,7 +385,7 @@ svg.foe.big { width: 170px; height: 170px; }
 .legend { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 10px; font: 800 10.5px/1 var(--label); letter-spacing: .04em; text-transform: uppercase; color: var(--mut); }
 .legend i { width: 10px; height: 10px; margin-left: 8px; }
 .legend i:first-child { margin-left: 0; }
-.legend i.c, .legend i.you { background: var(--or); } .legend i.k { background: var(--cream); } .legend i.m { background: var(--rd); }
+.legend i.you { background: var(--or); } .legend i.c { background: var(--ink); } .legend i.k { background: repeating-linear-gradient(135deg, var(--ink) 0 1.5px, transparent 1.5px 4.5px); box-shadow: inset 0 0 0 1px var(--ink); } .legend i.m { background: var(--rd); }
 .legend i.plan { width: 14px; height: 0; border-radius: 0; border-top: 2px dashed var(--mut); }
 .legend b { margin-left: auto; font-size: 13px; color: var(--ink); }
 .thead { display: flex; align-items: flex-end; justify-content: space-between; gap: 10px; padding-top: 4px; }

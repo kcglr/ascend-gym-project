@@ -43,7 +43,7 @@ function obDraft(o) {
 }
 
 OB.welcome = () => `<section class="ob ob-welcome" data-key="ob-welcome">
-  <i class="ob-art" style="background-image:url(${art('hero')})"></i><i class="ob-shade"></i><i class="embers"></i>
+  <i class="ob-art" style="background-image:url(${art('hero')})"></i><i class="ob-shade"></i>
   <div class="ob-brand">${logo()}<span data-l10n-off><b>Logged</b> In</span></div>
   <div class="ob-copy">
     <p class="eyebrow">A road with no deadline</p>

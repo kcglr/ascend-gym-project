@@ -1,14 +1,14 @@
 /* ---------- rating, achievements, insight, journal, Character Mode, settings ---------- */
-.classcard { position: relative; display: grid; grid-template-columns: minmax(0, 1fr); align-content: end; gap: 3px; width: 100%; min-height: 178px; padding: 16px; border-radius: var(--r); overflow: hidden; isolation: isolate; border: var(--e2) solid var(--ink); text-align: left; transition: transform .12s; }
+.classcard { position: relative; display: grid; grid-template-columns: minmax(0, 1fr); align-content: end; gap: 4px; width: 100%; min-height: 178px; padding: 16px; border-radius: var(--r); overflow: hidden; isolation: isolate; background: var(--p1); border: var(--e3) solid var(--ink); box-shadow: var(--sh-hero); text-align: left; transition: transform .12s; }
 button.classcard:active { transform: scale(.985); }
-.classcard .pic { z-index: -2; }
-.classcard .shade { z-index: -1; background: linear-gradient(180deg, rgba(var(--bgr), .1), rgba(var(--bgr), .93) 82%), linear-gradient(90deg, rgba(var(--bgr), .55), transparent 70%); }
+.classcard .pic { z-index: -2; left: 58%; }
+.classcard .shade { z-index: -1; background: linear-gradient(90deg, var(--p1) calc(58% - 3px), var(--ink) calc(58% - 3px) 58%, transparent 58%); }
 .classcard .mono { color: var(--ink); }
-.classcard > b { font: 900 42px/.94 var(--disp); text-transform: uppercase; min-width: 0; overflow-wrap: anywhere; hyphens: auto; }   /* a long class name in another language breaks rather than widen the card */
-.classcard > em { max-width: 27ch; font-size: 14px; line-height: 1.35; color: #ead8d3; }
-.ov { position: absolute; top: 14px; right: 14px; display: grid; justify-items: end; gap: 2px; }
-.ov b { font: 900 46px/.86 var(--disp); font-variant-numeric: tabular-nums; }
-.ov small { font: 600 9.5px/1 var(--mono); letter-spacing: .06em; text-transform: uppercase; color: #ead8d3; }
+.classcard > b { max-width: 54%; font: 900 30px/.98 var(--disp); text-transform: uppercase; min-width: 0; overflow-wrap: anywhere; hyphens: auto; }   /* a long class name in another language breaks rather than widen the card */
+.classcard > em { max-width: 54%; font-size: 14px; line-height: 1.35; color: var(--mut); }
+.ov { position: absolute; top: 12px; right: 12px; display: grid; justify-items: end; gap: 3px; padding: 7px 9px 6px; border-radius: 2px; background: var(--p1); border: var(--e2) solid var(--ink); }
+.ov b { font: 400 34px/.9 var(--dela); font-variant-numeric: tabular-nums; }
+.ov small { font: 700 9.5px/1 var(--mono); letter-spacing: .06em; text-transform: uppercase; color: var(--mut); }
 .lvl { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 12px; padding: 12px 14px; border-radius: var(--r); background: var(--p1); border: var(--e2) solid var(--ink); }
 .lv-t { display: grid; gap: 5px; min-width: 0; }
 .lv-t b { font: 800 16px/1 var(--disp); }
@@ -24,7 +24,7 @@ button.classcard:active { transform: scale(.985); }
 
 .achtop { display: grid; gap: 12px; }
 .bignum { display: flex; align-items: baseline; gap: 8px; }
-.bignum b { font: 900 66px/.84 var(--disp); letter-spacing: -.02em; }
+.bignum b { font: 400 56px/.9 var(--dela); letter-spacing: -.02em; }
 .bignum em { font: 800 20px/1 var(--disp); color: var(--dim); }
 .achtop .meter { --hue: var(--or); }
 .tiers { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
@@ -37,7 +37,7 @@ button.classcard:active { transform: scale(.985); }
 .atile .aart { width: min(92%, 84px); }
 .atile:active { transform: scale(.94); }
 .atile > span:not(.aart) { font: 700 10.5px/1.15 var(--body); color: var(--dim); text-wrap: balance; overflow-wrap: anywhere; }
-.atile.got { border-color: color-mix(in srgb, var(--tc) 45%, transparent); background: linear-gradient(180deg, color-mix(in srgb, var(--tc) 11%, var(--p1)), var(--p1)); }
+.atile.got { border: var(--e1) solid var(--ink); background: var(--p1); }
 .atile.got > span:not(.aart) { color: var(--ink); }
 .apg { display: block; width: 68%; height: 3px; border-radius: var(--r); background: var(--p3); overflow: hidden; }
 .apg i { display: block; height: 100%; width: calc(var(--p) * 100%); background: color-mix(in srgb, var(--tc) 70%, var(--mut)); }
@@ -49,20 +49,18 @@ button.classcard:active { transform: scale(.985); }
 .chart .grid path { fill: none; stroke: var(--line); stroke-width: 1; }
 .chart .plan { fill: none; stroke: var(--mut); stroke-width: 1.5; stroke-dasharray: 3 4; }
 .chart .you { fill: none; stroke: var(--or); stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; filter: none; }
-.chart .dot { fill: #fff; stroke: var(--or); stroke-width: 2.5; }
+.chart .dot { fill: var(--p1); stroke: var(--or); stroke-width: 2.5; }
 .chart .halo { fill: rgba(var(--org), .28); transform-box: fill-box; transform-origin: center; animation: halo 2.2s ease-out infinite; }
 .chart text { fill: var(--dim); font: 600 9px var(--mono); }
-/* Insight, The Read (A-117, his pick K-62): what the days say leads in gold, the numbers bear it out, and the rest are rows
-   with hairlines between them, no boxes. The gold of the lead is laid once per line, as on the Road's title. */
+/* Insight, The Read (A-117, his pick K-62): what the days say leads in the display face, the numbers bear it out, and the
+   rest are rows with rules between them, no boxes. */
 .ir { display: grid; padding-bottom: 24px; }
 .ir-lead { margin: 6px 2px 0; }
-.ir-lead .ir-eb { font: 700 11px/1.2 var(--label); letter-spacing: .22em; text-transform: uppercase; color: #ffcf9a; }
-.ir-lead h2 { margin: 12px 0 10px; padding: .16em 2px .18em 0; margin-bottom: calc(10px - .18em); font: 900 40px/.92 var(--disp); text-transform: uppercase; text-wrap: balance;
-  background: linear-gradient(180deg, #fffaf0 8%, #ffe2a6 38%, #f4a64e 62%, #c76a22 80%, #ffe7b8 100%) 0 .16em / 100% 1lh repeat-y; -webkit-background-clip: text; background-clip: text; color: #ffe2a6; -webkit-text-fill-color: transparent;
-  filter: drop-shadow(2px 2px 0 #2a0d04); }
+.ir-lead .ir-eb { font: 800 11px/1.2 var(--label); letter-spacing: .22em; text-transform: uppercase; color: var(--mut); }
+.ir-lead h2 { margin: 12px 0 12px; font: 400 29px/1.2 var(--dela); text-wrap: balance; color: var(--ink); }
 .ir-lead h2 b { font: inherit; }
-.ir-lead p { font: 500 16px/1.45 var(--body); color: rgba(var(--inkr), .84); }
-.ir-lead p b { color: #ffd9a8; }
+.ir-lead p { font: 500 16px/1.45 var(--body); color: var(--ink); }
+.ir-lead p b { font-weight: 800; color: var(--ink); }
 .ir-lead p.dim { margin-top: 8px; color: var(--dim); }
 .ir-nums { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); margin: 22px 0 0; border-top: var(--e1) solid var(--ink); border-bottom: var(--e1) solid var(--ink); }
 .ir-nums p { display: grid; align-content: start; gap: 6px; padding: 14px 0 12px; }
@@ -75,24 +73,24 @@ button.classcard:active { transform: scale(.985); }
 .ir-chart .chart .you { stroke-width: 3; filter: none; }
 .ir .legend { margin: 8px 2px 0; }
 .ir-wk { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 6px; }
-.ir-wk p { display: grid; justify-items: center; gap: 6px; padding: 10px 0 9px; border-radius: var(--r); background: rgba(var(--inkr), calc(.05 + var(--p) * .18)); }
-.ir-wk p.top { background: linear-gradient(180deg, #ffd9a8, #f08a4c); box-shadow: none; }
+.ir-wk p { display: grid; justify-items: center; gap: 6px; padding: 10px 0 9px; border-radius: 2px; border: var(--e1) solid var(--ink); background: rgba(var(--inkr), calc(var(--p) * .16)); }
+.ir-wk p.top { background: var(--ink); }
 .ir-wk b { font: 800 11px/1 var(--label); letter-spacing: .08em; color: var(--mut); }
 .ir-wk small { min-height: 15px; font: 800 15px/1 var(--disp); color: var(--ink); }
-.ir-wk .top b, .ir-wk .top small { color: #2a1206; }
+.ir-wk .top b, .ir-wk .top small { color: var(--oncr); }
 .ir-when { display: flex; gap: 8px; align-items: center; margin: 12px 2px 0; font: 500 14px/1.4 var(--body); color: var(--mut); }
 .ir-when .ic { flex: none; width: 16px; height: 16px; color: var(--ink); }
 .ir-when b { color: var(--ink); }
-.ir-tn { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 4px 12px; padding: 12px 2px; border-bottom: 1px solid rgba(var(--inkr), .22); }
+.ir-tn { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 4px 12px; padding: 12px 2px; border-bottom: var(--e1) solid var(--ink); }
 .ir-tn b { flex: 1 1 9em; min-width: 0; font: 700 15px/1.25 var(--body); }
 .ir-tn p { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 8px; margin-left: auto; text-align: right; }
 .ir-tn .was { font: 600 13px/1.2 var(--body); color: var(--mut); }
-.ir-tn .ic { flex: none; width: 14px; height: 14px; color: rgba(var(--inkr), .6); }
-.ir-tn em { font: 800 16px/1.1 var(--disp); font-style: normal; color: #ffd9a8; }
-.ir-tn .ic.mark { width: 16px; height: 16px; color: #ffd9a8; }   /* on track or not yet, as a shape as well as a colour */
+.ir-tn .ic { flex: none; width: 14px; height: 14px; color: var(--mut); }
+.ir-tn em { font: 800 16px/1.1 var(--disp); font-style: normal; color: var(--ink); }
+.ir-tn .ic.mark { width: 16px; height: 16px; color: var(--mut); }   /* on track or not yet, as a shape as well as a colour */
 .ir-tn.good em, .ir-tn.good .ic.mark { color: var(--gr); }
-.ir-idea { display: grid; grid-template-columns: 60px minmax(0, 1fr); gap: 0 14px; align-items: start; padding: 14px 2px; border-bottom: 1px solid rgba(var(--inkr), .22); }
-.ir-th { position: relative; display: grid; place-items: center; width: 60px; height: 60px; border-radius: var(--r); overflow: hidden; isolation: isolate; background: var(--p2); box-shadow: 0 0 0 1px rgba(var(--inkr), .3); }
+.ir-idea { display: grid; grid-template-columns: 60px minmax(0, 1fr); gap: 0 14px; align-items: start; padding: 14px 2px; border-bottom: var(--e1) solid var(--ink); }
+.ir-th { position: relative; display: grid; place-items: center; width: 60px; height: 60px; border-radius: var(--r); overflow: hidden; isolation: isolate; background: var(--p1); border: var(--e1) solid var(--ink); }
 .ir-th.up .ic { width: 26px; height: 26px; color: var(--ink); }
 .ir-idea small { font: 700 11px/1 var(--label); letter-spacing: .14em; text-transform: uppercase; color: var(--mut); }
 .ir-idea div > b { display: block; margin-top: 5px; font: 800 17px/1.15 var(--disp); }
@@ -101,14 +99,11 @@ button.classcard:active { transform: scale(.985); }
 .ir-keys .key { position: relative; min-height: 40px; height: 40px; padding: 0 14px; font-size: 12px; }
 .ir-keys .key::after { content: ""; position: absolute; inset: -2px 0 -4px; }   /* 46 pt to the finger, the look unchanged */
 .ir-skip { min-height: 44px; padding: 0 8px; background: none; border: 0; font: 700 11.5px/1 var(--label); letter-spacing: .08em; text-transform: uppercase; color: var(--mut); }
-.ir-tip { display: grid; gap: 5px; padding: 12px 2px; border-bottom: 1px solid rgba(var(--inkr), .22); }
+.ir-tip { display: grid; gap: 5px; padding: 12px 2px; border-bottom: var(--e1) solid var(--ink); }
 .ir-tip .mono { display: flex; align-items: center; gap: 6px; color: var(--hue); }
 .ir-tip .mono .ic { width: 13px; height: 13px; }
 .ir-tip b { font: 800 16px/1.2 var(--disp); }
 .ir-tip p:last-child { font: 400 14px/1.45 var(--body); color: var(--mut); }
-@media (prefers-contrast: more), (inverted-colors: inverted) {
-  .ir-lead h2 { background: none; color: #ffe2a6; -webkit-text-fill-color: #ffe2a6; filter: none; }
-}
 .tip { flex: 0 0 78%; scroll-snap-align: center; display: grid; align-content: start; gap: 7px; padding: 14px; border-radius: var(--r); background: var(--p1); border: var(--e2) solid var(--ink); border-left: 3px solid var(--hue); }
 .tip .mono { display: flex; align-items: center; gap: 6px; color: var(--hue); }
 .tip .mono .ic { width: 14px; height: 14px; }
@@ -129,19 +124,20 @@ button.classcard:active { transform: scale(.985); }
 .jtasks .todo .ic { color: var(--rd); }
 .jtasks em { font: 600 10.5px/1 var(--mono); color: var(--dim); }
 
-.arena { position: relative; display: grid; justify-items: center; gap: 9px; padding: 20px 18px 18px; border-radius: var(--r); overflow: hidden; isolation: isolate; text-align: center; background: radial-gradient(90% 70% at 50% 22%, #2c1b10, var(--p1) 72%); border: var(--e1) solid var(--ink); }
+.arena { position: relative; display: grid; justify-items: center; gap: 9px; padding: 20px 18px 18px; border-radius: var(--r); overflow: hidden; isolation: isolate; text-align: center; background: var(--p1); border: var(--e3) solid var(--ink); box-shadow: var(--sh-hero); }
 .arena .foe.big { width: 196px; height: 196px; margin: -4px 0 -12px; animation: hover 4.4s ease-in-out infinite; filter: none; }
 .arena.boss { align-content: end; min-height: 440px; }
-.arena.boss .pic { z-index: -2; background-position: 50% 10%; }
-.arena.boss .shade { z-index: -1; background: linear-gradient(180deg, rgba(var(--bgr), 0) 34%, rgba(var(--bgr), .96) 72%); }
+.arena.boss .pic { z-index: -2; bottom: 44%; background-position: 50% 10%; filter: grayscale(1) contrast(1.12) brightness(1.16); }
+.arena.boss.won .pic { filter: none; }
+.arena.boss .shade { z-index: -1; background: linear-gradient(180deg, transparent calc(56% - 3px), var(--ink) calc(56% - 3px) 56%, var(--p1) 56%); }
 .arena.off { min-height: 360px; }
-.arena h2 { font: 900 36px/.95 var(--disp); text-transform: uppercase; }
+.arena h2 { font: 400 25px/1.2 var(--dela); }
 .arena .fine { max-width: 34ch; }
 .arena.won .foe.big { opacity: .28; filter: grayscale(1); animation: none; }
 .felled { display: inline-flex; align-items: center; gap: 6px; font: 800 14px/1 var(--disp); letter-spacing: .06em; text-transform: uppercase; color: var(--gr); }
 .hpbar { display: flex; align-items: center; gap: 10px; width: 100%; margin: 2px 0; }
 .hpbar .meter { --hue: var(--rd); }
-.hpbar span { flex: none; font: 600 11px/1 var(--mono); color: var(--mut); }
+.hpbar span:not(.meter) { flex: none; font: 600 11px/1 var(--mono); color: var(--mut); }
 .hpbar b { font-size: 15px; color: var(--ink); }
 .slots { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
 .slot { --tc: var(--dim); display: grid; align-content: start; gap: 4px; min-width: 0; min-height: 90px; padding: 10px; border-radius: var(--r); background: var(--p2); border: var(--e1) solid var(--tc); }
@@ -165,10 +161,10 @@ button.classcard:active { transform: scale(.985); }
 .wk > .ic { width: 30px; height: 30px; padding: 5px; color: var(--ink); }
 .wk b { font: 800 12px/1 var(--disp); }
 .wk small { font: 600 7.5px/1 var(--mono); letter-spacing: .02em; text-transform: uppercase; color: var(--dim); white-space: nowrap; }
-.wk.won { border-color: rgba(95, 211, 138, .4); }
+.wk.won { border-color: var(--gr); }
 .wk.won .foe, .wk.won > .ic { opacity: .32; }
 .wk.won small { color: var(--gr); }
-.wk.now { border-color: var(--ac); }
+.wk.now { border-width: var(--e3); }
 .wk.lost small { color: var(--rd); }
 .bossrow { display: grid; grid-template-columns: 30px 44px 1fr auto; align-items: center; gap: 10px; padding: 10px 0; border-top: var(--e1) solid var(--ink); }
 .lab + .bossrow { border-top: 0; padding-top: 0; }
@@ -178,23 +174,20 @@ button.classcard:active { transform: scale(.985); }
 .bossrow small { display: block; font: 600 10.5px/1.3 var(--mono); color: var(--dim); }
 .bossrow > .ic { width: 18px; height: 18px; color: var(--dim); }
 .bossrow.won > b { color: var(--ink); }
-.bossrow.lost .foe-pic { filter: grayscale(1); opacity: .6; }
-.bossrow.next .foe-pic { opacity: .72; }
-.bossrow.far .foe-pic { filter: brightness(.3) grayscale(1); opacity: 1; }
+.bossrow.far .foe-pic { opacity: .5; }
 .bossrow.won > .ic { color: var(--gr); }
 .bossrow.lost > .ic { color: var(--rd); }
 .bossrow.now > b, .bossrow.now > .ic { color: var(--ac); }
 .bossrow.next div b { color: var(--mut); }
-/* ----- settings: grouped rows in the manner of the phone's own, in the app's colours -----
-   The profile card is the one rich thing on the page; the tiles carry a hue per group (apricot, pink, lilac, then plain), so the
-   left edge runs through the sunrise from top to bottom; the rows themselves stay quiet. Light means state: a tile is lit when
-   its switch is on. */
+/* ----- settings: grouped rows in the manner of the phone's own, in the app's paper and ink -----
+   The profile card is the one rich thing on the page; every tile is a small ruled box with its mark in ink, and the rows
+   themselves stay quiet. Ink means state: a tile is filled when its switch is on and dashed when it is off. */
 .settings { gap: 26px; }
 .grp-h { padding: 0 15px; font: 700 11px/1.2 var(--label); letter-spacing: .08em; text-transform: uppercase; color: var(--mut); }
 .settings .fine { padding: 0 15px; }
 .settings .aim { margin-bottom: 6px; }
-.grp { --hue: var(--or); display: grid; grid-template-columns: minmax(0, 1fr); border-radius: var(--r); background: var(--p1); border: var(--e2) solid var(--ink); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .04); }
-.grp.h-pink { --hue: #f7a3c4; } .grp.h-lilac { --hue: var(--sh3); } .grp.h-plain { --hue: var(--mut); }
+.grp { --hue: var(--ink); display: grid; grid-template-columns: minmax(0, 1fr); border-radius: var(--r); background: var(--p1); border: var(--e2) solid var(--ink); }
+.grp.h-plain { --hue: var(--mut); }
 .grp > .rowbtn { position: relative; grid-template-columns: 30px minmax(0, 1fr) auto; column-gap: 12px; min-height: 52px; padding: 8px 14px; border: 0; border-radius: 0; background-color: transparent; transition: background-color var(--t-base) var(--out); }
 .grp > .rowbtn:first-child { border-radius: var(--r) var(--r) 0 0; } .grp > .rowbtn:last-child { border-radius: 0 0 var(--r) var(--r); } .grp > .rowbtn:only-child { border-radius: var(--r); }
 .grp > .rowbtn + .rowbtn::before { content: ""; position: absolute; top: 0; left: 56px; right: 0; height: 1px; background: var(--line); }
@@ -216,17 +209,14 @@ button.classcard:active { transform: scale(.985); }
 .grp .end em { font: 500 14px/1 var(--body); font-style: normal; font-variant-numeric: tabular-nums; color: var(--mut); max-width: 38vw; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .grp .end .ic { width: 16px; height: 16px; transition: transform var(--t-press) var(--out); }
 .grp > .rowbtn:active .end .ic { transform: translateX(2px); }
-.stile { display: grid; place-items: center; flex: none; width: 30px; height: 30px; border-radius: var(--r); color: color-mix(in srgb, var(--hue) 84%, #fff);
-  background: linear-gradient(rgba(255, 255, 255, .1), rgba(255, 255, 255, 0) 62%), color-mix(in srgb, var(--hue) 22%, var(--p2));
-  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--hue) 34%, transparent), 0 2px 0 rgba(var(--scr), .6); transition: color var(--t-fast), box-shadow var(--t-fast); }
+.stile { display: grid; place-items: center; flex: none; width: 30px; height: 30px; border-radius: 3px; color: var(--hue); background: var(--p1); border: var(--e1) solid currentColor; transition: color var(--t-fast), background-color var(--t-fast); }
 .stile .ic { width: 17px; height: 17px; stroke-width: 2; }
-.stile.h-off { --hue: var(--mut); } .stile.h-danger { --hue: var(--st-rd); }
-.rowbtn.tog:not(.on) .stile, .rowbtn.unlit .stile { --hue: var(--dim); }
-.rowbtn.on .stile { background: linear-gradient(rgba(255, 255, 255, .14), rgba(255, 255, 255, 0) 62%), color-mix(in srgb, var(--hue) 34%, var(--p2)); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--hue) 50%, transparent), 0 2px 0 rgba(var(--scr), .6); }
-/* A larger tile holds a task's own painting, ringed in the hue of the stat it builds. */
-.stile.lg { position: relative; width: 40px; height: 40px; border-radius: var(--r); overflow: hidden; isolation: isolate; box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--hue) 34%, transparent), 0 2px 0 rgba(var(--scr), .6); }
-.stile.lg::after { content: ""; position: absolute; inset: 0; border-radius: inherit; box-shadow: inset 0 0 0 1.500px color-mix(in srgb, var(--hue) 70%, transparent); }
-.stile.lg.plus { --hue: var(--or); } .stile.lg.plus::after { content: none; }
+.stile.h-off { --hue: var(--mut); } .stile.h-danger { --hue: var(--rd); }
+.rowbtn.tog:not(.on) .stile, .rowbtn.unlit .stile { --hue: var(--dim); border-style: dashed; }
+.rowbtn.on .stile { background: var(--ink); color: var(--oncr); border-color: var(--ink); }
+/* A larger tile holds a task's own painting, in an ink edge. */
+.stile.lg { position: relative; width: 40px; height: 40px; border-radius: 3px; overflow: hidden; isolation: isolate; border-color: var(--ink); }
+.stile.lg.plus { --hue: var(--ink); border-style: dashed; }
 .stile.lg .ic { width: 20px; height: 20px; }
 .grp > .rowbtn.two { grid-template-columns: 40px minmax(0, 1fr) auto; }
 .grp > .rowbtn.two + .rowbtn::before, .grp > .rowbtn.two::before { left: 66px; }
@@ -239,11 +229,11 @@ button.classcard:active { transform: scale(.985); }
 .grp > .namerow { grid-template-columns: auto minmax(0, 1fr); min-height: 52px; padding-left: 15px; cursor: text; }
 .grp > .namerow:focus-within { background-color: rgba(var(--acg), .08); }
 .namein { min-width: 0; width: 100%; height: 36px; text-align: right; font: 500 16px/1 var(--body); color: var(--ink); caret-color: var(--or); background: none; border: 0; outline: 0; }
-/* Start over: no tiles, the words in order of loss, the last two in soft red. Armed, a row fills red and a bar drains while the
-   second tap is awaited. */
-.grp.danger { border-color: rgba(var(--rdr), .3); background: linear-gradient(rgba(var(--rdr), .05), rgba(var(--rdr), .05)), var(--p1); }
+/* Start over: no tiles, the words in order of loss, the last two in crimson. Armed, a row fills crimson and a bar drains while
+   the second tap is awaited. */
+.grp.danger { border-color: var(--rd); }
 .grp.danger > .rowbtn { grid-template-columns: minmax(0, 1fr); padding: 10px 15px; overflow: hidden; }
-.grp.danger > .rowbtn + .rowbtn::before { left: 15px; background: rgba(var(--rdr), .2); }
+.grp.danger > .rowbtn + .rowbtn::before { left: 15px; background: rgba(var(--rdr), .35); }
 .grp.danger > .rowbtn.red b { color: var(--rd); }
 .grp > .rowbtn.sure { background-color: rgba(var(--rdr), .22); }
 .grp.danger > .rowbtn.sure { background-color: var(--rd); }
@@ -251,16 +241,16 @@ button.classcard:active { transform: scale(.985); }
 .grp > .rowbtn.sure::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 2px; background: #fff; opacity: .8; transform-origin: 0 50%; animation: drain 3.6s linear forwards; }
 @keyframes drain { to { transform: scaleX(0); } }
 /* The profile card: the frame of the league around the initial, the class, the name, on the class's painting. */
-.pcard { position: relative; display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 14px; width: 100%; min-height: 92px; padding: 14px; border-radius: var(--r); overflow: hidden; isolation: isolate; text-align: left;
-  background: var(--p1); border: var(--e1) solid var(--ink); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .08); transition: transform var(--t-press) var(--out); }
+.pcard { position: relative; display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 14px; width: 100%; min-height: 92px; padding: 14px calc(34% + 12px) 14px 14px; border-radius: var(--r); overflow: hidden; isolation: isolate; text-align: left;
+  background: var(--p1); border: var(--e3) solid var(--ink); box-shadow: var(--sh-hero); transition: transform var(--t-press) var(--out); }
 button.pcard:active { transform: scale(.985); }
-.pcard .pic { z-index: -2; left: 38%; }
-.pcard .shade { position: absolute; inset: 0; z-index: -1; background: linear-gradient(90deg, var(--p1) 38%, rgba(var(--p1r), .82) 56%, rgba(var(--p1r), .18)); }
+.pcard .pic { z-index: -2; left: 66%; }
+.pcard .shade { position: absolute; inset: 0; z-index: -1; background: linear-gradient(90deg, var(--p1) calc(66% - 3px), var(--ink) calc(66% - 3px) 66%, transparent 66%); }
 .pcard .who { display: grid; gap: 3px; min-width: 0; }
 .pcard .who em { font: 700 11px/1.2 var(--label); font-style: normal; letter-spacing: .08em; text-transform: uppercase; color: var(--ink); }
 .pcard .who b { font: 800 22px/1.05 var(--disp); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .pcard .who small { font: 500 12.5px/1.3 var(--body); color: var(--mut); }
-.pcard > .ic { width: 16px; height: 16px; color: var(--ink); filter: none; }
+.pcard > .ic { position: absolute; right: 10px; top: 50%; margin-top: -13px; width: 26px; height: 26px; padding: 5px; border-radius: 2px; color: var(--ink); background: var(--p1); border: var(--e1) solid var(--ink); }
 .foot { display: grid; justify-items: center; gap: 4px; padding-top: 4px; text-align: center; }
 .foot .logo { width: 28px; height: 28px; margin-bottom: 4px; }
 .foot b { font: 800 15px/1 var(--disp); }
@@ -272,29 +262,30 @@ button.pcard:active { transform: scale(.985); }
 .vpick { text-align: left; min-width: 0; color: inherit; }
 .vpick::after { content: ""; position: absolute; inset: 0; }
 .vpick > span { display: grid; gap: 2px; }
-.vplay { position: relative; z-index: 1; display: grid; place-items: center; width: 40px; height: 40px; border-radius: 50%; color: color-mix(in srgb, var(--hue) 84%, #fff);
-  background: linear-gradient(rgba(255, 255, 255, .12), rgba(255, 255, 255, 0) 62%), color-mix(in srgb, var(--hue) 24%, var(--p2)); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--hue) 36%, transparent), 0 2px 0 rgba(var(--scr), .6); transition: transform var(--t-press) var(--out); }
+.vplay { position: relative; z-index: 1; display: grid; place-items: center; width: 40px; height: 40px; border-radius: 50%; color: var(--ink);
+  background: var(--p1); border: var(--e2) solid var(--ink); box-shadow: 2px 2px 0 var(--ink); transition: transform var(--t-press) var(--out), box-shadow var(--t-press) var(--out); }
 .vplay::before { content: ""; position: absolute; inset: -4px; }
-.vplay:active:not(:disabled) { transform: translate(2px, 2px); }
+.vplay:active:not(:disabled) { transform: translate(2px, 2px); box-shadow: 0 0 0 var(--ink); }
 .vplay > .ic { width: 16px; height: 16px; margin-left: 2px; transition: opacity var(--t-fast), transform var(--t-fast); }
 .vplay .stopsq { position: absolute; width: 11px; height: 11px; border-radius: 3px; background: currentColor; opacity: 0; transform: scale(.6); transition: opacity var(--t-fast), transform var(--t-fast); }
-.vplay .vring { position: absolute; inset: 0; width: 100%; height: 100%; fill: none; stroke: url(#sheen); stroke-width: 2.500; stroke-linecap: round; transform: rotate(-90deg); stroke-dasharray: 114.700; stroke-dashoffset: 114.700; opacity: 0; }
+.vplay .vring { position: absolute; inset: -2px; width: calc(100% + 4px); height: calc(100% + 4px); fill: none; stroke: var(--or); stroke-width: 3; stroke-linecap: butt; transform: rotate(-90deg); stroke-dasharray: 114.700; stroke-dashoffset: 114.700; opacity: 0; }
 .vplay.playing > .ic { opacity: 0; transform: scale(.6); }
 .vplay.playing .stopsq { opacity: 1; transform: none; }
 .vplay.playing .vring { opacity: 1; animation: ringfill var(--dur, 6s) linear forwards; }
 @keyframes ringfill { to { stroke-dashoffset: 0; } }
-.vrow .end .ic { color: var(--or); opacity: 0; transform: scale(.6); transition: opacity var(--t-fast) var(--exit), transform var(--t-base) var(--spring); }
+.vrow .end .ic { color: var(--ink); opacity: 0; transform: scale(.6); transition: opacity var(--t-fast) var(--exit), transform var(--t-base) var(--spring); }
 .vrow.picked .end .ic { opacity: 1; transform: none; }
-/* The tap sounds: ten tiles, two to a row, each a name and what it is like; the picked one is lit and carries the check.
-   Under them the app's own keys, to try it on. */
+/* The tap sounds: ten tiles, two to a row, each a name and what it is like; the picked one is filled with ink and carries the
+   check. Under them the app's own keys, to try it on. */
 .tapg { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
 .tapt { position: relative; display: grid; align-content: center; gap: 4px; min-width: 0; min-height: 56px; padding: 9px 34px 9px 14px; border-radius: var(--r); text-align: left; background: var(--p1); border: var(--e2) solid var(--ink);
   transition: transform var(--t-press) var(--out), border-color var(--t-fast), background-color var(--t-fast); }
 .tapt:active:not(:disabled) { transform: scale(.97); }
 .tapt b { font: 800 16px/1 var(--disp); letter-spacing: .02em; }
 .tapt small { font: 500 12.5px/1.2 var(--body); color: var(--mut); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.tapt .ic { position: absolute; right: 12px; top: 50%; width: 16px; height: 16px; margin-top: -8px; color: var(--or); opacity: 0; transform: scale(.6); transition: opacity var(--t-fast) var(--exit), transform var(--t-base) var(--spring); }
-.tapt.picked { border-color: rgba(var(--org), .7); background: color-mix(in srgb, var(--or) 11%, var(--p1)); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .06); }
+.tapt .ic { position: absolute; right: 12px; top: 50%; width: 16px; height: 16px; margin-top: -8px; color: var(--oncr); opacity: 0; transform: scale(.6); transition: opacity var(--t-fast) var(--exit), transform var(--t-base) var(--spring); }
+.tapt.picked { background: var(--ink); color: var(--oncr); }
+.tapt.picked small { color: rgba(var(--bgr), .78); }
 .tapt.picked .ic { opacity: 1; transform: none; }
 .taptry { display: grid; grid-template-columns: 1fr auto 1fr; gap: 10px; align-items: center; }
 .taptry .key { min-height: 48px; }
@@ -316,17 +307,16 @@ button.pcard:active { transform: scale(.985); }
 .rowbtn.warm .end em { color: var(--ink); }
 .key.busy { pointer-events: none; }
 .key.busy .ic { animation: spin .9s linear infinite; opacity: .6; }
-.bkcard { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 16px; min-height: 124px; padding: 20px 18px; border-radius: var(--r); background: linear-gradient(160deg, rgba(var(--moonr), .1), rgba(var(--moonr), 0) 60%), var(--p1); border: var(--e2) solid var(--ink); }
+.bkcard { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 16px; min-height: 124px; padding: 20px 18px; border-radius: var(--r); background: var(--p1); border: var(--e3) solid var(--ink); box-shadow: var(--sh-hero); }
 .bkmark { position: relative; display: grid; place-items: center; width: 56px; height: 56px; color: var(--mut); }
 .bkmark .bkring { position: absolute; inset: 0; width: 100%; height: 100%; transform: rotate(-90deg); }
 .bkring circle { fill: none; stroke-width: 3; }
-.bkmark .t { stroke: rgba(var(--inkr), .16); }
-.bkmark .a { stroke: var(--or); stroke-linecap: round; stroke-dasharray: 100; stroke-dashoffset: 100; }
+.bkmark .t { stroke: rgba(var(--inkr), .22); }
+.bkmark .a { stroke: var(--or); stroke-linecap: butt; stroke-dasharray: 100; stroke-dashoffset: 100; }
 .bkmark .ic { width: 24px; height: 24px; }
 .bkcard.fresh .bkmark { color: var(--ink); }
 .bkcard.fresh .bkmark .a { stroke-dashoffset: 0; animation: bksweep .7s var(--out) both; filter: none; }
 .bkcard.half .bkmark .a { stroke-dashoffset: 50; }
-.bkcard.fresh { border-color: rgba(var(--org), .4); }
 .bkcard h2 { font: 800 22px/1.1 var(--disp); }
 .bkcard p { margin-top: 6px; font-size: 14px; line-height: 1.35; color: var(--mut); }
 .backup .key.big { min-height: 56px; }
@@ -337,7 +327,7 @@ button.pcard:active { transform: scale(.985); }
 .cmp-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
 .cmp-row.one { grid-template-columns: 1fr; }
 .cmp-c { display: grid; gap: 4px; align-content: start; min-width: 0; padding: 14px; border-radius: var(--r); background: var(--p1); border: var(--e2) solid var(--ink); }
-.cmp-c.lit { border-color: var(--ac); box-shadow: 0 0 0 1px rgba(var(--acg), .35); }
+.cmp-c.lit { border-width: var(--e3); box-shadow: var(--sh-key); }
 .cmp-c small { margin-bottom: 4px; font: 700 11px/1.2 var(--body); letter-spacing: .08em; text-transform: uppercase; color: var(--ink); }
 .cmp-c b { font: 800 20px/1.1 var(--disp); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .cmp-c span { font-size: 14px; line-height: 1.35; font-variant-numeric: tabular-nums; }
@@ -354,38 +344,33 @@ button.pcard:active { transform: scale(.985); }
 .socard b { font: 800 17px/1.15 var(--disp); }
 .socard small { font-size: 13.5px; line-height: 1.4; color: var(--mut); }
 .socard > .ic { width: 16px; height: 16px; color: var(--dim); }
-.socard .stile { --hue: var(--or); width: 40px; height: 40px; border-radius: var(--r); }
-.socard .stile.h-off { --hue: var(--mut); } .socard .stile.h-danger { --hue: var(--st-rd); }
-.socard.red { border-color: rgba(var(--rdr), .35); }
+.socard .stile { width: 40px; height: 40px; }
+.socard .stile.h-off { --hue: var(--mut); } .socard .stile.h-danger { --hue: var(--rd); }
+.socard.red { border-color: var(--rd); }
 .socard.red b { color: var(--rd); }
 
-/* Your hero: the chosen hero large, in the scene of the player's level, over a lit row of faces to pick from. The faces are
-   cut from the pull-up scene, where every hero faces the viewer. */
-.stile.lg.face-dot { --hue: var(--or); background-size: 480% auto; background-position: 50% 15%; box-shadow: inset 0 0 0 1px rgba(var(--org), .5), 0 2px 0 rgba(var(--scr), .6); }
+/* Your hero: the chosen hero large, in the scene of the player's level, over a row of faces to pick from. The faces are
+   cut from the pull-up scene, where every hero faces the viewer. All of them are printed grey, as on Today's card. */
+.stile.lg.face-dot { background-size: 480% auto; background-position: 50% 15%; filter: grayscale(1) contrast(1.12) brightness(1.16); }
 .face-page { gap: 18px; }
-.face-show { position: relative; width: min(64vw, 260px); aspect-ratio: 3 / 4; margin: 4px auto 0; border-radius: var(--r); overflow: hidden; clip-path: inset(0 round 22px);
-  background: var(--p2); box-shadow: inset 0 0 0 1px rgba(var(--org), .45); }
-.face-show::before { content: ""; position: absolute; inset: 0; z-index: 2; border-radius: inherit; padding: 1.5px; background: var(--sheen);
-  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor; mask-composite: exclude; opacity: .8; pointer-events: none; }
-.face-art { position: absolute; inset: 0; background-size: cover; background-position: 72% 16%; animation: facein var(--t-slow, .42s) var(--out) both; }
-.face-sh { position: absolute; inset: 0; background: linear-gradient(to top, rgba(var(--scr), .78), transparent 34%); }
-.face-lv { position: absolute; left: 0; right: 0; bottom: 14px; z-index: 1; text-align: center; font: 800 15px/1 var(--disp); letter-spacing: .08em; text-transform: uppercase;
-  background: var(--sheen); -webkit-background-clip: text; background-clip: text; color: transparent; }
+.face-show { position: relative; width: min(64vw, 260px); aspect-ratio: 3 / 4; margin: 4px auto 0; border-radius: var(--r); overflow: hidden;
+  background: var(--p2); border: var(--e3) solid var(--ink); box-shadow: var(--sh-hero); }
+.face-art { position: absolute; inset: 0 0 40px; background-size: cover; background-position: 72% 16%; filter: grayscale(1) contrast(1.12) brightness(1.16); animation: facein var(--t-slow, .42s) var(--out) both; }
+.face-sh { position: absolute; inset: 0; background: linear-gradient(to top, var(--p1) 40px, var(--ink) 40px 43px, transparent 43px); }
+.face-lv { position: absolute; left: 0; right: 0; bottom: 0; z-index: 1; display: grid; place-items: center; height: 40px; background: var(--p1); text-align: center; font: 800 15px/1 var(--disp); letter-spacing: .08em; text-transform: uppercase; color: var(--ink); }
 @keyframes facein { from { opacity: 0; transform: scale(1.04); } }
 .faceg { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; }
 .facet { position: relative; aspect-ratio: 3 / 4; padding: 0; border-radius: var(--r); overflow: hidden; background: var(--p2); border: var(--e2) solid var(--ink);
   transition: border-color var(--t-fast) var(--exit), box-shadow var(--t-fast) var(--exit), transform var(--t-press) var(--out); }
-.face-img { position: absolute; inset: 0; background-size: 250% auto; background-position: 50% 13%; filter: saturate(.85) brightness(.85); transition: filter var(--t-base) var(--out); }
+.face-img { position: absolute; inset: 0; background-size: 250% auto; background-position: 50% 13%; filter: grayscale(1) contrast(1.12) brightness(1.16); }
 .facet:active { transform: scale(.97); }
-.facet .ic { position: absolute; right: 6px; bottom: 6px; width: 20px; height: 20px; padding: 3px; border-radius: 50%; color: var(--onor); background: var(--or);
+.facet .ic { position: absolute; right: 5px; bottom: 5px; width: 20px; height: 20px; padding: 3px; border-radius: 2px; color: var(--oncr); background: var(--ink);
   opacity: 0; transform: scale(.5); transition: opacity var(--t-fast) var(--exit), transform var(--t-base) var(--spring); }
-.facet.picked { border-color: rgba(var(--org), .85); box-shadow: 0 0 0 1px rgba(var(--org), .55); transition-timing-function: var(--out); }
-.facet.picked::after { content: ""; position: absolute; inset: 0; background: color-mix(in srgb, var(--or) 11%, transparent); mix-blend-mode: soft-light; pointer-events: none; }
-.facet.picked .face-img { filter: none; }
+.facet.picked { border-width: var(--e3); box-shadow: var(--sh-key); transition-timing-function: var(--out); }
 .facet.picked .ic { opacity: 1; transform: none; }
 @media (prefers-reduced-motion: reduce) { .face-art { animation: none; } }
 
-/* ---------- More (A-125): what is not used every day, as lit rows ---------- */
+/* ---------- More (A-125): what is not used every day, as ruled rows ---------- */
 .tabview.t-more .settings, .tabview.t-more .more { gap: 22px; }
 .mhead { padding-bottom: 2px; }
 .rowbtn.due .end::before { content: ""; width: 8px; height: 8px; margin-right: 8px; border-radius: 50%; background: var(--rd); box-shadow: none; }

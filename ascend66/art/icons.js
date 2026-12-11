@@ -38,35 +38,36 @@ const ICON = 'data:image/png;base64,' + fs.readFileSync(path.join(__dirname, 'sr
 const tile = round => `<img src="${ICON}" alt="" style="display:block;width:100%;height:100%;border-radius:${round * 100}%">`;
 
 const font = f => 'data:font/woff2;base64,' + fs.readFileSync(at('fonts', f)).toString('base64');
+const FACES = () => `@font-face { font-family: "Dela Gothic One"; font-weight: 400; src: url(${font('dela-gothic-one-latin.woff2')}) format("woff2"); }
+@font-face { font-family: "Figtree"; font-weight: 300 900; src: url(${font('figtree-latin.woff2')}) format("woff2"); }`;
+// The Ink look (A-126): paper, the mark in an ink edge with a hard shadow, the name in the display face with its first
+// word reversed out of an ink block, as the app's own posters are.
 const splashPage = () => `<!doctype html><meta charset="utf-8"><style>
-@font-face { font-family: "Saira"; font-weight: 100 900; font-stretch: 50% 125%; src: url(${font('saira-latin.woff2')}) format("woff2"); }
-@font-face { font-family: "JetBrains Mono"; font-weight: 400 700; src: url(${font('jetbrains-mono-latin.woff2')}) format("woff2"); }
+${FACES()}
 * { box-sizing: border-box; margin: 0; }
 html, body { height: 100%; }
-body { display: grid; place-items: center; background: radial-gradient(120% 46% at 50% -8%, rgba(255, 168, 130, .17), transparent 62%), radial-gradient(90% 40% at 100% 108%, rgba(255, 120, 160, .1), transparent 60%), #1b1422; color: #fff4ec; }
-main { display: grid; justify-items: center; gap: 22px; margin-top: -6vh; }
-.mark { width: 104px; height: 104px; border-radius: 25px; overflow: hidden; box-shadow: 0 7px 0 #7a5530, 0 0 70px rgba(255, 196, 110, .38); }   /* the gold of the icon's band of light */
-h1 { font: 900 50px/.9 "Saira", sans-serif; font-stretch: 62%; letter-spacing: .01em; text-transform: uppercase; }
-h1 b { position: relative; background: linear-gradient(100deg, #ffd27a, #ff9a8b 46%, #d39bff); -webkit-background-clip: text; background-clip: text; color: transparent; }   /* the app's --sheen */
-h1 b::after { content: "Logged"; position: absolute; inset: 0; z-index: -1; color: transparent; text-shadow: 0 0 34px rgba(255, 168, 130, .6); }   /* its glow, behind the letters */
-p { font: 600 10.5px/1 "JetBrains Mono", monospace; letter-spacing: .2em; text-transform: uppercase; color: #c8b5bd; }
-</style><main><div class="mark">${tile(0)}</div><h1><b>Logged</b> In</h1><p>Ten bosses. One new baseline.</p></main>`;
+body { display: grid; place-items: center; background: #f3ebda; color: #16120e; }
+main { display: grid; justify-items: center; gap: 24px; margin-top: -6vh; }
+.mark { width: 104px; height: 104px; border-radius: 6px; overflow: hidden; border: 3px solid #16120e; box-shadow: 6px 6px 0 #16120e; }
+h1 { font: 400 34px/1.1 "Dela Gothic One", sans-serif; white-space: nowrap; }
+h1 b { font-weight: 400; padding: 0 .16em .04em; margin-right: .1em; background: #16120e; color: #f3ebda; }
+p { font: 800 10.5px/1 "Figtree", sans-serif; letter-spacing: .2em; text-transform: uppercase; color: #51493e; }
+</style><main><div class="mark">${tile(0)}</div><h1><b>Logged</b>In</h1><p>Ten bosses. One new baseline.</p></main>`;
 
 // The launch picture of the native app. Every size is a share of the picture's height, so one page serves a
 // phone in portrait, a phone on its side and the square an iPhone cuts its launch screen from (it shows the
 // middle of the square at the height of the screen, which makes the mark the size it has in the web app's own).
 const launchPage = () => `<!doctype html><meta charset="utf-8"><style>
-@font-face { font-family: "Saira"; font-weight: 100 900; font-stretch: 50% 125%; src: url(${font('saira-latin.woff2')}) format("woff2"); }
-@font-face { font-family: "JetBrains Mono"; font-weight: 400 700; src: url(${font('jetbrains-mono-latin.woff2')}) format("woff2"); }
+${FACES()}
 * { box-sizing: border-box; margin: 0; }
 html, body { height: 100%; }
-body { display: grid; place-items: center; background: #1b1422; color: #fff4ec; overflow: hidden; } /* flat on purpose: a wide glow makes these pictures many times larger */
-main { display: grid; justify-items: center; gap: 2.6vh; margin-top: -6vh; }
-.mark { width: 12.2vh; height: 12.2vh; border-radius: 2.93vh; overflow: hidden; box-shadow: 0 .82vh 0 #7a5530, 0 0 8.2vh rgba(255, 196, 110, .42); }   /* the gold of the icon's band of light */
-h1 { font: 900 5.87vh/.9 "Saira", sans-serif; font-stretch: 62%; letter-spacing: .01em; text-transform: uppercase; white-space: nowrap; }
-h1 b { color: #ffb08a; text-shadow: 0 0 4vh rgba(255, 168, 130, .55); }
-p { font: 600 1.23vh/1 "JetBrains Mono", monospace; letter-spacing: .2em; text-transform: uppercase; color: #c8b5bd; white-space: nowrap; }
-</style><main><div class="mark">${tile(0)}</div><h1><b>Logged</b> In</h1><p>Ten bosses. One new baseline.</p></main>`;
+body { display: grid; place-items: center; background: #f3ebda; color: #16120e; overflow: hidden; } /* flat on purpose: these pictures stay small */
+main { display: grid; justify-items: center; gap: 2.8vh; margin-top: -6vh; }
+.mark { width: 12.2vh; height: 12.2vh; border-radius: .7vh; overflow: hidden; border: .35vh solid #16120e; box-shadow: .7vh .7vh 0 #16120e; }
+h1 { font: 400 4vh/1.1 "Dela Gothic One", sans-serif; white-space: nowrap; }
+h1 b { font-weight: 400; padding: 0 .16em .04em; margin-right: .1em; background: #16120e; color: #f3ebda; }
+p { font: 800 1.23vh/1 "Figtree", sans-serif; letter-spacing: .2em; text-transform: uppercase; color: #51493e; white-space: nowrap; }
+</style><main><div class="mark">${tile(0)}</div><h1><b>Logged</b>In</h1><p>Ten bosses. One new baseline.</p></main>`;
 
 // Android: folder suffix, the side of a launcher icon, and the side of the layer an adaptive icon is cut from.
 const DENSITIES = [['mdpi', 48, 108], ['hdpi', 72, 162], ['xhdpi', 96, 216], ['xxhdpi', 144, 324], ['xxxhdpi', 192, 432]];

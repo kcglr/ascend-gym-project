@@ -269,6 +269,7 @@ button.plan.last { border-width: var(--e3); }
 .gcap { position: absolute; left: 50%; bottom: 0; translate: -50% 0; padding: 3px 10px; background: var(--p1); border: var(--e1) solid var(--ink); font-size: 14px; line-height: 1.2; color: var(--ink); white-space: nowrap; text-align: center; pointer-events: none; }
 .gcap b { color: var(--ink); font-weight: 800; font-variant-numeric: tabular-nums; }
 .counter .st-status { min-height: 2.7em; }
+#ct-say:not(:empty) { min-height: 0; padding: 8px 12px; border-radius: 2px; background: var(--p1); border: var(--e1) solid var(--ink); color: var(--ink); }   /* a word on the painting stands in a paper box */
 .ctrow { display: grid; grid-template-columns: auto auto 1fr; align-items: center; gap: 8px; }
 .ctrow .key { min-width: 72px; padding: 0 12px; background: var(--p1); border-color: var(--ink); box-shadow: var(--sh-key); }
 .ctrow .key:active:not(:disabled) { transform: translate(3px, 3px); background: var(--p1); box-shadow: 0 0 0 var(--ink); }

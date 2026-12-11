@@ -1160,19 +1160,20 @@ async function test(name, fn) {
     clean(t);
   });
 
-  // A-86: the boss's painting lives, drawn from the one painting: it draws nearer, its light breathes, embers in its own
-  // colour rise and mist drifts at its foot. Under Reduce Motion it holds still and keeps its light. At the top of the map
+  // A-86, redrawn for the Ink look (A-126): the boss's painting is printed grey under a dot screen and draws slowly nearer;
+  // the page draws no light, embers or mist over it. Under Reduce Motion it holds still. At the top of the map
   // the card under it steps aside rather than lie over the finish at the boss's feet (DES-83).
-  await test('the boss’s painting on the Road lives in its own colour and holds still under Reduce Motion, and the card under the map never lies over the end of the road', async () => {
+  await test('the boss’s painting on the Road is printed grey, draws nearer and holds still under Reduce Motion, and the card under the map never lies over the end of the road', async () => {
     // On the closed iPhone Duo, the shortest screen, where the finish at the top of the map comes down to the card's place
     // (on a taller phone the painting now starts under the header, DES-97, and the finish stays above the card).
     const seed = own(1); seed.seen.walk = 1;
     const t = await start({ seed, width: DUO.closed[0], height: DUO.closed[1], insets: DUO.closed[2] }), { page } = t;
     await t.act('tab:road'); await page.waitForSelector('.tabview.t-road .rmap .mart');
-    const sky = () => page.evaluate(() => ({ moves: document.getAnimations().filter(a => a.effect.target.closest && a.effect.target.closest('.msky')).map(a => a.animationName).sort(), tone: getComputedStyle(document.querySelector('.rmap .msky')).getPropertyValue('--bc').trim(), embers: getComputedStyle(document.querySelector('.rmap .msky .embers')).display, light: getComputedStyle(document.querySelector('.rmap .msky .mlight')).opacity }));
+    const sky = () => page.evaluate(() => ({ moves: document.getAnimations().filter(a => a.effect.target.closest && a.effect.target.closest('.msky')).map(a => a.animationName).sort(), print: getComputedStyle(document.querySelector('.rmap .msky .mart')).filter, dots: getComputedStyle(document.querySelector('.rmap .msky .mart'), '::after').backgroundImage.includes('radial-gradient'), glow: document.querySelectorAll('.rmap .msky .mlight, .rmap .msky .embers, .rmap .msky .mmist').length }));
     const live = await sky();
-    assert.deepEqual(live.moves, ['rbreath', 'rise', 'rise', 'rmist', 'rnear'], 'the painting draws nearer, breathes, and embers rise and one sheet of mist drifts: ' + live.moves);
-    assert.equal(live.tone, '#e6b63f', 'in the colour of the Comfort King’s own light');
+    assert.deepEqual(live.moves, ['rnear'], 'the painting draws nearer and nothing else moves in the sky: ' + live.moves);
+    assert.ok(/grayscale\(1\)/.test(live.print) && live.dots, 'a boss still standing is printed grey under a dot screen: ' + live.print);
+    assert.equal(live.glow, 0, 'and the page lays no light, embers or mist over it');
     // The card under the map and the finish at the boss's feet, at the top of the map and at the player's place.
     const clear = () => page.evaluate(() => { const n = document.querySelector('.rnext'), p = document.querySelector('.rmap .mn.foot.bend').getBoundingClientRect(), r = n.getBoundingClientRect(), dy = parseFloat(String(getComputedStyle(n).translate).split(' ')[1]) || 0;
       return { shy: n.classList.contains('shy'), hidden: n.getAttribute('aria-hidden'), over: p.bottom > r.top - dy - 10 && p.top < r.bottom - dy }; });
@@ -1184,7 +1185,7 @@ async function test(name, fn) {
     assert.deepEqual(await clear(), { shy: false, hidden: null, over: false }, 'and comes back at the player’s place');
     await page.emulateMedia({ reducedMotion: 'reduce' });
     const still = await sky();
-    assert.deepEqual([still.moves, still.embers, still.light], [[], 'none', '0.22'], 'under Reduce Motion nothing moves and the painting keeps its light: ' + JSON.stringify(still));
+    assert.deepEqual([still.moves, /grayscale\(1\)/.test(still.print)], [[], true], 'under Reduce Motion nothing moves and the painting keeps its print: ' + JSON.stringify(still));
     assert.deepEqual(await t.wide(), []);
     clean(t);
   });

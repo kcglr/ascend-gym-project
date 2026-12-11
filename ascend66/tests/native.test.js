@@ -107,7 +107,7 @@ function bridge(opt) {
     assert.equal(await page.locator('link[rel="manifest"]').count(), 0);
     assert.equal(await page.evaluate(async () => { const i = new Image(); i.src = 'assets/hero.webp'; await i.decode(); return i.naturalWidth > 100; }), true, 'the pictures are in the folder');
     await page.evaluate(() => document.fonts.ready);
-    assert.equal(await page.evaluate(() => document.fonts.check('900 20px Saira')), true, 'and so are the fonts');
+    assert.equal(await page.evaluate(() => document.fonts.check('400 20px "Dela Gothic One"')), true, 'and so are the fonts');
     await page.click('[data-act="obSample"]');
     await page.waitForSelector('h1.day');
     await page.waitForTimeout(300);
@@ -126,7 +126,7 @@ function bridge(opt) {
     // What the app itself uses: its pictures and fonts, and a photo the player adds, which becomes a blob: and then a data: picture.
     await page.waitForSelector('.ob-welcome');
     await page.evaluate(() => document.fonts.ready);
-    assert.equal(await page.evaluate(() => document.fonts.check('900 20px Saira') && document.fonts.check('400 16px Figtree')), true, 'the fonts');
+    assert.equal(await page.evaluate(() => document.fonts.check('400 20px "Dela Gothic One"') && document.fonts.check('400 16px Figtree')), true, 'the fonts');
     assert.equal(await page.evaluate(async () => {
       const shown = async src => { const i = new Image(); i.src = src; await i.decode(); return i.naturalWidth; };
       const c = document.createElement('canvas'); c.width = c.height = 8; c.getContext('2d').fillRect(0, 0, 8, 8);
@@ -548,7 +548,7 @@ function bridge(opt) {
     await page.waitForFunction(() => document.documentElement.classList.contains('sky-set'));
     assert.deepEqual((await sky()).cls, ['sky-live', 'sky-set']);
     await page.waitForFunction(() => getComputedStyle(document.querySelector('.mloop')).opacity === '1');   // its fade in is over
-    assert.equal(await page.$eval('.rmap .msky .mlight', e => getComputedStyle(e).display), 'none', 'once the loop is in, the light drawn by the page makes way');
+    assert.equal(await page.$$eval('.rmap .msky .mlight', l => l.length), 0, 'and the page draws no light of its own over the loop');
     // Scrolled away from the painting (all but a strip of it under the Road's header), the loop and the sky hold; back, they go on.
     await page.evaluate(() => { const w = document.getElementById('view'); w.scrollTop = w.scrollHeight; });
     await page.waitForFunction(() => document.documentElement.classList.contains('sky-off'));
@@ -593,8 +593,8 @@ function bridge(opt) {
     await page.waitForSelector('h1.day');
     await page.click('[data-act="tab:road"]');
     await page.waitForFunction(() => document.documentElement.classList.contains('sky-still'));
-    assert.deepEqual(await page.evaluate(() => [getComputedStyle(document.querySelector('.mloop')).opacity, document.querySelector('.rmap .mart').getAnimations()[0].playState, document.querySelector('.rmap .mlight').getAnimations()[0].playState, window.__loop.plays]),
-      ['0', 'paused', 'paused', 1], 'the loop stays out of sight, the painting holds, and the page asks only once');
+    assert.deepEqual(await page.evaluate(() => [getComputedStyle(document.querySelector('.mloop')).opacity, document.querySelector('.rmap .mart').getAnimations()[0].playState, window.__loop.plays]),
+      ['0', 'paused', 1], 'the loop stays out of sight, the painting holds, and the page asks only once');
     await page.click('[data-act="sheet:roadKey"]'); await page.waitForSelector('.sheet .roadkey');
     await page.keyboard.press('Escape'); await page.waitForFunction(() => !document.documentElement.classList.contains('covered'));
     assert.equal(await page.evaluate(() => window.__loop.plays), 1, 'and does not ask again on every draw');

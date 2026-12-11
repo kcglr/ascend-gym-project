@@ -26,12 +26,19 @@ const NOW = new Date('2026-03-18T10:30:00'); // a Wednesday in the middle of a m
   const snap = async (name, ms) => { await rest(ms == null ? 650 : ms); await page.screenshot({ path: path.join(out, String(++n).padStart(2, '0') + '-' + name + '.png') }); };
   const tap = async (sel, ms) => { await page.locator(sel).first().click(); await rest(ms == null ? 450 : ms); };
   const act = (a, ms) => tap(`[data-act="${a}"]`, ms);
-  const back = async () => { await page.locator('.page [data-act="back"]').last().click(); await rest(420); };
-  const yes = async () => { await page.locator('.sheet.s-sure [data-act="sureYes"]').waitFor(); await rest(650); await page.locator('.sheet.s-sure [data-act="sureYes"]').click(); await rest(700); };
+  // Back from a page: its own key, or, where a page has none (a tool that just ended), the way a player leaves it.
+  const back = async () => { const b = page.locator('.page [data-act="back"]').last(); if (await b.count()) await b.click({ timeout: 4000 }).catch(() => page.keyboard.press('Escape')); else await page.keyboard.press('Escape'); await rest(420); };
+  const yes = async () => { await page.locator('.sheet.s-sure [data-act="sureYes"]').waitFor({ timeout: 5000 }); await rest(650); await page.locator('.sheet.s-sure [data-act="sureYes"]').click(); await rest(700); };
   const shut = async () => { await page.keyboard.press('Escape'); await rest(450); };
   // Closes whatever celebration came up (a level, an achievement), so the walk can go on.
   const clear = async () => { for (let i = 0; i < 6 && await page.locator('.modal').count(); i++) { await page.locator('.modal [data-act="closeModal"]').last().click(); await rest(420); } };
   const down = async (sel, y) => { await page.evaluate(([s, top]) => { const e = document.querySelector(s); if (e) e.scrollTop = top; }, [sel, y]); await rest(250); };
+
+  // Opens a tool from the list of the Tools tab, going back to that tab first when a tool before it left the walk elsewhere.
+  const tool = async id => {
+    for (let i = 0; i < 3 && !(await page.locator('[data-act="sheet:tlist"]').count()); i++) { if (i) { await act('tab:train'); await act('tab:tools'); } else await shut(); }
+    await act('sheet:tlist'); await act('wpick:' + id);
+  };
 
   // ----- the opening -----
   await open();
@@ -90,13 +97,13 @@ const NOW = new Date('2026-03-18T10:30:00'); // a Wednesday in the middle of a m
   await act('lgView:friends'); await snap('friends'); if (await page.locator('.frow').count()) { await tap('.frow'); await snap('friend'); await shut(); }
 
   await act('tab:train'); await snap('train'); await act('tab:tools'); await snap('tools'); await down('#view', 400); await snap('tools-2', 100);
-  await act('sheet:tlist'); await act('wpick:focus'); await snap('focus'); await act('foStart'); await snap('focus-running', 1500); await act('foStop'); await back();
-  await act('sheet:tlist'); await act('wpick:calm'); await snap('sessions'); await act('caStart:box'); await snap('session-running', 2600); await act('caStop'); await back();
-  await act('sheet:tlist'); await act('wpick:lift'); await snap('workout'); await act('liStart:push'); await act('liLog:0'); await snap('workout-running', 700); await act('liDrop'); await snap('confirm-sheet', 500); await yes();
-  await act('sheet:tlist'); await act('wpick:counter'); for (let i = 0; i < 7; i++) await act('ctTap', 90); await snap('counter'); await act('tab:tools');
-  await act('sheet:tlist'); await act('wpick:books'); await snap('books'); await tap('.page [data-act^="page:book:"]'); await snap('book'); await down('.page:last-child', 700); await snap('book-2', 100); await back(); await back();
-  await act('sheet:tlist'); await act('wpick:lock'); await snap('phone-down'); await act('lkStart'); await snap('phone-down-running', 1200); await act('lkStop'); await yes(); await snap('phone-down-given-up', 300); await back();
-  await act('sheet:tlist'); await act('wpick:fuel'); await act('fuAdd:0'); await act('fuAdd:3'); await snap('fuel'); await back();
+  await tool('focus'); await snap('focus'); await act('foStart'); await snap('focus-running', 1500); await act('foStop'); await back();
+  await tool('calm'); await snap('sessions'); await act('caStart:box'); await snap('session-running', 2600); await act('caStop'); await back();
+  await tool('lift'); await snap('workout'); await act('liStart:push'); await act('liLog:0'); await snap('workout-running', 700); await act('liDrop'); await snap('confirm-sheet', 500); await yes();
+  await tool('counter'); for (let i = 0; i < 7; i++) await act('ctTap', 90); await snap('counter'); await act('tab:tools');
+  await tool('books'); await snap('books'); await tap('.page [data-act^="page:book:"]'); await snap('book'); await down('.page:last-child', 700); await snap('book-2', 100); await back(); await back();
+  await tool('lock'); await snap('phone-down'); await act('lkStart'); await snap('phone-down-running', 1200); await act('lkStop'); await yes().then(() => snap('phone-down-given-up', 300), () => shut()); await back();
+  await tool('fuel'); await act('fuAdd:0'); await act('fuAdd:3'); await snap('fuel'); await back();
   await ctx.close();
 
   // ----- the big moments: a cleared board, the days that got away, the last day -----
@@ -113,7 +120,7 @@ const NOW = new Date('2026-03-18T10:30:00'); // a Wednesday in the middle of a m
   };
   for (let i = 0; i < 12 && await page.locator('.list .task.todo .check').count(); i++) { await page.locator('.list .task.todo .check').first().click(); await rest(1300); await moments(); }
   await snap('board-cleared');
-  await act('page:settings'); await down('.page', 3000); await act('fold:lab'); await act('lab:1', 700); await yes(); await moments();
+  await act('page:settings'); await down('.page', 3000); await act('fold:lab'); await act('lab:1', 700); await yes().catch(() => {}); await moments();
   await back().catch(() => {});
   await snap('next-day');
   await page.evaluate(() => { const s = JSON.parse(localStorage.getItem('ascend66.v1')); s.settings.shift = (s.settings.shift || 0) + 60 * 864e5; localStorage.setItem('ascend66.v1', JSON.stringify(s)); Storage.prototype.setItem = () => {}; }); // the page saves as it closes: that save must not undo this one

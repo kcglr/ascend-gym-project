@@ -113,7 +113,7 @@ a bar while the clock is ahead, and "Back to real time" puts everything back.
 | `art/` | `src/` holds the paintings as they were made, `process.py` turns them into `assets/`, `opening.py` makes the large upright ones of the opening from the full-size masters, `card-prompts.md` keeps the prompt and job id of each card picture and of the keepsake, `task-prompts.md` those of the task paintings, `boss-prompts.md` those of the ten bosses, `motion-prompts.md` those of the bosses' loops (made by `loops.py`), `place-prompts.md` those of the places of the road and of a chapter's start and finish, `level-prompts.md` those of the level-up card's ten paintings and of the other heroes a player can pick, `icon.md` says how the app icon was made (`src/icon.png`; `icon-variants.py` makes its dark and tinted versions and the logo in the app), and `icons.js` scales that picture into the home-screen icons and sets it on the 13 iPhone launch pictures, and with `native` into the icons (light, dark and tinted) and launch pictures inside the native project. |
 | `voice/` | The two recorded voices of the guided sessions: 44 short MP3 clips (a clip is named for the voice and the line, `f-box-0`) and `voices.json`, which says how they were made and holds every clip's line, length and job. `art/voice-master.sh` levels a take. Only the native app carries them. |
 | `motion/` | The bosses' loops: one 4 s HEVC video of each boss's painting (`boss-king.mp4`, no sound) and `motion.json`, which says how they were made and holds every loop's painting, job, prompt and size. Only the native app carries them; the build stops if a boss has none or a loop has a sound track. |
-| `fonts/`, `icons/`, `splash/` | Saira, Figtree and JetBrains Mono (SIL Open Font License), the icons and the launch pictures. |
+| `fonts/`, `icons/`, `splash/` | Figtree, Dela Gothic One and Literata (SIL Open Font License), the icons and the launch pictures. |
 | `build.js` | Builds `dist/site/66/` (the web app), `dist/artifact66/` (the same page as a Claude Artifact) and `dist/native66/` (the folder the native app carries). It stops if the script does not parse, if a picture, an icon or a file is missing or unused, if a token of the look is set twice, or if a voice clip is missing or its line was reworded after it was recorded. |
 | `tests/engine.test.js` | 76 rule tests. |
 | `tests/ui.test.js` | 45 checks that drive the page in a phone-sized browser with a fixed clock: the opening, the board, sheets, journal, league and friends, tools, a new day arriving, Settings and its pages, the Lab, backup and restore as a file and as text, Hard Mode, graduating on the last day of week ten and the Hold or Climb that follows, a pause, a mended day, a return after days away, every screen at 390 and 320 px and on the iPhone Duo closed and open (with its island at the side, and nothing to tap on the fold outside a window or a toast), the rail and the two halves of the open Duo and its windows and toasts in the middle, the painting of every question on two phones and on the Duo closed and open with nothing to scroll, the card of the day under a finger, and the Artifact form with and without the viewer's file save. `W=320 H=568 node ascend66/tests/ui.test.js` runs all of it on the smallest phone. |
@@ -282,18 +282,21 @@ npx cap open ios                       # or: npx cap open android
 - **Drawing.** Every screen is described as HTML from the save and patched into the page by key
   and position, so what stays on screen stays the same element and keeps its scroll, focus and
   running transition. Buttons carry `data-act="name:argument"`, and one listener runs them.
-- **The look** is "Dawn": a warm plum dusk for the ground and warm white ink, with Saira set at its regular
-  width or very narrow for display. Everything earned or lit (XP, the streak, levels, a cleared day) is first
-  light: the big moments shimmer from sunrise gold through coral to lilac (`--sheen`), the small marks are
-  apricot (`--or`), and the main button is a sunrise. These are a handful of tokens at the top of
-  `src/css/00-base.css`, where the night look they replaced is written down too. Gold stays only where it is
-  the name of the thing: mythic cards, the top three ranks. Each stat has a hue, and each league (Rookie,
-  Adept, Veteran, Elite, Master, Legend) the colour of its badge. Glows are kept for what matters now: the day, the primary button, a reward.
-- **The paintings carry no colour of their own.** `art/process.py` keeps the scenes, the task paintings and
-  the welcome picture as light alone, in grey, and the app lays the theme's `--tint` over them, so a new set
-  of colours never needs new paintings. The cards and the keepsake are collected for their colours and keep
-  them, and so do the ten bosses (`.pic.own`): they are smoke and ash with ember eyes, and under a tint the
-  embers go out. The originals in `art/src/` keep their colour too.
+- **The look** is "Ink" (A-126, the owner's pick of 10 Dec 2026): warm paper for the ground and near-black ink for
+  every word and edge. Figtree sets the text, and Dela Gothic One, one heavy weight, sets the figures and the
+  short titles the app writes itself. One red (`--or`) has three jobs and no other: a fill is the one thing to
+  press, a line is progress still moving, a dot is something not yet seen. What is chosen or done is filled with
+  ink; states are told by marks as well as colour (an empty box, a dashed edge for skipped or off, a crossed
+  box in crimson for a miss). Edges are solid lines of 1.5, 2 or 3 points and shadows are hard offsets, never
+  blurred: one lead panel a screen has the 3-point edge and the large shadow, keys have the small one, rows
+  have none. Where a print would shade, a dot screen does (`--tone`, `--tone-pic`), never under words; a word
+  on a painting stands in a paper box. Each stat has an ink of its own, and each league (Rookie, Adept,
+  Veteran, Elite, Master, Legend) the ink of its badge. The tokens are at the top of `src/css/00-base.css`.
+- **The paintings are printed.** `art/process.py` keeps the scenes, the task paintings and the welcome
+  picture as light alone, in grey with a print's curve, and the app lays a dot screen over them (`.pic::after`).
+  Colour belongs to what the player holds: the cards, the level-up plate, earned achievements, the keepsake
+  and a boss that has fallen (`.pic.own`). A boss still standing is printed grey by the page (a filter on its
+  painting and its loop) and comes into colour when it falls. The originals in `art/src/` keep their colour.
 - **The iPhone Duo.** Closed (466 x 678 points) it is a phone. Open (890 x 626) the screen is two halves with
   the fold between them: on the left a rail with the five tabs and the main pane of the tab (the day, your
   class, today's entry, your league, the tools), on the right the rest of the tab (the board, the charts, the

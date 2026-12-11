@@ -62,16 +62,16 @@ const font = f => 'data:font/woff2;base64,' + fs.readFileSync(path.join(__dirnam
     const c = CAPTIONS[i];
     if (!raw[c.screen]) throw new Error('captions.json names a screen that was not taken: ' + c.screen);
     await sheet.setContent(`<!doctype html><meta charset="utf-8"><style>
-@font-face { font-family: "Saira"; font-weight: 100 900; font-stretch: 50% 125%; src: url(${font('saira-latin.woff2')}) format("woff2"); }
+@font-face { font-family: "Dela Gothic One"; font-weight: 400; src: url(${font('dela-gothic-one-latin.woff2')}) format("woff2"); }
+@font-face { font-family: "Figtree"; font-weight: 300 900; src: url(${font('figtree-latin.woff2')}) format("woff2"); }
 * { box-sizing: border-box; margin: 0; }
-body { width: 1320px; height: 2868px; overflow: hidden; background: radial-gradient(130% 34% at 50% -6%, rgba(255, 168, 130, .3), transparent 64%), radial-gradient(90% 30% at ${i % 2 ? 0 : 100}% 104%, rgba(211, 155, 255, .16), transparent 62%), #1b1422; color: #fff4ec; }
-.cap { height: 640px; padding: 150px 84px 0; display: grid; align-content: start; gap: 30px; }
-.eye { font: 700 34px/1 "Saira", sans-serif; font-stretch: 100%; letter-spacing: .2em; text-transform: uppercase; color: #ffc4a3; }
-h1 { font: 900 148px/.92 "Saira", sans-serif; font-stretch: 62%; text-transform: uppercase; letter-spacing: .005em; text-wrap: balance; }
-h1 b { background: linear-gradient(100deg, #ffd27a, #ff9a8b 46%, #d39bff); -webkit-background-clip: text; background-clip: text; -webkit-box-decoration-break: clone; box-decoration-break: clone; color: transparent; }   /* the app's --sheen */
+body { width: 1320px; height: 2868px; overflow: hidden; background: radial-gradient(circle at center, rgba(22, 18, 14, .16) 0 2.6px, transparent 3.2px) 0 0 / 18px 18px, #f3ebda; color: #16120e; }   /* the app's paper and its dot screen */
+.cap { height: 640px; padding: 140px 84px 0; display: grid; align-content: start; gap: 30px; background: #f3ebda; border-bottom: 9px solid #16120e; }
+.eye { font: 800 34px/1 "Figtree", sans-serif; letter-spacing: .2em; text-transform: uppercase; color: #51493e; }
+h1 { font: 400 96px/1.14 "Dela Gothic One", sans-serif; text-wrap: balance; }
+h1 b { font-weight: 400; padding: 0 .14em .04em; background: #16120e; color: #f3ebda; -webkit-box-decoration-break: clone; box-decoration-break: clone; }   /* the reversed block of the app's posters */
 h1 i { font-style: normal; white-space: nowrap; }
-.frame { position: absolute; left: 105px; top: 640px; width: 1110px; height: 2412px; border-radius: 96px; overflow: hidden; border: 3px solid rgba(255, 208, 176, .4);
-  box-shadow: 0 0 0 12px #211828, 0 0 0 14px rgba(255, 208, 176, .22), 0 0 170px rgba(255, 168, 130, .36), 0 60px 120px rgba(0, 0, 0, .7); background: #1b1422; }
+.frame { position: absolute; left: 105px; top: 720px; width: 1110px; height: 2412px; border-radius: 96px; overflow: hidden; border: 12px solid #16120e; box-shadow: 18px 18px 0 #16120e; background: #f3ebda; }
 .frame img { display: block; width: 100%; }
 </style><div class="cap"><p class="eye">${c.eyebrow}</p><h1>${c.title}</h1></div><div class="frame"><img src="${b64(raw[c.screen])}"></div>`);
     await sheet.waitForTimeout(300);

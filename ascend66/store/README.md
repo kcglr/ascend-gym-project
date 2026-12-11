@@ -69,9 +69,13 @@ The app is iPhone only, so App Store Connect needs one set of screenshots (6.9 i
 - **Translations.** Every text of the app in another language (`../lang/`) was translated for this app from
   its own English, the quotes on the cards and the book summaries included: no published translation of any
   book was copied, and no translator is named. The privacy page says in each language that it is a
-  translation and that the English text decides. JetBrains Mono is carried in three subsets (latin, latin-ext
-  for Turkish and Central European letters, cyrillic), all from `@fontsource-variable/jetbrains-mono` 5.3.0
-  under the SIL Open Font License, the same licence and notice as before.
+  translation and that the English text decides.
+- **Dela Gothic One**, the display face of the Ink look (added 11 Dec 2026, A-126), sets the figures and the
+  short titles the app writes. It is carried in three subsets (latin, latin-ext for Turkish and Central
+  European letters, cyrillic) from `@fontsource/dela-gothic-one` 5.3.1, under the SIL Open Font License 1.1,
+  © 2020 The Dela Gothic Project Authors; its notice is in `../fonts/LICENSE.txt` and in the app's credits.
+  Saira and JetBrains Mono, which the earlier looks used, left the app with it: their files and notices are
+  gone from `../fonts/`, and the credits name the fonts the app carries now.
 - **Literata**, the reading face of the Journal and the book summaries (added 5 Dec 2026), is carried in six
   files (latin, latin-ext and cyrillic, each upright and italic) from `@fontsource-variable/literata` 5.3.0, under the
   SIL Open Font License 1.1; its notice is in `../fonts/LICENSE.txt` and in the app's credits.
