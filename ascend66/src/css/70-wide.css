@@ -83,6 +83,8 @@
   .t-train .trn { height: 100%; min-height: 0; }
   .t-train .trn > .pbody.stage { padding-bottom: calc(var(--sab) + 22px); }
   .t-train .pb { padding: 0; }
+  .counter .pad { inset: 0 14px; width: auto; }                   /* the panel's painting runs to the fold, what is tapped stops short of it */
+  .counter .pad b { left: 6px; } .counter .pad small { left: 12px; }
   .tabview.t-tools { margin: 0; overflow: visible; }     /* the painting may run on under the rail (A-121) */
   .t-tools .pa { display: block; padding: 0; }
   /* the painting runs on under the rail to the screen's edge, and the rail floats over it (A-121) */

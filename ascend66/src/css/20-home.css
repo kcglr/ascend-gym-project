@@ -124,31 +124,34 @@
 .tst .ic + b + .ic { width: 11px; height: 11px; fill: var(--ink); stroke: none; }
 .tst.ign { animation: ignite .56s var(--spring); }
 .tst.ign .ic:first-child { animation: flare .56s var(--spring); }
-/* The key: an empty box of paper on a hard shadow. It fills from the bottom with red hatching as an amount is logged (--p,
-   0 to 1), and is filled with ink, with a paper tick, when the task is cleared. An empty box holds no tick: what is done
-   and what is not are told by the mark, never by a tint alone. */
-.check { position: relative; display: grid; place-items: center; flex: none; justify-self: end; width: 58px; height: 58px; border-radius: var(--r); overflow: hidden; border: var(--e2) solid var(--ink); background: var(--p1); color: var(--ink);
-  box-shadow: var(--sh-key); transition: transform .18s var(--spring), background .2s, color .2s; }
+/* The key is a window on the task's painting, not a lid over it (A-128; the owner, 11 Dec 2026: "the task checkmarks
+   cover the iamges behind"): a frame of paper edged in ink on a hard shadow, open in the middle. It fills from the bottom
+   with red hatching as an amount is logged (--p, 0 to 1); cleared, a veil of ink comes over the window and a paper tick
+   stands in it, the painting still showing through. An empty window holds no tick: what is done and what is not are told
+   by the mark, never by a tint alone. */
+.check { position: relative; display: grid; place-items: center; flex: none; justify-self: end; width: 58px; height: 58px; border-radius: var(--r); overflow: hidden; border: 3px solid var(--p1); background: rgba(var(--inkr), .08); color: var(--p1);
+  box-shadow: 0 0 0 2px var(--ink), 3px 3px 0 2px var(--ink); transition: transform .18s var(--spring), background .2s, color .2s; }
 .task.todo button.check:not(.back) .ic { opacity: 0; }
-.check .fill { position: absolute; left: 0; right: 0; bottom: 0; height: calc(var(--p, 0) * 100%); background: repeating-linear-gradient(-45deg, var(--or) 0 2px, transparent 2px 5px); transition: height .7s var(--out); }
-.check .ic { position: relative; width: 26px; height: 26px; stroke-width: 3; }
+.check .fill { position: absolute; left: 0; right: 0; bottom: 0; height: calc(var(--p, 0) * 100%); background: repeating-linear-gradient(-45deg, var(--or) 0 2px, rgba(var(--p1r), .5) 2px 5px); transition: height .7s var(--out); }
+.check .ic { position: relative; width: 26px; height: 26px; stroke-width: 3.4; filter: drop-shadow(1.5px 1.5px 0 var(--ink)); }
 button.check:active { transform: scale(.86); }
-.task.done .check { background: var(--ink); color: var(--p1); box-shadow: 3px 3px 0 var(--dim); }
+.task.done .check { background: rgba(var(--inkr), .6); color: var(--p1); }
 .task.done .check .fill { display: none; }
 .task.hit { pointer-events: none; }
-.task.hit .check { background: var(--ink); color: var(--p1); animation: keypop .32s var(--spring); }
+.task.hit .check { background: rgba(var(--inkr), .6); color: var(--p1); animation: keypop .32s var(--spring); }
 .task.hit button.check .ic { opacity: 1 !important; }
 .task.hit .check .ic path { stroke-dasharray: 20; animation: draw .24s .06s cubic-bezier(.65, 0, .35, 1) both; }
-.check.back { background: var(--p1); color: var(--ink); }
-.check.ro { width: 46px; height: 46px; border-width: var(--e1); background: var(--p1); color: var(--mut); box-shadow: none; }
+.check.back { background: rgba(var(--inkr), .45); color: var(--p1); }
+.check.ro { width: 46px; height: 46px; border-width: 2px; background: rgba(var(--inkr), .4); color: var(--p1); box-shadow: 0 0 0 1.5px var(--ink); }
 .check.ro .ic { width: 22px; height: 22px; }
-.task.done .check.ro { background: var(--p1); box-shadow: none; color: var(--ink); border-width: var(--e2); }
+.task.done .check.ro { background: rgba(var(--inkr), .6); }
 .task.done h3 { color: var(--mut); }
 .task.done .pic { opacity: .45; }
 .task.skip .task-in { border-style: dashed; }
 .task.skip .pic { opacity: .3; }
 .task.skip .check.ro { border-style: dashed; }
-.task.miss .check.ro { color: var(--rd); border-color: var(--rd); }
+.task.miss .check.ro { background: var(--p1); color: var(--rd); border-color: var(--rd); }
+.task.miss .check.ro .ic { filter: none; }
 /* Pressing the key presses the key only, not the whole card. On the tick the gauge lights left to right, one segment after another. */
 .task-in:has(.check:active) { scale: 1; }
 .task-in:has(.check:active)::after { opacity: 0; }
@@ -190,4 +193,11 @@ button.check:active { transform: scale(.86); }
   .hd .chips { gap: 6px; }
   .hd .chip { gap: 4px; padding: 0 8px; font-size: 13px; }
   .hd .chip .ic { width: 15px; height: 15px; }
+}
+
+/* Increase Contrast or Reduce Transparency: the key is a solid box again, paper when empty and ink when cleared. */
+@media (prefers-contrast: more), (prefers-reduced-transparency: reduce) {
+  .check, .check.back, .check.ro { background: var(--p1); color: var(--ink); border-color: var(--p1); }
+  .check .ic { filter: none; }
+  .task.done .check, .task.hit .check, .task.done .check.ro { background: var(--ink); color: var(--p1); }
 }
