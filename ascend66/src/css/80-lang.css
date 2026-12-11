@@ -16,8 +16,12 @@
 :root:lang(fr) .stat { grid-template-columns: 34px 108px minmax(0, 1fr) 30px 38px; }
 :root:lang(de) .stat, :root:lang(it) .stat, :root:lang(ru) .stat { grid-template-columns: 34px 112px minmax(0, 1fr) 30px 38px; }
 :root:lang(de) .sn, :root:lang(it) .sn, :root:lang(ru) .sn { letter-spacing: 0; }
+/* The heavier text face draws the longest stat names wider than their column: a size down, and no spacing. */
+:root:lang(fr) .sn, :root:lang(de) .sn, :root:lang(it) .sn { font-size: 11.5px; letter-spacing: 0; }
+/* A task card's first row (stat, how often): "3×/settimana" and "3×/semana" need the spacing to stand whole. */
+:root:lang(es) .qh, :root:lang(it) .qh, :root:lang(pt) .qh { letter-spacing: .02em; }
 /* German's word for a skipped task is long: the three tabs over Today's list are set a little narrower. */
-:root:lang(de) .seg { letter-spacing: .01em; }
+:root:lang(de) .seg { gap: 4px; font-size: 11px; letter-spacing: .01em; }
 /* The row of a language in Settings and on the first screen: each in its own letters. */
 .lrow b { font-family: var(--body), "Hiragino Sans", "Apple SD Gothic Neo", "PingFang SC", system-ui, sans-serif; }
 .link.lang { display: inline-flex; align-items: center; gap: 6px; }
