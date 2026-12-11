@@ -28,8 +28,7 @@
   .pane::-webkit-scrollbar { display: none; }
   .pa { padding: calc(var(--sat) + 16px) var(--fold) calc(var(--sab) + 26px) 18px; }
   .pb { position: relative; padding: calc(var(--sat) + 16px) var(--edge-r) calc(var(--sab) + 26px) var(--fold); }
-  #backdrop { background: radial-gradient(60% 46% at 25% -8%, rgba(var(--org), .15), transparent 62%), radial-gradient(60% 40% at 80% -6%, rgba(var(--acg), .08), transparent 60%), radial-gradient(70% 44% at 100% 108%, rgba(var(--vio), .11), transparent 60%), var(--bg); }
-  #backdrop::before { content: ""; position: absolute; top: 0; bottom: 0; left: 50%; width: 1px; background: linear-gradient(rgba(var(--inkr), 0), rgba(var(--inkr), .1) 18%, rgba(var(--inkr), .1) 82%, rgba(var(--inkr), 0)); }
+  #backdrop::before { content: ""; position: absolute; top: 0; bottom: 0; left: 50%; width: 1px; background: linear-gradient(rgba(var(--inkr), 0), rgba(var(--inkr), .2) 18%, rgba(var(--inkr), .2) 82%, rgba(var(--inkr), 0)); }
 
   /* ----- the rail: the floating tab bar of the phone, stood on its end ----- */
   #nav { top: 0; right: auto; bottom: 0; width: var(--rail); display: grid; align-items: center; padding: calc(var(--sat) + 12px) 0 calc(var(--sab) + 12px) var(--rl); }
@@ -108,10 +107,9 @@
   /* ----- the opening: the painting on the left half, the steps on the right ----- */
   .flow #view { left: 50%; overflow: hidden auto; }                  /* the steps scroll as on a phone, in the right half */
   .flow #app { flex: 1 0 auto; height: auto; }
-  .flow #backdrop::before { left: 0; width: 50%; background: linear-gradient(90deg, rgba(var(--bgr), 0) 62%, rgba(var(--bgr), .75)), linear-gradient(180deg, rgba(var(--bgr), .45), rgba(var(--bgr), 0) 26%, rgba(var(--bgr), 0) 66%, rgba(var(--bgr), .7)), var(--tint), var(--obart, url(assets/hero.webp)) var(--obpos, 58% 30%) / cover no-repeat, var(--bg); background-blend-mode: normal, normal, color, normal; transition: background .5s var(--out); }
+  .flow #backdrop::before { left: 0; width: 50%; background: linear-gradient(90deg, transparent calc(100% - 3px), var(--ink) calc(100% - 3px)), var(--tone-pic), var(--obart, url(assets/hero.webp)) var(--obpos, 58% 30%) / cover no-repeat, var(--bg); transition: background .5s var(--out); }
   /* Each question of the opening shows the painting of what it asks about (obArt in onboard.js). */
-  .flow #backdrop { background: radial-gradient(60% 50% at 75% -10%, rgba(var(--org), .14), transparent 62%), radial-gradient(50% 40% at 100% 108%, rgba(var(--vio), .12), transparent 60%), var(--bg); }
-  .looking #backdrop::before { background: linear-gradient(90deg, rgba(var(--bgr), 0) 62%, rgba(var(--bgr), .75)), linear-gradient(180deg, rgba(var(--bgr), .45), rgba(var(--bgr), 0) 26%, rgba(var(--bgr), 0) 66%, rgba(var(--bgr), .7)), url(assets/keepsake.webp) 50% 24% / cover no-repeat, var(--bg); background-blend-mode: normal; }
+  .looking #backdrop::before { background: linear-gradient(90deg, transparent calc(100% - 3px), var(--ink) calc(100% - 3px)), url(assets/keepsake.webp) 50% 24% / cover no-repeat, var(--bg); }
   .ob-top.clear { position: sticky; }
   .lkcard { width: min(100%, 400px); }
   .ob-welcome { justify-content: center; }
@@ -151,7 +149,6 @@
   .t-road .rmap.across .msky .mart { inset: 0; height: auto; }
   .t-road .rmap.across .msky .mart .pic { background-size: cover; background-position: 50% 0; }
   .t-road .rmap.across .mshade { background: radial-gradient(460px 300px at 150px 0, rgba(var(--bgr), .85), rgba(var(--bgr), .5) 55%, rgba(var(--bgr), 0)), linear-gradient(90deg, rgba(var(--bgr), .42), rgba(var(--bgr), .22) 300px, rgba(var(--bgr), 0) 440px), linear-gradient(180deg, rgba(var(--bgr), 0) 50%, rgba(var(--bgr), .5) 78%, rgba(var(--bgr), .85)); }
-  .t-road .rmap.across .mmist { top: 380px; height: 246px; }
   /* Over the wide painting the left half's ways, places and labels stay clear of its lit windows (A11Y review of A-109):
      the ways ahead and the places ahead are dimmed less than on the dark climb, and a step's label is the muted ink. */
   .t-road .rmap.across .stone .ml.ahead { opacity: .9; stroke-width: 1.8; }
@@ -167,8 +164,8 @@
   .t-road .across .rpips u { white-space: nowrap; }
   .t-road .across .rnext em { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
 }
-/* Increase Contrast or Reduce Transparency: the left half of the road across keeps a solid night under its words, as before
+/* Increase Contrast or Reduce Transparency: the left half of the road across keeps solid paper under its words, as before
    the wide paintings (A11Y review of A-109). */
 @media (min-width: 700px) and (min-height: 460px) and (prefers-contrast: more), (min-width: 700px) and (min-height: 460px) and (prefers-reduced-transparency: reduce) {
-  .t-road .rmap.across .mshade { background: linear-gradient(90deg, #130d16 280px, rgba(var(--bgr), .55) 330px, rgba(var(--bgr), 0) 420px), linear-gradient(180deg, rgba(var(--bgr), 0) 50%, rgba(var(--bgr), .5) 78%, rgba(var(--bgr), .85)); }
+  .t-road .rmap.across .mshade { background: linear-gradient(90deg, var(--bg) 280px, rgba(var(--bgr), .55) 330px, rgba(var(--bgr), 0) 420px), linear-gradient(180deg, rgba(var(--bgr), 0) 50%, rgba(var(--bgr), .5) 78%, rgba(var(--bgr), .85)); }
 }

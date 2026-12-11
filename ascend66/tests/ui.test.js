@@ -1325,20 +1325,20 @@ async function test(name, fn) {
   // The owner's picks: the boss's name is a gold title (A-95, K-45 "A Gold title", 4 Dec 2026), in the Road's header and off
   // its painting (A-115, K-61 "A Name in the header", 5 Dec 2026: "the title covers the art we dont want that"), and the
   // Today key carries today's step in gold (A-104, K-52 "A Step number", 5 Dec 2026, in place of the painted eye).
-  await test('the boss’s name is a gold title in the Road’s header, off its painting, and the Today key carries today’s step', async () => {
+  await test('the boss’s name is an ink title in the Road’s header, off its painting, and the Today key carries today’s step', async () => {
     const t = await start({ seed: own(2) }), { page } = t;
     await t.act('tab:road'); await page.waitForSelector('.tabview.t-road .rhead .rtitle b');
     await page.evaluate(() => { document.getElementById('view').scrollTop = 0; }); await page.waitForTimeout(120);
     const look = await page.evaluate(() => { const b = document.querySelector('.rhead .rtitle b'), btn = b.closest('button'), cs = getComputedStyle(b), sky = document.querySelector('.rmap .msky .pic');
-      return { clip: cs.webkitBackgroundClip || cs.backgroundClip, gold: /gradient/.test(cs.backgroundImage), size: parseFloat(cs.fontSize), box: getComputedStyle(btn).borderTopWidth, h1: !!b.closest('h1'), act: btn.dataset.act, onArt: document.querySelectorAll('.rmap .mboss, .rmap .bplate').length, text: b.textContent, foot: document.querySelector('.rhead .rtitle').getBoundingClientRect().bottom, art: sky.getBoundingClientRect().top }; });
-    assert.deepEqual([look.clip, look.gold, look.size >= 40, look.box, look.h1, look.act, look.onArt], ['text', true, true, '0px', true, 'page:road', 0], 'gold leaf, big, no box, the page’s heading, opens the chapter, and nothing on the painting: ' + JSON.stringify(look));
+      return { face: /Dela Gothic One/.test(cs.fontFamily), plain: cs.backgroundImage === 'none' && cs.textShadow === 'none' && cs.color === 'rgb(22, 18, 14)', size: parseFloat(cs.fontSize), box: getComputedStyle(btn).borderTopWidth, h1: !!b.closest('h1'), act: btn.dataset.act, onArt: document.querySelectorAll('.rmap .mboss, .rmap .bplate').length, text: b.textContent, foot: document.querySelector('.rhead .rtitle').getBoundingClientRect().bottom, art: sky.getBoundingClientRect().top }; });
+    assert.deepEqual([look.face, look.plain, look.size >= 24, look.box, look.h1, look.act, look.onArt], [true, true, true, '0px', true, 'page:road', 0], 'the display face in plain ink (A-126), big, no box, the page’s heading, opens the chapter, and nothing on the painting: ' + JSON.stringify(look));
     assert.match(look.text, /Comfort King/, 'the name is still text that is read out');
     assert.ok(look.foot <= look.art + 24, 'the name and its line stand above the painting, not over it: ' + JSON.stringify(look));
-    const key = await page.evaluate(() => { const k = document.querySelector('#nav .nv.mid .sun'), b = k.querySelector('b'); return { num: b && b.textContent, clip: b && (getComputedStyle(b).webkitBackgroundClip || getComputedStyle(b).backgroundClip), eye: k.classList.contains('eye'), svg: !!k.querySelector('svg'), hidden: k.getAttribute('aria-hidden'), word: k.parentElement.querySelector('span').textContent, say: (k.parentElement.querySelector('.vh') || {}).textContent }; });
+    const key = await page.evaluate(() => { const k = document.querySelector('#nav .nv.mid .sun'), b = k.querySelector('b'); return { num: b && b.textContent, face: b && /Dela Gothic One/.test(getComputedStyle(b).fontFamily), eye: k.classList.contains('eye'), svg: !!k.querySelector('svg'), hidden: k.getAttribute('aria-hidden'), word: k.parentElement.querySelector('span').textContent, say: (k.parentElement.querySelector('.vh') || {}).textContent }; });
     await t.act('tab:home'); const step = await page.evaluate(() => (document.querySelector('.tabview').innerText.match(/Step\s*(\d+)/i) || [])[1]);
-    assert.deepEqual([key.num, key.clip, key.eye, key.svg, key.hidden, key.word, key.say], [step, 'text', false, false, 'true', 'Today', 'Step ' + step], 'the key carries today’s step in gold, the tab is still named Today and VoiceOver hears the step after it: ' + JSON.stringify(key) + ' step ' + step);
-    const lit = await page.evaluate(() => { const b = document.querySelector('#nav .nv.mid.on .sun b'); return b && getComputedStyle(b).webkitTextFillColor; });
-    assert.ok(lit && !/rgba\(0, 0, 0, 0\)|transparent/.test(lit), 'on Today the number is engraved in the lit key, not gold leaf: ' + lit);
+    assert.deepEqual([key.num, key.face, key.eye, key.svg, key.hidden, key.word, key.say], [step, true, false, false, 'true', 'Today', 'Step ' + step], 'the key carries today’s step in the display face, the tab is still named Today and VoiceOver hears the step after it: ' + JSON.stringify(key) + ' step ' + step);
+    const lit = await page.evaluate(() => { const k = document.querySelector('#nav .nv.mid.on .sun'); return k && [getComputedStyle(k).backgroundColor, getComputedStyle(k.querySelector('b')).color]; });
+    assert.deepEqual(lit, ['rgb(22, 18, 14)', 'rgb(252, 247, 236)'], 'on Today the key is filled with ink and the number is paper: ' + lit);
     assert.deepEqual(await t.wide(), []);
     clean(t);
   });
@@ -1364,11 +1364,11 @@ async function test(name, fn) {
     assert.ok(/^boss-[a-z]+-w\.webp$/.test(wa.img) && wa.whole, 'the boss’s wide painting, edge to edge: ' + JSON.stringify(wa));
     const got = await wideArt;
     assert.ok(got && got.url().endsWith('assets/' + wa.img), 'the wide painting was loaded');
-    // Under Increase Contrast the left half keeps a solid night under its words, as before the wide paintings (A11Y review of A-109).
+    // Under Increase Contrast the left half keeps solid paper under its words, as before the wide paintings (A11Y review of A-109).
     const shade = () => page.$eval('.rmap .mshade', e => getComputedStyle(e).backgroundImage);
-    assert.doesNotMatch(await shade(), /^linear-gradient\(90deg, rgb\(19, 13, 22\) 280px/, 'a see-through veil over the wide painting');
+    assert.doesNotMatch(await shade(), /^linear-gradient\(90deg, rgb\(243, 235, 218\) 280px/, 'a see-through veil over the wide painting');
     await page.emulateMedia({ contrast: 'more' });
-    assert.match(await shade(), /^linear-gradient\(90deg, rgb\(19, 13, 22\) 280px/, 'Increase Contrast: a solid left half');
+    assert.match(await shade(), /^linear-gradient\(90deg, rgb\(243, 235, 218\) 280px/, 'Increase Contrast: a solid left half');
     await page.emulateMedia({ contrast: 'no-preference' });
     // For VoiceOver: the title is still a heading, the quest line comes before the map as it does on the screen, and the
     // diamond to Today is an upright 48 square, so a tap anywhere near its middle lands (A11Y-1 to A11Y-3).

@@ -44,7 +44,7 @@
 .hc-chip b { font: 400 12px/1 var(--dela); letter-spacing: 0; color: var(--ink); }
 
 /* Who: the rating with its word beside it, class and level, the name, the way to the next level. */
-.hc-id { position: relative; z-index: 5; margin-top: auto; padding-top: 28px; max-width: 54%; }
+.hc-id { position: relative; z-index: 5; margin-top: auto; padding-top: 28px; max-width: 50%; }
 .hc-rate { position: relative; display: inline-flex; align-items: center; gap: 8px; margin: 0 0 6px -2px; padding: 2px; border: 0; background: none; color: inherit; text-align: left; transition: scale var(--t-press) var(--out); }
 .hc-rate:active { scale: .95; }
 .hc-rate::before { content: ""; position: absolute; inset: -5px -4px; }
@@ -156,7 +156,7 @@ button.hday.next:active { transform: translate(3px, 3px); box-shadow: 0 0 0 var(
 @container (max-width: 360px) { .hc-stats { gap: 5px; } .hc-st small { letter-spacing: 0; } }
 @container (max-width: 340px) {
   .hc-face { min-height: 236px; padding: 12px 13px 13px; }
-  .hc-id { padding-top: 12px; max-width: 78%; }
+  .hc-id { padding-top: 12px; max-width: 46%; }
   .hc-rate > b { font-size: 34px; }
   .hc-chip span { display: none; }
   .hc-boxes { gap: 6px; margin-top: 10px; }
