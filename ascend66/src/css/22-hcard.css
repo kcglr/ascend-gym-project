@@ -157,6 +157,7 @@ button.hday.next:active { transform: translate(3px, 3px); box-shadow: 0 0 0 var(
 @container (max-width: 340px) {
   .hc-face { min-height: 236px; padding: 12px 13px 13px; }
   .hc-id { padding-top: 12px; max-width: 46%; }
+  .hc-cls span + span { flex-basis: 100%; padding-left: 18px; } .hc-cls span + span::before { content: none; }   /* the level under the class, where the two do not fit beside the painting */
   .hc-rate > b { font-size: 34px; }
   .hc-chip span { display: none; }
   .hc-boxes { gap: 6px; margin-top: 10px; }

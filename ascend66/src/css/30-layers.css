@@ -406,6 +406,8 @@
 .cine ~ .modal { padding-top: max(calc(var(--sat) + 20px), calc(10dvh + 10px)); padding-bottom: max(calc(var(--sab) + 20px), calc(10dvh + 10px)); }
 .cine ~ .modal .flip { width: min(100%, 310px, 31dvh); }
 .cine ~ .modal .lu-well { --pw: min(76%, 264px, 33dvh); }
+/* On a short screen (the open Duo) the fallen shadow's window stands between the bars whole: a smaller figure, tighter rows. */
+@media (max-height: 660px) { .cine ~ .modal .killbox { gap: 9px; padding-top: 18px; padding-bottom: 16px; } .cine ~ .modal .killbox .slain { width: 118px; height: 118px; } .cine ~ .modal .killbox .slain svg.foe.big { width: 116px; height: 116px; } .cine ~ .modal .killbox .slain .foe-pic.big { width: 116px; height: 116px; } }
 .mbox.clear.staged.bare { background: none; border-color: transparent; box-shadow: none; }
 .mbox.clear.staged.bare .tally div { background: var(--p1); }
 @keyframes cinebar { from { transform: scaleY(0); } }

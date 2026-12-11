@@ -147,6 +147,7 @@
 .rmap .msky .mart::after { content: ""; position: absolute; inset: 0; background: var(--tone-pic); pointer-events: none; }
 .rmap.fell .msky .mart { filter: none; }
 .rmap.fell .msky .mart::after { content: none; }
+.rmap.fell .msky .pic { opacity: .5; }   /* fallen: its own colour, washed into the paper, so the road over it reads (road.js dims it from full) */
 .rmap .msky .mart .pic { background-size: auto 600px; background-position: 50% 0; }
 /* The boss's own loop, on the iPhone (road.js, roadLoop): the painting itself, moving, laid exactly over the still one.
    It comes in softly once it plays. */

@@ -1337,6 +1337,7 @@ async function test(name, fn) {
     const key = await page.evaluate(() => { const k = document.querySelector('#nav .nv.mid .sun'), b = k.querySelector('b'); return { num: b && b.textContent, face: b && /Dela Gothic One/.test(getComputedStyle(b).fontFamily), eye: k.classList.contains('eye'), svg: !!k.querySelector('svg'), hidden: k.getAttribute('aria-hidden'), word: k.parentElement.querySelector('span').textContent, say: (k.parentElement.querySelector('.vh') || {}).textContent }; });
     await t.act('tab:home'); const step = await page.evaluate(() => (document.querySelector('.tabview').innerText.match(/Step\s*(\d+)/i) || [])[1]);
     assert.deepEqual([key.num, key.face, key.eye, key.svg, key.hidden, key.word, key.say], [step, true, false, false, 'true', 'Today', 'Step ' + step], 'the key carries today’s step in the display face, the tab is still named Today and VoiceOver hears the step after it: ' + JSON.stringify(key) + ' step ' + step);
+    await page.waitForTimeout(450);   // the key's fill has its own short transition
     const lit = await page.evaluate(() => { const k = document.querySelector('#nav .nv.mid.on .sun'); return k && [getComputedStyle(k).backgroundColor, getComputedStyle(k.querySelector('b')).color]; });
     assert.deepEqual(lit, ['rgb(22, 18, 14)', 'rgb(252, 247, 236)'], 'on Today the key is filled with ink and the number is paper: ' + lit);
     assert.deepEqual(await t.wide(), []);

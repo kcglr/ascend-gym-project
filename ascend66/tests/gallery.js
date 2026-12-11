@@ -37,8 +37,9 @@ const NOW = new Date('2026-03-18T10:30:00'); // a Wednesday in the middle of a m
   // Opens a tool from the list of the Tools tab, going back to that tab first when a tool before it left the walk elsewhere.
   const tool = async id => {
     for (let i = 0; i < 3 && !(await page.locator('[data-act="sheet:tlist"]').count()); i++) { if (i) { await act('tab:train'); await act('tab:tools'); } else await shut(); }
-    if (await page.locator('[data-act="sheet:tlist"]').first().isVisible()) await act('sheet:tlist');   // on the open Duo the list stands in the right half already
-    await act('wpick:' + id);
+    if (await page.locator('[data-act="sheet:tlist"]').first().isVisible()) { await act('sheet:tlist'); await act('wpick:' + id); return; }
+    // The open Duo has no list of tools to tap (its slices turn the wheel), so the walk asks for the tool by the page's own action.
+    await page.evaluate(i => { const b = document.createElement('button'); b.dataset.act = 'wpick:' + i; b.hidden = true; document.body.appendChild(b); b.click(); b.remove(); }, id); await rest(700);
   };
 
   // ----- the opening -----

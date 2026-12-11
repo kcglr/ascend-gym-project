@@ -155,16 +155,16 @@ button.classcard:active { transform: scale(.985); }
 .gear em .ic { width: 13px; height: 13px; }
 .gear.on { background: color-mix(in srgb, var(--tc) 10%, var(--p2)); }
 .gear.on em { color: var(--gr); }
-.wkrow { display: grid; grid-template-columns: repeat(7, 1fr); gap: 6px; }
-.wk { display: grid; justify-items: center; gap: 3px; padding: 7px 2px; border-radius: var(--r); background: var(--p2); border: var(--e2) solid var(--ink); }
-.wk .foe.mini { width: 30px; height: 30px; }
-.wk > .ic { width: 30px; height: 30px; padding: 5px; color: var(--ink); }
+.wkrow { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px; }
+.wk { display: grid; justify-items: center; gap: 3px; min-width: 0; padding: 7px 0; border-radius: var(--r); overflow: hidden; background: var(--p2); border: var(--e1) solid var(--ink); }
+.wk .foe.mini { width: 28px; height: 28px; max-width: 100%; }
+.wk > .ic { width: 28px; height: 28px; max-width: 100%; padding: 5px; color: var(--ink); }
 .wk b { font: 800 12px/1 var(--disp); }
 .wk small { font: 600 7.5px/1 var(--mono); letter-spacing: .02em; text-transform: uppercase; color: var(--dim); white-space: nowrap; }
 .wk.won { border-color: var(--gr); }
 .wk.won .foe, .wk.won > .ic { opacity: .32; }
 .wk.won small { color: var(--gr); }
-.wk.now { border-width: var(--e3); }
+.wk.now { border-width: var(--e2); }
 .wk.lost small { color: var(--rd); }
 .bossrow { display: grid; grid-template-columns: 30px 44px 1fr auto; align-items: center; gap: 10px; padding: 10px 0; border-top: var(--e1) solid var(--ink); }
 .lab + .bossrow { border-top: 0; padding-top: 0; }
